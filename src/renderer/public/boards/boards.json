@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "micropython": "v1.29.0",
-  "generated": "2026-09-05",
+  "generated": "2026-11-29",
   "boards": [
     {
       "id": "ACTINIUS_ICARUS",
@@ -1579,6 +1579,13 @@
           "url": "https://micropython.org/resources/firmware/ESP32_GENERIC-20260824-v1.29.0.bin"
         },
         {
+          "build": "ESP32_GENERIC-D2WD",
+          "variant": "D2WD",
+          "version": "1.29.0",
+          "date": "20260824",
+          "url": "https://micropython.org/resources/firmware/ESP32_GENERIC-D2WD-20260824-v1.29.0.bin"
+        },
+        {
           "build": "ESP32_GENERIC-UNICORE",
           "variant": "UNICORE",
           "version": "1.29.0",
@@ -1591,13 +1598,6 @@
           "version": "1.29.0",
           "date": "20260824",
           "url": "https://micropython.org/resources/firmware/ESP32_GENERIC-OTA-20260824-v1.29.0.bin"
-        },
-        {
-          "build": "ESP32_GENERIC-D2WD",
-          "variant": "D2WD",
-          "version": "1.29.0",
-          "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/ESP32_GENERIC-D2WD-20260824-v1.29.0.bin"
         },
         {
           "build": "ESP32_GENERIC-SPIRAM",
@@ -1614,6 +1614,13 @@
           "url": "https://micropython.org/resources/firmware/ESP32_GENERIC-20260406-v1.28.0.bin"
         },
         {
+          "build": "ESP32_GENERIC-D2WD",
+          "variant": "D2WD",
+          "version": "1.28.0",
+          "date": "20260406",
+          "url": "https://micropython.org/resources/firmware/ESP32_GENERIC-D2WD-20260406-v1.28.0.bin"
+        },
+        {
           "build": "ESP32_GENERIC-UNICORE",
           "variant": "UNICORE",
           "version": "1.28.0",
@@ -1626,13 +1633,6 @@
           "version": "1.28.0",
           "date": "20260406",
           "url": "https://micropython.org/resources/firmware/ESP32_GENERIC-OTA-20260406-v1.28.0.bin"
-        },
-        {
-          "build": "ESP32_GENERIC-D2WD",
-          "variant": "D2WD",
-          "version": "1.28.0",
-          "date": "20260406",
-          "url": "https://micropython.org/resources/firmware/ESP32_GENERIC-D2WD-20260406-v1.28.0.bin"
         },
         {
           "build": "ESP32_GENERIC-SPIRAM",
@@ -1922,11 +1922,11 @@
           "url": "https://micropython.org/resources/firmware/ESP32_GENERIC_P4-20260824-v1.29.0.bin"
         },
         {
-          "build": "ESP32_GENERIC_P4-PRE_REV3",
-          "variant": "PRE_REV3",
+          "build": "ESP32_GENERIC_P4-PRE_REV3_C6_WIFI",
+          "variant": "PRE_REV3_C6_WIFI",
           "version": "1.29.0",
           "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/ESP32_GENERIC_P4-PRE_REV3-20260824-v1.29.0.bin"
+          "url": "https://micropython.org/resources/firmware/ESP32_GENERIC_P4-PRE_REV3_C6_WIFI-20260824-v1.29.0.bin"
         },
         {
           "build": "ESP32_GENERIC_P4-C6_WIFI",
@@ -1936,18 +1936,18 @@
           "url": "https://micropython.org/resources/firmware/ESP32_GENERIC_P4-C6_WIFI-20260824-v1.29.0.bin"
         },
         {
-          "build": "ESP32_GENERIC_P4-PRE_REV3_C6_WIFI",
-          "variant": "PRE_REV3_C6_WIFI",
-          "version": "1.29.0",
-          "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/ESP32_GENERIC_P4-PRE_REV3_C6_WIFI-20260824-v1.29.0.bin"
-        },
-        {
           "build": "ESP32_GENERIC_P4-C5_WIFI",
           "variant": "C5_WIFI",
           "version": "1.29.0",
           "date": "20260824",
           "url": "https://micropython.org/resources/firmware/ESP32_GENERIC_P4-C5_WIFI-20260824-v1.29.0.bin"
+        },
+        {
+          "build": "ESP32_GENERIC_P4-PRE_REV3",
+          "variant": "PRE_REV3",
+          "version": "1.29.0",
+          "date": "20260824",
+          "url": "https://micropython.org/resources/firmware/ESP32_GENERIC_P4-PRE_REV3-20260824-v1.29.0.bin"
         },
         {
           "build": "ESP32_GENERIC_P4-PRE_REV3_C5_WIFI",
@@ -2129,13 +2129,6 @@
           "url": "https://micropython.org/resources/firmware/ESP8266_GENERIC-20260824-v1.29.0.bin"
         },
         {
-          "build": "ESP8266_GENERIC-FLASH_512K",
-          "variant": "FLASH_512K",
-          "version": "1.29.0",
-          "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/ESP8266_GENERIC-FLASH_512K-20260824-v1.29.0.bin"
-        },
-        {
           "build": "ESP8266_GENERIC-FLASH_1M",
           "variant": "FLASH_1M",
           "version": "1.29.0",
@@ -2150,18 +2143,18 @@
           "url": "https://micropython.org/resources/firmware/ESP8266_GENERIC-FLASH_2M_ROMFS-20260824-v1.29.0.bin"
         },
         {
+          "build": "ESP8266_GENERIC-FLASH_512K",
+          "variant": "FLASH_512K",
+          "version": "1.29.0",
+          "date": "20260824",
+          "url": "https://micropython.org/resources/firmware/ESP8266_GENERIC-FLASH_512K-20260824-v1.29.0.bin"
+        },
+        {
           "build": "ESP8266_GENERIC",
           "variant": null,
           "version": "1.28.0",
           "date": "20260406",
           "url": "https://micropython.org/resources/firmware/ESP8266_GENERIC-20260406-v1.28.0.bin"
-        },
-        {
-          "build": "ESP8266_GENERIC-FLASH_512K",
-          "variant": "FLASH_512K",
-          "version": "1.28.0",
-          "date": "20260406",
-          "url": "https://micropython.org/resources/firmware/ESP8266_GENERIC-FLASH_512K-20260406-v1.28.0.bin"
         },
         {
           "build": "ESP8266_GENERIC-FLASH_1M",
@@ -2176,6 +2169,13 @@
           "version": "1.28.0",
           "date": "20260406",
           "url": "https://micropython.org/resources/firmware/ESP8266_GENERIC-FLASH_2M_ROMFS-20260406-v1.28.0.bin"
+        },
+        {
+          "build": "ESP8266_GENERIC-FLASH_512K",
+          "variant": "FLASH_512K",
+          "version": "1.28.0",
+          "date": "20260406",
+          "url": "https://micropython.org/resources/firmware/ESP8266_GENERIC-FLASH_512K-20260406-v1.28.0.bin"
         }
       ],
       "flash": null,
@@ -2505,13 +2505,6 @@
           "url": "https://micropython.org/resources/firmware/PYBLITEV10-20260824-v1.29.0.hex"
         },
         {
-          "build": "PYBLITEV10-DP",
-          "variant": "DP",
-          "version": "1.29.0",
-          "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/PYBLITEV10-DP-20260824-v1.29.0.hex"
-        },
-        {
           "build": "PYBLITEV10-THREAD",
           "variant": "THREAD",
           "version": "1.29.0",
@@ -2524,6 +2517,13 @@
           "version": "1.29.0",
           "date": "20260824",
           "url": "https://micropython.org/resources/firmware/PYBLITEV10-DP_THREAD-20260824-v1.29.0.hex"
+        },
+        {
+          "build": "PYBLITEV10-DP",
+          "variant": "DP",
+          "version": "1.29.0",
+          "date": "20260824",
+          "url": "https://micropython.org/resources/firmware/PYBLITEV10-DP-20260824-v1.29.0.hex"
         },
         {
           "build": "PYBLITEV10-NETWORK",
@@ -2540,13 +2540,6 @@
           "url": "https://micropython.org/resources/firmware/PYBLITEV10-20260406-v1.28.0.hex"
         },
         {
-          "build": "PYBLITEV10-DP",
-          "variant": "DP",
-          "version": "1.28.0",
-          "date": "20260406",
-          "url": "https://micropython.org/resources/firmware/PYBLITEV10-DP-20260406-v1.28.0.hex"
-        },
-        {
           "build": "PYBLITEV10-THREAD",
           "variant": "THREAD",
           "version": "1.28.0",
@@ -2559,6 +2552,13 @@
           "version": "1.28.0",
           "date": "20260406",
           "url": "https://micropython.org/resources/firmware/PYBLITEV10-DP_THREAD-20260406-v1.28.0.hex"
+        },
+        {
+          "build": "PYBLITEV10-DP",
+          "variant": "DP",
+          "version": "1.28.0",
+          "date": "20260406",
+          "url": "https://micropython.org/resources/firmware/PYBLITEV10-DP-20260406-v1.28.0.hex"
         },
         {
           "build": "PYBLITEV10-NETWORK",
@@ -2612,13 +2612,6 @@
           "url": "https://micropython.org/resources/firmware/PYBV10-20260824-v1.29.0.hex"
         },
         {
-          "build": "PYBV10-DP",
-          "variant": "DP",
-          "version": "1.29.0",
-          "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/PYBV10-DP-20260824-v1.29.0.hex"
-        },
-        {
           "build": "PYBV10-THREAD",
           "variant": "THREAD",
           "version": "1.29.0",
@@ -2631,6 +2624,13 @@
           "version": "1.29.0",
           "date": "20260824",
           "url": "https://micropython.org/resources/firmware/PYBV10-DP_THREAD-20260824-v1.29.0.hex"
+        },
+        {
+          "build": "PYBV10-DP",
+          "variant": "DP",
+          "version": "1.29.0",
+          "date": "20260824",
+          "url": "https://micropython.org/resources/firmware/PYBV10-DP-20260824-v1.29.0.hex"
         },
         {
           "build": "PYBV10-NETWORK",
@@ -2647,13 +2647,6 @@
           "url": "https://micropython.org/resources/firmware/PYBV10-20260406-v1.28.0.hex"
         },
         {
-          "build": "PYBV10-DP",
-          "variant": "DP",
-          "version": "1.28.0",
-          "date": "20260406",
-          "url": "https://micropython.org/resources/firmware/PYBV10-DP-20260406-v1.28.0.hex"
-        },
-        {
           "build": "PYBV10-THREAD",
           "variant": "THREAD",
           "version": "1.28.0",
@@ -2666,6 +2659,13 @@
           "version": "1.28.0",
           "date": "20260406",
           "url": "https://micropython.org/resources/firmware/PYBV10-DP_THREAD-20260406-v1.28.0.hex"
+        },
+        {
+          "build": "PYBV10-DP",
+          "variant": "DP",
+          "version": "1.28.0",
+          "date": "20260406",
+          "url": "https://micropython.org/resources/firmware/PYBV10-DP-20260406-v1.28.0.hex"
         },
         {
           "build": "PYBV10-NETWORK",
@@ -2719,13 +2719,6 @@
           "url": "https://micropython.org/resources/firmware/PYBV11-20260824-v1.29.0.hex"
         },
         {
-          "build": "PYBV11-DP",
-          "variant": "DP",
-          "version": "1.29.0",
-          "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/PYBV11-DP-20260824-v1.29.0.hex"
-        },
-        {
           "build": "PYBV11-THREAD",
           "variant": "THREAD",
           "version": "1.29.0",
@@ -2738,6 +2731,13 @@
           "version": "1.29.0",
           "date": "20260824",
           "url": "https://micropython.org/resources/firmware/PYBV11-DP_THREAD-20260824-v1.29.0.hex"
+        },
+        {
+          "build": "PYBV11-DP",
+          "variant": "DP",
+          "version": "1.29.0",
+          "date": "20260824",
+          "url": "https://micropython.org/resources/firmware/PYBV11-DP-20260824-v1.29.0.hex"
         },
         {
           "build": "PYBV11-NETWORK",
@@ -2754,13 +2754,6 @@
           "url": "https://micropython.org/resources/firmware/PYBV11-20260406-v1.28.0.hex"
         },
         {
-          "build": "PYBV11-DP",
-          "variant": "DP",
-          "version": "1.28.0",
-          "date": "20260406",
-          "url": "https://micropython.org/resources/firmware/PYBV11-DP-20260406-v1.28.0.hex"
-        },
-        {
           "build": "PYBV11-THREAD",
           "variant": "THREAD",
           "version": "1.28.0",
@@ -2773,6 +2766,13 @@
           "version": "1.28.0",
           "date": "20260406",
           "url": "https://micropython.org/resources/firmware/PYBV11-DP_THREAD-20260406-v1.28.0.hex"
+        },
+        {
+          "build": "PYBV11-DP",
+          "variant": "DP",
+          "version": "1.28.0",
+          "date": "20260406",
+          "url": "https://micropython.org/resources/firmware/PYBV11-DP-20260406-v1.28.0.hex"
         },
         {
           "build": "PYBV11-NETWORK",
@@ -3003,8 +3003,8 @@
       "url": "https://www.infineon.com/evaluation-board/kit-pse84-ai",
       "variants": {},
       "flashOffset": null,
-      "image": null,
-      "thumb": null,
+      "image": "https://micropython.org/resources/micropython-media/boards/KIT_PSE84_AI/kit_pse84_ai.jpg",
+      "thumb": "KIT_PSE84_AI.jpg",
       "builds": [],
       "flash": {
         "bytes": 524288,
@@ -11157,11 +11157,11 @@
           "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-20260824-v1.29.0.uf2"
         },
         {
-          "build": "WEACTSTUDIO-FLASH_4M",
-          "variant": "FLASH_4M",
+          "build": "WEACTSTUDIO-FLASH_2M",
+          "variant": "FLASH_2M",
           "version": "1.29.0",
           "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-FLASH_4M-20260824-v1.29.0.uf2"
+          "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-FLASH_2M-20260824-v1.29.0.uf2"
         },
         {
           "build": "WEACTSTUDIO-FLASH_8M",
@@ -11171,11 +11171,11 @@
           "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-FLASH_8M-20260824-v1.29.0.uf2"
         },
         {
-          "build": "WEACTSTUDIO-FLASH_2M",
-          "variant": "FLASH_2M",
+          "build": "WEACTSTUDIO-FLASH_4M",
+          "variant": "FLASH_4M",
           "version": "1.29.0",
           "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-FLASH_2M-20260824-v1.29.0.uf2"
+          "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-FLASH_4M-20260824-v1.29.0.uf2"
         },
         {
           "build": "WEACTSTUDIO",
@@ -11185,11 +11185,11 @@
           "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-20260406-v1.28.0.uf2"
         },
         {
-          "build": "WEACTSTUDIO-FLASH_4M",
-          "variant": "FLASH_4M",
+          "build": "WEACTSTUDIO-FLASH_2M",
+          "variant": "FLASH_2M",
           "version": "1.28.0",
           "date": "20260406",
-          "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-FLASH_4M-20260406-v1.28.0.uf2"
+          "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-FLASH_2M-20260406-v1.28.0.uf2"
         },
         {
           "build": "WEACTSTUDIO-FLASH_8M",
@@ -11199,11 +11199,11 @@
           "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-FLASH_8M-20260406-v1.28.0.uf2"
         },
         {
-          "build": "WEACTSTUDIO-FLASH_2M",
-          "variant": "FLASH_2M",
+          "build": "WEACTSTUDIO-FLASH_4M",
+          "variant": "FLASH_4M",
           "version": "1.28.0",
           "date": "20260406",
-          "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-FLASH_2M-20260406-v1.28.0.uf2"
+          "url": "https://micropython.org/resources/firmware/WEACTSTUDIO-FLASH_4M-20260406-v1.28.0.uf2"
         }
       ],
       "flash": null,
@@ -11467,6 +11467,13 @@
           "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-20260824-v1.29.0.hex"
         },
         {
+          "build": "WEACT_F411_BLACKPILL-V20_FLASH_4M",
+          "variant": "V20_FLASH_4M",
+          "version": "1.29.0",
+          "date": "20260824",
+          "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V20_FLASH_4M-20260824-v1.29.0.hex"
+        },
+        {
           "build": "WEACT_F411_BLACKPILL-V31_FLASH_8M",
           "variant": "V31_FLASH_8M",
           "version": "1.29.0",
@@ -11481,20 +11488,6 @@
           "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V13_FLASH_4M-20260824-v1.29.0.hex"
         },
         {
-          "build": "WEACT_F411_BLACKPILL-V13",
-          "variant": "V13",
-          "version": "1.29.0",
-          "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V13-20260824-v1.29.0.hex"
-        },
-        {
-          "build": "WEACT_F411_BLACKPILL-V20_FLASH_4M",
-          "variant": "V20_FLASH_4M",
-          "version": "1.29.0",
-          "date": "20260824",
-          "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V20_FLASH_4M-20260824-v1.29.0.hex"
-        },
-        {
           "build": "WEACT_F411_BLACKPILL-V31_XTAL_8M",
           "variant": "V31_XTAL_8M",
           "version": "1.29.0",
@@ -11502,11 +11495,25 @@
           "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V31_XTAL_8M-20260824-v1.29.0.hex"
         },
         {
+          "build": "WEACT_F411_BLACKPILL-V13",
+          "variant": "V13",
+          "version": "1.29.0",
+          "date": "20260824",
+          "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V13-20260824-v1.29.0.hex"
+        },
+        {
           "build": "WEACT_F411_BLACKPILL",
           "variant": null,
           "version": "1.28.0",
           "date": "20260406",
           "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-20260406-v1.28.0.hex"
+        },
+        {
+          "build": "WEACT_F411_BLACKPILL-V20_FLASH_4M",
+          "variant": "V20_FLASH_4M",
+          "version": "1.28.0",
+          "date": "20260406",
+          "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V20_FLASH_4M-20260406-v1.28.0.hex"
         },
         {
           "build": "WEACT_F411_BLACKPILL-V31_FLASH_8M",
@@ -11523,25 +11530,18 @@
           "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V13_FLASH_4M-20260406-v1.28.0.hex"
         },
         {
-          "build": "WEACT_F411_BLACKPILL-V13",
-          "variant": "V13",
-          "version": "1.28.0",
-          "date": "20260406",
-          "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V13-20260406-v1.28.0.hex"
-        },
-        {
-          "build": "WEACT_F411_BLACKPILL-V20_FLASH_4M",
-          "variant": "V20_FLASH_4M",
-          "version": "1.28.0",
-          "date": "20260406",
-          "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V20_FLASH_4M-20260406-v1.28.0.hex"
-        },
-        {
           "build": "WEACT_F411_BLACKPILL-V31_XTAL_8M",
           "variant": "V31_XTAL_8M",
           "version": "1.28.0",
           "date": "20260406",
           "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V31_XTAL_8M-20260406-v1.28.0.hex"
+        },
+        {
+          "build": "WEACT_F411_BLACKPILL-V13",
+          "variant": "V13",
+          "version": "1.28.0",
+          "date": "20260406",
+          "url": "https://micropython.org/resources/firmware/WEACT_F411_BLACKPILL-V13-20260406-v1.28.0.hex"
         }
       ],
       "flash": {
