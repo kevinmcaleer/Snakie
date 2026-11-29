@@ -19,11 +19,11 @@ import {
   type FirmwareUpdate
 } from './firmware-version'
 import {
-  STATUS_TIPS,
   TIP_FADE_MS,
   nextTipDelayMs,
   pickTipIndex,
   shouldShowTip,
+  tipsFor,
   type StatusTip
 } from './status-tips'
 import { isVirtualPort, VIRTUAL_PORT_PATH, VIRTUAL_PORT_SHORT } from '../../../shared/virtual-device'
@@ -47,7 +47,12 @@ import {
   type SwitcherTarget
 } from './runtime-switcher'
 import { pushSimDialect, setSimDialect, useSimDialect } from '../store/sim-dialect'
+import { SESSION } from '../lib/first-minute'
 import './StatusBar.css'
+
+/** A brand-new user's first session draws only from the beginner tips (#1361):
+ *  Run, Stop, Learn — not the Part Editor. Fixed for the page load. */
+const SESSION_TIPS = tipsFor(SESSION.firstSession)
 
 /**
  * STATUS BAR (issue #71)
@@ -407,7 +412,7 @@ export function StatusBar({
   })
 
   useEffect(() => {
-    if (!tipSlotFree || STATUS_TIPS.length === 0) {
+    if (!tipSlotFree || SESSION_TIPS.length === 0) {
       // Real content owns the bar (or tips are off) — vacate immediately.
       setTip(null)
       setTipFaded(true)
@@ -423,9 +428,9 @@ export function StatusBar({
       )
     }
     const show = (): void => {
-      const i = pickTipIndex(STATUS_TIPS.length, tipIndexRef.current)
+      const i = pickTipIndex(SESSION_TIPS.length, tipIndexRef.current)
       tipIndexRef.current = i
-      setTip(STATUS_TIPS[i])
+      setTip(SESSION_TIPS[i])
       // Mounted at opacity 0; lift the flag a beat later so the CSS
       // transition runs the fade-in.
       later(30, () => setTipFaded(false))

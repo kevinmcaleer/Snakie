@@ -720,10 +720,17 @@ export function instrumentsForBinds(binds: Record<string, string>): Set<string> 
  * the dock is never empty on first open. Pin-kind ids (scope/meter) are NOT
  * included — their visibility is summoned on open, kept as today.
  */
-export function defaultVisibility(inUse: Set<string>): Record<string, boolean> {
+export function defaultVisibility(
+  inUse: Set<string>,
+  opts: { plotter?: boolean } = {}
+): Record<string, boolean> {
+  // `plotter: false` (#1361): a user new since the quiet-first-minute rule gets
+  // the Plotter folded until their program prints numbers to plot — the
+  // simulator's demo data on an empty graph is not their first minute.
+  const plotterOn = opts.plotter ?? true
   const vis: Record<string, boolean> = {}
   for (const id of SINGLETON_IDS) {
-    vis[id] = inUse.has(id) || id === 'plotter'
+    vis[id] = inUse.has(id) || (id === 'plotter' && plotterOn)
   }
   return vis
 }

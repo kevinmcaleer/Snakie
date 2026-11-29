@@ -3,19 +3,28 @@
 # Shown one at a time in the status bar — ONLY while the bar has nothing real
 # to say — prefixed with a 💡 by the renderer (don't add the emoji here).
 #
-# Format: a flat list of items, each with a required `text` and an optional
+# Format: a flat list of items, each with a required `text`, an optional
 # `href` (a docs.snakie.org / app.snakie.org link, opened in the external
-# browser when the tip is clicked). Parsed by `parseTipsYaml` in
+# browser when the tip is clicked), and an optional `beginner: true`. A
+# brand-new user's first session draws ONLY from the beginner tips (#1361), so
+# keep those to the first things anyone does: Run, Stop, Learn. Parsed by `parseTipsYaml` in
 # status-tips.ts — keep it to this simple `- text:` / `href:` shape (plain
 # one-line scalars, no `: ` inside a value; a parity unit test checks the file
 # still reads identically under a full YAML parser).
 
+- text: Press ▶ Run to send your code to the board. No board plugged in? It runs on the built-in simulated one.
+  beginner: true
+- text: Change a number in the code, then press ▶ Run again to see what it does.
+  beginner: true
+- text: While a program runs, the red Stop button halts it so you can change it and run again.
+  beginner: true
 - text: No board handy? Connect the built-in simulated device and run MicroPython entirely offline.
 - text: Click the version number at the right of this bar to check for a Snakie update.
 - text: The ⚡ Flash firmware button installs MicroPython for you — Pico (UF2), ESP boards (esptool) and the BBC micro:bit.
 - text: Snakie can warn you when a newer MicroPython exists for the connected board — toggle the check in Settings → Editor.
 - text: New to Snakie? The 📚 Learn panel has guided, hands-on tutorials right inside the app.
   href: https://docs.snakie.org/tutorials/
+  beginner: true
 - text: Drag parts from the library straight onto the breadboard in the Board View.
 - text: Hover a pin on the breadboard to see everything it can do — PWM, ADC, I²C, SPI and more.
 - text: Wires in the Board View are labelled with the variable names from your code, so a wired board reads at a glance.
