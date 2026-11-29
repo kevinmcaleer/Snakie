@@ -32,6 +32,7 @@ import {
   SIM_DIALECT_DEFAULT,
   type SimDialect
 } from '../../../shared/sim-dialect'
+import { PIN_WATCH_PY, PinEventStream, type PinEvent } from '../../../shared/sim-pins'
 
 /** How often the simulated board "prints" a telemetry frame (matches the desktop sim). */
 const TELEMETRY_INTERVAL_MS = 120
@@ -79,6 +80,7 @@ const SYSTEM_DIRS = new Set(['dev', 'proc', 'tmp', 'home'])
 export function createWebDeviceApi(): Record<string, unknown> {
   const dataSubs = new Set<(chunk: Uint8Array) => void>()
   const statusSubs = new Set<(status: DeviceStatus) => void>()
+  const pinSubs = new Set<(event: PinEvent) => void>()
   let state: ConnState = 'disconnected'
   let runtime: WorkerMicroPythonRuntime | null = null
   // Synthetic-telemetry clock (drives the instruments + the Board Viewer probe),
@@ -100,9 +102,14 @@ export function createWebDeviceApi(): Record<string, unknown> {
   // The running program's own telemetry replaces the demo's (see the gate).
   const demoGate = new DemoTelemetryGate()
   const outDecoder = new TextDecoder()
+  // The simulator's pin-state messages (#1362) are lifted out of its output and
+  // sent to `onPin` instead, so the console never shows them.
+  let pinStream = new PinEventStream()
   const emitProgramData = (chunk: Uint8Array): void => {
-    demoGate.note(outDecoder.decode(chunk, { stream: true }))
-    emitData(chunk)
+    const { text, events } = pinStream.push(outDecoder.decode(chunk, { stream: true }))
+    demoGate.note(text)
+    for (const event of events) pinSubs.forEach((cb) => cb(event))
+    if (text) emitData(enc.encode(text))
   }
 
   const emitTelemetryFrame = (): void => {
@@ -141,6 +148,7 @@ export function createWebDeviceApi(): Record<string, unknown> {
       if (state === 'connected') return
       setState('connecting')
       runtime = new WorkerMicroPythonRuntime()
+      pinStream = new PinEventStream()
       try {
         await runtime.init(emitProgramData, heapBytes)
         bootedHeapBytes = heapBytes
@@ -211,6 +219,9 @@ export function createWebDeviceApi(): Record<string, unknown> {
       if (!runtime) return
       demoGate.begin(code)
       try {
+        // Ask the simulated `machine` module to report its pins (#1362). Before
+        // every run: Stop restarts the interpreter, which forgets it.
+        await runtime.runCaptured(PIN_WATCH_PY).catch(() => undefined)
         await runtime.runStream(code)
       } finally {
         demoGate.end()
@@ -397,6 +408,11 @@ export function createWebDeviceApi(): Record<string, unknown> {
     onStatus: (cb: (status: DeviceStatus) => void) => {
       statusSubs.add(cb)
       return () => statusSubs.delete(cb)
+    },
+
+    onPin: (cb: (event: PinEvent) => void) => {
+      pinSubs.add(cb)
+      return () => pinSubs.delete(cb)
     }
   }
 }

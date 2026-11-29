@@ -139,7 +139,8 @@ if (!w.api) {
       rename: P(undefined),
       stat: P({ isDir: false, size: 0 }),
       onData: unsub,
-      onStatus: unsub
+      onStatus: unsub,
+      onPin: unsub
     },
     fs: {
       openFolderDialog: P(null),

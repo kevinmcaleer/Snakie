@@ -106,7 +106,9 @@ export function createWebDeviceRouter(): Record<string, unknown> {
         a()
         b()
       }
-    }
+    },
+    // Live pin states come from the simulator alone (#1362).
+    onPin: (cb: (e: unknown) => void) => call(sim, 'onPin', cb)
   }
 }
 
