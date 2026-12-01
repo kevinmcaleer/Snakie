@@ -1,0 +1,1 @@
+- **Design lint: stylesheets can't add raw colours or off-grid sizes (#1275).** 

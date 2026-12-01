@@ -82,7 +82,8 @@ and amber is only a warning. See `theme-parity-audit.md`.
 
 | Command | Use it when |
 |---|---|
-| `npm run design:contrast` | You change a token. It exits 1 if any graded pairing fails |
+| `npm run design:contrast` | You change a token. It exits 1 if any graded pairing fails (also runs in `npm test`) |
+| `npm run lint:design` | Always runs in `npm test`. Fails when a stylesheet adds raw colours, font sizes, font families or off-grid spacing. After removing some, `npm run lint:design -- --update` lowers the baseline |
 | `npm run design:rendered` | You change a screen. It renders 16 screens in both skins and scores every run of text against the pixels behind it |
 | `npm run design:audit` | You want the raw-value, fallback, sprawl and Soft Shell residue counts, or want to check that no component sheet out-ranks `flat.css` |
 

@@ -40,7 +40,8 @@
     "dist:linux": "electron-vite build && electron-builder --linux",
     "typecheck:test": "tsc --noEmit -p tsconfig.test.json --composite false",
     "test:e2e": "playwright test",
-    "typecheck:storybook": "tsc --noEmit -p tsconfig.storybook.json --composite false"
+    "typecheck:storybook": "tsc --noEmit -p tsconfig.storybook.json --composite false",
+    "lint:design": "node scripts/design/lint-design.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",
