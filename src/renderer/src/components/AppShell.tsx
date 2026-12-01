@@ -28,7 +28,8 @@ const RobotDockPanel = lazy(() => import('./RobotDockPanel'))
 // key) — lazy so the canvas editor + codecs load only when opened.
 const SpriteEditor = lazy(() => import('./SpriteEditor').then((m) => ({ default: m.SpriteEditor })))
 import { MiniViewer } from './MiniViewer'
-import { MiniBoardView } from './MiniBoardView'
+import { FloatingBoard } from './FloatingBoard'
+import { InstrumentRail } from './InstrumentRail'
 import { useTheme } from '../hooks/useTheme'
 import { Toolbar } from './Toolbar'
 import { ActivityBar, ActivityView, DESKTOP_ONLY_VIEWS } from './ActivityBar'
@@ -123,9 +124,15 @@ import { readRobotModel } from '../../../shared/krf'
 import { isUrdfPath } from './urdf-target'
 import { useEditorSettings } from '../store/settings'
 import { useViewportSize } from '../hooks/useViewportSize'
-import { BoardPip, CompactSheet, type SheetTab } from './CompactSheet'
+import { CompactSheet, type SheetTab } from './CompactSheet'
+import { setFloatBoard } from '../lib/float-board'
 import { useLivePins } from '../store/sim-pins-live'
-import { isSheetMin, nextSheetSnap, sheetSnaps } from './sheet-snap'
+import { isSheetMin, nextSheetSnap, sheetBarPx, sheetSnaps } from './sheet-snap'
+import { openCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
+import { LessonSeeder } from './LessonSeeder'
+import { LessonSheetNav, LessonView } from './LessonView'
+import { useTutorials } from '../store/tutorials'
+import { BoardDialogHost } from './BoardDialog'
 import './AppShell.css'
 
 /**
@@ -447,7 +454,6 @@ export function AppShell(): JSX.Element {
   const compactRef = useRef(compact)
   compactRef.current = compact
   const [sheetTab, setSheetTab] = useState<SheetTab>('console')
-  const [pipHidden, setPipHidden] = useLocalStorage<boolean>('snakie.compact.pipHidden', false)
   // The quiet first minute (#1361): on a brand-new user's phone the floating
   // board would sit over the starter code, so it waits for their first Run —
   // and then appears just as the LED starts blinking.
@@ -460,6 +466,23 @@ export function AppShell(): JSX.Element {
   const livePins = useLivePins()
   const [peekClosedRun, setPeekClosedRun] = useState(-1)
   const pipPeek = livePins.running && livePins.pins.size > 0 && peekClosedRun !== livePins.run
+  // Wide screens: the full board viewer is the console's Board tab (#1404), a
+  // bottom sheet you resize with the console's bar. Opening it from the floating
+  // card raises the console to at least half the column so the board is big.
+  const [boardSheet, setBoardSheet] = useState(false)
+  const openBoardSheet = useCallback((): void => {
+    setBoardSheet(true)
+    openPanel(shellRef)
+    // Let the panel expand before reading its size.
+    window.requestAnimationFrame(() => {
+      const group = vGroupRef.current
+      if (!group) return
+      const [, bottom = 0] = group.getLayout()
+      if (bottom < 50) group.setLayout([45, 55])
+    })
+  }, [openPanel])
+  // The instrument the rail last opened (epic #1402), highlighted while open.
+  const [railSelected, setRailSelected] = useState<string | null>(null)
   // Opening an instrument reveals the dock on a wide screen; on a small one the
   // dock lives in the sheet, so show the sheet's Instruments tab instead.
   const revealSheetInstruments = useCallback((): void => {
@@ -498,21 +521,91 @@ export function AppShell(): JSX.Element {
     const group = vGroupRef.current
     if (!group) return
     const [, sheet = 0] = group.getLayout()
-    setSheetSize(nextSheetSnap(sheet, sheetSnaps(columnHeight())), true)
+    setSheetSize(nextSheetSnap(sheet, sheetSnaps(columnHeight(), sheetBarPx())), true)
   }, [setSheetSize])
   // Choosing a tab on a minimised sheet opens it — the tab names are all you
   // can see there, so tapping one must show that tab.
   const raiseSheetIfMin = useCallback((): void => {
     const group = vGroupRef.current
     if (!group) return
-    const snaps = sheetSnaps(columnHeight())
+    const snaps = sheetSnaps(columnHeight(), sheetBarPx())
     const [, sheet = 0] = group.getLayout()
     if (isSheetMin(sheet, snaps)) setSheetSize(snaps[1], true)
   }, [setSheetSize])
+  // Phones: opening the instrument catalogue (#1387) from the sheet folds the
+  // sheet down to its bar, so the catalogue gets the screen. Open on a card
+  // brings the sheet back up with that instrument showing.
+  const catalogTab = useInstrumentCatalog()
+  useEffect(() => {
+    if (!catalogTab.focused || !compactRef.current) return
+    const snaps = sheetSnaps(columnHeight())
+    setSheetSize(snaps[0], true)
+  }, [catalogTab.focused, setSheetSize])
+
+  // --- Lessons (#1416, epic #1412) ------------------------------------------
+  // A lesson reads at about a third of the window on a wide screen (the width
+  // Kev approved), and the learner's own drag is remembered. Leaving Learn puts
+  // the side panel back to the width it had before.
+  const tutorials = useTutorials()
+  const lessonOpen = !!tutorials.course && tutorials.lessonIndex >= 0
+  const lessonKey = lessonOpen ? `${tutorials.course?.id}#${tutorials.lessonIndex}` : ''
+  const beforeLearnSize = useRef<number | null>(null)
+  // Only the learner's own drag of the divider counts as "their width".
+  const learnDragging = useRef(false)
+  useEffect(() => {
+    if (compact || soloWorkspace) return
+    const panel = filesRef.current
+    if (!panel) return
+    if (activityView === 'learn') {
+      if (panel.isCollapsed()) return
+      const size = panel.getSize()
+      // A third of the WINDOW, but never more than 40% of the panel group, so
+      // the editor keeps room when the instrument dock is open beside it.
+      const groupPx = document.querySelector('.shell__panels')?.getBoundingClientRect().width ?? 0
+      let want = groupPx > 0 ? Math.min(40, ((window.innerWidth / 3) / groupPx) * 100) : 33
+      try {
+        const mine = Number(window.localStorage.getItem('snakie.lessons.width'))
+        if (mine) want = mine
+      } catch {
+        // default
+      }
+      if (beforeLearnSize.current === null) beforeLearnSize.current = size
+      if (Math.abs(size - want) > 0.5) panel.resize(want)
+    } else if (beforeLearnSize.current !== null) {
+      if (!panel.isCollapsed()) panel.resize(beforeLearnSize.current)
+      beforeLearnSize.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activityView, compact, soloWorkspace, filesCollapsed])
+  // On a small screen a lesson reads in the sheet's Lesson tab: opening one
+  // closes the Learn drawer and lifts the sheet to its middle stop.
+  useEffect(() => {
+    if (!compact || !lessonKey) return
+    setSheetTab('lesson')
+    filesRef.current?.collapse()
+    setMenuOpenRef.current?.(false)
+    window.setTimeout(() => {
+      const group = vGroupRef.current
+      if (!group) return
+      const [, sheet = 0] = group.getLayout()
+      const snaps = sheetSnaps(columnHeight(), sheetBarPx())
+      if (sheet < snaps[1] - 1) {
+        openPanel(shellRef)
+        setSheetSize(snaps[1], true)
+      }
+    }, 0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact, lessonKey])
+  useEffect(() => {
+    if (!lessonOpen && sheetTab === 'lesson') setSheetTab('console')
+  }, [lessonOpen, sheetTab])
+  const setMenuOpenRef = useRef<((open: boolean) => void) | null>(null)
+
   // Phones: the activity bar is folded into a drawer the toolbar's ☰ opens,
   // together with the side panel.
   const phone = viewport === 'phone'
   const [menuOpen, setMenuOpen] = useState(false)
+  setMenuOpenRef.current = setMenuOpen
   useEffect(() => {
     if (!phone) setMenuOpen(false)
   }, [phone])
@@ -637,6 +730,12 @@ export function AppShell(): JSX.Element {
   const visibility = useMemo(
     () => normaliseVisibility(visibilityRaw, initialDefaultsRef.current as Record<string, boolean>),
     [visibilityRaw]
+  )
+  // The instrument catalogue tab (#1387) suggests for the file on the board and
+  // says which instruments are already showing.
+  const catalogProps = useMemo(
+    () => ({ source: boardSource, isPython: boardIsPython, shown: visibility }),
+    [boardSource, boardIsPython, visibility]
   )
   const setVisibility = setVisibilityRaw as (v: InstrumentVisibility) => void
 
@@ -1391,6 +1490,9 @@ export function AppShell(): JSX.Element {
     setVisibility(next)
     setDockOpen(true)
     revealSheetInstruments()
+    // A sheet folded down to its bar (e.g. by the instrument catalogue) comes
+    // back up, or the instrument would open where nobody can see it.
+    if (compactRef.current) raiseSheetIfMin()
     // And SCROLL IT INTO VIEW. The dock is a column with the mini board and the
     // always-on Plotter above, so a newly shown instrument lands below the fold
     // on a laptop screen — "opened" in the sense that it exists somewhere, which
@@ -1773,6 +1875,7 @@ export function AppShell(): JSX.Element {
             EditorArea): as a row here it pushed the whole app down. */}
       </NoticeStack>
       <Toolbar />
+      <LessonSeeder />
 
       <div className="shell__body shell__main">
         <ActivityBar
@@ -1830,7 +1933,17 @@ export function AppShell(): JSX.Element {
           <PanelGroup
             direction="horizontal"
             ref={hGroupRef}
-            onLayout={(sizes) => layout.recordSizes('horizontal', sizes)}
+            onLayout={(sizes) => {
+              layout.recordSizes('horizontal', sizes)
+              // The learner's own Learn width is remembered (#1416).
+              if (learnDragging.current && activityView === 'learn' && !compact && sizes[0] > 5) {
+                try {
+                  window.localStorage.setItem('snakie.lessons.width', String(Math.round(sizes[0])))
+                } catch {
+                  // not remembered
+                }
+              }
+            }}
             className="shell__panels"
           >
             <Panel
@@ -1850,6 +1963,9 @@ export function AppShell(): JSX.Element {
               dragging this divider (any activity-bar button opens it for a purpose),
               so a visible resize thread there would be misleading (#…). */}
             <PanelResizeHandle
+              onDragging={(d) => {
+                learnDragging.current = d
+              }}
               className={`resize-handle resize-handle--vertical resize-handle--files${filesCollapsed ? ' is-collapsed' : ''}`}
             />
 
@@ -1873,6 +1989,7 @@ export function AppShell(): JSX.Element {
                   <Panel order={1} minSize={20}>
                     <div className="shell__editor-region">
                       <EditorArea
+                        catalog={catalogProps}
                         chatOpen={!rightCollapsed}
                         onToggleChat={IS_WEB ? undefined : () => toggle(rightRef)}
                         partsNotice={
@@ -1888,21 +2005,23 @@ export function AppShell(): JSX.Element {
                         }
                       />
                     </div>
+                    {/* Small screens: the same floating board card (#1403), over the
+                        editor (not over an open side drawer, #1406). A brand-new user's waits for their first Run (#1361);
+                        a running program brings it back even if it was closed (#1362). */}
                     {compact &&
                       dockWorkspace &&
                       !focus &&
-                      ((!pipHidden && !pipHeld) || pipPeek) &&
+                      filesCollapsed &&
+                      (!pipHeld || pipPeek) &&
                       sheetTab !== 'board' && (
-                        <BoardPip
+                        <FloatingBoard
+                          compact
+                          source={boardSource}
+                          isPython={boardIsPython}
                           peek={pipPeek}
-                          onOpen={() => showSheetTab('board')}
-                          onHide={() => {
-                            setPipHidden(true)
-                            setPeekClosedRun(livePins.run)
-                          }}
-                        >
-                          <MiniBoardView source={boardSource} isPython={boardIsPython} />
-                        </BoardPip>
+                          onOpenFull={() => showSheetTab('board')}
+                          onClosed={() => setPeekClosedRun(livePins.run)}
+                        />
                       )}
                   </Panel>
 
@@ -1923,23 +2042,32 @@ export function AppShell(): JSX.Element {
                   >
                     <ShellPanel
                       chatOpen={!rightCollapsed}
+                      board={
+                        !compact && dockWorkspace ? (
+                          <MiniViewer source={boardSource} isPython={boardIsPython} large />
+                        ) : undefined
+                      }
+                      boardShown={boardSheet}
+                      onShowBoard={(shown) => (shown ? openBoardSheet() : setBoardSheet(false))}
                       onCollapse={() => {
                         if (!exitFocus()) toggle(shellRef)
                       }}
                     />
                     {compact && (
                       <CompactSheet
-                        tab={dockWorkspace ? sheetTab : 'console'}
+                        tab={dockWorkspace || sheetTab === 'lesson' ? sheetTab : 'console'}
+                        lesson={lessonOpen ? <LessonView variant="sheet" /> : undefined}
+                        lessonNav={lessonOpen ? <LessonSheetNav /> : undefined}
                         onTab={(tab) => {
                           setSheetTab(tab)
-                          if (tab === 'board') setPipHidden(false)
+                          if (tab === 'board') setFloatBoard({ mode: 'card' }, 'compact')
                           raiseSheetIfMin()
                         }}
                         onGrip={snapSheet}
                         onSize={setSheetSize}
                         board={
                           dockWorkspace ? (
-                            <MiniViewer source={boardSource} isPython={boardIsPython} />
+                            <MiniViewer source={boardSource} isPython={boardIsPython} large />
                           ) : null
                         }
                         instruments={
@@ -1957,6 +2085,20 @@ export function AppShell(): JSX.Element {
                     )}
                   </Panel>
                 </PanelGroup>
+                {/* The wide-screen mini board floats over the code (#1403), the
+                    same card as the phone's floating board. */}
+                {!compact &&
+                  dockWorkspace &&
+                  !focus &&
+                  !catalogTab.focused &&
+                  !(boardSheet && !shellCollapsed) && (
+                    <FloatingBoard
+                      source={boardSource}
+                      isPython={boardIsPython}
+                      held={pipHeld}
+                      onOpenFull={openBoardSheet}
+                    />
+                  )}
                 {/* Reopen rail (#592): when the console is collapsed to nothing, a
                   slim clickable bar is its own reopen affordance (the global
                   toolbar toggle is gone). */}
@@ -2081,33 +2223,8 @@ export function AppShell(): JSX.Element {
             Instruments button or an incoming `instruments:open`. */}
         {instrumentsVisible && dockWorkspace && !compact && (
           <aside className="shell__dock shell__dock--mini" aria-label="Instrument dock">
-            {/* Per-panel collapse (#592) — the dock hides itself; the toolbar
-                Instruments toggle is gone, so the reopen rail below takes over. */}
-            <button
-              type="button"
-              className="shell__dock-collapse"
-              onClick={() => setDockOpen(false)}
-              title="Hide the instrument dock"
-              aria-label="Hide the instrument dock"
-            >
-              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path
-                  d="M6 4l4 4-4 4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            {/* Dock-top slot (#595): the Code workspace gets the MiniViewer card —
-                a Board/3D peek that expands to the matching workspace. (Electronics
-                and Build are self-contained — the Board View / URDF editor fill the
-                area — so the whole dock is gated to Code above.) */}
-            <div className="shell__miniviewer">
-              <MiniViewer source={boardSource} isPython={boardIsPython} />
-            </div>
+            {/* The mini board floats over the code now (#1403); the rail beside
+                this panel opens and closes it (epic #1402). */}
             <InstrumentDockRegion
               host={instruments}
               vis={visibility}
@@ -2117,41 +2234,35 @@ export function AppShell(): JSX.Element {
             />
           </aside>
         )}
-        {/* Reopen rail (#592): when the dock is hidden, a slim clickable rail at
-            the far right is its own reopen affordance. Code only — Electronics and
-            Build have no instrument dock (the Board View / URDF editor fill the area). */}
-        {!dockOpen && !focus && dockWorkspace && !compact && (
-          <button
-            type="button"
-            className="shell__dock-rail"
-            onClick={() => setDockOpen(true)}
-            title="Show the instrument dock"
-            aria-label="Show the instrument dock"
-          >
-            {/* Expand affordance at the top of the collapsed rail (#…) — signals the
-                panel can be opened (it slides back in from the right). */}
-            <svg
-              className="shell__dock-rail-icon"
-              width="13"
-              height="13"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M10 4L6 8l4 4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="shell__dock-rail-label">Instruments</span>
-          </button>
+        {/* Instrument rail (epic #1402): always there on a wide Code/Blocks screen,
+            beside the panel when it is open and on its own when it is closed. */}
+        {!focus && dockWorkspace && !compact && (
+          <InstrumentRail
+            vis={visibility}
+            inUse={inUse}
+            open={dockOpen}
+            selected={railSelected}
+            running={livePins.running}
+            onToggleOpen={() => setDockOpen(!dockOpen)}
+            onPick={(id) => {
+              if (id === null) {
+                // All instruments opens the full-page catalogue (#1387).
+                openCatalog()
+                return
+              }
+              if (dockOpen && railSelected === id) {
+                setDockOpen(false)
+                return
+              }
+              setRailSelected(id)
+              revealInstrumentRef.current([id])
+            }}
+          />
         )}
       </div>
 
+      {/* Which board to run on, when there is none (#1397). */}
+      <BoardDialogHost />
       <StatusBar
         instrumentsLive={instrumentsLive}
         instrumentCount={openInstruments.length}

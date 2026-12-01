@@ -2,6 +2,12 @@ import { CLOSE_TAB_EVENT } from './editorBridge'
 import { useEffect } from 'react'
 import { BlocksIcon } from './ui-icons'
 import { useWorkspace } from '../store/workspace'
+import {
+  blurCatalog,
+  closeCatalog,
+  openCatalog,
+  useInstrumentCatalog
+} from '../lib/instrument-catalog'
 import './EditorTabs.css'
 
 /**
@@ -19,6 +25,37 @@ import './EditorTabs.css'
  */
 export function EditorTabs(): JSX.Element | null {
   const { openFiles, activeId, setActive, closeFile, newFile } = useWorkspace()
+  const catalog = useInstrumentCatalog()
+
+  // The instrument catalogue (#1387) is a tab beside the files, not one of them:
+  // nothing to save, and Run still runs the file you were on.
+  const catalogTab = catalog.open ? (
+    <div
+      role="tab"
+      aria-selected={catalog.focused}
+      className={`editor-tab editor-tab--catalog${catalog.focused ? ' editor-tab--active' : ''}`}
+      onClick={openCatalog}
+      title="All instruments"
+    >
+      <span className="editor-tab__label">Instruments</span>
+      <button
+        type="button"
+        className="editor-tab__close"
+        title="Close"
+        aria-label="Close Instruments"
+        onClick={(e) => {
+          e.stopPropagation()
+          closeCatalog()
+        }}
+      >
+        ×
+      </button>
+    </div>
+  ) : null
+  const pick = (id: string): void => {
+    blurCatalog()
+    setActive(id)
+  }
 
   // Close a tab, confirming first if it has unsaved edits.
   function requestClose(id: string): void {
@@ -37,6 +74,11 @@ export function EditorTabs(): JSX.Element | null {
 
       // Ctrl/Cmd+W -> close the active tab.
       if ((e.key === 'w' || e.key === 'W') && !e.shiftKey) {
+        if (catalog.focused) {
+          e.preventDefault()
+          closeCatalog()
+          return
+        }
         if (!activeId) return
         e.preventDefault()
         requestClose(activeId)
@@ -51,7 +93,7 @@ export function EditorTabs(): JSX.Element | null {
         const base = idx === -1 ? 0 : idx
         const len = openFiles.length
         const nextIdx = e.shiftKey ? (base - 1 + len) % len : (base + 1) % len
-        setActive(openFiles[nextIdx].id)
+        pick(openFiles[nextIdx].id)
       }
     }
 
@@ -70,12 +112,13 @@ export function EditorTabs(): JSX.Element | null {
       window.removeEventListener(CLOSE_TAB_EVENT, onCloseTab)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openFiles, activeId, setActive, closeFile])
+  }, [openFiles, activeId, setActive, closeFile, catalog.focused])
 
   if (openFiles.length === 0) {
     // Thin empty-state bar keeps the layout stable and still offers a `+`.
     return (
       <div className="editor-tabs editor-tabs--empty" role="tablist" aria-label="Open files">
+        {catalogTab}
         <button
           type="button"
           className="editor-tabs__new"
@@ -92,14 +135,14 @@ export function EditorTabs(): JSX.Element | null {
   return (
     <div className="editor-tabs" role="tablist" aria-label="Open files">
       {openFiles.map((file) => {
-        const active = file.id === activeId
+        const active = file.id === activeId && !catalog.focused
         return (
           <div
             key={file.id}
             role="tab"
             aria-selected={active}
             className={`editor-tab${active ? ' editor-tab--active' : ''}`}
-            onClick={() => setActive(file.id)}
+            onClick={() => pick(file.id)}
             onMouseDown={(e) => {
               // Middle-click closes, matching common editor behaviour.
               if (e.button === 1) {
@@ -144,6 +187,7 @@ export function EditorTabs(): JSX.Element | null {
           </div>
         )
       })}
+      {catalogTab}
       <button
         type="button"
         className="editor-tabs__new"

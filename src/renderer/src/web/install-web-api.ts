@@ -168,20 +168,18 @@ export function installWebApi(kind: WebWindowKind = 'main'): boolean {
   }
   // eslint-disable-next-line no-console
   console.info(
-    '[Snakie] Web backend ready — Connect the "Simulated device (offline)" to run Python; ' +
+    '[Snakie] Web backend ready — press Run, then choose a USB board or the virtual board; ' +
       'Open Folder to edit local files.'
   )
   return true
 }
 
 /**
- * Auto-connect to the simulated device shortly after first render (#267). On the
- * web the sim is the ONLY port, and the Connect control lives in the shell-panel
- * header where first-time users don't find it — they type a program and see a
- * greyed-out Run button ("I'm not able to run a program"). Connecting for them
- * makes Run work out of the box. The delay lets the shell terminal mount its
+ * Connect the virtual board shortly after first render. Only called when the
+ * user asked for it: a `?board=virtual` link, or a reload in a tab where they
+ * already chose it (#1397, #1400). The delay lets the shell terminal mount its
  * data subscription first so the MicroPython banner lands on screen; the status
- * check keeps us from double-connecting if the user beat us to the button.
+ * check keeps us from double-connecting if the user beat us to it.
  */
 export function autoConnectSimulator(delayMs = 400): void {
   window.setTimeout(() => {

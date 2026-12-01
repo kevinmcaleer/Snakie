@@ -1606,10 +1606,12 @@ body {
 
 /* The instrument dock — a fixed-width region to the right of the panel group
    (NOT a resizable panel), so its show/hide is independent of the chat panel.
-   It fits a 404px instrument window; capped on narrow windows. */
+   Since the mini board floats over the code (#1403) it holds only instruments,
+   which reflow to its width, so it is the slimmer panel the rail opens
+   (epic #1402); capped on narrow windows. */
 .shell__main .shell__dock {
   flex: 0 0 auto;
-  width: 436px;
+  width: 340px;
   max-width: 50vw;
   /* No explicit height — flex stretch sizes it to the row MINUS its margin, so the
      card never overlaps the status bar (#…). */

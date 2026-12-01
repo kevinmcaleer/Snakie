@@ -10,7 +10,11 @@
  * which is the only way to stop a tight loop without SharedArrayBuffer (absent on
  * GitHub Pages). A reboot resets the sim's RAM filesystem, exactly like a reconnect.
  */
-type Pending = { resolve: (v: unknown) => void; reject: (e: unknown) => void; kind: 'feed' | 'run' | 'runStream' }
+type Pending = {
+  resolve: (v: unknown) => void
+  reject: (e: unknown) => void
+  kind: 'feed' | 'run' | 'runStream'
+}
 type OutMsg =
   | { type: 'out'; bytes: Uint8Array }
   | { type: 'ready' }
@@ -83,7 +87,11 @@ export class WorkerMicroPythonRuntime {
     else p.resolve(msg.type === 'result' ? msg.value : undefined)
   }
 
-  private request<T>(payload: { type: 'feed' | 'run' | 'runStream'; data?: string; code?: string }): Promise<T> {
+  private request<T>(payload: {
+    type: 'feed' | 'run' | 'runStream'
+    data?: string
+    code?: string
+  }): Promise<T> {
     if (!this.worker) return Promise.reject(new Error('MicroPython worker is not running'))
     const id = this.nextId++
     this.busy++
@@ -133,7 +141,14 @@ export class WorkerMicroPythonRuntime {
     this.worker?.terminate()
     this.worker = null
     this.onOutput = null
+    // Settle everything still waiting, so a disconnect mid-boot or mid-exec never
+    // leaves a caller (or the next connect) awaiting forever (#502, #510).
+    const err = new Error('Simulator stopped')
+    for (const p of this.pending.values()) p.reject(err)
     this.pending.clear()
+    this.readyReject?.(err)
+    this.readyResolve = null
+    this.readyReject = null
     this.busy = 0
   }
 }

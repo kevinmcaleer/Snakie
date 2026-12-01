@@ -25,9 +25,18 @@ export type SheetSnaps = readonly [min: number, mid: number, top: number]
 
 /** The three stops for a column `columnPx` tall. `min` is a pixel height, so its
  *  percentage depends on the column: ~8% on a phone upright, ~22% on its side. */
-export function sheetSnaps(columnPx: number): SheetSnaps {
-  const min = columnPx > 0 ? Math.min(SHEET_MID - 10, (SHEET_BAR_PX / columnPx) * 100) : 10
+export function sheetSnaps(columnPx: number, barPx: number = SHEET_BAR_PX): SheetSnaps {
+  const min = columnPx > 0 ? Math.min(SHEET_MID - 10, (barPx / columnPx) * 100) : 10
   return [min, SHEET_MID, SHEET_TOP]
+}
+
+/** The bar's real height plus its inset and gap — taller than SHEET_BAR_PX
+ *  while a lesson's Back / Next row sits in it (#1416). */
+export function sheetBarPx(): number {
+  if (typeof document === 'undefined') return SHEET_BAR_PX
+  const bar = document.querySelector('.csheet__bar')
+  const h = bar ? bar.getBoundingClientRect().height + 10 : 0
+  return Math.max(SHEET_BAR_PX, h)
 }
 
 /** The sheet's size for a finger at `clientY`, given where on the bar it took

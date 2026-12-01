@@ -1,11 +1,14 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { SHEET_DRAG_SLOP, sheetSizeAt, sheetSnaps, sheetSnapTarget } from './sheet-snap'
+import { SHEET_DRAG_SLOP, sheetBarPx, sheetSizeAt, sheetSnaps, sheetSnapTarget } from './sheet-snap'
+import { VirtualBadgeWhenVirtual } from './VirtualBadge'
 import './CompactSheet.css'
 
-/** The pull-up sheet's three tabs on small screens. */
-export type SheetTab = 'console' | 'board' | 'instruments'
+/** The pull-up sheet's tabs on small screens. `lesson` (#1416) is there only
+ *  while a lesson is open. */
+export type SheetTab = 'lesson' | 'console' | 'board' | 'instruments'
 
 const TABS: { id: SheetTab; label: string }[] = [
+  { id: 'lesson', label: 'Lesson' },
   { id: 'console', label: 'Console' },
   { id: 'board', label: 'Board' },
   { id: 'instruments', label: 'Instruments' }
@@ -25,7 +28,9 @@ export function CompactSheet({
   onGrip,
   onSize,
   board,
-  instruments
+  instruments,
+  lesson,
+  lessonNav
 }: {
   tab: SheetTab
   onTab: (tab: SheetTab) => void
@@ -36,6 +41,10 @@ export function CompactSheet({
   onSize: (size: number, settle: boolean) => void
   board: ReactNode
   instruments: ReactNode
+  /** The open lesson (#1416); absent ⇒ no Lesson tab. */
+  lesson?: ReactNode
+  /** Back / Next for the lesson, in the bar so they show at every stop. */
+  lessonNav?: ReactNode
 }): JSX.Element {
   // Dragging the bar. The press may land on a tab: it only becomes a drag once
   // the finger has moved, and then the click that follows is swallowed, so a
@@ -55,6 +64,8 @@ export function CompactSheet({
     const bar = e.currentTarget
     const col = bar.closest('.shell__vgroup')?.getBoundingClientRect()
     if (!col) return
+    // Taps on the lesson's Back / Next are buttons, not a drag of the sheet.
+    if ((e.target as HTMLElement).closest?.('.lsn-nav button')) return
     drag.current = {
       id: e.pointerId,
       y0: e.clientY,
@@ -76,7 +87,7 @@ export function CompactSheet({
       d.from = ((d.column.top + d.column.height - (d.y0 - d.grab)) / d.column.height) * 100
       e.currentTarget.setPointerCapture?.(e.pointerId)
     }
-    d.size = sheetSizeAt(e.clientY, d.grab, d.column, sheetSnaps(d.column.height))
+    d.size = sheetSizeAt(e.clientY, d.grab, d.column, sheetSnaps(d.column.height, sheetBarPx()))
     onSize(d.size, false)
   }
   const onUp = (e: ReactPointerEvent<HTMLDivElement>): void => {
@@ -86,12 +97,12 @@ export function CompactSheet({
     if (!d.moved) return
     draggedAt.current = Date.now()
     e.currentTarget.releasePointerCapture?.(e.pointerId)
-    onSize(sheetSnapTarget(d.size, e.clientY - d.y0, sheetSnaps(d.column.height), d.from), true)
+    onSize(sheetSnapTarget(d.size, e.clientY - d.y0, sheetSnaps(d.column.height, sheetBarPx()), d.from), true)
   }
   return (
     <>
       <div
-        className="csheet__bar"
+        className={`csheet__bar${tab === 'lesson' && lesson ? ' csheet__bar--lesson' : ''}`}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -113,7 +124,7 @@ export function CompactSheet({
           <span aria-hidden="true" />
         </button>
         <div className="csheet__tabs" role="tablist" aria-label="Sheet">
-          {TABS.map((t) => (
+          {TABS.filter((t) => t.id !== 'lesson' || lesson).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -126,60 +137,15 @@ export function CompactSheet({
             </button>
           ))}
         </div>
+        {/* Always in view on a phone while on the virtual board (#1398). */}
+        {tab !== 'lesson' && <VirtualBadgeWhenVirtual />}
+        {tab === 'lesson' && lesson ? lessonNav : null}
       </div>
       {tab !== 'console' && (
-        <div className="csheet__pane" role="tabpanel">
-          {tab === 'board' ? board : instruments}
+        <div className={`csheet__pane${tab === 'lesson' ? ' csheet__pane--lesson' : ''}`} role="tabpanel">
+          {tab === 'lesson' ? lesson : tab === 'board' ? board : instruments}
         </div>
       )}
     </>
-  )
-}
-
-/**
- * The floating mini board (picture-in-picture) over the editor on small screens.
- * A peek only: tapping it opens the sheet's Board tab, × hides it.
- */
-export function BoardPip({
-  peek = false,
-  onOpen,
-  onHide,
-  children
-}: {
-  /** A running program is driving the board (#1362): show it larger. */
-  peek?: boolean
-  onOpen: () => void
-  onHide: () => void
-  children: ReactNode
-}): JSX.Element {
-  return (
-    <div className={`csheet-pip${peek ? ' csheet-pip--peek' : ''}`}>
-      <div className="csheet-pip__view" aria-hidden="true">
-        {children}
-      </div>
-      <button
-        type="button"
-        className="csheet-pip__open"
-        onClick={onOpen}
-        title="Show the board"
-        aria-label="Show the board"
-      />
-      <button
-        type="button"
-        className="csheet-pip__hide"
-        onClick={onHide}
-        title="Hide the floating board"
-        aria-label="Hide the floating board"
-      >
-        <svg width="10" height="10" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-          <path
-            d="M3 3l10 10M13 3L3 13"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-      </button>
-    </div>
   )
 }

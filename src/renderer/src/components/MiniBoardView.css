@@ -69,22 +69,10 @@
   background: #1f2024;
 }
 
-/* Offline-mode badge (#135): connected to the simulated device, not hardware.
-   Amber to match the status-bar "Simulated device" indicator. Pushed to the
-   right (next to the expand button) so the board name keeps the left. */
-.mini-board__sim {
-  flex: 0 0 auto;
+/* The Virtual badge (#1398) sits right, next to the expand button, so the
+   board name keeps the left. */
+.mini-board__head .vbadge {
   margin-left: auto;
-  white-space: nowrap;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 600;
-  /* A calm status chip: amber is kept for warnings (flat design pass #1377). */
-  color: #a6ab9e;
-  background: #14160f;
-  border: 1px solid #3a3f35;
-  padding: 1px 6px;
-  border-radius: 6px;
 }
 
 .mini-board__open {

@@ -11,7 +11,7 @@ Look at the starter code:
 
 ### Try it
 
-1. Press Run ▶ (your simulated board auto-connects).
+1. Press Run ▶ (no board? choose **Use the virtual board**).
 2. Open the **Board View** — find pin 15 and watch the LED brighten step by step.
 3. Open the **Plotter** to see the duty value climb like a staircase.
 

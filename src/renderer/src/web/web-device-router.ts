@@ -39,7 +39,10 @@ export function createWebDeviceRouter(): Record<string, unknown> {
       const pick: Port[] = webSerialSupported()
         ? [{ path: WEBSERIAL_PICK, friendlyName: '＋ Connect a USB board…' }]
         : []
-      return [...simPorts, ...serialPorts, ...pick]
+      // Real boards first, then the picker, then the virtual board: the list's
+      // first entry is what Connect uses, and that must never be the virtual
+      // board by default (#1397).
+      return [...serialPorts, ...pick, ...simPorts]
     },
 
     connect: async (path: string): Promise<void> => {

@@ -273,3 +273,41 @@ describe('normaliseVisibility', () => {
     expect(vis['meter']).toBe(false)
   })
 })
+
+describe('deriveInUse reads code, not prose (#1402)', () => {
+  const blink = `# Welcome to Snakie!
+#
+# This blinks the board's LED.
+# Press Run to try it. No board?
+# It runs on the simulated one.
+#
+# Change 0.5 to set the speed.
+
+from machine import Pin
+from time import sleep
+
+led = Pin("LED", Pin.OUT)
+
+while True:
+    led.on()
+    print("LED on")
+    sleep(0.5)
+    led.off()
+    print("LED off")
+    sleep(0.5)
+`
+  it('does not mark the IMU in use for the blink starter', () => {
+    const used = deriveInUse(blink, true)
+    expect(used.has('imu')).toBe(false)
+    expect(used.has('led')).toBe(true)
+  })
+  it('ignores hints inside comments and inside other words', () => {
+    expect(deriveInUse('# uses an imu later\nx = 1', true).has('imu')).toBe(false)
+    expect(deriveInUse('turn_right = True', true).has('poses')).toBe(false)
+  })
+  it('still finds real parts, including part-number prefixes', () => {
+    expect(deriveInUse('from mpu6050 import MPU6050', true).has('imu')).toBe(true)
+    expect(deriveInUse('import vl53l0x', true).has('range')).toBe(true)
+    expect(deriveInUse('s = "#not a comment"; import lsm6ds3', true).has('imu')).toBe(true)
+  })
+})
