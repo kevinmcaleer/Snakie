@@ -82,7 +82,7 @@ and amber is only a warning. See `theme-parity-audit.md`.
 |---|---|
 | `npm run design:contrast` | You change a token. It exits 1 if any graded pairing fails |
 | `npm run design:rendered` | You change a screen. It renders 16 screens in both skins and scores every run of text against the pixels behind it |
-| `npm run design:audit` | You want the raw-value, fallback, sprawl and Soft Shell residue counts, or want to know whether `flat.css` still needs its `:root:not(#flat)` prefix |
+| `npm run design:audit` | You want the raw-value, fallback, sprawl and Soft Shell residue counts, or want to check that no component sheet out-ranks `flat.css` |
 
 ## The three passes
 
@@ -101,5 +101,5 @@ and amber is only a warning. See `theme-parity-audit.md`.
    finds zero AA failures. Screens move worst parity first (Help, Flash
    firmware, notices, Settings, Electronics, Part editor, instruments …). Each
    PR deletes the old CSS rather than converting its values. Then the TS/TSX
-   colours, the 970 literal `var()` fallbacks and the legacy tokens go, and
-   `flat.css`'s `:root:not(#flat)` prefix is dropped.
+   colours, the 970 literal `var()` fallbacks and the legacy tokens go.
+   (`flat.css`'s `:root:not(#flat)` prefix was already dropped in #1379.)

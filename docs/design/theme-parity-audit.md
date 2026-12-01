@@ -265,26 +265,17 @@ Some gradients are not chrome: instrument screens, meters and the board art
 draw with them on purpose. Those belong to the fixed dark surfaces and can stay
 once they read tokens.
 
-### The `:root:not(#flat)` prefix is still needed
+### The `:root:not(#flat)` prefix (now dropped)
 
-`flat.css` wins by giving each of its 95 chrome rules one id's worth of
-specificity. An earlier trial dropped the prefix, and 2–18% of pixels changed
-on several screens. `npm run design:audit` section 8 shows why. These
-stylesheets set the same property on the same element, in the same state and
-skin, more specifically than the strongest unprefixed `flat.css` rule would:
-
-| Stylesheet | Out-ranks | Ties | Properties | Example |
-|---|---:|---:|---|---|
-| `index.css` | 13 | 28 | background, border, border-radius, box-shadow, font-size/weight, height, padding, transform | `:root[data-theme='skeuomorph'] .btn-seg .btn` (0,4,0) beats `.toolbar__seg .btn` (0,2,0); `.btn--sm.btn--ghost` beats `.btn--sm` |
-| `ShellPanel.css` | 12 | 16 | background, border, border-radius, box-shadow, color, gap, padding | `:root[data-theme='skeuomorph'] .region.region--shell` (0,4,0) beats `.shell__panels > [data-panel-id] > .region` (0,3,0) |
-| `AppShell.css` | 2 | 2 | gap | `.shell[data-size='phone'] .toolbar` |
-| `ProjectSwitcher.css` | 2 | 0 | gap | the phone toolbar rule, itself prefixed |
-| `DeviceFileTree.css` | 1 | 0 | font-size, font-weight | `.devicetree__actions .btn` |
-| `LocalFileTree.css` | 1 | 0 | line-height | `.btn.btn--icon` |
-| `WorkspaceSwitcher.css`, `EditorTabs.css`, `StatusBar.css`, `Toolbar.css`, `EmbedApp.css` | 0 | 11 / 9 / 5 / 4 / 1 | | Equal specificity. Load order decides, and lazy chunks load after `flat.css` |
-
-The checker only sees conflicts where the competing selector names the same
-classes as the `flat.css` rule. The real number is a floor, not a ceiling.
+When this audit was first run, `flat.css` won by giving each of its 95 chrome
+rules one id's worth of specificity, and dropping the prefix changed 2–18% of
+pixels on several screens. The competing rules were the `[data-theme]` button,
+segment, region and console rules in `index.css` and `ShellPanel.css`, the
+phone toolbar rules in `AppShell.css` / `ProjectSwitcher.css`, and the
+`:root[data-theme]` resize-handle rules. #1379 deleted those (step 1 below) and
+dropped the prefix with every screen pixel-identical; `npm run design:audit`
+section 8 now reports no out-ranking sheets. Keep it that way: when a component
+rule beats `flat.css`, change the component rule instead of adding specificity.
 
 ### Recommended removal order
 
@@ -307,5 +298,5 @@ classes as the `flat.css` rule. The real number is a floor, not a ceiling.
    Data logger …). They are fixed dark surfaces, so their gradients and insets
    only need to become flat fills from instrument tokens. They never fight
    `flat.css`.
-7. When `npm run design:audit` section 8 shows no out-ranking sheets, **drop
-   the `:root:not(#flat)` prefix** and fold `flat.css` into the token file.
+7. ~~Drop the `:root:not(#flat)` prefix~~ (done in #1379). Later, fold
+   `flat.css` into the token file.
