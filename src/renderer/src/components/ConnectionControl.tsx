@@ -8,6 +8,8 @@ import { onDeviceAction } from './device-bus'
 import { SimMemoryDialog } from './SimMemoryDialog'
 import { SimulatedDeviceNotice } from './SimulatedDeviceNotice'
 import { SIM_NOTICE_KEY, shouldShowSimNotice } from './sim-notice'
+import { holdForFirstRun } from '../lib/first-minute'
+import { useFirstMinute } from '../hooks/useFirstMinute'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { pushSimHeapBytes, readSimHeapBytes, writeSimHeapBytes } from '../store/sim-memory'
 import { pushSimDialect } from '../store/sim-dialect'
@@ -85,11 +87,16 @@ export function ConnectionControl({
   }, [simSelected, onSimSelectedChange])
   // The callout belongs to the CONNECTED port: the dropdown is disabled only
   // while something is connected, which is the state it explains a way out of.
-  const showSimNotice = shouldShowSimNotice({
-    state: status.state,
-    path: status.path,
-    dismissed: simNoticeDismissed
-  })
+  // The quiet first minute (#1361): on a brand-new user's first open the starter
+  // code is the only thing on screen, so the callout waits for their first Run.
+  const firstMinute = useFirstMinute()
+  const showSimNotice =
+    !holdForFirstRun(firstMinute.firstSession, firstMinute.ranThisSession) &&
+    shouldShowSimNotice({
+      state: status.state,
+      path: status.path,
+      dismissed: simNoticeDismissed
+    })
 
   const refreshPorts = useCallback(async (): Promise<void> => {
     try {

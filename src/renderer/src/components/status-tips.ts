@@ -22,6 +22,8 @@ export interface StatusTip {
   text: string
   /** Optional article link (docs.snakie.org) — opened externally on click. */
   href?: string
+  /** One of the first-session tips (#1361): Run, Stop, Learn. */
+  beginner?: boolean
 }
 
 /** How long the CSS opacity fade runs (keep in sync with StatusBar.css). */
@@ -62,12 +64,25 @@ export function parseTipsYaml(src: string): StatusTip[] {
     const value = unquote(m[2].trim())
     if (m[1] === 'text') target.text = value
     else if (m[1] === 'href') target.href = value
+    else if (m[1] === 'beginner') target.beginner = value === 'true'
   }
   return items.filter((t): t is StatusTip => typeof t.text === 'string' && t.text.length > 0)
 }
 
 /** The shipped tip list, parsed once at module load from the bundled YAML. */
 export const STATUS_TIPS: StatusTip[] = parseTipsYaml(tipsYaml)
+
+/**
+ * The tips a user may see right now. A brand-new user's first session (#1361)
+ * gets only the beginner set — Run, Stop, Learn — rather than, say, the Part
+ * Editor; everyone else gets the whole list. Falls back to the whole list if
+ * no tip is marked beginner, so the slot is never empty by accident.
+ */
+export function tipsFor(firstSession: boolean, tips: StatusTip[] = STATUS_TIPS): StatusTip[] {
+  if (!firstSession) return tips
+  const beginner = tips.filter((t) => t.beginner)
+  return beginner.length > 0 ? beginner : tips
+}
 
 /**
  * Whether the tip slot may show at all. Tips ALWAYS give way to real content:

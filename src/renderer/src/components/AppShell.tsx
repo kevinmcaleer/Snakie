@@ -7,6 +7,9 @@ import {
   PanelResizeHandle
 } from 'react-resizable-panels'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { LEGACY_FIRST_SEEN, SESSION, holdForFirstRun } from '../lib/first-minute'
+import { useFirstMinute } from '../hooks/useFirstMinute'
+import { isPlotPrint } from './Plotter.parse'
 import {
   appliedHorizontal,
   coerceWorkspaceId,
@@ -153,6 +156,10 @@ function LeftRegion({
  *  carried in beside the Board/3-D surface — the "bottom" panels: Learn, Help and
  *  Report Bug. Files/Packages/etc. have no panel in a solo workspace. */
 const SOLO_PANEL_VIEWS: ReadonlySet<ActivityView> = new Set(['learn', 'help', 'report-bug'])
+
+/** Lines of printed numbers it takes to unfold a folded Plotter (#1361) — a
+ *  few, so a single stray number at the REPL doesn't open an instrument. */
+const PLOT_LINES_TO_REVEAL = 3
 
 /**
  * Map each activity-bar view id to the component shown in the left sidebar.
@@ -437,6 +444,11 @@ export function AppShell(): JSX.Element {
   compactRef.current = compact
   const [sheetTab, setSheetTab] = useState<SheetTab>('console')
   const [pipHidden, setPipHidden] = useLocalStorage<boolean>('snakie.compact.pipHidden', false)
+  // The quiet first minute (#1361): on a brand-new user's phone the floating
+  // board would sit over the starter code, so it waits for their first Run —
+  // and then appears just as the LED starts blinking.
+  const firstMinute = useFirstMinute()
+  const pipHeld = holdForFirstRun(firstMinute.firstSession, firstMinute.ranThisSession)
   // Opening an instrument reveals the dock on a wide screen; on a small one the
   // dock lives in the sheet, so show the sheet's Instruments tab instead.
   const revealSheetInstruments = useCallback((): void => {
@@ -605,7 +617,11 @@ export function AppShell(): JSX.Element {
   // them; the in-use markers in the header always reflect the LIVE `inUse`.
   const initialDefaultsRef = useRef<Record<string, boolean> | null>(null)
   if (initialDefaultsRef.current === null) {
-    initialDefaultsRef.current = defaultVisibility(inUse)
+    // A user new since #1361 gets the Plotter folded until their program
+    // prints something to plot (below); everyone else keeps it on by default.
+    initialDefaultsRef.current = defaultVisibility(inUse, {
+      plotter: SESSION.firstSeen === LEGACY_FIRST_SEEN
+    })
   }
   const visibility = useMemo(
     () => normaliseVisibility(visibilityRaw, initialDefaultsRef.current as Record<string, boolean>),
@@ -624,6 +640,32 @@ export function AppShell(): JSX.Element {
     },
     [visibility, setVisibility]
   )
+  // The quiet first minute (#1361): a folded Plotter unfolds by itself once the
+  // program prints a few lines of numbers — unless the user has already shown
+  // or hidden it themselves (a stored choice always wins).
+  const plotterChosen = typeof visibilityRaw.plotter === 'boolean'
+  const plotterShown = visibility.plotter === true
+  const revealPlotter = useCallback(() => setKindVisible('plotter', true), [setKindVisible])
+  const revealPlotterRef = useRef(revealPlotter)
+  revealPlotterRef.current = revealPlotter
+  useEffect(() => {
+    if (plotterChosen || plotterShown) return
+    const decoder = new TextDecoder()
+    let buf = ''
+    let seen = 0
+    return window.api.device.onData((chunk) => {
+      buf += decoder.decode(chunk, { stream: true })
+      const parts = buf.replace(/\r\n?/g, '\n').split('\n')
+      buf = parts.pop() ?? ''
+      for (const line of parts) {
+        if (isPlotPrint(line) && ++seen >= PLOT_LINES_TO_REVEAL) {
+          revealPlotterRef.current()
+          return
+        }
+      }
+    })
+  }, [plotterChosen, plotterShown])
+
   // Closing (✕) a scope/meter HIDES its kind (and re-docks the instrument, in
   // useInstruments) — routed into the host so close can set both pieces of state.
   const hideKind = useCallback(
@@ -1832,14 +1874,19 @@ export function AppShell(): JSX.Element {
                         }
                       />
                     </div>
-                    {compact && dockWorkspace && !focus && !pipHidden && sheetTab !== 'board' && (
-                      <BoardPip
-                        onOpen={() => showSheetTab('board')}
-                        onHide={() => setPipHidden(true)}
-                      >
-                        <MiniBoardView source={boardSource} isPython={boardIsPython} />
-                      </BoardPip>
-                    )}
+                    {compact &&
+                      dockWorkspace &&
+                      !focus &&
+                      !pipHidden &&
+                      !pipHeld &&
+                      sheetTab !== 'board' && (
+                        <BoardPip
+                          onOpen={() => showSheetTab('board')}
+                          onHide={() => setPipHidden(true)}
+                        >
+                          <MiniBoardView source={boardSource} isPython={boardIsPython} />
+                        </BoardPip>
+                      )}
                   </Panel>
 
                   <PanelResizeHandle className="resize-handle resize-handle--horizontal" />

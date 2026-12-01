@@ -17,6 +17,8 @@ import { onDeviceAction } from './device-bus'
 import { dispatchProgramRunState } from './editorBridge'
 import { isVirtualPort } from '../../../shared/virtual-device'
 import { runTitle, stopTitle } from './run-controls'
+import { recordRun } from '../lib/first-minute'
+import { useFirstMinute } from '../hooks/useFirstMinute'
 import './RunControls.css'
 import './Toolbar.css'
 
@@ -109,6 +111,10 @@ export function Toolbar(): JSX.Element {
   const status = useDeviceStatus()
   const { openFiles, activeId, currentFolder, newFile, saveFile } = useWorkspace()
   const { markRun } = useConsole()
+  // The quiet first minute (#1361): a brand-new user's Run glows until they
+  // press it — it is the one thing their first minute is about.
+  const firstMinute = useFirstMinute()
+  const inviteRun = firstMinute.firstSession && !firstMinute.ranThisSession
   const connected = status.state === 'connected'
   const activeFile = openFiles.find((f) => f.id === activeId)
   // Run is clickable whenever a file is open — if nothing is connected we boot
@@ -205,6 +211,9 @@ export function Toolbar(): JSX.Element {
     // attach-console control grab only this run's output (issue #78).
     markRun()
     setRunning(true)
+    // Count it for the quiet first minute (#1361): the first run releases what
+    // was held back, and a few runs later the coffee nudge may say thanks.
+    recordRun()
     // Raw-REPL streaming run — no source echo, no `===` paste framing (#612).
     window.api.device
       .runProgram(activeFile.content)
@@ -342,7 +351,7 @@ export function Toolbar(): JSX.Element {
         <div className="toolbar__group">
           <button
             type="button"
-            className="btn btn--primary"
+            className={`btn btn--primary${inviteRun ? ' toolbar__run--invite' : ''}`}
             onClick={() => void handleRun()}
             disabled={!canRun}
             title={runTitle({
