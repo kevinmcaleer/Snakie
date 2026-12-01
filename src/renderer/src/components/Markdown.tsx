@@ -1,6 +1,9 @@
 import { useMemo, type JSX } from 'react'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
+import { dispatchAction, parseActionLink, type ActionTrust } from '../lib/action-link'
+import { ACTION_URI_OK, actionHrefAt, markActionLinks } from '../lib/action-link-html'
+import './ActionLink.css'
 import './Markdown.css'
 
 /**
@@ -38,22 +41,39 @@ export type CodeAction = 'put' | 'run'
 export function Markdown({
   source,
   className,
-  onCodeAction
+  onCodeAction,
+  actions
 }: {
   source: string
   className?: string
   /** Give each code block Put in editor / Run this buttons (lessons, #1416). */
   onCodeAction?: (action: CodeAction, code: string, button: HTMLButtonElement) => void
+  /**
+   * Turn `snakie:` action links into green actions (#1392), with what this
+   * markdown's source may do: `'bundled'` for Snakie's own, `'remote'` for
+   * anything that arrived from elsewhere. Left out, a `snakie:` link is
+   * stripped like any other unknown address (part help, community parts).
+   */
+  actions?: ActionTrust
 }): JSX.Element {
   const withActions = !!onCodeAction
   const html = useMemo(() => {
     const raw = marked.parse(source ?? '', { async: false, gfm: true, breaks: true }) as string
-    const clean = DOMPurify.sanitize(raw, { ADD_ATTR: ['target', 'rel'] })
+    let clean = DOMPurify.sanitize(
+      raw,
+      actions ? { ADD_ATTR: ['target', 'rel'], ALLOWED_URI_REGEXP: ACTION_URI_OK } : { ADD_ATTR: ['target', 'rel'] }
+    )
+    if (actions && typeof document !== 'undefined' && /snakie:/i.test(clean)) {
+      const tpl = document.createElement('template')
+      tpl.innerHTML = clean
+      markActionLinks(tpl.content, actions)
+      clean = tpl.innerHTML
+    }
     // Wrap each code block in a positioned container + a copy button.
     return clean
       .replace(/<pre>/g, `<div class="md-code${withActions ? ' md-code--acts' : ''}">${COPY_BUTTON}<pre>`)
       .replace(/<\/pre>/g, `</pre>${withActions ? CODE_ACTIONS : ''}</div>`)
-  }, [source, withActions])
+  }, [source, withActions, actions])
 
   const onClick = (e: React.MouseEvent<HTMLDivElement>): void => {
     const el = e.target as HTMLElement
@@ -62,6 +82,15 @@ export function Markdown({
       e.preventDefault()
       const code = act.closest('.md-code')?.querySelector('pre')?.textContent ?? ''
       onCodeAction(act.dataset.act === 'run' ? 'run' : 'put', code, act)
+      return
+    }
+    // An action link (#1392): parse it again with this markdown's trust, so
+    // an address can only do what the renderer agreed to.
+    const actionHref = actions ? actionHrefAt(el) : null
+    if (actionHref) {
+      e.preventDefault()
+      const action = parseActionLink(actionHref, actions)
+      if (action) dispatchAction(action)
       return
     }
     // Copy button → copy the sibling <pre>'s text.

@@ -30,12 +30,15 @@ const PRELOAD = readFileSync('src/preload/index.ts', 'utf8')
 const FALLBACK = readFileSync('src/renderer/src/lib/preloadFallback.ts', 'utf8')
 const APP_SHELL = readFileSync('src/renderer/src/components/AppShell.tsx', 'utf8')
 
-/** The body of the app-menu command subscription in AppShell — what actually
- *  runs when the Open Folder item fires. */
+/** The body of the app-menu command handler in AppShell — what actually runs
+ *  when the Open Folder item fires. The menu and action links (#1392) both
+ *  subscribe it. */
 function openFolderHandler(): string {
-  const start = APP_SHELL.indexOf('window.api.menu.onCommand(')
-  expect(start, 'AppShell subscribes to the menu commands').toBeGreaterThan(-1)
-  return APP_SHELL.slice(start, APP_SHELL.indexOf('return off', start))
+  const start = APP_SHELL.indexOf('const handle = (id: unknown): void => {')
+  expect(start, 'AppShell has one menu command handler').toBeGreaterThan(-1)
+  const end = APP_SHELL.indexOf('window.api.menu.onCommand(handle)', start)
+  expect(end, 'AppShell subscribes it to the menu commands').toBeGreaterThan(start)
+  return APP_SHELL.slice(start, end)
 }
 
 /** The File submenu, as the menu template actually builds it. */
