@@ -71,7 +71,8 @@ function deps(): {
     openPartsCatalog: () => rec.fired.push('openPartsCatalog'),
     openSpriteEditor: () => rec.fired.push('openSpriteEditor'),
     openFind: () => rec.fired.push('openFind'),
-    openSettings: () => rec.fired.push('openSettings')
+    openSettings: () => rec.fired.push('openSettings'),
+    setDensity: (d: string) => rec.fired.push(`density:${d}`)
   }
   return rec
 }

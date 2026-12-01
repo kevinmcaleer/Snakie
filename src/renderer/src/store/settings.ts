@@ -20,6 +20,7 @@ import {
   createElement,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode
@@ -39,6 +40,59 @@ export type EditorPaper = 'lines' | 'dots' | 'off'
 /** The Board View breadboard/canvas background: the default dark mat, or a
  *  classic blueprint (blue paper + light grid). */
 export type BreadboardBg = 'dark' | 'blueprint' | 'white'
+
+/**
+ * How much air the chrome has (#1381, epic #1377).
+ *
+ * `compact` is the Flat chrome as it always was: 32px controls, a 48px toolbar,
+ * a 48px rail. `comfortable` is for Chromebooks, tablets and classrooms: a 56px
+ * toolbar, 40px controls, 44px touch targets on tabs and rail items. Density
+ * changes spacing only, never which features exist. Applied as `data-density`
+ * on <html>; the tokens and rules live in `flat.css`.
+ */
+export type Density = 'comfortable' | 'compact'
+
+export const DENSITIES: readonly Density[] = ['comfortable', 'compact']
+
+/** Where a MANUAL density choice is persisted. Absent = follow the role. */
+export const DENSITY_KEY = 'snakie.ui.density'
+
+/** Is `v` a density this build knows? Guards storage and IPC. */
+export function isDensity(v: unknown): v is Density {
+  return v === 'comfortable' || v === 'compact'
+}
+
+/**
+ * The density a role starts with: students and teachers get comfortable (big
+ * targets for touch screens and projectors), makers and experts compact.
+ *
+ * There is no role setting yet (#1393, first-run epic), so the provider passes
+ * `undefined` and everyone starts compact, which is today's chrome. When the
+ * role store lands it only has to pass its value here.
+ */
+export function densityForRole(role: string | null | undefined): Density {
+  switch (role) {
+    case 'student':
+    case 'teacher':
+      return 'comfortable'
+    default:
+      return 'compact'
+  }
+}
+
+/**
+ * The density to show: a manual choice always wins, otherwise the role's
+ * default. A corrupt stored value counts as "no choice" rather than breaking
+ * the chrome.
+ */
+export function resolveDensity(stored: unknown, role: string | null | undefined): Density {
+  return isDensity(stored) ? stored : densityForRole(role)
+}
+
+/** Apply a density to the document root (the same element `data-theme` is on). */
+export function applyDensity(density: Density, root: Element = document.documentElement): void {
+  root.setAttribute('data-density', density)
+}
 
 export const MIN_LINE_SPACING = 22
 export const MAX_LINE_SPACING = 48
@@ -87,6 +141,8 @@ export interface SettingsStore {
    * and the web app's `?lang=` take precedence (see `resolveLanguage`).
    */
   language: LanguagePreference
+  /** Comfortable (bigger targets) or compact chrome (#1381). */
+  density: Density
   setPaper: (paper: EditorPaper) => void
   /** Set the line spacing (clamped to [MIN, MAX]). */
   setLineSpacing: (px: number) => void
@@ -108,6 +164,8 @@ export interface SettingsStore {
   setBlockLevel: (level: BlockLevel) => void
   /** Pick the blocks' language, or `system` (see {@link language}). */
   setLanguage: (language: LanguagePreference) => void
+  /** Choose a density. A manual choice is remembered and beats the role. */
+  setDensity: (density: Density) => void
 }
 
 const SettingsContext = createContext<SettingsStore | null>(null)
@@ -238,6 +296,16 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
     LANGUAGE_KEY,
     DEFAULT_LANGUAGE
   )
+  // Only a MANUAL choice is stored (null = none yet), so the role's default
+  // keeps applying until someone picks, and a pick sticks from then on.
+  const [storedDensity, setStoredDensity] = useLocalStorage<Density | null>(DENSITY_KEY, null)
+  // TODO(#1393): pass the role from the role store once it exists.
+  const density = resolveDensity(storedDensity, undefined)
+
+  // Before paint, so switching never shows a frame of the old spacing.
+  useLayoutEffect(() => {
+    applyDensity(density)
+  }, [density])
 
   // Apply the paper mode + spacing to the document root so the CSS ruled paper
   // and Monaco's line height both follow the same source of truth.
@@ -302,6 +370,7 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
       blockShape,
       blockLevel,
       language,
+      density,
       setPaper,
       setLineSpacing: (px: number) => setLineSpacingRaw(clampSpacing(px)),
       setEditorTheme,
@@ -312,7 +381,8 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
       setHelpDialect,
       setBlockShape,
       setBlockLevel,
-      setLanguage
+      setLanguage,
+      setDensity: setStoredDensity
     }),
     [
       paper,
@@ -326,6 +396,7 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
       blockShape,
       blockLevel,
       language,
+      density,
       setPaper,
       setLineSpacingRaw,
       setEditorTheme,
@@ -336,7 +407,8 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
       setHelpDialect,
       setBlockShape,
       setBlockLevel,
-      setLanguage
+      setLanguage,
+      setStoredDensity
     ]
   )
 

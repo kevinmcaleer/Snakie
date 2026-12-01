@@ -9,7 +9,9 @@
  *     in the layout. A shadow is only for things that float (menus, popovers).
  *   - 1px hairlines (`--shellbd`) separate surfaces.
  *   - 32px controls, 16px icons (20 on the rail), 6px control radius, 8px for
- *     the one card. Toolbar 48px, status bar 24px.
+ *     the one card. Toolbar 48px, status bar 24px. Those are the COMPACT
+ *     density; `data-density='comfortable'` swaps in bigger values (#1381,
+ *     see "Density" below). Sizes that change with density are `--d-*` tokens.
  *   - Colour carries meaning only (flat design pass, epic #1377):
  *       green  = something you can press (Run, primary buttons, links, Add);
  *       red    = stop / reset / errors;
@@ -141,6 +143,72 @@
   --fl-float-shadow: 0 8px 24px rgba(36, 38, 31, 0.16);
 }
 
+/* --- Density (#1381) ------------------------------------------------------
+ *
+ * Two value sets, picked by `data-density` on <html> (set by the settings
+ * store, next to `data-theme`). COMPACT is the default and is exactly the Flat
+ * chrome as it was before densities existed, pixel for pixel. COMFORTABLE is
+ * for Chromebooks, tablets and classrooms: a 56px toolbar, 40px controls, 44px
+ * touch targets on the rail, tabs and Run/Stop, 14px labels. Spacing only:
+ * nothing is hidden, greyed out or moved between densities.
+ */
+:root {
+  /* `--toolbar-h` (48px) is set per skin in the token blocks above. */
+  --d-toolbar-gap: 8px;
+  --d-toolbar-pad-x: 12px;
+  /* Icon buttons, knobs, the workspace dropdown. */
+  --d-control-h: 32px;
+  /* Text buttons: 18px line + padding + 1px borders = control height. */
+  --d-btn-font: 13px;
+  --d-btn-pad-y: 6px;
+  --d-btn-pad-x: 12px;
+  --d-btn-sm-font: 12px;
+  --d-btn-sm-pad-y: 3px;
+  --d-btn-sm-pad-x: 8px;
+  --d-btn-icon-pad: 6px;
+  /* Workspace switcher + console Shell/Plotter segments. */
+  --d-seg-h: 28px;
+  --d-seg-font: 13px;
+  /* Activity rail. */
+  --d-rail-w: 48px;
+  --d-rail-item: 36px;
+  /* Panel headers, editor tabs, status bar. */
+  --d-header-h: 36px;
+  --d-header-font: 12px;
+  --d-tab-font: 12px;
+  --d-status-h: 24px;
+  --d-status-font: 11px;
+}
+/* Beats the per-skin `--toolbar-h` in the token blocks above and in index.css. */
+:root[data-density='comfortable'] {
+  --toolbar-h: 56px;
+  --d-toolbar-gap: 10px;
+  --d-toolbar-pad-x: 16px;
+  --d-control-h: 40px;
+  --d-btn-font: 14px;
+  --d-btn-pad-y: 10px;
+  --d-btn-pad-x: 16px;
+  --d-btn-sm-font: 13px;
+  --d-btn-sm-pad-y: 6px;
+  --d-btn-sm-pad-x: 10px;
+  --d-btn-icon-pad: 11px;
+  --d-seg-h: 36px;
+  --d-seg-font: 14px;
+  --d-rail-w: 56px;
+  --d-rail-item: 44px;
+  --d-header-h: 44px;
+  --d-header-font: 14px;
+  --d-tab-font: 14px;
+  --d-status-h: 28px;
+  --d-status-font: 12px;
+  /* Not used by compact rules (their sizes live in component sheets), so they
+     only exist in comfortable. */
+  --d-tab-h: 44px;
+  --d-row-h: 36px;
+  --d-row-font: 14px;
+  --d-instr-toggle: 36px;
+}
+
 /* --- Shell + toolbar ----------------------------------------------------- */
 
 :root .shell,
@@ -149,15 +217,15 @@
 }
 
 :root .toolbar {
-  height: 48px;
-  gap: 8px;
-  padding: 0 12px;
+  height: var(--toolbar-h);
+  gap: var(--d-toolbar-gap);
+  padding: 0 var(--d-toolbar-pad-x);
   background: var(--panel);
   border-bottom: 1px solid var(--shellbd);
   box-shadow: none;
 }
 :root .toolbar__side {
-  gap: 8px;
+  gap: var(--d-toolbar-gap);
 }
 :root .toolbar__divider {
   align-self: center;
@@ -182,8 +250,8 @@
   box-shadow: none;
 }
 :root .toolbar__seg .btn {
-  width: 32px;
-  height: 32px;
+  width: var(--d-control-h);
+  height: var(--d-control-h);
   padding: 0;
   justify-content: center;
   border: 1px solid transparent;
@@ -205,10 +273,10 @@
 
 :root .btn {
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--d-btn-font);
   font-weight: 600;
   line-height: 18px;
-  padding: 6px 12px;
+  padding: var(--d-btn-pad-y) var(--d-btn-pad-x);
   border-radius: 6px;
   border: 1px solid var(--fl-border-strong);
   background: var(--card);
@@ -224,17 +292,17 @@
   background: var(--panel2);
 }
 :root .btn--sm {
-  font-size: 12px;
-  padding: 3px 8px;
+  font-size: var(--d-btn-sm-font);
+  padding: var(--d-btn-sm-pad-y) var(--d-btn-sm-pad-x);
 }
 :root .btn--icon {
-  padding: 6px;
+  padding: var(--d-btn-icon-pad);
   line-height: 0;
 }
 
 :root .btn--primary,
 :root .toolbar .btn--primary {
-  padding: 6px 12px;
+  padding: var(--d-btn-pad-y) var(--d-btn-pad-x);
   border-radius: 6px;
   border-color: var(--green);
   background: var(--green);
@@ -242,7 +310,7 @@
 }
 :root .btn--danger,
 :root .toolbar .btn--danger {
-  padding: 6px 12px;
+  padding: var(--d-btn-pad-y) var(--d-btn-pad-x);
   border-radius: 6px;
   border-color: var(--danger);
   background: var(--danger);
@@ -279,8 +347,8 @@
 
 /* The theme toggle / panel knobs: a 32px ghost icon button. */
 :root .btn--knob {
-  width: 32px;
-  height: 32px;
+  width: var(--d-control-h);
+  height: var(--d-control-h);
   padding: 0;
   justify-content: center;
   border-radius: 6px;
@@ -310,7 +378,7 @@
   gap: 2px;
 }
 :root .btn-seg .btn {
-  padding: 6px;
+  padding: var(--d-btn-icon-pad);
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -342,10 +410,10 @@
   box-shadow: none;
 }
 :root .ws-switcher__btn {
-  height: 28px;
+  height: var(--d-seg-h);
   padding: 0 12px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--d-seg-font);
   font-weight: 600;
   color: var(--txt2);
 }
@@ -390,8 +458,8 @@
 
 /* Compact sizes swap the segments for a dropdown (AppShell.css). */
 :root .shell:not([data-size='wide']) .ws-switcher__select {
-  min-height: 32px;
-  height: 32px;
+  min-height: var(--d-control-h);
+  height: var(--d-control-h);
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
   background-color: var(--panel2);
@@ -405,7 +473,7 @@
 /* --- Activity bar: an icon rail, labels in the tooltip ------------------- */
 
 :root .activitybar {
-  width: 48px;
+  width: var(--d-rail-w);
   padding: 8px 0;
   gap: 4px;
   background: var(--fl-rail);
@@ -417,8 +485,8 @@
 }
 :root .activitybar__item {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: var(--d-rail-item);
+  height: var(--d-rail-item);
   gap: 0;
   border: 0;
   border-radius: 6px;
@@ -468,14 +536,14 @@
 /* --- Panel headers --------------------------------------------------------- */
 
 :root .panel-header {
-  min-height: 36px;
+  min-height: var(--d-header-h);
   padding: 0 6px 0 12px;
   background: transparent;
   border-bottom: 1px solid var(--shellbd);
   box-shadow: none;
   color: var(--txt2);
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--d-header-font);
   font-weight: 700;
 }
 
@@ -570,7 +638,7 @@
   border-radius: 0;
   box-shadow: none;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--d-tab-font);
 }
 :root .editor-tab:hover {
   background: var(--panel2);
@@ -629,7 +697,7 @@
 }
 :root .shell-toggle__btn,
 :root .region--shell .shell-actions .shell-toggle__btn {
-  height: 28px;
+  height: var(--d-seg-h);
   padding: 0 10px;
   border: 0;
   border-radius: 6px;
@@ -701,13 +769,13 @@
 /* --- Status bar --------------------------------------------------------------- */
 
 :root .statusbar {
-  height: 24px;
+  height: var(--d-status-h);
   background: var(--panel);
   border-top: 1px solid var(--shellbd);
   box-shadow: none;
   color: var(--txt2);
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--d-status-font);
   font-weight: 500;
 }
 :root .statusbar__conn--connected .statusbar__dot {
@@ -726,4 +794,72 @@
 :root .statusbar__update-btn {
   border-radius: 6px;
   box-shadow: none;
+}
+
+/* --- Comfortable density: surfaces sized outside this file (#1381) -------
+ *
+ * These elements take their compact sizes from their component sheets, which
+ * stay untouched, so compact is unchanged by construction. Comfortable alone
+ * resizes them here.
+ */
+
+/* Phones and narrow windows already have their own touch toolbar (40px
+   buttons, a workspace dropdown) and no room to spare, so the toolbar keeps the
+   compact gaps there; the controls still grow. */
+:root[data-density='comfortable'] .shell:not([data-size='wide']) {
+  --d-toolbar-gap: 8px;
+  --d-toolbar-pad-x: 12px;
+}
+
+/* Run / Stop: the toolbar's main actions get a full 44px touch target. */
+:root[data-density='comfortable'] .toolbar .btn--primary,
+:root[data-density='comfortable'] .toolbar .btn--danger {
+  padding: 12px 18px;
+  font-size: 15px;
+}
+
+/* Editor tabs: 44px targets with 14px names. */
+:root[data-density='comfortable'] .editor-tabs {
+  min-height: var(--d-tab-h);
+}
+:root[data-density='comfortable'] .editor-tab {
+  padding: 0 10px 0 14px;
+}
+
+/* The console's port picker sits beside 40px buttons. */
+:root[data-density='comfortable'] .conn-control__select {
+  min-height: 36px;
+  font-size: 12px;
+}
+
+/* Settings tabs and segmented controls. */
+:root[data-density='comfortable'] .settings-tab {
+  min-height: 44px;
+  font-size: 14px;
+}
+:root[data-density='comfortable'] .settings-segment__btn {
+  min-height: var(--d-control-h);
+  font-size: 14px;
+  padding: 0 16px;
+}
+
+/* File trees and other list rows. */
+:root[data-density='comfortable'] .tree-row {
+  min-height: var(--d-row-h);
+  font-size: var(--d-row-font);
+}
+
+/* Instrument dock toggles (the dock itself stays dark in both skins). */
+:root[data-density='comfortable'] .instr-dock__toggle {
+  width: var(--d-instr-toggle);
+  height: var(--d-instr-toggle);
+}
+:root[data-density='comfortable'] .instr-dock__group-label {
+  font-size: 13px;
+}
+
+/* The collapsed instrument-dock rail is a tap target too. */
+:root[data-density='comfortable'] .shell__dock-rail {
+  width: 36px;
+  font-size: 12px;
 }
