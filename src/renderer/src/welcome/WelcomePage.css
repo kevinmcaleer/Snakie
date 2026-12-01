@@ -13,8 +13,25 @@
 .welcome__col {
   position: relative;
   max-width: 700px;
-  margin: 0 auto;
+  /* Left-aligned, like the code it sits beside, so the floating board card
+     (top right by default) has room beside it instead of covering it. */
+  margin: 0;
   padding: 34px 40px 40px;
+}
+
+/* Keep the text clear of the floating board card (#1403) wherever it is
+   pinned at the top: it is 340px wide, 12px in from the edge. Only where the
+   editor is wide enough for both; on a narrow one the card is the small chip. */
+.welcome {
+  container-type: inline-size;
+}
+@container (min-width: 760px) {
+  .shell__center-col:has(.fboard.fboard--tr) .welcome__col {
+    margin-right: 360px;
+  }
+  .shell__center-col:has(.fboard.fboard--tl) .welcome__col {
+    margin-left: 360px;
+  }
 }
 
 .welcome__logo {
