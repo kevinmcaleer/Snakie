@@ -83,7 +83,7 @@
   color: var(--txt2, var(--text));
 }
 
-.welcome__md blockquote p:has(.welcome-action) {
+.welcome__md blockquote p:has(.action-link) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -91,7 +91,7 @@
   margin: 14px 0;
 }
 
-.welcome__md blockquote p:last-child:not(:has(.welcome-action)) {
+.welcome__md blockquote p:last-child:not(:has(.action-link)) {
   font-size: 13px;
   color: var(--txt3, var(--text-muted));
 }
@@ -105,47 +105,6 @@
   border-radius: 50%;
   background: var(--green) no-repeat center / 15px
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-/* Action links: green, because pressing them does something. */
-.welcome-action {
-  color: var(--greentext, var(--green));
-  font-weight: 600;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 6px;
-}
-
-.welcome-action:not(.welcome-action--button)::after {
-  content: '›';
-  font-size: 17px;
-  line-height: 1;
-}
-
-.welcome-action:hover {
-  text-decoration: underline;
-}
-
-.welcome-action:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
-}
-
-.welcome-action--button {
-  height: 40px;
-  padding: 0 18px;
-  border-radius: 9px;
-  background: var(--green);
-  color: var(--fl-on-primary, #fff);
-  font-size: 15px;
-  gap: 8px;
-}
-
-.welcome-action--button:hover {
-  text-decoration: none;
-  filter: brightness(1.07);
 }
 
 /* "Next step" list items: icon, link, description. */
@@ -182,7 +141,7 @@
   background: var(--bg-sunken, rgba(0, 0, 0, 0.05));
 }
 
-.welcome-step > .welcome-action {
+.welcome-step > .action-link {
   font-size: 14.5px;
   justify-self: start;
 }

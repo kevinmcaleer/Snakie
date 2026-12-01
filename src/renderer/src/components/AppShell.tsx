@@ -81,6 +81,7 @@ import {
   dispatchOpenFind,
   dispatchOpenHelp,
   HELP_EVENT,
+  MENU_COMMAND_EVENT,
   OPEN_VIEW_EVENT,
   type OpenViewDetail,
   NEED_LIBRARY_EVENT,
@@ -1767,7 +1768,7 @@ export function AppShell(): JSX.Element {
   }, [saveActive])
 
   useEffect(() => {
-    const off = window.api.menu.onCommand((id) => {
+    const handle = (id: unknown): void => {
       runMenuCommand(id, {
         switchWorkspace: (target) => switchWorkspaceRef.current(target),
         setDensity: (d) => setDensityRef.current(d),
@@ -1839,8 +1840,15 @@ export function AppShell(): JSX.Element {
         openFind: () => dispatchOpenFind(false),
         openSettings: () => window.dispatchEvent(new CustomEvent(OPEN_SETTINGS_EVENT))
       })
-    })
-    return off
+    }
+    const off = window.api.menu.onCommand(handle)
+    // Action links (#1392) run menu commands through the same handlers.
+    const onLocal = (e: Event): void => handle((e as CustomEvent<unknown>).detail)
+    window.addEventListener(MENU_COMMAND_EVENT, onLocal)
+    return () => {
+      off()
+      window.removeEventListener(MENU_COMMAND_EVENT, onLocal)
+    }
   }, [
     openFolder,
     openFolderPath,
