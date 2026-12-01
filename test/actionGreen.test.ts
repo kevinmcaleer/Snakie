@@ -27,7 +27,7 @@ const ACTION_GREEN = /(^|[;{\s])(color|background(-color)?)\s*:\s*var\(--green\b
 
 /** Selectors that name something the user presses. */
 const PRESSABLE =
-  /btn|button|__key\b|cta|primary|__save\b|switch:checked|__handle|(^|[\s>+~])a([\s:.[]|$)|link/
+  /btn|button|__key\b|cta|primary|__save\b|__open\b|__next\b|act--|__seg\b|switch:checked|__handle|(^|[\s>+~])a([\s:.[]|$)|link/
 
 /**
  * Reviewed exceptions: green here is content, not chrome.
@@ -38,7 +38,10 @@ const REVIEWED = [
   // Type-coded icons in the Variables panel (list/tuple share the green hue
   // the way the editor colours them); they're a legend, not an action.
   '.vars__icon--list',
-  '.vars__icon--tuple'
+  '.vars__icon--tuple',
+  // Done steps in the lesson menu, matching the tappable step bar's done
+  // segments (the lessons panel design Kev approved, #1412).
+  '.lsn-pop__num.is-done'
 ]
 
 type Hit = { file: string; line: number; selector: string }
