@@ -148,8 +148,12 @@
    (CompactSheet.css) sits over the card's own header and joins it as one
    rounded shape. */
 .shell:not([data-size='wide']) .shell__vgroup .region--shell {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+  /* Rounded like the bar on top of it, so no square corner peeks out. */
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  /* Same edge as the sheet's bar, so the sides run straight down (#1406). */
+  border-color: var(--conbd, var(--border));
+  background: var(--con, var(--bg-elevated));
 }
 .shell:not([data-size='wide']) .shell__editor-region {
   bottom: 0;
