@@ -86,32 +86,34 @@ export function caretUnder(card: Box, caret: Box, slack = 24): boolean {
 
 /* ---- store -------------------------------------------------------------- */
 
-let state: FloatBoardState = DEFAULT_FLOAT_BOARD
-let loaded = false
+/** Position and state are remembered per screen size (#1403). */
+export type FloatBoardSize = 'wide' | 'compact'
+const keyFor = (size: FloatBoardSize): string =>
+  size === 'wide' ? FLOAT_BOARD_KEY : `${FLOAT_BOARD_KEY}.compact`
+
+const states: Partial<Record<FloatBoardSize, FloatBoardState>> = {}
 const listeners = new Set<() => void>()
 
-function load(): void {
-  if (loaded) return
-  loaded = true
-  try {
-    state = parseFloatBoard(window.localStorage.getItem(FLOAT_BOARD_KEY))
-  } catch {
-    state = DEFAULT_FLOAT_BOARD
+export function getFloatBoard(size: FloatBoardSize = 'wide'): FloatBoardState {
+  let st = states[size]
+  if (!st) {
+    try {
+      st = parseFloatBoard(window.localStorage.getItem(keyFor(size)))
+    } catch {
+      st = DEFAULT_FLOAT_BOARD
+    }
+    states[size] = st
   }
+  return st
 }
 
-export function getFloatBoard(): FloatBoardState {
-  load()
-  return state
-}
-
-export function setFloatBoard(patch: Partial<FloatBoardState>): void {
-  load()
-  const next = { ...state, ...patch }
-  if (next.corner === state.corner && next.mode === state.mode) return
-  state = next
+export function setFloatBoard(patch: Partial<FloatBoardState>, size: FloatBoardSize = 'wide'): void {
+  const cur = getFloatBoard(size)
+  const next = { ...cur, ...patch }
+  if (next.corner === cur.corner && next.mode === cur.mode) return
+  states[size] = next
   try {
-    window.localStorage.setItem(FLOAT_BOARD_KEY, JSON.stringify(state))
+    window.localStorage.setItem(keyFor(size), JSON.stringify(next))
   } catch {
     // Storage disabled: the choice lasts for this session only.
   }
@@ -123,8 +125,9 @@ function subscribe(l: () => void): () => void {
   return () => listeners.delete(l)
 }
 
-export function useFloatBoard(): FloatBoardState {
-  return useSyncExternalStore(subscribe, getFloatBoard, getFloatBoard)
+export function useFloatBoard(size: FloatBoardSize = 'wide'): FloatBoardState {
+  const get = (): FloatBoardState => getFloatBoard(size)
+  return useSyncExternalStore(subscribe, get, get)
 }
 
 /** Fired on `window` by the code editor when the caret moves (viewport coords). */

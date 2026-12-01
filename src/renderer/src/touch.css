@@ -1,0 +1,108 @@
+/*
+ * TOUCH TARGETS (#1406, epic #1402).
+ * =============================================================================
+ *
+ * On a touch screen (a coarse pointer: phones, tablets, touch Chromebooks)
+ * every button, tab and link answers a fingertip at least 44 × 44 px, even
+ * where it is drawn smaller. A transparent ::after grows the hit area around
+ * the control's centre without moving anything, so the layouts stay the same.
+ *
+ * Rows of small icon buttons also grow for real (to 36 px), so neighbouring
+ * hit areas barely overlap and the nearest button still wins.
+ *
+ * Every selector is wrapped in :where() so it has no specificity: a component
+ * that positions its own button (absolute, fixed …) or draws its own ::after
+ * keeps it. Code editor, console and Blockly internals are left alone.
+ * Imported after flat.css. A mouse (fine pointer) never sees any of this.
+ */
+@media (pointer: coarse) {
+  :where(button, [role='button'], [role='tab'], a[href], summary):where(
+      :not(.monaco-editor *, .xterm *, .blocklySvg *, .blocklyWidgetDiv *, svg *)
+    ) {
+    position: relative;
+  }
+  :where(button, [role='button'], [role='tab'], a[href], summary):where(
+      :not(.monaco-editor *, .xterm *, .blocklySvg *, .blocklyWidgetDiv *, svg *)
+    )::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+
+  /* Rows of icon buttons: big enough to aim at. */
+  .btn-seg > .btn--icon,
+  .editor-tab__close,
+  .localtree__collapse,
+  .coffee__nudge-close {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .mini-board__zoom-btn {
+    width: 32px;
+    height: 32px;
+  }
+  /* The phone's floating card is a glance at the LED: the zoom bar would cover
+     half of it, so zooming lives in the full board (the card's open button). */
+  .fboard-layer--compact .mini-board__zoom {
+    display: none;
+  }
+  .shell-popout {
+    width: 36px;
+    height: 36px;
+  }
+  /* There is no hover on a touch screen: keep the board's zoom bar showing. */
+  .mini-board__zoom {
+    opacity: 1;
+  }
+  /* The toolbar's segments clip their corners; let the bigger hit areas out. */
+  :root .toolbar__seg {
+    overflow: visible !important;
+  }
+
+  /* Bars that scroll sideways clip what spills out of them, so their tabs grow
+     for real: the editor's tab strip to 44 px, the sheet's tabs to the 40 px its
+     bar has room for. */
+  .editor-tabs {
+    min-height: 44px;
+  }
+  .editor-tab {
+    min-height: 44px;
+  }
+  .csheet__tab {
+    min-height: 40px;
+  }
+  .projsw__chip {
+    min-height: 44px;
+  }
+  /* The full board's Board / 3D toggle, board picker and Electronics button. */
+  .miniviewer__seg-btn {
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+  .mini-board__name {
+    min-height: 40px;
+  }
+  /* The phone's floating card draws the board at 0.7×: a taller picker with
+     negative margins reaches 40 px without pushing the board down. */
+  .fboard-layer--compact .mini-board__name {
+    min-height: 58px;
+    margin-block: -15px;
+  }
+  .mini-board__open {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .statusbar__item {
+    min-width: 40px;
+  }
+
+  /* Selects can't carry a pseudo-element; give them the full height instead. */
+  .shell .ws-switcher__select,
+  .shell .conn-control__select {
+    min-height: 44px !important;
+  }
+}

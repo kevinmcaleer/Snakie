@@ -715,12 +715,40 @@ export function groupInstruments(
   return { input, output }
 }
 
+/** Drop `#` comments (outside string literals) so prose can't mark an instrument in use. */
+export function stripPythonComments(source: string): string {
+  return source
+    .split('\n')
+    .map((line) => {
+      let quote: string | null = null
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i]
+        if (quote) {
+          if (c === '\\') i++
+          else if (c === quote) quote = null
+        } else if (c === '"' || c === "'") quote = c
+        else if (c === '#') return line.slice(0, i)
+      }
+      return line
+    })
+    .join('\n')
+}
+
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Does lower-cased `code` contain `hint` as a word (see {@link deriveInUse})? */
+export function hintMatches(code: string, hint: string): boolean {
+  const start = /^[a-z0-9]/.test(hint) ? '(?<![a-z0-9])' : ''
+  const end = /[a-z]$/.test(hint) ? '(?![a-z])' : ''
+  return new RegExp(start + escapeRe(hint) + end).test(code)
+}
+
 /**
  * Derive which instruments the active file's code declares as IN-USE.
  *
  * Cheap + best-effort: an instrument is in-use when (a) any of its `uses`
  * peripheral types appears in `parsePins(source)`, OR (b) any of its `hints`
- * substrings appears in the (lower-cased) source — so a driver import like
+ * words appears in the (lower-cased) code, comments left out — so a driver import like
  * `from mpu6050 import MPU6050` lights the IMU even though `parse-pins` can't
  * classify it. Returns the set of in-use instrument ids. Non-Python / empty
  * source ⇒ empty set. Pure (parse-pins is itself pure + DOM-free), unit-testable.
@@ -730,10 +758,13 @@ export function deriveInUse(source: string, isPython: boolean): Set<string> {
   if (!isPython || !source) return inUse
   const conns = parsePins(source)
   const usedTypes = new Set<PinType>(conns.map((c) => c.type))
-  const lower = source.toLowerCase()
+  // Hints match CODE, as whole words: comments are dropped, and a hint must
+  // start a word ("imu" is not in "simulated", "rig" is not in "right"). A hint
+  // ending in a digit is a part-number prefix ("vl53" → "vl53l0x").
+  const lower = stripPythonComments(source).toLowerCase()
   for (const d of INSTRUMENTS) {
     const byType = d.uses?.some((t) => usedTypes.has(t)) ?? false
-    const byHint = d.hints?.some((h) => lower.includes(h)) ?? false
+    const byHint = d.hints?.some((h) => hintMatches(lower, h)) ?? false
     if (byType || byHint) inUse.add(d.id)
   }
   return inUse

@@ -42,14 +42,32 @@ const CORNER_NAMES = { tr: 'top right', tl: 'top left', br: 'bottom right', bl: 
 export function FloatingBoard({
   source,
   isPython,
-  held = false
+  held = false,
+  compact = false,
+  peek = false,
+  onOpenFull,
+  onClosed
 }: {
   source: string
   isPython: boolean
   held?: boolean
+  /** Small screens: a smaller card with thumb-sized buttons, over the editor. */
+  compact?: boolean
+  /** A running program drives the board (#1362): show the card even if it was
+   *  closed or shrunk, so the LED blink is seen. */
+  peek?: boolean
+  /** Replaces "open the full workspace" (small screens open the sheet's Board tab). */
+  onOpenFull?: () => void
+  /** Told when the card is closed (small screens remember it for the run). */
+  onClosed?: () => void
 }): JSX.Element | null {
   const { switchWorkspace } = useWorkspaceLayout()
-  const { corner, mode } = useFloatBoard()
+  const size = compact ? 'compact' : 'wide'
+  const { corner, mode } = useFloatBoard(size)
+  const setFB = useCallback(
+    (patch: Parameters<typeof setFloatBoard>[0]): void => setFloatBoard(patch, size),
+    [size]
+  )
   const [view, setView] = useLocalStorage<'board' | '3d'>('snakie.miniViewer.mode', 'board')
   const [summary, setSummary] = useState<BoardSummary | null>(null)
   const layerRef = useRef<HTMLDivElement>(null)
@@ -106,16 +124,17 @@ export function FloatingBoard({
       if (Math.abs(e.clientX - d.x) < 4 && Math.abs(e.clientY - d.y) < 4) return
       const cx = card.left + card.width / 2 - layer.left
       const cy = card.top + card.height / 2 - layer.top
-      setFloatBoard({ corner: nearestCorner(cx, cy, layer.width, layer.height) })
+      setFB({ corner: nearestCorner(cx, cy, layer.width, layer.height) })
     },
-    []
+    [setFB]
   )
 
-  const openFull = (): void => switchWorkspace(view === '3d' ? 'robot' : 'board')
+  const openFull = (): void =>
+    onOpenFull ? onOpenFull() : switchWorkspace(view === '3d' ? 'robot' : 'board')
 
-  if (mode === 'closed') return null
+  if (mode === 'closed' && !peek) return null
   const shown = aside ? flipVertical(corner) : corner
-  const asChip = mode === 'chip' || held
+  const asChip = !peek && (mode === 'chip' || held)
 
   const board = (
     <MiniBoardView
@@ -127,7 +146,7 @@ export function FloatingBoard({
   )
 
   return (
-    <div className="fboard-layer" ref={layerRef}>
+    <div className={`fboard-layer${compact ? ' fboard-layer--compact' : ''}`} ref={layerRef}>
       {asChip ? (
         <>
           {/* Kept mounted (hidden) so the chip's name and LED stay live. */}
@@ -136,7 +155,7 @@ export function FloatingBoard({
             type="button"
             className={`fboard-chip fboard--${shown}`}
             ref={cardRef as RefObject<HTMLButtonElement>}
-            onClick={() => setFloatBoard({ mode: 'card' })}
+            onClick={() => setFB({ mode: 'card' })}
             title="Show the board"
             aria-label={`Show the board${summary ? `: ${summary.name}` : ''}`}
           >
@@ -146,7 +165,7 @@ export function FloatingBoard({
               className={`fboard-chip__led${summary?.ledOn ? ' is-on' : ''}`}
               title={summary?.ledOn ? 'LED on' : 'LED off'}
             />
-            {summary?.simulated && <span className="fboard-chip__sim">SIM</span>}
+            {summary?.simulated && <span className="fboard-chip__sim">Sim</span>}
             <span className="fboard-chip__grow" aria-hidden="true">
               <GrowIcon />
             </span>
@@ -176,7 +195,7 @@ export function FloatingBoard({
                 const next = cornerForKey(corner, e.key)
                 if (next !== corner) {
                   e.preventDefault()
-                  setFloatBoard({ corner: next })
+                  setFB({ corner: next })
                 }
               }}
             >
@@ -206,7 +225,10 @@ export function FloatingBoard({
               className="fboard__btn"
               title="Shrink to a chip"
               aria-label="Shrink the board to a chip"
-              onClick={() => setFloatBoard({ mode: 'chip' })}
+              onClick={() => {
+                setFB({ mode: 'chip' })
+                onClosed?.()
+              }}
             >
               <ShrinkIcon />
             </button>
@@ -222,9 +244,12 @@ export function FloatingBoard({
             <button
               type="button"
               className="fboard__btn"
-              title="Close (the Board button by Find brings it back)"
+              title={compact ? 'Close (the Board tab below brings it back)' : 'Close (the Board button by Find brings it back)'}
               aria-label="Close the board"
-              onClick={() => setFloatBoard({ mode: 'closed' })}
+              onClick={() => {
+                setFB({ mode: 'closed' })
+                onClosed?.()
+              }}
             >
               <CloseIcon />
             </button>

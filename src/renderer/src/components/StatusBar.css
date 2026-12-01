@@ -202,6 +202,12 @@ button.statusbar__runtime.is-mismatch {
     display: none;
   }
 
+  /* The rotating tip only ever had room for a letter or two here (#1406), a
+     sliver too small to read or tap. */
+  .statusbar__tip {
+    display: none;
+  }
+
   .statusbar__group--left .statusbar__runtime {
     order: -1;
   }
