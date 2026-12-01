@@ -1,0 +1,677 @@
+{
+  "font": {
+    "family": {
+      "ui": {
+        "$type": "fontFamilies",
+        "$value": "'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        "$description": "Chrome: Plus Jakarta Sans",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--font-ui"
+          }
+        }
+      },
+      "mono": {
+        "$type": "fontFamilies",
+        "$value": "'IBM Plex Mono', 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace",
+        "$description": "Code, console, telemetry: IBM Plex Mono",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--font-mono"
+          }
+        }
+      },
+      "learn": {
+        "$type": "fontFamilies",
+        "$value": "'Nunito Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        "$description": "Learning prose: Nunito Sans",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--font-learn"
+          }
+        }
+      }
+    },
+    "weight": {
+      "regular": {
+        "$type": "fontWeights",
+        "$value": "400"
+      },
+      "medium": {
+        "$type": "fontWeights",
+        "$value": "500"
+      },
+      "semibold": {
+        "$type": "fontWeights",
+        "$value": "600"
+      },
+      "bold": {
+        "$type": "fontWeights",
+        "$value": "700"
+      }
+    },
+    "size": {
+      "xs": {
+        "$type": "fontSizes",
+        "$value": "11px"
+      },
+      "sm": {
+        "$type": "fontSizes",
+        "$value": "12px"
+      },
+      "md": {
+        "$type": "fontSizes",
+        "$value": "13px"
+      },
+      "lg": {
+        "$type": "fontSizes",
+        "$value": "14px"
+      },
+      "xl": {
+        "$type": "fontSizes",
+        "$value": "16px"
+      },
+      "2xl": {
+        "$type": "fontSizes",
+        "$value": "20px"
+      },
+      "3xl": {
+        "$type": "fontSizes",
+        "$value": "24px"
+      }
+    },
+    "lineHeight": {
+      "tight": {
+        "$type": "lineHeights",
+        "$value": "1.25"
+      },
+      "control": {
+        "$type": "lineHeights",
+        "$value": "18px"
+      },
+      "body": {
+        "$type": "lineHeights",
+        "$value": "1.45"
+      }
+    }
+  },
+  "spacing": {
+    "0": {
+      "$type": "spacing",
+      "$value": "0px"
+    },
+    "1": {
+      "$type": "spacing",
+      "$value": "4px"
+    },
+    "2": {
+      "$type": "spacing",
+      "$value": "8px"
+    },
+    "3": {
+      "$type": "spacing",
+      "$value": "12px"
+    },
+    "4": {
+      "$type": "spacing",
+      "$value": "16px"
+    },
+    "5": {
+      "$type": "spacing",
+      "$value": "20px"
+    },
+    "6": {
+      "$type": "spacing",
+      "$value": "24px"
+    },
+    "8": {
+      "$type": "spacing",
+      "$value": "32px"
+    },
+    "10": {
+      "$type": "spacing",
+      "$value": "40px"
+    },
+    "12": {
+      "$type": "spacing",
+      "$value": "48px"
+    },
+    "0-5": {
+      "$type": "spacing",
+      "$value": "2px"
+    }
+  },
+  "radius": {
+    "none": {
+      "$type": "borderRadius",
+      "$value": "0px"
+    },
+    "sm": {
+      "$type": "borderRadius",
+      "$value": "4px",
+      "$description": "Small marks, swatches"
+    },
+    "control": {
+      "$type": "borderRadius",
+      "$value": "6px",
+      "$description": "Buttons, inputs, segments, tabs",
+      "$extensions": {
+        "com.snakie": {
+          "css": "--radius"
+        }
+      }
+    },
+    "card": {
+      "$type": "borderRadius",
+      "$value": "8px",
+      "$description": "The one card, dialogs, instrument windows"
+    },
+    "lg": {
+      "$type": "borderRadius",
+      "$value": "12px"
+    },
+    "pill": {
+      "$type": "borderRadius",
+      "$value": "999px",
+      "$description": "Pills and dots"
+    }
+  },
+  "borderWidth": {
+    "hairline": {
+      "$type": "borderWidth",
+      "$value": "1px"
+    },
+    "focus": {
+      "$type": "borderWidth",
+      "$value": "2px"
+    }
+  },
+  "elevation": {
+    "none": {
+      "$type": "boxShadow",
+      "$value": {
+        "x": "0",
+        "y": "0",
+        "blur": "0",
+        "spread": "0",
+        "color": "rgba(0, 0, 0, 0)",
+        "type": "dropShadow"
+      },
+      "$description": "Everything in the layout: flat, no shadow"
+    }
+  },
+  "zIndex": {
+    "base": {
+      "$type": "number",
+      "$value": "0"
+    },
+    "raised": {
+      "$type": "number",
+      "$value": "1"
+    },
+    "sticky": {
+      "$type": "number",
+      "$value": "10"
+    },
+    "panel": {
+      "$type": "number",
+      "$value": "50"
+    },
+    "popover": {
+      "$type": "number",
+      "$value": "200"
+    },
+    "dialog": {
+      "$type": "number",
+      "$value": "1000"
+    },
+    "menu": {
+      "$type": "number",
+      "$value": "1100"
+    },
+    "toast": {
+      "$type": "number",
+      "$value": "1200"
+    },
+    "tooltip": {
+      "$type": "number",
+      "$value": "1250"
+    }
+  },
+  "motion": {
+    "duration": {
+      "instant": {
+        "$type": "other",
+        "$value": "0ms"
+      },
+      "fast": {
+        "$type": "other",
+        "$value": "120ms"
+      },
+      "base": {
+        "$type": "other",
+        "$value": "200ms"
+      },
+      "slow": {
+        "$type": "other",
+        "$value": "300ms"
+      }
+    },
+    "easing": {
+      "standard": {
+        "$type": "other",
+        "$value": "ease"
+      },
+      "out": {
+        "$type": "other",
+        "$value": "ease-out"
+      },
+      "inOut": {
+        "$type": "other",
+        "$value": "ease-in-out"
+      }
+    }
+  },
+  "density": {
+    "compact": {
+      "btn-font": {
+        "$type": "fontSizes",
+        "$value": "13px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-font"
+          }
+        }
+      },
+      "btn-icon-pad": {
+        "$type": "dimension",
+        "$value": "6px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-icon-pad"
+          }
+        }
+      },
+      "btn-pad-x": {
+        "$type": "dimension",
+        "$value": "12px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-pad-x"
+          }
+        }
+      },
+      "btn-pad-y": {
+        "$type": "dimension",
+        "$value": "6px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-pad-y"
+          }
+        }
+      },
+      "btn-sm-font": {
+        "$type": "fontSizes",
+        "$value": "12px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-sm-font"
+          }
+        }
+      },
+      "btn-sm-pad-x": {
+        "$type": "dimension",
+        "$value": "8px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-sm-pad-x"
+          }
+        }
+      },
+      "btn-sm-pad-y": {
+        "$type": "dimension",
+        "$value": "3px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-sm-pad-y"
+          }
+        }
+      },
+      "control-h": {
+        "$type": "dimension",
+        "$value": "32px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-control-h"
+          }
+        }
+      },
+      "header-font": {
+        "$type": "fontSizes",
+        "$value": "12px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-header-font"
+          }
+        }
+      },
+      "header-h": {
+        "$type": "dimension",
+        "$value": "36px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-header-h"
+          }
+        }
+      },
+      "rail-item": {
+        "$type": "dimension",
+        "$value": "36px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-rail-item"
+          }
+        }
+      },
+      "rail-w": {
+        "$type": "dimension",
+        "$value": "48px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-rail-w"
+          }
+        }
+      },
+      "seg-font": {
+        "$type": "fontSizes",
+        "$value": "13px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-seg-font"
+          }
+        }
+      },
+      "seg-h": {
+        "$type": "dimension",
+        "$value": "28px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-seg-h"
+          }
+        }
+      },
+      "status-font": {
+        "$type": "fontSizes",
+        "$value": "11px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-status-font"
+          }
+        }
+      },
+      "status-h": {
+        "$type": "dimension",
+        "$value": "24px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-status-h"
+          }
+        }
+      },
+      "tab-font": {
+        "$type": "fontSizes",
+        "$value": "12px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-tab-font"
+          }
+        }
+      },
+      "toolbar-gap": {
+        "$type": "dimension",
+        "$value": "8px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-toolbar-gap"
+          }
+        }
+      },
+      "toolbar-pad-x": {
+        "$type": "dimension",
+        "$value": "12px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-toolbar-pad-x"
+          }
+        }
+      },
+      "toolbar-h": {
+        "$type": "dimension",
+        "$value": "48px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--toolbar-h"
+          }
+        }
+      }
+    },
+    "comfortable": {
+      "btn-font": {
+        "$type": "fontSizes",
+        "$value": "14px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-font"
+          }
+        }
+      },
+      "btn-icon-pad": {
+        "$type": "dimension",
+        "$value": "11px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-icon-pad"
+          }
+        }
+      },
+      "btn-pad-x": {
+        "$type": "dimension",
+        "$value": "16px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-pad-x"
+          }
+        }
+      },
+      "btn-pad-y": {
+        "$type": "dimension",
+        "$value": "10px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-pad-y"
+          }
+        }
+      },
+      "btn-sm-font": {
+        "$type": "fontSizes",
+        "$value": "13px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-sm-font"
+          }
+        }
+      },
+      "btn-sm-pad-x": {
+        "$type": "dimension",
+        "$value": "10px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-sm-pad-x"
+          }
+        }
+      },
+      "btn-sm-pad-y": {
+        "$type": "dimension",
+        "$value": "6px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-btn-sm-pad-y"
+          }
+        }
+      },
+      "control-h": {
+        "$type": "dimension",
+        "$value": "40px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-control-h"
+          }
+        }
+      },
+      "header-font": {
+        "$type": "fontSizes",
+        "$value": "14px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-header-font"
+          }
+        }
+      },
+      "header-h": {
+        "$type": "dimension",
+        "$value": "44px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-header-h"
+          }
+        }
+      },
+      "instr-toggle": {
+        "$type": "dimension",
+        "$value": "36px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-instr-toggle"
+          }
+        }
+      },
+      "rail-item": {
+        "$type": "dimension",
+        "$value": "44px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-rail-item"
+          }
+        }
+      },
+      "rail-w": {
+        "$type": "dimension",
+        "$value": "56px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-rail-w"
+          }
+        }
+      },
+      "row-font": {
+        "$type": "fontSizes",
+        "$value": "14px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-row-font"
+          }
+        }
+      },
+      "row-h": {
+        "$type": "dimension",
+        "$value": "36px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-row-h"
+          }
+        }
+      },
+      "seg-font": {
+        "$type": "fontSizes",
+        "$value": "14px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-seg-font"
+          }
+        }
+      },
+      "seg-h": {
+        "$type": "dimension",
+        "$value": "36px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-seg-h"
+          }
+        }
+      },
+      "status-font": {
+        "$type": "fontSizes",
+        "$value": "12px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-status-font"
+          }
+        }
+      },
+      "status-h": {
+        "$type": "dimension",
+        "$value": "28px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-status-h"
+          }
+        }
+      },
+      "tab-font": {
+        "$type": "fontSizes",
+        "$value": "14px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-tab-font"
+          }
+        }
+      },
+      "tab-h": {
+        "$type": "dimension",
+        "$value": "44px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-tab-h"
+          }
+        }
+      },
+      "toolbar-gap": {
+        "$type": "dimension",
+        "$value": "10px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-toolbar-gap"
+          }
+        }
+      },
+      "toolbar-pad-x": {
+        "$type": "dimension",
+        "$value": "16px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--d-toolbar-pad-x"
+          }
+        }
+      },
+      "toolbar-h": {
+        "$type": "dimension",
+        "$value": "56px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--toolbar-h"
+          }
+        }
+      }
+    }
+  }
+}

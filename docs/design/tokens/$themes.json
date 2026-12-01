@@ -1,0 +1,30 @@
+[
+  {
+    "id": "light",
+    "name": "Light",
+    "group": "Skin",
+    "selectedTokenSets": {
+      "core": "source",
+      "color-light": "enabled"
+    },
+    "$extensions": {
+      "com.snakie": {
+        "dataTheme": "skeuomorph"
+      }
+    }
+  },
+  {
+    "id": "dark",
+    "name": "Dark",
+    "group": "Skin",
+    "selectedTokenSets": {
+      "core": "source",
+      "color-dark": "enabled"
+    },
+    "$extensions": {
+      "com.snakie": {
+        "dataTheme": "dark"
+      }
+    }
+  }
+]

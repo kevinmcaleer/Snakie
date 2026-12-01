@@ -86,6 +86,48 @@ and amber is only a warning. See `theme-parity-audit.md`.
 | `npm run design:rendered` | You change a screen. It renders 16 screens in both skins and scores every run of text against the pixels behind it |
 | `npm run design:audit` | You want the raw-value, fallback, sprawl and Soft Shell residue counts, or want to check that no component sheet out-ranks `flat.css` |
 
+## Tokens and Storybook
+
+**Token export.** `docs/design/tokens/` holds the tokens in Tokens Studio JSON,
+for Penpot or anything else that reads it: `core.json` (fonts, type, 4px
+spacing, radius, border widths, elevation, z-index, motion, and the compact and
+comfortable densities), `color-light.json` (`data-theme='skeuomorph'`),
+`color-dark.json`, `$themes.json` (Light and Dark) and `$metadata.json`. Colours
+use the role names in the table above (`color.surface.panel`,
+`color.text.tertiary`, `color.action.default`, `color.sel.ring`,
+`color.border.control`, `color.fixed.instrument.*` …), and each token names its
+CSS custom property in `$extensions["com.snakie"].css`.
+
+The CSS is still the source of truth. The JSON is generated from the real
+cascade (index.css, then flat.css, which wins), never edited by hand:
+
+```bash
+npm run design:tokens              # regenerate after changing a token
+npm run design:tokens -- --check   # exit 1 if the committed JSON is stale
+```
+
+`test/designTokens.test.ts` runs the same check in `npm test`, so CI fails when
+a token changes without the JSON. The type, spacing, radius, z-index and motion
+scales are pass 2's decisions and not CSS tokens yet; they live in `SCALES` in
+`scripts/design/tokens.mjs` until pass 3 adds them to flat.css.
+
+**Storybook.** The canonical components, with their states, in both skins:
+
+```bash
+npm run storybook          # http://localhost:6006
+npm run build-storybook    # static build in storybook-static/ (gitignored)
+```
+
+The toolbar's Theme and Density menus set `data-theme` and `data-density` on
+`<html>`, as the app does. Storybook loads the app's fonts, `index.css` and
+`flat.css` (last), so a story shows exactly what the app renders. Config is in
+`.storybook/`, stories in `stories/` (outside `src/renderer`, so nothing reaches
+the app bundle). Stories use the app's real components and classes where they
+exist; where a pattern has no shared class yet (chip, card), the story is the
+proposed shape, built from tokens. *Tokens → Contrast pairs* shows every graded
+pair with its ratio in both skins. A disabled control only ever appears labelled
+"Legacy, do not use".
+
 ## The three passes
 
 1. **Measure** (#1273, this pass). Scripts, the parity audit

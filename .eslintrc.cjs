@@ -29,6 +29,9 @@ module.exports = {
     '@typescript-eslint/explicit-function-return-type': 'off'
   },
   ignorePatterns: [
+    // ESLint skips dot-folders by default; lint the Storybook config (#1274).
+    '!.storybook',
+    'storybook-static',
     'out',
     'dist',
     'node_modules',
