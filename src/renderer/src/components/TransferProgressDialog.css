@@ -106,7 +106,7 @@
 }
 
 .transfer__row--error {
-  color: var(--danger, #c0392b);
+  color: var(--danger-ink, #c0392b);
 }
 
 .transfer__tick {
@@ -136,7 +136,7 @@
   background: var(--bg-sunken);
   border: var(--border-w) solid var(--danger, #c0392b);
   border-radius: var(--radius);
-  color: var(--danger, #c0392b);
+  color: var(--danger-ink, #c0392b);
   font-size: 0.75rem;
   word-break: break-word;
 }

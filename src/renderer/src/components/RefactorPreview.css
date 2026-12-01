@@ -100,7 +100,7 @@
 }
 
 .refactor-modal__stat--remove {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .refactor-diff {
@@ -203,7 +203,7 @@
   margin: 0;
   font-family: var(--font-ui);
   font-size: 0.76rem;
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .refactor-bench__result {
@@ -222,7 +222,7 @@
 }
 
 .refactor-bench__verdict--bad {
-  color: var(--danger);
+  color: var(--danger-ink);
   opacity: 1;
 }
 

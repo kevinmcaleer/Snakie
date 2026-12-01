@@ -125,7 +125,7 @@
 }
 
 .spred__btn--danger {
-  color: var(--danger);
+  color: var(--danger-ink);
   border-color: var(--danger);
 }
 
@@ -143,7 +143,7 @@
 }
 
 .spred__btn--close:hover:not(:disabled) {
-  color: var(--danger, #c2483a);
+  color: var(--danger-ink, #c2483a);
 }
 
 .spred__btn--play {

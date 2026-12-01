@@ -158,7 +158,7 @@
   cursor: default;
 }
 .poseshelf__menu .poseshelf__danger {
-  color: var(--danger, #c2412d);
+  color: var(--danger-ink, #c2412d);
 }
 .poseshelf__save {
   flex: 0 0 auto;

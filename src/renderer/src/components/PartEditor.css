@@ -428,7 +428,7 @@
   color: var(--accent, #3ec46d);
 }
 .pe__mounts-fp.is-empty {
-  color: var(--danger, #c0392b);
+  color: var(--danger-ink, #c0392b);
   font-style: italic;
 }
 .pe__mounts-remove {
@@ -441,7 +441,7 @@
   font-size: 0.8rem;
 }
 .pe__mounts-remove:hover {
-  color: var(--danger, #c0392b);
+  color: var(--danger-ink, #c0392b);
   background: color-mix(in srgb, var(--danger, #c0392b) 12%, transparent);
 }
 
@@ -2518,5 +2518,5 @@
 }
 
 .pe__rail-del:hover {
-  color: var(--danger);
+  color: var(--danger-ink);
 }

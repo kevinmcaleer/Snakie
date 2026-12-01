@@ -105,7 +105,7 @@
 }
 
 .gh-pub__invalid {
-  color: var(--danger, #c0392b);
+  color: var(--danger-ink, #c0392b);
 }
 
 /* --- Visibility ----------------------------------------------------------- */
@@ -183,7 +183,7 @@
 .gh-pub__error {
   border-color: var(--danger, #c0392b);
   background: var(--bg-sunken);
-  color: var(--danger, #c0392b);
+  color: var(--danger-ink, #c0392b);
 }
 
 /* --- Actions --------------------------------------------------------------- */

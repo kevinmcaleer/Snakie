@@ -177,7 +177,7 @@
 }
 .shist__btn--danger:hover:not(:disabled) {
   border-color: var(--danger);
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .shist__close {

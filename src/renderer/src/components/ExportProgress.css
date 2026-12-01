@@ -52,7 +52,7 @@
 }
 
 .export-progress--failed .export-progress__label {
-  color: var(--danger, #c0392b);
+  color: var(--danger-ink, #c0392b);
 }
 
 /* --- The bar itself -------------------------------------------------------- */

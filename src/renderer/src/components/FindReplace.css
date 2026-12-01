@@ -253,7 +253,7 @@
 }
 
 .find-replace__count--empty {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .find-replace__keyhint {

@@ -73,5 +73,5 @@
 .blocks-starter-card__error {
   margin: 0.7rem 0 0;
   font-size: 0.8rem;
-  color: var(--danger);
+  color: var(--danger-ink);
 }

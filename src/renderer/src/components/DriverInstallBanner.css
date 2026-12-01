@@ -277,7 +277,7 @@
   font-size: 11.5px;
 }
 .drvchip__pop .drvbanner__row-error {
-  color: var(--danger, #c2412d);
+  color: var(--danger-ink, #c2412d);
 }
 .drvchip__pop .drvbanner__row-stale {
   color: #b07a0c;

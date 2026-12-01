@@ -76,7 +76,7 @@
   font-style: italic;
 }
 .robotprops__note--warn {
-  color: var(--danger);
+  color: var(--danger-ink);
   font-style: normal;
 }
 .robotprops__text.is-invalid {
@@ -242,7 +242,7 @@
   filter: brightness(1.08);
 }
 .robotprops__btn--danger {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 .robotprops__btn--danger:hover {
   color: #fff;
@@ -449,7 +449,7 @@
 .robotprops__masswarn {
   margin: 0;
   font-size: 0.56rem;
-  color: var(--danger, #e06c5a);
+  color: var(--danger-ink, #e06c5a);
 }
 
 /* Ground-contact rows (#557) — x/y/z mm inputs + delete. */
@@ -488,6 +488,6 @@
   cursor: pointer;
 }
 .robotprops__contactdel:hover {
-  color: var(--danger, #e06c5a);
+  color: var(--danger-ink, #e06c5a);
   border-color: var(--danger, #e06c5a);
 }

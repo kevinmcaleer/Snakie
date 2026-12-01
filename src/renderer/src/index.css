@@ -42,6 +42,9 @@
  * turtle on its green, variables on its blue (#1098).
  * ------------------------------------------------------------------------- */
 :root {
+  /* Error TEXT colour; flat.css lightens it in the dark skin so it passes AA (#1274). */
+  --danger-ink: var(--danger);
+  --border-control: var(--border);
   --block-parts: #c63923;
   --block-hardware: #d99541;
   --block-wait: #766d15;
@@ -1266,7 +1269,7 @@ body {
 
 .localtree__error,
 .tree-error {
-  color: var(--danger);
+  color: var(--danger-ink);
   font-size: 0.75rem;
   padding: 0.25rem 0.6rem;
   word-break: break-word;
@@ -1316,7 +1319,7 @@ body {
 }
 
 .devicetree__error {
-  color: var(--danger);
+  color: var(--danger-ink);
   font-size: 0.75rem;
   padding: 0.25rem 0.6rem;
   word-break: break-word;

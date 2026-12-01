@@ -78,7 +78,7 @@
   /* Selected tab / segment / mode: a calm chip, not a colour. */
   --sel: #31362c;
   --sel-ink: #ffffff;
-  --sel-ring: #3a3f35;
+  --sel-ring: #697260;
 
   /* Flat-only tokens */
   --fl-border-strong: #3a3f35;
@@ -88,6 +88,11 @@
   --fl-rail-on: #23271f;
   --fl-rail-hover: rgba(255, 255, 255, 0.06);
   --fl-float-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --txt4: #828678;
+  --txt5: #828678;
+  --com: #79856c;
+  --danger-ink: #d96c5b;
+  --border-control: #697260;
 }
 
 /* Light. */
@@ -99,7 +104,7 @@
   --text: #24261f;
   --text-muted: #5b5a4f;
   --accent-2: #1d8150;
-  --success: #1d8150;
+  --success: #1a7549;
   --danger: #c2412d;
   --radius: 6px;
   --pixel-shadow: none;
@@ -117,7 +122,7 @@
   --line: #e2dccd;
   --head: #24261f;
   --txt2: #5b5a4f;
-  --txt3: #6b6858;
+  --txt3: #6a6758;
 
   /* #1d8150 carries white text at 4.87:1 (the old #26a269 was 3.3:1). */
   --green: #1d8150;
@@ -132,7 +137,7 @@
 
   --sel: #fffdf8;
   --sel-ink: #24261f;
-  --sel-ring: #cfc7b3;
+  --sel-ring: #9b8b62;
 
   --fl-border-strong: #cfc7b3;
   --fl-on-primary: #ffffff;
@@ -141,6 +146,15 @@
   --fl-rail-on: #3a3e36;
   --fl-rail-hover: rgba(255, 255, 255, 0.07);
   --fl-float-shadow: 0 8px 24px rgba(36, 38, 31, 0.16);
+  --txt4: #736f60;
+  --txt5: #746f5d;
+  --warn: #93661d;
+  --str: #8d6e2a;
+  --com: #7c7254;
+  --danger-ink: var(--danger);
+  --border-control: #9b8b62;
+  /* Legacy brass, a shade darker so white text on it passes AA (#1274). */
+  --accent: #996d1a;
 }
 
 /* --- Density (#1381) ------------------------------------------------------
@@ -862,4 +876,13 @@
 :root[data-density='comfortable'] .shell__dock-rail {
   width: 36px;
   font-size: 12px;
+}
+
+/* --- Input edges (#1274) ------------------------------------------------------
+   Text boxes and dropdowns need a 3:1 edge to read as something you can type in
+   (WCAG 1.4.11). Buttons keep the hairline: their fill already says "button". */
+:root input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+:root select,
+:root textarea {
+  border-color: var(--border-control);
 }

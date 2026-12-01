@@ -94,7 +94,7 @@
 .blocks-start__error {
   margin: 0.8rem 0 0;
   font-size: 0.8rem;
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .blocks-start__foot {

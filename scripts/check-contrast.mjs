@@ -50,7 +50,7 @@ const PAIRS = [
   ['--green', '--panel', 'large', 'Green icon on a panel (ghost primary)'],
   // Red = stop / errors
   ['#ffffff', '--danger', 'text', 'Stop / reset / destructive button label'],
-  ['--danger', '--panel', 'text', 'Error text on panels'],
+  ['--danger-ink', '--panel', 'text', 'Error text on panels'],
   // Amber = warnings only
   ['--warn', '--panel', 'text', 'Warning text on panels'],
   ['--goldink', '--goldbg', 'text', 'Gold badge / unsaved marker'],
@@ -60,8 +60,8 @@ const PAIRS = [
   ['--accent-contrast', '--accent', 'text', 'Text on a legacy accent fill (Settings segments)'],
   ['--success', '--panel', 'text', 'Success text on panels'],
   // Borders
-  ['--fl-border-strong', '--panel', 'ui', 'Control border (inputs, buttons) on panels'],
-  ['--fl-border-strong', '--card', 'ui', 'Control border on the card'],
+  ['--border-control', '--panel', 'ui', 'Edge of text boxes and dropdowns on panels'],
+  ['--border-control', '--card', 'ui', 'Edge of text boxes and dropdowns on the card'],
   ['--shellbd', '--panel', 'info', 'Decorative hairline between surfaces'],
   // Fixed surfaces (same in both skins by design)
   ['--bptext', '--blueprint', 'text', 'Electronics mat ink on blueprint blue'],

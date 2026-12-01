@@ -100,7 +100,7 @@
 }
 
 .devicetree__sync.devicetree__sync--error {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 /* Flash-usage gauge (#211) — a slim used/total bar pinned at the panel bottom. */
@@ -198,7 +198,7 @@
 }
 
 .tree-row__delete:hover {
-  color: var(--danger, #c4301f);
+  color: var(--danger-ink, #c4301f);
   background: var(--bg-sunken);
 }
 

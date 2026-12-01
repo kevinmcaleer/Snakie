@@ -51,7 +51,7 @@
 }
 
 .context-menu__item--danger {
-  color: var(--danger, #e06c75);
+  color: var(--danger-ink, #e06c75);
 }
 
 .context-menu__item--danger:hover:not(:disabled),

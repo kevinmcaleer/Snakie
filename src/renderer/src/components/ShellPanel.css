@@ -225,7 +225,7 @@
 }
 
 .problems__sev--error {
-  color: var(--danger, #e06c75);
+  color: var(--danger-ink, #e06c75);
 }
 
 .problems__sev--warning {
