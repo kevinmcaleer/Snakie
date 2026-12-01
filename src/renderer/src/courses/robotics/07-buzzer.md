@@ -10,7 +10,7 @@ Here's what the starter code does:
 - `buz.off()` stops the sound at the end so it doesn't keep humming.
 
 ### Try it
-1. Make sure the simulated device is **connected** (it auto-connects).
+1. Press Run ▶. No board? Choose **Use the virtual board**.
 2. Press **Run ▶** and listen — four notes climb up like a doorbell.
 3. Open the **Board View** and find pin 16 to see where the buzzer is wired.
 

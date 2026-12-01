@@ -1,0 +1,1 @@
+- **Touch screens: every control answers a fingertip; screenshot tests at four sizes (#1406).** 

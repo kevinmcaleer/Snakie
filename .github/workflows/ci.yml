@@ -35,6 +35,22 @@ jobs:
       - name: Build (web)
         run: npm run build:web
 
+      # Breakpoint screenshot tests (#1406): the main flows at phone, tablet and
+      # Chromebook sizes, with no sideways scroll and fingertip-sized controls.
+      - name: Install Chromium for the screenshot tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Screenshot tests at four sizes
+        run: npm run test:e2e
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: breakpoint-screenshots
+          path: playwright-report/
+          retention-days: 14
+
   changelog:
     # A pull request that changes shipping code should carry a changelog.d
     # fragment. Fragments exist so branches stop editing CHANGELOG.md in the

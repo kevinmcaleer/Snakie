@@ -14,7 +14,7 @@ for i in range(5):
 
 ### Try it
 
-1. Make sure the device says **connected** (the simulator connects on its own).
+1. Make sure the device says **connected** (press Run; with no board, choose **Use the virtual board**).
 2. Press **Run ▶**.
 3. Watch the console count out five lines:
 

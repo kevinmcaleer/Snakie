@@ -1,0 +1,88 @@
+/*
+ * The Virtual badge (#1398) and its colour: dashed blue, borrowed from the
+ * Electronics blueprint. Green stays "press me", amber stays warnings; the
+ * dashed edge says "not a physical board".
+ */
+:root,
+:root[data-theme='dark'] {
+  --vb-ink: #a9cbf2;
+  --vb-bg: #1b2734;
+  --vb-line: #5d86b3;
+}
+:root[data-theme='skeuomorph'] {
+  --vb-ink: #2c5b93;
+  --vb-bg: #e8eff7;
+  --vb-line: #7fa2cb;
+}
+
+.vbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1.5px dashed var(--vb-line);
+  border-radius: 999px;
+  background: var(--vb-bg);
+  color: var(--vb-ink);
+  font: 600 12.5px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+}
+.vbadge:hover {
+  border-style: solid;
+}
+.vbadge:focus-visible {
+  outline: 2px solid var(--vb-line);
+  outline-offset: 2px;
+}
+.vbadge--sm {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+.vbadge svg {
+  flex: none;
+}
+.vbadge__caret {
+  opacity: 0.7;
+  font-size: 10px;
+}
+
+.vpop {
+  position: fixed;
+  z-index: 1150;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  background: var(--card, var(--bg-elevated));
+  color: var(--text);
+  border: 1px solid var(--line, var(--border));
+  border-radius: 10px;
+  box-shadow: var(--fl-float-shadow);
+  padding: 14px 16px;
+  font-family: var(--font-ui);
+}
+.vpop__title {
+  margin: 0 0 6px;
+  font: 700 15px var(--font-ui);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.vpop p,
+.vpop ul {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--txt2, var(--text-muted));
+}
+.vpop ul {
+  padding-left: 18px;
+  margin-bottom: 12px;
+}
+.vpop__row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

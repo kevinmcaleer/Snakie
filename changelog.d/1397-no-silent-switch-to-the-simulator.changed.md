@@ -1,0 +1,1 @@
+- **No silent switch to the simulator: a board dialog and a Virtual badge (#1397).** 

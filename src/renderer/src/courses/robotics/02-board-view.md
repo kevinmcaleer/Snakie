@@ -10,7 +10,7 @@ Your starter code lights up a pin:
 
 ### Try it
 
-1. Press **Run** ▶ (your simulated board connects on its own).
+1. Press **Run** ▶ (no board? choose **Use the virtual board**).
 2. Open the **Board View** from the side panel.
 3. Find **pin 15** on the drawing — spot the little wire and LED that Snakie has sketched for you.
 4. See how it lights up? That picture matches your code exactly.

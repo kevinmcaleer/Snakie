@@ -1,6 +1,6 @@
 {
   "name": "snakie",
-  "version": "0.93.9",
+  "version": "0.93.11",
   "description": "A modern, cross-platform MicroPython editor.",
   "productName": "Snakie",
   "main": "./out/main/index.js",
@@ -35,7 +35,8 @@
     "dist:win": "electron-vite build && electron-builder --win",
     "dist:mac": "electron-vite build && electron-builder --mac",
     "dist:linux": "electron-vite build && electron-builder --linux",
-    "typecheck:test": "tsc --noEmit -p tsconfig.test.json --composite false"
+    "typecheck:test": "tsc --noEmit -p tsconfig.test.json --composite false",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",
@@ -72,6 +73,7 @@
   },
   "devDependencies": {
     "@electron-toolkit/tsconfig": "^1.0.1",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^20.17.9",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

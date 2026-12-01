@@ -30,7 +30,6 @@ const SpriteEditor = lazy(() => import('./SpriteEditor').then((m) => ({ default:
 import { MiniViewer } from './MiniViewer'
 import { FloatingBoard } from './FloatingBoard'
 import { InstrumentRail } from './InstrumentRail'
-import { MiniBoardView } from './MiniBoardView'
 import { useTheme } from '../hooks/useTheme'
 import { Toolbar } from './Toolbar'
 import { ActivityBar, ActivityView, DESKTOP_ONLY_VIEWS } from './ActivityBar'
@@ -125,7 +124,8 @@ import { readRobotModel } from '../../../shared/krf'
 import { isUrdfPath } from './urdf-target'
 import { useEditorSettings } from '../store/settings'
 import { useViewportSize } from '../hooks/useViewportSize'
-import { BoardPip, CompactSheet, type SheetTab } from './CompactSheet'
+import { CompactSheet, type SheetTab } from './CompactSheet'
+import { setFloatBoard } from '../lib/float-board'
 import { useLivePins } from '../store/sim-pins-live'
 import { isSheetMin, nextSheetSnap, sheetBarPx, sheetSnaps } from './sheet-snap'
 import { openCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
@@ -135,6 +135,7 @@ import { useTutorials } from '../store/tutorials'
 import { useCourseBuilder } from '../store/course-builder'
 import { CoursePreviewBanner } from './CoursePreviewBanner'
 import { OPEN_LEARN_EVENT } from '../lib/course-actions'
+import { BoardDialogHost } from './BoardDialog'
 import './AppShell.css'
 
 /**
@@ -456,7 +457,6 @@ export function AppShell(): JSX.Element {
   const compactRef = useRef(compact)
   compactRef.current = compact
   const [sheetTab, setSheetTab] = useState<SheetTab>('console')
-  const [pipHidden, setPipHidden] = useLocalStorage<boolean>('snakie.compact.pipHidden', false)
   // The quiet first minute (#1361): on a brand-new user's phone the floating
   // board would sit over the starter code, so it waits for their first Run —
   // and then appears just as the LED starts blinking.
@@ -469,6 +469,21 @@ export function AppShell(): JSX.Element {
   const livePins = useLivePins()
   const [peekClosedRun, setPeekClosedRun] = useState(-1)
   const pipPeek = livePins.running && livePins.pins.size > 0 && peekClosedRun !== livePins.run
+  // Wide screens: the full board viewer is the console's Board tab (#1404), a
+  // bottom sheet you resize with the console's bar. Opening it from the floating
+  // card raises the console to at least half the column so the board is big.
+  const [boardSheet, setBoardSheet] = useState(false)
+  const openBoardSheet = useCallback((): void => {
+    setBoardSheet(true)
+    openPanel(shellRef)
+    // Let the panel expand before reading its size.
+    window.requestAnimationFrame(() => {
+      const group = vGroupRef.current
+      if (!group) return
+      const [, bottom = 0] = group.getLayout()
+      if (bottom < 50) group.setLayout([45, 55])
+    })
+  }, [openPanel])
   // The instrument the rail last opened (epic #1402), highlighted while open.
   const [railSelected, setRailSelected] = useState<string | null>(null)
   // Opening an instrument reveals the dock on a wide screen; on a small one the
@@ -2040,22 +2055,24 @@ export function AppShell(): JSX.Element {
                         }
                       />
                     </div>
+                    {/* Small screens: the same floating board card (#1403), over the
+                        editor (not over an open side drawer, #1406). A brand-new user's waits for their first Run (#1361);
+                        a running program brings it back even if it was closed (#1362). */}
                     {compact &&
                       dockWorkspace &&
                       !focus &&
                       !lessonWriting &&
-                      ((!pipHidden && !pipHeld) || pipPeek) &&
+                      filesCollapsed &&
+                      (!pipHeld || pipPeek) &&
                       sheetTab !== 'board' && (
-                        <BoardPip
+                        <FloatingBoard
+                          compact
+                          source={boardSource}
+                          isPython={boardIsPython}
                           peek={pipPeek}
-                          onOpen={() => showSheetTab('board')}
-                          onHide={() => {
-                            setPipHidden(true)
-                            setPeekClosedRun(livePins.run)
-                          }}
-                        >
-                          <MiniBoardView source={boardSource} isPython={boardIsPython} />
-                        </BoardPip>
+                          onOpenFull={() => showSheetTab('board')}
+                          onClosed={() => setPeekClosedRun(livePins.run)}
+                        />
                       )}
                   </Panel>
 
@@ -2076,6 +2093,13 @@ export function AppShell(): JSX.Element {
                   >
                     <ShellPanel
                       chatOpen={!rightCollapsed}
+                      board={
+                        !compact && dockWorkspace ? (
+                          <MiniViewer source={boardSource} isPython={boardIsPython} large />
+                        ) : undefined
+                      }
+                      boardShown={boardSheet}
+                      onShowBoard={(shown) => (shown ? openBoardSheet() : setBoardSheet(false))}
                       onCollapse={() => {
                         if (!exitFocus()) toggle(shellRef)
                       }}
@@ -2087,14 +2111,14 @@ export function AppShell(): JSX.Element {
                         lessonNav={lessonOpen ? <LessonSheetNav /> : undefined}
                         onTab={(tab) => {
                           setSheetTab(tab)
-                          if (tab === 'board') setPipHidden(false)
+                          if (tab === 'board') setFloatBoard({ mode: 'card' }, 'compact')
                           raiseSheetIfMin()
                         }}
                         onGrip={snapSheet}
                         onSize={setSheetSize}
                         board={
                           dockWorkspace ? (
-                            <MiniViewer source={boardSource} isPython={boardIsPython} />
+                            <MiniViewer source={boardSource} isPython={boardIsPython} large />
                           ) : null
                         }
                         instruments={
@@ -2114,9 +2138,19 @@ export function AppShell(): JSX.Element {
                 </PanelGroup>
                 {/* The wide-screen mini board floats over the code (#1403), the
                     same card as the phone's floating board. */}
-                {!compact && dockWorkspace && !focus && !lessonWriting && !catalogTab.focused && (
-                  <FloatingBoard source={boardSource} isPython={boardIsPython} held={pipHeld} />
-                )}
+                {!compact &&
+                  dockWorkspace &&
+                  !focus &&
+                  !lessonWriting &&
+                  !catalogTab.focused &&
+                  !(boardSheet && !shellCollapsed) && (
+                    <FloatingBoard
+                      source={boardSource}
+                      isPython={boardIsPython}
+                      held={pipHeld}
+                      onOpenFull={openBoardSheet}
+                    />
+                  )}
                 {/* Reopen rail (#592): when the console is collapsed to nothing, a
                   slim clickable bar is its own reopen affordance (the global
                   toolbar toggle is gone). */}
@@ -2279,6 +2313,8 @@ export function AppShell(): JSX.Element {
         )}
       </div>
 
+      {/* Which board to run on, when there is none (#1397). */}
+      <BoardDialogHost />
       <StatusBar
         instrumentsLive={instrumentsLive}
         instrumentCount={openInstruments.length}

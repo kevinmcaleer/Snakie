@@ -25,3 +25,7 @@ dist-web/
 dist-embed/
 dist-design/
 .mp-node-worker.built.mjs
+
+# Playwright screenshot tests (#1406)
+test-results/
+playwright-report/
