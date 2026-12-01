@@ -1,0 +1,1 @@
+- **Floating board stays above the console; console header starts from the left (#1403).** 
