@@ -10,7 +10,6 @@ import {
   randomUrlSafe,
   type KrResult,
   type KrNewProject,
-  type KrPublishCourse,
   type KrSendRobot,
   type KrSendWiring,
   type KrStatus,
@@ -130,5 +129,4 @@ export function registerKevsrobotsIpc(): void {
   ipcMain.handle('kevsrobots:sendWiring', (_e, payload: KrSendWiring) => client.sendWiring(payload))
   ipcMain.handle('kevsrobots:createProject', (_e, payload: KrNewProject) => client.createProject(payload))
   ipcMain.handle('kevsrobots:sendRobot', (_e, payload: KrSendRobot) => client.sendRobot(payload))
-  ipcMain.handle('kevsrobots:publishCourse', (_e, payload: KrPublishCourse) => client.publishCourse(payload))
 }

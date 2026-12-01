@@ -2,31 +2,27 @@
  * PUBLISH A COURSE (#1427, #1428; epic #1421): one link and a QR code, or a zip.
  * =============================================================================
  *
- * Three places a course can live, all giving pupils the same PUPIL copy (no
+ * Two places a course can live, both giving pupils the same PUPIL copy (no
  * teacher notes, answers, hidden lessons or lessons past the flag):
- *   - kevsrobots.com (recommended): the teacher signs in here and only here;
- *     the link is short (kevsrobots.com/c/CODE) and stays the same on every
- *     republish. Needs the kevsrobots course API; until it is live the dialog
- *     says so and offers the zip.
- *   - GitHub: upload the pupil zip to a repository, paste its link, get a class
- *     link and QR that open it in the web app.
+ *   - GitHub (recommended): upload the pupil zip to a repository, paste its
+ *     link, get a class link and QR that open it in the web app. Snakie hosts
+ *     nothing: the zip's own address is the course's identity, so the same
+ *     link keeps working after a re-upload under the same name.
  *   - A zip, for SharePoint or a shared drive; pupils open it from Learn.
- * Pupils never need an account in any of them.
+ * Pupils never need an account in either.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useCourseBuilder } from '../store/course-builder'
 import { pupilCopy, visibleLessonIndexes } from '../../../shared/course-doc'
 import { courseZipName, zipCourse } from '../../../shared/course-zip'
-import { COURSE_HOSTING_NOT_READY } from '../../../shared/kevsrobots-account'
 import { courseLinkForZip, downloadBytes, qrPng, qrSvg, rawGithubUrl } from '../lib/course-actions'
-import { IClose, ICopy, IDown, IDownload, IGithub, IKr, ILock, IProjector, ISend, ITick, IZip } from './course-icons'
+import { IClose, ICopy, IDown, IDownload, IGithub, ILock, IProjector, ISend, ITick, IZip } from './course-icons'
 import './CourseBuilder.css'
 
-type Host = 'kevsrobots' | 'github' | 'zip'
+type Host = 'github' | 'zip'
 type Phase =
   | { kind: 'choose' }
-  | { kind: 'working'; text: string }
-  | { kind: 'error'; text: string; notReady?: boolean }
+  | { kind: 'error'; text: string }
   | { kind: 'zip-done' }
   | { kind: 'done'; url: string; again: boolean }
 
@@ -68,7 +64,7 @@ export function ProjectorView({ url, course, lesson, onClose }: { url: string; c
 export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.Element | null {
   const b = useCourseBuilder()
   const doc = b.open
-  const [host, setHost] = useState<Host>(doc?.published?.host === 'link' ? 'github' : 'kevsrobots')
+  const [host, setHost] = useState<Host>('github')
   const [phase, setPhase] = useState<Phase>(() =>
     doc?.published && !(doc.changes ?? 0) ? { kind: 'done', url: doc.published.url, again: false } : { kind: 'choose' }
   )
@@ -88,24 +84,6 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
   const markPublished = (published: NonNullable<typeof doc.published>): void =>
     b.update((d) => ({ ...d, published, changes: 0 }), { quiet: true })
 
-  const publishKevsrobots = async (): Promise<void> => {
-    const api = window.api.kevsrobots
-    setPhase({ kind: 'working', text: 'Checking your kevsrobots account…' })
-    let status = await api.status()
-    if (!status.signedIn) {
-      setPhase({ kind: 'working', text: 'Sign in with kevsrobots in the window that opened…' })
-      const res = await api.signIn()
-      if (!res.ok) return setPhase({ kind: 'error', text: res.error })
-      status = res.value
-    }
-    if (!api.publishCourse) return setPhase({ kind: 'error', text: 'Update Snakie to publish courses to kevsrobots.com.' })
-    setPhase({ kind: 'working', text: 'Publishing…' })
-    const res = await api.publishCourse({ code: doc.published?.code ?? null, title: doc.title, zip: pupilZip() })
-    if (!res.ok) return setPhase({ kind: 'error', text: res.error, notReady: res.error === COURSE_HOSTING_NOT_READY })
-    const again = !!doc.published?.code && doc.published.code === res.value.code
-    markPublished({ host: 'kevsrobots', url: res.value.url, code: res.value.code, at: Date.now() })
-    setPhase({ kind: 'done', url: res.value.url, again })
-  }
   const publishGithub = (): void => {
     const raw = rawGithubUrl(zipLink)
     if (!/^https:\/\/(raw\.githubusercontent\.com|gist\.githubusercontent\.com)\//.test(raw))
@@ -119,9 +97,7 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
     setPhase({ kind: 'done', url, again })
   }
   const go = (): void => {
-    if (phase.kind === 'working') return // already on its way
-    if (host === 'kevsrobots') void publishKevsrobots()
-    else if (host === 'github') publishGithub()
+    if (host === 'github') publishGithub()
     else {
       downloadPupilZip()
       setPhase({ kind: 'zip-done' })
@@ -262,8 +238,7 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
       <>
         <p style={{ margin: '0 0 12px', color: 'var(--txt2)' }}>Pick where the course lives. You get one link and a QR code. Pupils need no account.</p>
         <div role="radiogroup" aria-label="Where the course lives">
-          {hostCard('kevsrobots', <IKr />, 'kevsrobots.com', 'Free. You sign in with a kevsrobots account, only for publishing. A short link pupils can type.', true)}
-          {hostCard('github', <IGithub />, 'GitHub', 'Your own repository. Upload the pupil zip there and paste its link here for a class link and QR code.')}
+          {hostCard('github', <IGithub />, 'GitHub', 'Free, in your own repository. Upload the pupil zip there and paste its link here for a class link and QR code.', true)}
           {hostCard('zip', <IZip />, 'Download a zip', 'For SharePoint or a shared drive. Pupils open it from Learn, no internet needed.')}
         </div>
         {host === 'github' && (
@@ -275,40 +250,24 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
           </div>
         )}
         {summary}
-        {phase.kind === 'working' && <p className="cb-hint" role="status">{phase.text}</p>}
         {phase.kind === 'error' && (
           <div className="cb-note" role="alert">
             <p>
               <b>{phase.text}</b>
             </p>
-            {phase.notReady ? (
-              <>
-                <p>Course hosting on kevsrobots.com is still being switched on. Meanwhile, download the zip for SharePoint or a shared drive, or use GitHub.</p>
-                <p>
-                  <button type="button" className="cb-btn cb-btn--go" onClick={() => { downloadPupilZip(); setPhase({ kind: 'zip-done' }) }}>
-                    <IZip />
-                    Download the zip
-                  </button>{' '}
-                  <button type="button" className="cb-btn" onClick={() => { setHost('github'); setPhase({ kind: 'choose' }) }}>
-                    <IGithub />
-                    Use GitHub
-                  </button>
-                </p>
-              </>
-            ) : null}
           </div>
         )}
       </>
     )
     foot = (
       <>
-        <span className="cb-grow">{host === 'zip' ? 'Download again after changes.' : 'Same link every time you publish.'}</span>
+        <span className="cb-grow">{host === 'zip' ? 'Download again after changes.' : 'Upload with the same name to keep the same link.'}</span>
         <button type="button" className="cb-btn cb-btn--ghost" onClick={onClose}>
           Cancel
         </button>
         <button type="button" className="cb-btn cb-btn--go" onClick={go}>
           {host === 'zip' ? <IZip /> : <ISend />}
-          {host === 'kevsrobots' ? (doc.published?.host === 'kevsrobots' ? 'Publish changes' : 'Publish') : host === 'github' ? 'Get the class link' : 'Download zip'}
+          {host === 'github' ? 'Get the class link' : 'Download zip'}
         </button>
       </>
     )
