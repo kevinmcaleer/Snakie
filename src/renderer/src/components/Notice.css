@@ -1,9 +1,12 @@
 /* Notice — the shared compact notification row (#621). UNIQUE `notice__` prefix
  * (this CSS is global; see the i2c-detect vs i2c-display collision).
  *
- * Two variants: `chrome` keeps the manila/kraft strip the old banners used above
- * the toolbar (theme-agnostic on purpose — manila stock reads on both skins), and
- * `canvas` uses the Board View's self-contained dark palette. */
+ * Two variants: `chrome` is the strip above the toolbar, and `canvas` sits over
+ * the dark Board View. Flat (epic #1377, #1379): solid fills, no gloss. These
+ * notices ask for attention (something is missing), so they keep the amber
+ * warning tint: the theme's `--goldbg`/`--goldink` for `chrome`, a fixed dark
+ * amber for `canvas` (the Board View is dark in both skins). The action is a
+ * plain secondary button; errors switch the spine and summary to red. */
 
 .notice-stack {
   display: flex;
@@ -80,52 +83,50 @@
   line-height: 1.45;
 }
 
-/* --- chrome: the manila strip above the toolbar ------------------------------ */
+/* --- chrome: the amber strip above the toolbar ------------------------------ */
 .notice--chrome {
-  background: linear-gradient(160deg, #ece0b4, #e0d199);
-  border-bottom: 1px solid #b59b5e;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 1px 2px rgba(0, 0, 0, 0.25);
-  color: #3a3320;
+  background: var(--goldbg);
+  border-bottom: 1px solid var(--shellbd);
+  color: var(--goldink);
   z-index: 5;
 }
 
-/* Kraft striped spine, like a manila tag. */
 .notice--chrome .notice__spine {
-  background: repeating-linear-gradient(180deg, #cdb877 0 4px, #c2ab66 4px 8px);
+  background: var(--gold);
 }
 
-/* Gold key — matches the Packages panel's INSTALL action. */
 .notice--chrome .notice__action {
-  color: #4a3a10;
-  background: linear-gradient(180deg, #f2d488, #d9b153);
-  border: 1px solid #b08d38;
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
 }
 
 .notice--chrome .notice__action:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f7dc98, #e0ba5d);
+  background: var(--panel2);
 }
 
 .notice--chrome .notice__toggle,
 .notice--chrome .notice__close {
-  color: #6a5c34;
+  color: var(--goldink);
 }
 
 .notice--chrome .notice__toggle:hover:not(:disabled),
 .notice--chrome .notice__close:hover:not(:disabled) {
-  color: #3a3320;
-  border-color: #b59b5e;
+  background: color-mix(in srgb, var(--goldink) 12%, transparent);
 }
 
 .notice--chrome .notice__detail {
-  color: #4b4230;
-  border-top: 1px solid rgba(181, 155, 94, 0.5);
+  color: var(--goldink);
+  border-top: 1px solid color-mix(in srgb, var(--goldink) 25%, transparent);
   padding-top: 5px;
 }
 
+.notice--chrome.notice--error .notice__spine {
+  background: var(--danger);
+}
+
 .notice--chrome.notice--error .notice__summary {
-  color: #7a3326;
+  color: var(--danger);
   font-weight: 600;
 }
 
@@ -134,9 +135,9 @@
   margin: 8px 12px 0;
   border: 1px solid #4a3a16;
   border-radius: 8px;
-  background: linear-gradient(180deg, #2a2516, #211d12);
+  background: #2a2516;
   color: #f6dd92;
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-ui);
   overflow: hidden;
 }
 
@@ -145,31 +146,34 @@
 }
 
 .notice--canvas .notice__action {
-  color: #2a2110;
-  background: linear-gradient(180deg, #f2d488, #d9b153);
-  border: 1px solid #b08d38;
+  color: #f6dd92;
+  background: #1b1e18;
+  border: 1px solid #6b5320;
 }
 
 .notice--canvas .notice__action:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f7dc98, #e0ba5d);
+  background: #23271f;
 }
 
 .notice--canvas .notice__toggle,
 .notice--canvas .notice__close {
   color: #cdbf9c;
-  border-color: #4a3a16;
 }
 
 .notice--canvas .notice__toggle:hover:not(:disabled),
 .notice--canvas .notice__close:hover:not(:disabled) {
   color: #f6dd92;
-  border-color: #6b5320;
+  background: rgba(246, 221, 146, 0.1);
 }
 
 .notice--canvas .notice__detail {
   color: #cdbf9c;
   border-top: 1px solid #4a3a16;
   padding-top: 6px;
+}
+
+.notice--canvas.notice--error .notice__spine {
+  background: #c2412d;
 }
 
 .notice--canvas.notice--error .notice__summary {

@@ -29,9 +29,7 @@
   position: absolute;
   pointer-events: auto;
   /* A floating window casts a deeper shadow so it reads above everything. */
-  box-shadow:
-    0 22px 50px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
 }
 
 /* The title bar becomes a drag handle in floating mode. */

@@ -95,7 +95,6 @@
   height: 12px;
   border-radius: 50%;
   background: #14171b;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9);
   border: 1px solid rgba(0, 0, 0, 0.6);
 }
 
@@ -156,9 +155,8 @@
   gap: 0;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #0c0e10;
-  border: 1px solid #1c1f22;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  background: #14160f;
+  border: 1px solid #2c3027;
 }
 
 .btnpanel__cell {

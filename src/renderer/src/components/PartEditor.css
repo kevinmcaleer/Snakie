@@ -29,8 +29,8 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.5rem 0.7rem;
-  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-sunken));
-  border-bottom: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border-bottom: 1px solid var(--shellbd);
   user-select: none;
 }
 
@@ -109,19 +109,19 @@
 }
 
 .pe__btn {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--text);
-  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-sunken));
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius);
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
   padding: 0.28rem 0.6rem;
   cursor: pointer;
 }
 
 .pe__btn:hover:not(:disabled) {
-  border-color: var(--text-muted);
+  background: var(--panel2);
 }
 
 .pe__btn:disabled {
@@ -129,17 +129,13 @@
   cursor: not-allowed;
 }
 
-.pe__btn--primary {
-  background: var(--accent, #2f6b2a);
-  border-color: var(--accent, #2f6b2a);
-  color: #fff;
+.pe__btn--primary,
+.pe__btn--primary:hover:not(:disabled) {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary);
 }
 
-:root[data-theme='skeuomorph'] .pe__btn--primary {
-  background: radial-gradient(circle at 50% 30%, #fff4b8, #f6d572 40%, #e6ab30 80%, #c4881d);
-  border-color: #9a6b1e;
-  color: #5a3d0e;
-}
 
 .pe__btn--danger:hover:not(:disabled) {
   color: #fff;
@@ -184,13 +180,13 @@
 /* Semantic tint layered OVER the solid base (background-image, not background)
    so the text stays readable when the toast floats over the canvas. */
 .pe__status--ok {
-  background-image: linear-gradient(rgba(47, 107, 42, 0.22), rgba(47, 107, 42, 0.22));
+  background-color: color-mix(in srgb, var(--green) 22%, var(--bg-elevated));
   border-color: rgba(47, 107, 42, 0.55);
   color: var(--accent-2, #46e06a);
 }
 
 .pe__status--error {
-  background-image: linear-gradient(rgba(192, 57, 43, 0.22), rgba(192, 57, 43, 0.22));
+  background-color: color-mix(in srgb, var(--danger) 22%, var(--bg-elevated));
   border-color: rgba(192, 57, 43, 0.55);
   color: #ff8b7e;
 }
@@ -402,8 +398,8 @@
   background: var(--bg-sunken);
 }
 .pe__mounts-list li.is-sel {
-  border-color: var(--accent, #3ec46d);
-  box-shadow: 0 0 0 1px var(--accent, #3ec46d) inset;
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 .pe__mounts-row {
   flex: 1;
@@ -735,14 +731,10 @@
 }
 
 .pe__seg-btn.is-active {
-  color: var(--text);
-  background: var(--accent, #2f6b2a);
+  color: var(--sel-ink);
+  background: var(--sel);
 }
 
-:root[data-theme='skeuomorph'] .pe__seg-btn.is-active {
-  background: #e6ab30;
-  color: #5a3d0e;
-}
 
 .pe__preview-stage {
   flex: 1 1 auto;
@@ -830,16 +822,11 @@
 }
 
 .pe__tool.is-active {
-  color: #fff;
-  background: var(--accent, #2f6b2a);
-  border-color: var(--accent, #2f6b2a);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
-:root[data-theme='skeuomorph'] .pe__tool.is-active {
-  background: #e6ab30;
-  border-color: #9a6b1e;
-  color: #5a3d0e;
-}
 
 .pe__toolcheck {
   display: inline-flex;
@@ -960,9 +947,9 @@
 }
 
 .pe__tbtn.is-active {
-  color: #08110b;
-  background: var(--accent, #e6ab30);
-  border-color: var(--accent, #e6ab30);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
 .pe__tsep {
@@ -1002,20 +989,15 @@
 }
 
 .pe__togglebtn.is-active {
-  color: #fff;
-  background: var(--accent, #2f6b2a);
-  border-color: var(--accent, #2f6b2a);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
 .pe__togglebtn.is-active .pe__togglebtn-dot {
   background: currentColor;
 }
 
-:root[data-theme='skeuomorph'] .pe__togglebtn.is-active {
-  background: #e6ab30;
-  border-color: #9a6b1e;
-  color: #5a3d0e;
-}
 
 /* --- Layers panel --- */
 .pe__layer {
@@ -1027,14 +1009,10 @@
 }
 
 .pe__layer.is-active {
-  border-color: var(--accent, #2f6b2a);
-  box-shadow: inset 0 0 0 1px var(--accent, #2f6b2a);
+  border-color: var(--sel-ring);
+  background: var(--sel);
 }
 
-:root[data-theme='skeuomorph'] .pe__layer.is-active {
-  border-color: #e6ab30;
-  box-shadow: inset 0 0 0 1px #e6ab30;
-}
 
 .pe__layer-head {
   display: flex;
@@ -1118,16 +1096,11 @@
 }
 
 .pe__chip.is-active {
-  color: #fff;
-  background: var(--accent, #2f6b2a);
-  border-color: var(--accent, #2f6b2a);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
-:root[data-theme='skeuomorph'] .pe__chip.is-active {
-  background: #e6ab30;
-  border-color: #9a6b1e;
-  color: #5a3d0e;
-}
 
 /* --- Icon toolbar buttons --- */
 .pe__iconbtn {
@@ -1161,16 +1134,11 @@
 }
 
 .pe__iconbtn.is-active {
-  color: #fff;
-  background: var(--accent, #2f6b2a);
-  border-color: var(--accent, #2f6b2a);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
-:root[data-theme='skeuomorph'] .pe__iconbtn.is-active {
-  background: #e6ab30;
-  border-color: #9a6b1e;
-  color: #5a3d0e;
-}
 
 .pe__divider {
   width: 1px;
@@ -1376,12 +1344,10 @@
 }
 
 .pe__flat-head.is-active .pe__layer-name {
-  color: var(--accent, #2f6b2a);
+  color: var(--head);
+  font-weight: 700;
 }
 
-:root[data-theme='skeuomorph'] .pe__flat-head.is-active .pe__layer-name {
-  color: #9a6b1e;
-}
 
 .pe__addwrap {
   position: relative;
@@ -1472,14 +1438,10 @@
 }
 
 .pe__bgmenu > button.is-active {
-  color: #fff;
-  background: var(--accent, #2f6b2a);
+  color: var(--sel-ink);
+  background: var(--sel);
 }
 
-:root[data-theme='skeuomorph'] .pe__bgmenu > button.is-active {
-  background: #e6ab30;
-  color: #5a3d0e;
-}
 
 .pe__bgmenu > button:disabled {
   opacity: 0.4;
@@ -1500,12 +1462,9 @@
 
 .pe__bgcheck input {
   margin: 0;
-  accent-color: var(--accent, #2f6b2a);
+  accent-color: var(--green);
 }
 
-:root[data-theme='skeuomorph'] .pe__bgcheck input {
-  accent-color: #9a6b1e;
-}
 
 .pe__bgmenu-sep {
   margin: 0.2rem 0.3rem;
@@ -1527,12 +1486,9 @@
 .pe__bgtol input[type='range'] {
   flex: 1 1 auto;
   min-width: 0;
-  accent-color: var(--accent, #2f6b2a);
+  accent-color: var(--green);
 }
 
-:root[data-theme='skeuomorph'] .pe__bgtol input[type='range'] {
-  accent-color: #9a6b1e;
-}
 
 .pe__bgtol-val {
   flex: 0 0 auto;
@@ -1568,20 +1524,15 @@
   background: var(--bg-sunken);
 }
 
-/* The selected row is FILLED with the brass accent — the same signal the toolbar
+/* The selected row is FILLED with the `--sel` chip — the same signal the toolbar
    uses for the active tool — rather than outlined. An outline round a 1.2rem row
    is easy to miss in a long hierarchy; a filled row is unmissable while scanning.
-
-   Ink is dark rather than the toolbar's white: brass is a light colour, and white
-   on it manages barely 2:1. That's survivable for a single tool glyph and not for
-   a row of pin names, numbers and type badges. */
+   Flat (#1379): the calm selection chip replaced the old brass fill. */
 .pe__flatrow.is-active {
-  /* A lighter brass than `--accent`, which reads muddy at row size — especially
-     the skeuomorph skin's #b07d1e. Set here as its own token rather than reaching
-     for `--accent`, so the selected row can be tuned without moving links, the
-     active tool and the canvas peek marker with it. */
-  --pe-row-sel: #ddad4b;
-  --pe-row-ink: #2b1d05;
+  --pe-row-sel: var(--sel);
+  --pe-row-ink: var(--sel-ink);
+  outline: 1px solid var(--sel-ring);
+  outline-offset: -1px;
   background: var(--pe-row-sel);
   color: var(--pe-row-ink);
 }
@@ -1625,7 +1576,7 @@
 
 /* The generic row :hover fill would otherwise be overridden away entirely, making
    the selected row the one row that doesn't respond to the pointer. Lift the
-   brass instead so it still acknowledges the hover. */
+   chip instead so it still acknowledges the hover. */
 .pe__flatrow.is-active:hover {
   background: color-mix(in srgb, var(--pe-row-sel) 88%, #fff);
 }
@@ -1636,14 +1587,10 @@
 
 /* Drop indicator: a coloured top edge showing where the row will land. */
 .pe__flatrow.is-dragover {
-  border-top-color: var(--accent, #2f6b2a);
-  box-shadow: inset 0 2px 0 var(--accent, #2f6b2a);
+  border-top-color: var(--green);
+  box-shadow: 0 -1px 0 var(--green);
 }
 
-:root[data-theme='skeuomorph'] .pe__flatrow.is-dragover {
-  border-top-color: #e6ab30;
-  box-shadow: inset 0 2px 0 #e6ab30;
-}
 
 /* Drag handle — only obvious on hover, so the list stays clean. */
 .pe__grip {

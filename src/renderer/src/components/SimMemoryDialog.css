@@ -25,18 +25,20 @@
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
   padding: 1rem 1.1rem;
-  background: var(--bg-elevated);
-  color: var(--text);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--pixel-shadow);
+  background: var(--panel);
+  color: var(--head);
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  /* A dialog floats, so it is one of the few things with a shadow. */
+  box-shadow: var(--fl-float-shadow);
   font-family: var(--font-ui);
 }
 
 .simmem__title {
   margin: 0;
-  font-family: var(--font-pixel);
-  font-size: 0.9rem;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 .simmem__lede {
@@ -51,15 +53,16 @@
   gap: 0.3rem;
   margin: 0;
   padding: 0.5rem;
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
 }
 
 .simmem__legend {
   padding: 0 0.3rem;
-  font-family: var(--font-pixel);
-  font-size: 0.7rem;
-  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--txt2);
 }
 
 .simmem__preset {
@@ -67,24 +70,26 @@
   align-items: flex-start;
   gap: 0.5rem;
   padding: 0.35rem 0.4rem;
-  border-radius: var(--radius);
+  border: 1px solid transparent;
+  border-radius: 6px;
   cursor: pointer;
 }
 
 .simmem__preset:hover {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
-/* The chosen row is marked with the accent, which is defined in both skins —
-   never a literal, which would only ever look right in one of them. */
-.simmem__preset--on {
-  background: var(--bg-sunken);
-  box-shadow: inset 2px 0 0 var(--accent);
+/* The chosen row is the calm `--sel` chip (Flat, #1379), defined in both skins. */
+.simmem__preset--on,
+.simmem__preset--on:hover {
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
 .simmem__preset input {
   margin-top: 0.15rem;
-  accent-color: var(--accent);
+  accent-color: var(--green);
 }
 
 .simmem__preset-text {
@@ -120,16 +125,16 @@
   width: 7rem;
   font-family: var(--font-mono);
   font-size: 0.85rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius);
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
   padding: 0.35rem 0.45rem;
 }
 
 .simmem__input:focus-visible {
-  outline: var(--border-w) solid var(--accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--green);
+  outline-offset: 0;
 }
 
 .simmem__unit {
@@ -144,10 +149,11 @@
   padding: 0.6rem 0.7rem;
   font-size: 0.75rem;
   line-height: 1.45;
-  color: var(--text-muted);
-  background: var(--bg-sunken);
-  border-radius: var(--radius);
-  border-left: 3px solid var(--accent);
+  color: var(--txt2);
+  background: var(--panel2);
+  border-radius: 6px;
+  /* A caveat is a warning, so its edge is the amber warning colour. */
+  border-left: 3px solid var(--gold);
 }
 
 .simmem__caveat p {

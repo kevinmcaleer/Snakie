@@ -2,10 +2,10 @@
  * Find & Replace window (FindReplace.tsx, issue #92 + skeuomorph polish).
  *
  * Since issue #146 this is its OWN frameless OS window (`find.html`), so the
- * panel FILLS the window instead of docking over the editor. The base look uses
- * the shared design tokens (so it reads on the dark theme); the
- * `:root[data-theme='skeuomorph']` block layers on the brushed-aluminium frame,
- * metal keys and gold Replace-all key from the handoff.
+ * panel FILLS the window instead of docking over the editor. Flat (epic #1377,
+ * #1379): solid token fills in both skins, sentence-case UI type, the on option
+ * keys are the `--sel` chip and Replace all is the green primary button. The
+ * brushed-aluminium Soft Shell skin rules are gone.
  *
  * The Find affordance that opens this window lives in the editor tab header —
  * see `.editor-header__actions` in EditorTabs.css (issue #137).
@@ -16,8 +16,9 @@
   flex-direction: column;
   width: 100vw;
   height: 100vh;
-  color: var(--text);
-  background: var(--bg-elevated);
+  color: var(--head);
+  background: var(--panel);
+  font-family: var(--font-ui);
   /* No fixed width / clip any more (#146): the window sizes the panel, so every
      button — including the gold "Replace all" — is fully visible. */
   overflow: hidden;
@@ -30,8 +31,8 @@
   align-items: center;
   gap: 8px;
   padding: 5px 8px;
-  background: var(--bg-sunken);
-  border-bottom: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border-bottom: 1px solid var(--shellbd);
   user-select: none;
   /* The title bar is the native window drag region (frameless window, #146). */
   -webkit-app-region: drag;
@@ -63,15 +64,15 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--text-muted);
+  background: var(--txt3);
 }
 
 .find-replace__title {
   flex: 1 1 auto;
-  font-family: var(--font-pixel);
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--txt2);
 }
 
 .find-replace__close {
@@ -84,19 +85,16 @@
   padding: 0;
   font-size: 0.8rem;
   line-height: 1;
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  color: var(--txt2);
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
 }
 
 .find-replace__close:hover {
-  border-color: var(--handle-hover);
-}
-
-.find-replace__close:active {
-  box-shadow: var(--pixel-shadow-active);
+  background: var(--panel2);
+  color: var(--head);
 }
 
 /* --- Body: input rows + status ----------------------------------------- */
@@ -124,16 +122,16 @@
   min-width: 6rem;
   font-family: var(--font-mono);
   font-size: 0.85rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius);
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
   padding: 0.35rem 0.5rem;
 }
 
 .find-replace__input:focus-visible {
-  outline: var(--border-w) solid var(--accent);
-  outline-offset: 1px;
+  outline: 2px solid var(--green);
+  outline-offset: 0;
 }
 
 .find-replace__input--error {
@@ -152,12 +150,18 @@
 .find-replace__key,
 .find-replace__arrow,
 .find-replace__btn {
-  font-family: var(--font-mono);
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
   cursor: pointer;
+}
+
+/* The option keys are literal patterns (Aa, |ab|, .*), so they stay mono. */
+.find-replace__key {
+  font-family: var(--font-mono);
 }
 
 .find-replace__key,
@@ -181,26 +185,27 @@
 .find-replace__key:hover,
 .find-replace__arrow:hover,
 .find-replace__btn:hover {
-  border-color: var(--handle-hover);
+  background: var(--panel2);
 }
 
-.find-replace__key:active,
-.find-replace__arrow:active:not(:disabled),
-.find-replace__btn:active:not(:disabled) {
-  box-shadow: var(--pixel-shadow-active);
+/* An option that is on is the calm selection chip, not a colour. */
+.find-replace__key.is-active,
+.find-replace__key.is-active:hover {
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
-.find-replace__key.is-active {
-  color: var(--accent-contrast);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
+/* Replace all: the green primary button (the class name is historical). */
 .find-replace__btn--gold {
-  color: var(--accent-contrast);
-  background: var(--accent);
-  border-color: var(--accent);
-  font-weight: 600;
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.find-replace__btn--gold:hover:not(:disabled) {
+  background: var(--green);
+  filter: brightness(1.07);
 }
 
 .find-replace__arrow:disabled,
@@ -224,18 +229,18 @@
   width: auto;
   margin: 0 2px 0 0;
   padding: 0;
-  font-family: var(--font-pixel);
-  font-size: 0.7rem;
-  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--txt2);
 }
 
 .find-replace__option {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--txt2);
   cursor: pointer;
   user-select: none;
 }
@@ -247,9 +252,9 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 1px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--txt2);
 }
 
 .find-replace__count--empty {
@@ -258,110 +263,4 @@
 
 .find-replace__keyhint {
   text-align: right;
-}
-
-/* =====================================================================
- * Skeuomorph theme — brushed-aluminium dialog frame + metal keys.
- * ===================================================================== */
-:root[data-theme='skeuomorph'] .find-replace {
-  background: linear-gradient(180deg, #f3f4f7, #d3d7de 55%, #c2c6ce);
-  color: #34373d;
-}
-
-:root[data-theme='skeuomorph'] .find-replace__titlebar {
-  background: linear-gradient(180deg, #f3f4f7, #cfd3da 52%, #bcc1ca);
-  border-bottom: 1px solid #8d9099;
-  box-shadow: inset 0 1px 0 #fff;
-}
-
-:root[data-theme='skeuomorph'] .find-replace__grip-dots i {
-  background: #8d9099;
-  box-shadow: 0 1px 0 #fff;
-}
-
-:root[data-theme='skeuomorph'] .find-replace__title {
-  font-family: 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
-  font-weight: 600;
-  color: #5a5e66;
-}
-
-:root[data-theme='skeuomorph'] .find-replace__close {
-  background: linear-gradient(180deg, #fbfbfd, #cdd1d8);
-  border: 1px solid #9498a1;
-  color: #5a5e66;
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 1px 2px rgba(0, 0, 0, 0.22);
-}
-
-:root[data-theme='skeuomorph'] .find-replace__close:active {
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-/* White inset fields. */
-:root[data-theme='skeuomorph'] .find-replace__input {
-  background: #fff;
-  border: 1px solid #9498a1;
-  color: #2a2d33;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.18);
-}
-
-:root[data-theme='skeuomorph'] .find-replace__input--error {
-  border-color: #c4301f;
-}
-
-/* Raised metal keys. */
-:root[data-theme='skeuomorph'] .find-replace__key,
-:root[data-theme='skeuomorph'] .find-replace__arrow,
-:root[data-theme='skeuomorph'] .find-replace__btn {
-  background: linear-gradient(180deg, #fbfbfd, #cdd1d8);
-  border: 1px solid #9498a1;
-  color: #4a4e56;
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 1px 2px rgba(0, 0, 0, 0.22);
-}
-
-:root[data-theme='skeuomorph'] .find-replace__key:hover,
-:root[data-theme='skeuomorph'] .find-replace__arrow:hover,
-:root[data-theme='skeuomorph'] .find-replace__btn:hover {
-  border-color: #7d818b;
-}
-
-:root[data-theme='skeuomorph'] .find-replace__key:active,
-:root[data-theme='skeuomorph'] .find-replace__arrow:active:not(:disabled),
-:root[data-theme='skeuomorph'] .find-replace__btn:active:not(:disabled) {
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-/* Active option key: recessed + blue-tinted. */
-:root[data-theme='skeuomorph'] .find-replace__key.is-active {
-  background: linear-gradient(180deg, #9fb6cf, #c2d2e2);
-  border-color: #6e87a3;
-  color: #1d3a5b;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
-}
-
-/* Gold Replace-all key. */
-:root[data-theme='skeuomorph'] .find-replace__btn--gold {
-  background: linear-gradient(180deg, #f3d488, #d6a23f 55%, #bd8526);
-  border: 1px solid #9a6b1e;
-  color: #4a3410;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-:root[data-theme='skeuomorph'] .find-replace__btn--gold:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f6dd9a, #dca945 55%, #c48d28);
-}
-
-:root[data-theme='skeuomorph'] .find-replace__legend,
-:root[data-theme='skeuomorph'] .find-replace__option,
-:root[data-theme='skeuomorph'] .find-replace__status {
-  color: #5a5e66;
-}
-
-:root[data-theme='skeuomorph'] .find-replace__count--empty {
-  color: #c4301f;
 }

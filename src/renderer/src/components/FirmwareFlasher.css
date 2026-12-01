@@ -242,14 +242,14 @@
   border-color: rgba(255, 255, 255, 0.3);
 }
 
-/* Selected reads four ways — tick, ring weight, bolder name, accent — so it
-   still reads with the colour taken away (#188's greyscale rule). */
+/* Selected reads three ways — tick, a lighter chip with a stronger ring, bolder
+   name — so it still reads with the colour taken away (#188's greyscale rule).
+   Flat (#1379): a calm selection chip, not a brass ring. */
 .firmware-runtime__tab--on {
   opacity: 1;
   font-weight: 600;
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, #161a22);
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .firmware-runtime__tab:disabled {
@@ -321,7 +321,7 @@
 
 .firmware-progress__bar {
   height: 100%;
-  background: linear-gradient(90deg, #4f8cff, #6fd3a0);
+  background: #3fb97a;
   transition: width 0.15s ease-out;
 }
 

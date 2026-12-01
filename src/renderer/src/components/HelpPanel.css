@@ -1,68 +1,72 @@
 /*
  * HELP LIBRARY — TechNet-style document tree (design handoff: help_library).
  *
- * A skeuomorphic parchment contents pane with a brass header plate. Colours are
- * SELF-CONTAINED (like the Board View islands) so the panel reads identically in
- * every theme — the design is a warm parchment library regardless of skin.
+ * Flat (epic #1377, #1379): the panel follows the theme like every other left
+ * view: `--panel` chrome with `--shellbd` hairlines, a plain panel header,
+ * sentence-case UI type, the selected row and dialect segment are the `--sel`
+ * chip, and links out are green. The old self-contained parchment paper, brass
+ * plate and gradient pills are gone, so Help is no longer parchment in the dark
+ * skin. The book icons keep their per-node tints (inline `color`).
  */
 .help {
   display: flex;
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  background: #f1ebdd;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0.02));
-  color: #33301f;
-  font-family: Helvetica, Arial, sans-serif;
+  background: var(--panel);
+  color: var(--head);
+  font-family: var(--font-ui);
   overflow: hidden;
 }
 
-/* Brass header plate. */
+/* Header: a plain panel header, not a plate. */
 .help__plate {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 12px;
-  padding: 7px 10px;
-  background: linear-gradient(180deg, #eccb7c, #c99b3e);
-  border: 1px solid #8a6a26;
-  border-radius: 5px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
+  min-height: var(--d-header-h);
+  margin: 0 0 8px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--shellbd);
 }
 .help__plate-icon {
   display: inline-flex;
-  color: #4a3410;
+  color: var(--txt2);
 }
 .help__plate-title {
   flex: 1 1 auto;
-  font-family: 'Space Grotesk', Helvetica, sans-serif;
-  font-size: 12px;
+  font-family: var(--font-ui);
+  font-size: var(--d-header-font);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #4a3410;
+  color: var(--head);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .help__plate-caption {
-  font-family: var(--font-mono), 'IBM Plex Mono', monospace;
-  font-size: 10px;
-  color: #6a5322;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--txt3);
 }
 .help__back {
-  width: 20px;
-  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   font-size: 16px;
   line-height: 1;
-  color: #4a3410;
-  background: rgba(255, 255, 255, 0.35);
-  border: 1px solid #8a6a26;
-  border-radius: 4px;
+  color: var(--txt2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
   cursor: pointer;
 }
 .help__back:hover {
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--panel2);
+  color: var(--head);
 }
 
 /* Search field. */
@@ -73,60 +77,57 @@
   gap: 6px;
   margin: 0 12px 8px;
   padding: 5px 8px;
-  background: #fbf7ec;
-  border: 1px solid #b3a684;
-  border-radius: 4px;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.14);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
+}
+.help__search:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: -1px;
 }
 .help__search-mag {
-  color: #b0a488;
+  color: var(--txt3);
   font-size: 13px;
 }
 .help__search input {
   flex: 1 1 auto;
+  min-width: 0;
   border: none;
   background: transparent;
   outline: none;
-  font-family: var(--font-mono), 'IBM Plex Mono', monospace;
+  font-family: var(--font-ui);
   font-size: 12px;
-  color: #4a4636;
+  color: var(--head);
 }
 .help__search input::placeholder {
-  color: #9a8f75;
+  color: var(--txt3);
 }
 
 /* --- Which Python the help teaches (#763) ------------------------------- *
- * Three pills (Auto · MicroPython · CircuitPython) with a caption saying where
- * the current answer came from. Own BEM prefix (`help-dialect__`) because
- * instrument/panel CSS is global and `help__` is already taken by the plate,
- * search and article chrome.
- *
- * Colours are SELF-CONTAINED parchment, like the rest of this panel (see the
- * file header): the Help Library is deliberately the same warm library surface
- * under every skin, so these read identically in the dark and skeuomorph themes
- * rather than needing a per-theme pair. */
+ * Three segments (Auto · MicroPython · CircuitPython) with a caption saying
+ * where the current answer came from. Own BEM prefix (`help-dialect__`) because
+ * instrument/panel CSS is global and `help__` is already taken by the header,
+ * search and article chrome. The chosen one is the `--sel` chip. */
 .help-dialect {
   flex: 0 0 auto;
   margin: 0 12px 8px;
 }
 .help-dialect__row {
   display: flex;
-  gap: 3px;
+  gap: 2px;
   padding: 2px;
-  background: #e3dbc7;
-  border: 1px solid #b3a684;
-  border-radius: 5px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
 }
 .help-dialect__pill {
   flex: 1 1 0;
   min-width: 0;
   padding: 3px 4px;
-  font-family: var(--font-ui), Helvetica, sans-serif;
-  font-size: 10px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  color: #6a5f45;
+  color: var(--txt2);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -136,30 +137,28 @@
   white-space: nowrap;
 }
 .help-dialect__pill:hover {
-  background: rgba(255, 255, 255, 0.5);
+  color: var(--head);
 }
 .help-dialect__pill.is-on {
-  color: #4a3410;
-  background: linear-gradient(180deg, #f4dca0, #e9cd82);
-  border-color: #d7bb7e;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 .help-dialect__caption {
   margin-top: 4px;
-  font-family: var(--font-mono), 'IBM Plex Mono', monospace;
-  font-size: 10px;
-  color: #7d7359;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--txt3);
 }
 
 /* "These examples are MicroPython" note above an article body. */
 .help-dialect__note {
   margin-bottom: 0.9rem;
   padding: 0.5rem 0.7rem;
-  background: #f7ecd2;
-  border: 1px solid #d7bb7e;
-  border-left: 3px solid #c99b3e;
-  border-radius: 5px;
-  color: #4a3d1d;
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
+  color: var(--txt2);
   font-size: 0.78rem;
 }
 .help-dialect__note p {
@@ -175,34 +174,36 @@
 }
 .help-tree__children {
   margin-left: 14px;
-  border-left: 1px dotted #bcae8c;
+  border-left: 1px solid var(--shellbd);
 }
 .help-tree__row {
   display: flex;
   align-items: center;
   gap: 4px;
   min-height: 26px;
-  padding: 1px 3px;
-  border-radius: 4px;
+  padding: 0 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
   cursor: pointer;
   user-select: none;
 }
 .help-tree__row:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--panel2);
 }
 .help-tree__row--leaf {
   min-height: 24px;
 }
 .help-tree__row.is-selected {
-  background: linear-gradient(180deg, #f4dca0, #e9cd82);
-  border: 1px solid #d7bb7e;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  padding: 0 2px;
+  background: var(--sel);
+  border-color: var(--sel-ring);
+}
+.help-tree__row.is-selected .help-tree__label {
+  color: var(--sel-ink);
 }
 .help-tree__stub {
   flex: 0 0 auto;
   width: 7px;
-  border-top: 1px dotted #bcae8c;
+  border-top: 1px solid var(--shellbd);
 }
 .help-tree__toggle {
   flex: 0 0 auto;
@@ -211,14 +212,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-mono), 'IBM Plex Mono', monospace;
+  padding: 0;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
   line-height: 1;
-  color: #6a5f45;
-  background: #fbf7ec;
-  border: 1px solid #a89a78;
-  border-radius: 2px;
+  color: var(--txt2);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 3px;
   cursor: pointer;
 }
 .help-tree__spacer {
@@ -233,27 +235,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #3a352b;
+  color: var(--head);
 }
 .help-tree__label--section {
   font-size: 13px;
   font-weight: 600;
-  color: #33301f;
 }
 .help-tree__label--collection {
   font-size: 13px;
   font-weight: 700;
-  color: #33301f;
 }
 .help-tree__label--article {
   font-size: 12.5px;
-  color: #4a4636;
+  color: var(--txt2);
   flex: 0 1 auto;
 }
 .help-tree__meta {
-  font-family: var(--font-mono), 'IBM Plex Mono', monospace;
-  font-size: 9px;
-  color: #9a8f75;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  color: var(--txt3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -261,34 +261,37 @@
 .help-tree__count {
   margin-left: auto;
   padding: 1px 6px;
-  font-family: var(--font-mono), 'IBM Plex Mono', monospace;
-  font-size: 8.5px;
-  color: #1c7a34;
-  background: #e2eede;
-  border: 1px solid #bcd9c2;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--txt2);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
 }
+/* "Wired into the running project": a plain status dot, no glow. */
 .help-tree__dot {
   flex: 0 0 auto;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #daffd2, #34d45a 58%, #0e7a2c);
-  box-shadow: 0 0 4px rgba(52, 212, 90, 0.7);
+  background: var(--green);
 }
+/* "Under the cursor": a calm chip, not amber (amber is for warnings). */
 .help-tree__atcursor {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 3px;
   margin-left: auto;
-  padding: 1px 5px;
-  font-family: var(--font-mono), 'IBM Plex Mono', monospace;
-  font-size: 8px;
+  padding: 0 5px;
+  font-family: var(--font-ui);
+  font-size: 10px;
   font-weight: 600;
-  color: #0e2233;
-  background: #f0b94a;
-  border-radius: 3px;
+  color: var(--sel-ink);
+  background: var(--sel);
+  border: 1px solid var(--sel-ring);
+  border-radius: 4px;
   white-space: nowrap;
 }
 
@@ -300,15 +303,14 @@
   gap: 4px 10px;
   margin: 16px 12px 12px;
   padding-top: 12px;
-  border-top: 1px dashed #cabf9f;
+  border-top: 1px solid var(--shellbd);
 }
 .help__legend-item {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-family: var(--font-mono), 'IBM Plex Mono', monospace;
-  font-size: 9.5px;
-  color: #8a7f62;
+  font-family: var(--font-ui);
+  font-size: 11px;
 }
 
 /* --- Article view ----------------------------------------------------- */
@@ -318,42 +320,42 @@
   overflow-y: auto;
   margin: 0 12px 12px;
   padding: 10px 12px;
-  background: #fbf7ec;
-  border: 1px solid #d7c8a5;
-  border-radius: 5px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
 }
-/* Re-tint the shared Markdown renderer for the parchment article surface. */
+/* The shared Markdown renderer, on Flat tokens for the article card. */
 .help__article .md {
-  color: #33301f;
+  color: var(--head);
 }
 .help__article .md h2,
 .help__article .md h3 {
-  color: #4a3410;
+  color: var(--head);
 }
 .help__article .md a {
-  color: #8a5a12;
+  color: var(--greentext);
 }
 .help__article .md code {
-  color: #5a3d0e;
-  background: #efe6cf;
-  border-color: #d7c8a5;
+  color: var(--head);
+  background: var(--panel2);
+  border-color: var(--shellbd);
 }
 .help__article .md pre {
-  background: #2b2721;
-  border-color: #14110c;
-  color: #e8e2d0;
+  background: var(--panel2);
+  border-color: var(--shellbd);
+  color: var(--head);
 }
 .help__article .md pre code {
-  color: #e8e2d0;
+  color: var(--head);
   background: none;
 }
 .help__empty {
-  color: #9a8f75;
+  color: var(--txt3);
   font-size: 12px;
 }
 
-/* Per-part help actions (#207): a kevsrobots.com guide link + "open example". */
+/* Per-part help actions (#207): a kevsrobots.com guide link + "open example".
+   Secondary buttons; the guide is a link out, so its ink is green. */
 .help__part-actions {
   display: flex;
   flex-wrap: wrap;
@@ -366,49 +368,52 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.34rem 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  border-radius: 7px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
   cursor: pointer;
-  border: 1px solid #b9945a;
 }
 .help__guide {
-  color: #4a2f12;
-  background: linear-gradient(180deg, #f0d9a8, #e2bd76);
+  color: var(--greentext);
 }
-.help__guide:hover {
-  background: linear-gradient(180deg, #f6e2b6, #e8c684);
-}
-.help__example {
-  color: #3a2c14;
-  background: #efe4c8;
-  border-color: #cdb079;
-}
+.help__guide:hover,
 .help__example:hover {
-  background: #f6efdb;
+  background: var(--panel2);
 }
 
-/* Link to the full online docs (docs.snakie.org): a footer in the contents view and
-   after each article. Green-tinted to match Snakie's brand + the parchment Help chrome. */
+/* Link to the full online docs (docs.snakie.org) and What's new: a footer in
+   the contents view and after each article. Links, so green ink on a plain
+   secondary button. */
 .help__docs {
-  display: block;
-  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: calc(100% - 16px);
   box-sizing: border-box;
-  margin: 0.55rem 0 0;
+  margin: 0.55rem 8px 0;
   padding: 0.42rem 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
   text-align: center;
-  color: #21493d;
-  background: linear-gradient(180deg, #d8ecdf, #b7d8c4);
-  border: 1px solid #7fae94;
-  border-radius: 7px;
+  color: var(--greentext);
+  background: transparent;
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
   cursor: pointer;
 }
 .help__docs:hover {
-  background: linear-gradient(180deg, #e4f3ea, #c6e3d1);
+  background: var(--panel2);
+}
+.help__article .help__docs {
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
 }
 .help__docs--article {
   margin-top: 1.2rem;
@@ -419,8 +424,8 @@
 .help__version {
   margin-top: 0.5rem;
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--txt3);
   user-select: text;
 }

@@ -25,7 +25,7 @@ import './Notice.css'
 /** How loud the notice is — drives the accent stripe and the error styling. */
 export type NoticeTone = 'info' | 'error'
 
-/** The primary action, rendered as the notice's gold key. */
+/** The primary action, rendered as a button on the notice row. */
 export interface NoticeAction {
   label: string
   onClick: () => void

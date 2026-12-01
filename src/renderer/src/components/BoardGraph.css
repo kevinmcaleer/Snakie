@@ -157,7 +157,6 @@
   border-radius: 10px;
   background: var(--card, #26282d);
   border: 1px solid var(--shellbd, #3a3d44);
-  box-shadow: inset 0 1px 0 var(--pillinset, rgba(255, 255, 255, 0.05));
   font-family: var(--font-ui), inherit;
   font-size: 13px;
   color: var(--head, #d3d8de);
@@ -387,9 +386,9 @@
 }
 
 .boardgraph__help-btn.is-active {
-  box-shadow:
-    inset 0 1px 0 var(--pillinset, rgba(255, 255, 255, 0.5)),
-    0 0 0 2px var(--gold, #d9a441);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
 .boardgraph__help-count {
@@ -407,7 +406,7 @@
   border-radius: 999px;
 }
 
-/* Gold edit knob → Board Creator. */
+/* Edit button → Board Creator (a flat round secondary button). */
 .boardgraph__knob {
   display: inline-flex;
   align-items: center;
@@ -415,18 +414,15 @@
   width: 38px;
   height: 38px;
   padding: 0;
-  border: none;
+  border: 1px solid var(--fl-border-strong);
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 32%, #ffe08a, #e6ab30 60%, #c4881d);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 2px 5px rgba(0, 0, 0, 0.4);
-  color: #5a3d0e;
+  background: var(--card);
+  color: var(--head);
   cursor: pointer;
 }
 
 .boardgraph__knob:hover {
-  filter: brightness(1.06);
+  background: var(--panel2);
 }
 
 /* Metal square keys (folder + close). */
@@ -632,9 +628,7 @@
   border-radius: 9px;
   background: var(--glass, #1e2127);
   border: 1px solid rgba(120, 170, 210, 0.35);
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(4px);
 }
 
@@ -719,7 +713,7 @@
 
 /* --- Per-node instrument launcher buttons (#101 scope / #102 meter) ---
    A 22px dark square key sitting AFTER the value on PWM/ADC nodes; the icon
-   takes the connection's class accent with a soft drop-shadow glow. */
+   takes the connection's class accent. Flat: a solid dark key, no glow. */
 .boardgraph__launch {
   flex: 0 0 auto;
   width: 22px;
@@ -728,34 +722,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, #2a2e35, #1a1d22);
-  border: 1px solid #3a3f47;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 1px 2px rgba(0, 0, 0, 0.45);
+  background: #1b1e18;
+  border: 1px solid #3a3f35;
   cursor: pointer;
   padding: 0;
 }
 .boardgraph__launch:hover {
-  border-color: #4a5059;
-  background: linear-gradient(180deg, #32363e, #1f2228);
+  border-color: #4a5045;
+  background: #23271f;
 }
 .boardgraph__launch--scope {
   color: #52e08a;
 }
-.boardgraph__launch--scope svg {
-  filter: drop-shadow(0 0 2px rgba(82, 224, 138, 0.7));
-}
 .boardgraph__launch--meter {
   color: #46d6bb;
-}
-.boardgraph__launch--meter svg {
-  filter: drop-shadow(0 0 2px rgba(70, 214, 187, 0.7));
 }
 
 /* --- Viewport control cluster (#99 zoom/fit/100%/export, #96 rotate) ---
    A compact floating cluster pinned bottom-right of the canvas — a translucent
-   Soft Shell glass pill of small keys. */
+   glass pill of small keys; it floats, so it keeps a shadow. */
 .boardgraph__viewport-ctl {
   position: absolute;
   right: 16px;
@@ -768,9 +753,7 @@
   border-radius: 12px;
   background: var(--glass, rgba(31, 32, 36, 0.92));
   border: 1px solid var(--shellbd, #3a3d44);
-  box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 var(--pillinset, rgba(255, 255, 255, 0.04));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(6px);
   -webkit-app-region: no-drag;
   app-region: no-drag;
@@ -955,7 +938,6 @@
   height: 18px;
   border-radius: 4px;
   flex: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .boardgraph__pins-type {

@@ -330,7 +330,7 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
         <span className="help__plate-icon" aria-hidden="true">
           <ShelfIcon />
         </span>
-        <span className="help__plate-title">HELP LIBRARY</span>
+        <span className="help__plate-title">Help library</span>
         <span className="help__plate-caption">Contents</span>
       </div>
       <div className="help__search">

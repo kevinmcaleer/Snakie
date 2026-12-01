@@ -55,7 +55,8 @@
 
 /* A part is being dragged in from the Parts panel (#159) — frame the drop zone. */
 .wc--drop .wc__stage {
-  box-shadow: inset 0 0 0 2px var(--green, #4ea1ff);
+  outline: 2px solid var(--green, #4ea1ff);
+  outline-offset: -2px;
   background-color: #191b1f;
 }
 
@@ -908,8 +909,6 @@
   font-family: var(--font-ui), sans-serif;
   font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
   color: var(--txt3, var(--text-muted));
 }
 
@@ -921,8 +920,6 @@
   font: inherit;
   font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   background: none;
   border: none;
   cursor: pointer;
@@ -1107,20 +1104,20 @@
   font-family: var(--font-ui), sans-serif;
   font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   color: var(--txt3, var(--text-muted));
   background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
   cursor: pointer;
 }
 .wc__tab:hover {
   color: var(--txt2, var(--text));
 }
+/* The current tab is the calm `--sel` chip. */
 .wc__tab.is-active {
-  color: var(--head, var(--text));
-  border-bottom-color: var(--accent, #e6ab30);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
 /* Nets tab: the rail chip, the truncated pin list, and the "show" (highlight) key. */

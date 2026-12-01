@@ -31,15 +31,8 @@
   border-radius: 8px;
   overflow: hidden;
   color: var(--ph-accent);
-  background:
-    radial-gradient(
-      ellipse at 50% 40%,
-      color-mix(in srgb, var(--ph-accent) 12%, #0c0e10),
-      #07090b 74%,
-      #050708
-    );
+  background: #0b0d09;
   border: 1px solid var(--ph-border);
-  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.8);
 }
 
 .placeholder__icon {
@@ -79,9 +72,8 @@
   gap: 0;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #0c0e10;
-  border: 1px solid #1c1f22;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  background: #14160f;
+  border: 1px solid #2c3027;
 }
 
 .placeholder__cell {

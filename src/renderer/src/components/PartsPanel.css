@@ -26,10 +26,9 @@
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--head, var(--text));
-  background: var(--card, linear-gradient(180deg, var(--bg-elevated), var(--bg-sunken)));
+  background: var(--card, var(--bg-elevated));
   border: 1px solid var(--shellbd, var(--border));
   border-radius: var(--radius);
-  box-shadow: inset 0 1px 0 var(--pillinset, transparent);
   padding: 0.32rem 0.6rem;
   cursor: pointer;
 }
@@ -487,7 +486,7 @@
   width: 1.7rem;
   height: 1.7rem;
   color: var(--text);
-  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-sunken));
+  background: var(--card, var(--bg-elevated));
 }
 
 /* A toolbar button holding a single icon (refresh / folder) rather than text. */

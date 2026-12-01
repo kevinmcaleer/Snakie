@@ -23,12 +23,7 @@
 
 /* Accent-tinted phosphor screen base (overrides the green default). */
 .i2cdet .instr__screen--accent {
-  background: radial-gradient(
-    ellipse at 50% 44%,
-    color-mix(in srgb, var(--accent) 16%, #06160b),
-    #04120a 72%,
-    #020a05
-  );
+  background: #071209;
 }
 
 .i2cdet__screen {
@@ -112,7 +107,7 @@
 
 .i2cdet__demo {
   color: #04120a;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
+  background: var(--accent);
   border: 1px solid var(--accent-border);
 }
 
@@ -123,7 +118,7 @@
 .i2cdet__dismiss {
   color: color-mix(in srgb, var(--accent) 55%, #9aa0a8);
   background: rgba(0, 0, 0, 0.4);
-  border: 1px solid #1c1f22;
+  border: 1px solid #2c3027;
 }
 
 .i2cdet__demo:disabled,
@@ -184,7 +179,6 @@
   font-weight: 600;
   color: #2c3a31;
   background: color-mix(in srgb, var(--accent) 5%, #07140d);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
 }
 
 /* Detected addresses glow the accent. */
@@ -192,9 +186,7 @@
   color: #04120a;
   font-weight: 700;
   background: var(--accent);
-  box-shadow:
-    0 0 7px color-mix(in srgb, var(--accent) 70%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
 /* --- Scan-sweep playback (#218) ---------------------------------------------
@@ -423,11 +415,8 @@
   letter-spacing: 0.14em;
   cursor: pointer;
   color: #04120a;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
+  background: var(--accent);
   border: 1px solid var(--accent-border);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.35) inset,
-    0 2px 5px rgba(0, 0, 0, 0.4);
 }
 
 .i2cdet__scan:hover:not(:disabled) {
@@ -436,7 +425,6 @@
 
 .i2cdet__scan:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) inset;
 }
 
 .i2cdet__scan:disabled {
@@ -451,9 +439,8 @@
   align-items: stretch;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #0c0e10;
-  border: 1px solid #1c1f22;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  background: #14160f;
+  border: 1px solid #2c3027;
 }
 
 .i2cdet__cell-readout {

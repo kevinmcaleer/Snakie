@@ -27,8 +27,8 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   padding: 0.5rem 0.7rem;
-  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-sunken));
-  border-bottom: var(--border-w, 1px) solid var(--border);
+  background: var(--panel, var(--bg-elevated));
+  border-bottom: 1px solid var(--shellbd, var(--border));
   user-select: none;
 }
 
@@ -285,10 +285,9 @@
 }
 
 .spred__tool--on {
-  color: var(--goldink, var(--text));
-  background: var(--goldbg, var(--bg-sunken));
-  border-color: var(--gold, var(--accent));
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
+  color: var(--sel-ink, var(--text));
+  background: var(--sel, var(--bg-sunken));
+  border-color: var(--sel-ring, var(--border));
 }
 
 .spred__stage {
@@ -301,17 +300,12 @@
   gap: 0.5rem;
   padding: 1rem;
   overflow: auto;
-  background:
-    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.14), transparent 70%),
-    var(--desk, var(--bg-sunken));
+  background: var(--desk, var(--bg-sunken));
 }
 
 .spred__canvas {
   border: 3px solid #23262c;
   border-radius: 6px;
-  box-shadow:
-    inset 0 0 12px rgba(0, 0, 0, 0.7),
-    0 4px 14px rgba(0, 0, 0, 0.35);
   background: #101216;
   touch-action: none;
   cursor: crosshair;
