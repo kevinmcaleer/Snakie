@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { PanelHeader } from './PanelHeader'
 import { Terminal, type TerminalHandle } from './Terminal'
 import { Problems } from './Problems'
@@ -22,6 +22,15 @@ interface ShellPanelProps {
   chatOpen?: boolean
   /** Collapse this panel from its own header (Soft Shell per-panel control, #592). */
   onCollapse?: () => void
+  /**
+   * The full board viewer (#1404). On a wide screen the console doubles as the
+   * board's bottom sheet: a Board tab beside Console / Problems shows it at the
+   * console's height, which the console's resize bar already sets.
+   */
+  board?: ReactNode
+  /** Whether the Board tab is showing (owned by the shell so the floating card can open it). */
+  boardShown?: boolean
+  onShowBoard?: (shown: boolean) => void
 }
 
 /**
@@ -40,10 +49,26 @@ interface ShellPanelProps {
  * Both bodies (Terminal, Problems) stay mounted; the inactive one is hidden via
  * CSS so console scrollback survives toggling.
  */
-export function ShellPanel({ chatOpen = false, onCollapse }: ShellPanelProps): JSX.Element {
+export function ShellPanel({
+  chatOpen = false,
+  onCollapse,
+  board,
+  boardShown = false,
+  onShowBoard
+}: ShellPanelProps): JSX.Element {
   const status = useDeviceStatus()
   const terminalRef = useRef<TerminalHandle>(null)
-  const [view, setView] = useState<ShellView>('console')
+  const [tabView, setTabView] = useState<ShellView>('console')
+  const boardActive = !!board && boardShown
+  // While the Board tab shows, Console / Problems are the tabs you leave it for.
+  const view: ShellView | 'board' = boardActive ? 'board' : tabView
+  const setView = useCallback(
+    (v: ShellView): void => {
+      setTabView(v)
+      onShowBoard?.(false)
+    },
+    [onShowBoard]
+  )
   const { diagnostics } = useDiagnostics()
   const { getSinceRun, getAll } = useConsole()
   const [lintingEnabled, setLintingEnabled] = useLocalStorage<boolean>(
@@ -137,6 +162,18 @@ export function ShellPanel({ chatOpen = false, onCollapse }: ShellPanelProps): J
               >
                 {problemsLabel}
               </button>
+              {board && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={view === 'board'}
+                  className={`shell-toggle__btn${view === 'board' ? ' shell-toggle__btn--active' : ''}`}
+                  onClick={() => onShowBoard?.(true)}
+                  title="Show the board here, as big as the console"
+                >
+                  Board
+                </button>
+              )}
             </div>
             {view === 'problems' && !phone && (
               <label className="shell-lint-toggle" title="Toggle Python linting">
@@ -294,6 +331,11 @@ export function ShellPanel({ chatOpen = false, onCollapse }: ShellPanelProps): J
         >
           <Problems />
         </div>
+        {boardActive && (
+          <div className="shell-view shell-view--board shell-board" role="tabpanel">
+            {board}
+          </div>
+        )}
       </div>
       {menuAt && (
         <ContextMenu position={menuAt} items={menuItems} onClose={() => setMenuAt(null)} />

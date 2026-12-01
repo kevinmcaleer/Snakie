@@ -230,10 +230,14 @@ export function MiniBoardView({
   source,
   isPython,
   onPopOut,
-  onSummary
+  onSummary,
+  fitBoth = false
 }: {
   source: string
   isPython: boolean
+  /** Fit the whole board in a large viewer (#1404): at 1× it fits the width AND
+   *  the height, and a run doesn't zoom in on the LED (it is already big). */
+  fitBoth?: boolean
   /** Reports the board's name, whether it is simulated and its live LED, for
    *  the floating board's chip (#1403), which shows them without the board. */
   onSummary?: (summary: BoardSummary) => void
@@ -640,13 +644,15 @@ export function MiniBoardView({
   // the SVG is sized in px to the viewBox ratio, so it scales, never stretches.
   const scrollRef = useRef<HTMLDivElement>(null)
   const [wrapW, setWrapW] = useState(240)
+  const [wrapH, setWrapH] = useState(0)
   const [zoom, setZoom] = useState(1)
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
     const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width
-      if (w && w > 0) setWrapW(w)
+      const r = entries[0]?.contentRect
+      if (r && r.width > 0) setWrapW(r.width)
+      if (r && r.height > 0) setWrapH(r.height)
     })
     ro.observe(el)
     return () => ro.disconnect()
@@ -666,7 +672,9 @@ export function MiniBoardView({
     el.scrollTop = (el.scrollTop + el.clientHeight / 2) * ratio - el.clientHeight / 2
   }, [shownZoom])
   const aspect = viewBox.h / viewBox.w
-  const svgW = Math.max(1, wrapW * shownZoom)
+  // A large viewer fits the whole board at 1× (a little margin for the labels).
+  const baseW = fitBoth && wrapH > 0 ? Math.min(wrapW, (wrapH * 0.94) / aspect) : wrapW
+  const svgW = Math.max(1, baseW * shownZoom)
   const svgH = Math.max(1, svgW * aspect)
   const setZoomClamped = (z: number): void => setZoom(Math.min(5, Math.max(0.5, z)))
 
@@ -677,7 +685,7 @@ export function MiniBoardView({
   const doneRun = useRef(-1)
   const before = useRef<{ zoom: number; left: number; top: number } | null>(null)
   const restoreScroll = useRef<{ left: number; top: number } | null>(null)
-  const canFrame = live.running && ledOn !== null && !!ledSpot
+  const canFrame = !fitBoth && live.running && ledOn !== null && !!ledSpot
   useEffect(() => {
     if (!canFrame || spotlit || doneRun.current === live.run) return
     const el = scrollRef.current

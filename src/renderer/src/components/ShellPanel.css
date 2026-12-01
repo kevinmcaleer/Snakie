@@ -496,3 +496,56 @@
   border-color: var(--shellbd, var(--border));
   background: var(--card, var(--bg-elevated));
 }
+
+/* Board tab (#1404): the full board viewer fills the console's height. Its
+   viewport normally has a fixed, drag-resizable height (MiniBoardView); here the
+   console's resize bar decides, so the inline height and handle step aside (the
+   same fill rules as the small-screen sheet's Board tab). */
+.shell-board {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #16130d;
+}
+.shell-board > .miniviewer,
+.shell-board .miniviewer__body,
+.shell-board .mini-board,
+.shell-board .mini-board__stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.shell-board .mini-board__scroll {
+  flex: 1 1 auto;
+  height: auto !important;
+  min-height: 0;
+  display: flex;
+}
+.shell-board .mini-board__svg {
+  margin: auto;
+  flex: none;
+}
+.shell-board .mini-board__resize {
+  display: none;
+}
+/* The mini board stays dark in both skins: its Board / 3D head too, styled like
+   the floating card's toggle. */
+.shell-board .miniviewer__head,
+.csheet__pane .miniviewer__head {
+  background: #16130d;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.shell-board .miniviewer__seg,
+.csheet__pane .miniviewer__seg {
+  background: rgba(255, 255, 255, 0.07);
+}
+.shell-board .miniviewer__seg-btn,
+.csheet__pane .miniviewer__seg-btn {
+  color: rgba(239, 230, 210, 0.7);
+}
+.shell-board .miniviewer__seg-btn.is-active,
+.csheet__pane .miniviewer__seg-btn.is-active {
+  background: #fbf6ea;
+  color: #1f1a12;
+}

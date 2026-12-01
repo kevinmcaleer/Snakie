@@ -458,6 +458,21 @@ export function AppShell(): JSX.Element {
   const livePins = useLivePins()
   const [peekClosedRun, setPeekClosedRun] = useState(-1)
   const pipPeek = livePins.running && livePins.pins.size > 0 && peekClosedRun !== livePins.run
+  // Wide screens: the full board viewer is the console's Board tab (#1404), a
+  // bottom sheet you resize with the console's bar. Opening it from the floating
+  // card raises the console to at least half the column so the board is big.
+  const [boardSheet, setBoardSheet] = useState(false)
+  const openBoardSheet = useCallback((): void => {
+    setBoardSheet(true)
+    openPanel(shellRef)
+    // Let the panel expand before reading its size.
+    window.requestAnimationFrame(() => {
+      const group = vGroupRef.current
+      if (!group) return
+      const [, bottom = 0] = group.getLayout()
+      if (bottom < 50) group.setLayout([45, 55])
+    })
+  }, [openPanel])
   // The instrument the rail last opened (epic #1402), highlighted while open.
   const [railSelected, setRailSelected] = useState<string | null>(null)
   // Opening an instrument reveals the dock on a wide screen; on a small one the
@@ -1921,6 +1936,13 @@ export function AppShell(): JSX.Element {
                   >
                     <ShellPanel
                       chatOpen={!rightCollapsed}
+                      board={
+                        !compact && dockWorkspace ? (
+                          <MiniViewer source={boardSource} isPython={boardIsPython} large />
+                        ) : undefined
+                      }
+                      boardShown={boardSheet}
+                      onShowBoard={(shown) => (shown ? openBoardSheet() : setBoardSheet(false))}
                       onCollapse={() => {
                         if (!exitFocus()) toggle(shellRef)
                       }}
@@ -1957,8 +1979,13 @@ export function AppShell(): JSX.Element {
                 </PanelGroup>
                 {/* The wide-screen mini board floats over the code (#1403), the
                     same card as the phone's floating board. */}
-                {!compact && dockWorkspace && !focus && (
-                  <FloatingBoard source={boardSource} isPython={boardIsPython} held={pipHeld} />
+                {!compact && dockWorkspace && !focus && !(boardSheet && !shellCollapsed) && (
+                  <FloatingBoard
+                    source={boardSource}
+                    isPython={boardIsPython}
+                    held={pipHeld}
+                    onOpenFull={openBoardSheet}
+                  />
                 )}
                 {/* Reopen rail (#592): when the console is collapsed to nothing, a
                   slim clickable bar is its own reopen affordance (the global

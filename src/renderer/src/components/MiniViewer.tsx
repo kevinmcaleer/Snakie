@@ -17,7 +17,16 @@ const RobotDockPanel = lazy(() => import('./RobotDockPanel').then((m) => ({ defa
  * The Robot/Build workspace keeps `RobotDockPanel` directly (it IS the 3-D
  * cockpit there); this card is for the workspaces that otherwise show neither.
  */
-export function MiniViewer({ source, isPython }: { source: string; isPython: boolean }): JSX.Element {
+export function MiniViewer({
+  source,
+  isPython,
+  large = false
+}: {
+  source: string
+  isPython: boolean
+  /** The full board viewer (#1404): fit the whole board in a big space. */
+  large?: boolean
+}): JSX.Element {
   const { switchWorkspace } = useWorkspaceLayout()
   const [mode, setMode] = useLocalStorage<'board' | '3d'>('snakie.miniViewer.mode', 'board')
 
@@ -50,6 +59,7 @@ export function MiniViewer({ source, isPython }: { source: string; isPython: boo
           <MiniBoardView
             source={source}
             isPython={isPython}
+            fitBoth={large}
             onPopOut={() => switchWorkspace('board')}
           />
         ) : (
