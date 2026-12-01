@@ -1,0 +1,328 @@
+/* The full-page instrument catalogue (#1387). Flat: tokens only, no gradients,
+   green only on the Open button (something you press), the current filter is the
+   calm --sel chip. The previews stay dark in both skins, like the instruments. */
+
+.icat {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: auto;
+  padding: 20px 24px 40px;
+  background: var(--editor, var(--bg));
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+
+.icat__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.icat__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--head, var(--text));
+}
+
+.icat__search {
+  flex: 1 1 220px;
+  max-width: 340px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card, var(--bg-elevated));
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.icat__search:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.icat__sub {
+  flex-basis: 100%;
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.icat__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.icat__chip {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.icat__chip:hover {
+  border-color: var(--sel-ring, var(--border));
+}
+
+.icat__chip.is-on {
+  background: var(--sel);
+  color: var(--sel-ink);
+  border-color: var(--sel-ring);
+  font-weight: 600;
+}
+
+.icat__chip-count {
+  margin-left: 5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.icat__chip.is-on .icat__chip-count {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.icat__suggest {
+  margin: 20px 0 4px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel, var(--bg-elevated));
+}
+
+.icat__shelf {
+  margin-top: 22px;
+}
+
+.icat__shelf-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--head, var(--text));
+}
+
+.icat__shelf-h span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.icat__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 14px;
+}
+
+.icat__empty {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.icat__empty p {
+  margin: 0;
+}
+
+/* --- card ----------------------------------------------------------------- */
+
+.icat-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card, var(--bg-elevated));
+}
+
+.icat-card__preview {
+  height: 112px;
+  background: #141611;
+  border-bottom: 1px solid var(--border);
+}
+
+.icat-card__preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.icat-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+
+.icat-card__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--head, var(--text));
+}
+
+.icat-card__why {
+  padding: 1px 7px;
+  border: 1px solid var(--sel-ring);
+  border-radius: 9px;
+  background: var(--sel);
+  color: var(--sel-ink);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.icat-card__desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.icat-card__needs {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.icat-card__needs svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.icat-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.icat-card__where {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.icat-card__open {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--green);
+  border-radius: 7px;
+  background: var(--green);
+  color: var(--fl-on-primary, #fff);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.icat-card__open:hover {
+  filter: brightness(1.08);
+}
+
+.icat-card__open:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.icat-card__open--shown {
+  background: transparent;
+  color: var(--greentext, var(--green));
+}
+
+/* --- phone: one column, preview on the left ------------------------------- */
+
+@media (max-width: 600px) {
+  .icat {
+    padding: 14px 16px 32px;
+  }
+
+  .icat__title {
+    font-size: 18px;
+  }
+
+  .icat__search {
+    flex-basis: 100%;
+    max-width: none;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .icat__chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+
+  .icat__chip {
+    flex: none;
+    height: 34px;
+  }
+
+  .icat__suggest {
+    margin-left: -8px;
+    margin-right: -8px;
+    padding: 12px 8px;
+  }
+
+  .icat__grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .icat-card {
+    flex-direction: row;
+  }
+
+  .icat-card__preview {
+    flex: none;
+    width: 104px;
+    height: auto;
+    min-height: 118px;
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+  }
+
+  .icat-card__body {
+    gap: 4px;
+    padding: 10px 12px;
+  }
+
+  .icat-card__open {
+    height: 36px;
+    padding: 0 12px;
+  }
+}

@@ -23,18 +23,47 @@ const COPY_BUTTON =
   '<svg class="md-copy-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>' +
   '</button>'
 
-export function Markdown({ source, className }: { source: string; className?: string }): JSX.Element {
+/** A lesson's code-block actions (#1416), trusted, added post-sanitise. */
+const CODE_ACTIONS =
+  '<div class="md-code-acts">' +
+  '<button type="button" class="md-act md-act--put" data-act="put">' +
+  '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 13.5h11"/></svg>' +
+  '<span>Put in editor</span></button>' +
+  '<button type="button" class="md-act" data-act="run">' +
+  '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>' +
+  '<span>Run this</span></button></div>'
+
+export type CodeAction = 'put' | 'run'
+
+export function Markdown({
+  source,
+  className,
+  onCodeAction
+}: {
+  source: string
+  className?: string
+  /** Give each code block Put in editor / Run this buttons (lessons, #1416). */
+  onCodeAction?: (action: CodeAction, code: string, button: HTMLButtonElement) => void
+}): JSX.Element {
+  const withActions = !!onCodeAction
   const html = useMemo(() => {
     const raw = marked.parse(source ?? '', { async: false, gfm: true, breaks: true }) as string
     const clean = DOMPurify.sanitize(raw, { ADD_ATTR: ['target', 'rel'] })
     // Wrap each code block in a positioned container + a copy button.
     return clean
-      .replace(/<pre>/g, `<div class="md-code">${COPY_BUTTON}<pre>`)
-      .replace(/<\/pre>/g, '</pre></div>')
-  }, [source])
+      .replace(/<pre>/g, `<div class="md-code${withActions ? ' md-code--acts' : ''}">${COPY_BUTTON}<pre>`)
+      .replace(/<\/pre>/g, `</pre>${withActions ? CODE_ACTIONS : ''}</div>`)
+  }, [source, withActions])
 
   const onClick = (e: React.MouseEvent<HTMLDivElement>): void => {
     const el = e.target as HTMLElement
+    const act = el.closest?.('.md-act') as HTMLButtonElement | null
+    if (act && onCodeAction) {
+      e.preventDefault()
+      const code = act.closest('.md-code')?.querySelector('pre')?.textContent ?? ''
+      onCodeAction(act.dataset.act === 'run' ? 'run' : 'put', code, act)
+      return
+    }
     // Copy button → copy the sibling <pre>'s text.
     const copy = el.closest?.('.md-copy') as HTMLButtonElement | null
     if (copy) {

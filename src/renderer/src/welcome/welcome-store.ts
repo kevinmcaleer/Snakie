@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { RUN_RECORDED_EVENT } from '../lib/first-minute'
+import { blurCatalog } from '../lib/instrument-catalog'
 import {
   readWelcomePrefs,
   withStartup,
@@ -56,6 +57,7 @@ export function getWelcome(): WelcomeState {
 
 /** Open the Welcome tab, in front unless `front` is false. */
 export function openWelcome(front = true): void {
+  if (front) blurCatalog()
   set({ open: true, active: front || state.active })
 }
 
@@ -65,6 +67,8 @@ export function closeWelcome(): void {
 
 /** Put Welcome in front (it opens first if it was closed). */
 export function activateWelcome(): void {
+  // One page over the editor at a time: the instrument catalogue steps back.
+  blurCatalog()
   set({ open: true, active: true })
 }
 

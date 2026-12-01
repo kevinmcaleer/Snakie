@@ -208,3 +208,8 @@
 .editor-tab--welcome svg {
   color: var(--green);
 }
+
+/* The instrument catalogue tab (#1387) is a page, not a file: UI font. */
+.editor-tab--catalog .editor-tab__label {
+  font-family: var(--font-ui);
+}

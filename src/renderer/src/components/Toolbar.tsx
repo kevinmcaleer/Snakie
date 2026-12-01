@@ -14,6 +14,7 @@ import { useWorkspace } from '../store/workspace'
 import { SNAKIE_MARK_BODY, SNAKIE_MARK_VIEWBOX } from './snakie-mark'
 import { useConsole } from '../store/console'
 import { onDeviceAction } from './device-bus'
+import { RUN_SOURCE_EVENT } from './lesson-editor'
 import { dispatchProgramRunState } from './editorBridge'
 import { isVirtualPort } from '../../../shared/virtual-device'
 import { runTitle, stopTitle } from './run-controls'
@@ -167,8 +168,9 @@ export function Toolbar(): JSX.Element {
     lastRealPortRef.current = isVirtualPort(status.path) ? null : status.path
   }, [status.state, status.path])
 
-  const handleRun = useCallback(async (): Promise<void> => {
-    if (!activeFile) return
+  // Runs `source` on the board. Run passes the active file; a lesson's "Run
+  // this" (#1416) passes its code block, so it gets the same auto-connect.
+  const runSource = useCallback(async (source: string): Promise<void> => {
     // Not connected? A real board the user already connected wins — `connected`
     // is true then and we skip straight to running. Otherwise auto-connect, but
     // PREFER a real board over the simulator: a Pico that briefly dropped (e.g. a
@@ -216,9 +218,21 @@ export function Toolbar(): JSX.Element {
     recordRun()
     // Raw-REPL streaming run — no source echo, no `===` paste framing (#612).
     window.api.device
-      .runProgram(activeFile.content)
+      .runProgram(source)
       .catch(reporter('run', { notify: "Couldn't send your program to the board." }))
-  }, [connected, activeFile, markRun])
+  }, [connected, markRun])
+  const handleRun = useCallback(async (): Promise<void> => {
+    if (!activeFile) return
+    await runSource(activeFile.content)
+  }, [activeFile, runSource])
+  useEffect(() => {
+    const onRunSource = (e: Event): void => {
+      const src = (e as CustomEvent<{ source: string }>).detail?.source
+      if (src) void runSource(src)
+    }
+    window.addEventListener(RUN_SOURCE_EVENT, onRunSource)
+    return () => window.removeEventListener(RUN_SOURCE_EVENT, onRunSource)
+  }, [runSource])
 
   // Stop is dual-purpose: interrupt a running program (Ctrl-C); or, when nothing
   // is running, soft-reset the board (Ctrl-D) — a quick way to clear device state.

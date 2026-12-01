@@ -1,28 +1,102 @@
-## Blink an LED 💡
+## What you'll do
 
-Making a light flash on and off is the "hello world" of robots. Let's tell your board's LED to wink at you.
+Making a light flash is the "hello world" of robots. In this lesson you'll make the LED on your board blink.
 
-The starter code, one idea at a time:
+By the end, I can:
 
-- `Pin(15, Pin.OUT)` grabs pin **15** and sets it to **OUT**, so the board sends power *out* to the LED.
-- `while True:` means "keep doing this forever".
-- `led.toggle()` flips the LED. The tip says it swaps on↔off each loop — so on, off, on, off, like a light switch you can't stop pressing.
-- `time.sleep_ms(400)` waits 400 milliseconds (a bit under half a second) between flips. That pause is what makes it *blink* instead of blur.
+- make the board's LED blink
+- change how fast it blinks
+- explain what `while True` does
 
-### Try it
+You'll need a Raspberry Pi Pico and a USB cable, or the simulator.
 
-1. Press **Run ▶**. Your simulated board auto-connects.
-2. Open the **Board View** and find pin 15 — watch the LED there pulse on and off.
-3. Count the beats. Roughly one flash every second.
+**Starter:** think of three things at home with a light that blinks. Why do they blink instead of staying on?
 
-### Now you
-
-Make it flash faster. Change `400` to `100`:
-
-```python
-time.sleep_ms(100)
+```teacher
+- **Time:** 50 minutes. Starter 5, main 30, challenges 10, plenary 5.
+- **Kit:** a Pico per pair, or the simulator.
+- **Watch for:** indentation errors after `while True:`.
 ```
 
-Press Run again. Now try a slow, sleepy `1000`. Which one feels like a heartbeat?
+## Meet the code
 
-> The pause is the secret. Without `sleep_ms`, the LED flips so fast it just looks *on*.
+The code is already in your editor. One idea at a time:
+
+- `Pin("LED", Pin.OUT)` picks the little LED on the board and sets it to **OUT**, so the board can send power out to it.
+- `while True:` means "keep doing this forever".
+- `led.toggle()` flips the LED: on if it was off, off if it was on.
+- `time.sleep(0.5)` waits half a second before the next flip.
+
+## Run it
+
+Press **Run** in the toolbar.
+
+> Look at the board in the corner. The little LED next to the USB socket should be flashing.
+
+Count the flashes for ten seconds. About how many did you see?
+
+No flashing? Check the code matches this:
+
+```python
+from machine import Pin
+import time
+
+led = Pin("LED", Pin.OUT)
+
+while True:
+    led.toggle()
+    time.sleep(0.5)
+```
+
+## Make it faster
+
+`time.sleep(0.5)` waits half a second between flips. A smaller number means a shorter wait.
+
+Change the last line to:
+
+```python
+    time.sleep(0.1)
+```
+
+Press **Run** again. Then try `2`. Which one looks like a heartbeat?
+
+## Check your understanding
+
+```quiz
+? What will this code do?
+    led = Pin("LED", Pin.OUT)
+    for i in range(3):
+        led.toggle()
+        time.sleep(0.5)
+- Blink forever
+* Flash on, off, on, then stop with the LED on
+- Turn the LED on once and stop
+> `range(3)` runs the loop three times. Each `toggle()` flips the LED, so it goes on, off, on and stops there.
+```
+
+```teacher
+**Answer:** B. The common mistake is A, from reading `for` as `while`.
+```
+
+## Challenges
+
+Pick one. You can come back for the other.
+
+- **Easier:** make the LED stay on for 1 second and off for 1 second.
+- **Extension:** flash SOS in Morse code: three short, three long, three short. Use a `for` loop for each letter.
+
+```teacher
+**Easier answer:** replace `toggle()` with `led.on()`, `time.sleep(1)`, `led.off()`, `time.sleep(1)`.
+```
+
+## What did you learn?
+
+Look back at the start. Can you now:
+
+- make the board's LED blink?
+- change how fast it blinks?
+- explain what `while True` does?
+
+Tell the person next to you: what would happen if you deleted `time.sleep`?
+
+> Without the pause, the LED flips so fast it just looks on.

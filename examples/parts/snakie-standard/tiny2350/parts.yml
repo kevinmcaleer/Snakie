@@ -7,7 +7,7 @@ package: SMD
 pinSpacing: 2.54
 voltage: 3.3V
 partNumber: PIM721
-version: 0.1.12
+version: 0.1.13
 mcu: RP2350
 pcbColor: "#15171a"
 aspect: 0.786
@@ -425,3 +425,11 @@ layerVisibility:
   holes: true
   pins: true
   components: true
+# The RGB LED between the buttons, on GP18-GP20, active low (#1399).
+onboardLeds:
+  - kind: rgb
+    label: RGB
+    rgb: { r: 18, g: 19, b: 20 }
+    x: 0.51
+    y: 0.582
+    sizeMm: 1.6

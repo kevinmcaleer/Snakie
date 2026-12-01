@@ -13,6 +13,7 @@ import { ShowBoardButton } from './FloatingBoard'
 import { useFloatBoard } from '../lib/float-board'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { deactivateWelcome, useWelcome } from '../welcome/welcome-store'
+import { blurCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 
 export interface EditorAreaProps {
   /** Whether the AI chat pane is open (drives the Chat toggle's state). */
@@ -23,6 +24,8 @@ export interface EditorAreaProps {
   /** The open file's parts check (#166), shown in the Drivers chip rather than as
    *  a banner above the app. Absent ⇒ nothing to say. */
   partsNotice?: PartsNotice
+  /** What the instrument catalogue (#1387) needs to suggest and label instruments. */
+  catalog?: { source: string; isPython: boolean; shown: Record<string, boolean> }
 }
 
 // Code-split Monaco: the editor (multi-MB chunk) is only loaded once a file is
@@ -49,6 +52,7 @@ const BlocksSplit = lazy(() => import('./BlocksSplit'))
 // The Welcome tab's page (#1391): markdown in reading mode, over the editor.
 const WelcomePage = lazy(() => import('../welcome/WelcomePage'))
 const BlocksStart = lazy(() => import('./BlocksStart'))
+const InstrumentCatalog = lazy(() => import('./InstrumentCatalog'))
 
 /** Files opened as a table (Data View) rather than in the code editor (#274). */
 const DATA_FILE_RE = /\.(csv|tsv|tab)$/i
@@ -77,9 +81,20 @@ function isRobotFile(name: string | undefined): boolean {
 export function EditorArea({
   chatOpen = false,
   onToggleChat,
-  partsNotice
+  partsNotice,
+  catalog
 }: EditorAreaProps = {}): JSX.Element {
   const { openFiles, activeId, currentFolder } = useWorkspace()
+  const catalogTab = useInstrumentCatalog()
+  // Opening or switching to a file (from the tree, a link, a lesson) shows that
+  // file: the catalogue tab steps back but stays in the strip.
+  useEffect(() => {
+    blurCatalog()
+  }, [activeId])
+  // …and the catalogue coming to the front takes it from the Welcome tab.
+  useEffect(() => {
+    if (catalogTab.focused) deactivateWelcome()
+  }, [catalogTab.focused])
   const layout = useWorkspaceLayout()
   const { setBlocksBoth } = layout
   const hasFiles = openFiles.length > 0
@@ -274,10 +289,20 @@ export function EditorArea({
           </div>
         )}
       </div>
-      <div className="region__body region__body--editor">
+      <div className="region__body region__body--editor" style={{ position: 'relative' }}>
         {welcome.active && (
           <Suspense fallback={null}>
             <WelcomePage />
+          </Suspense>
+        )}
+        {catalogTab.focused && (
+          <Suspense fallback={null}>
+            <InstrumentCatalog
+              fileName={activeFile?.name}
+              source={catalog?.source ?? ''}
+              isPython={catalog?.isPython ?? false}
+              shown={catalog?.shown ?? {}}
+            />
           </Suspense>
         )}
         {!hasFiles ? (

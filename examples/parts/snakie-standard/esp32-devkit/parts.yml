@@ -10,7 +10,7 @@ tags:
 package: THT
 pinSpacing: 2.54
 voltage: 2.3–3.6V
-version: 1.0.8
+version: 1.0.9
 mcu: ESP32
 pcbColor: "#1b2733"
 aspect: 0.42
@@ -407,3 +407,13 @@ layerVisibility:
   holes: true
   pins: true
   components: true
+# The blue user LED on GPIO 2 (#1399). Drawn, because it is hard to see on the
+# dark photo.
+onboardLeds:
+  - kind: single
+    label: LED
+    gpio: 2
+    color: "#3b82f6"
+    x: 0.651
+    y: 0.427
+    sizeMm: 1.6
