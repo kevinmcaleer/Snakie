@@ -1,11 +1,13 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { SHEET_DRAG_SLOP, sheetSizeAt, sheetSnaps, sheetSnapTarget } from './sheet-snap'
+import { SHEET_DRAG_SLOP, sheetBarPx, sheetSizeAt, sheetSnaps, sheetSnapTarget } from './sheet-snap'
 import './CompactSheet.css'
 
-/** The pull-up sheet's three tabs on small screens. */
-export type SheetTab = 'console' | 'board' | 'instruments'
+/** The pull-up sheet's tabs on small screens. `lesson` (#1416) is there only
+ *  while a lesson is open. */
+export type SheetTab = 'lesson' | 'console' | 'board' | 'instruments'
 
 const TABS: { id: SheetTab; label: string }[] = [
+  { id: 'lesson', label: 'Lesson' },
   { id: 'console', label: 'Console' },
   { id: 'board', label: 'Board' },
   { id: 'instruments', label: 'Instruments' }
@@ -25,7 +27,9 @@ export function CompactSheet({
   onGrip,
   onSize,
   board,
-  instruments
+  instruments,
+  lesson,
+  lessonNav
 }: {
   tab: SheetTab
   onTab: (tab: SheetTab) => void
@@ -36,6 +40,10 @@ export function CompactSheet({
   onSize: (size: number, settle: boolean) => void
   board: ReactNode
   instruments: ReactNode
+  /** The open lesson (#1416); absent ⇒ no Lesson tab. */
+  lesson?: ReactNode
+  /** Back / Next for the lesson, in the bar so they show at every stop. */
+  lessonNav?: ReactNode
 }): JSX.Element {
   // Dragging the bar. The press may land on a tab: it only becomes a drag once
   // the finger has moved, and then the click that follows is swallowed, so a
@@ -55,6 +63,8 @@ export function CompactSheet({
     const bar = e.currentTarget
     const col = bar.closest('.shell__vgroup')?.getBoundingClientRect()
     if (!col) return
+    // Taps on the lesson's Back / Next are buttons, not a drag of the sheet.
+    if ((e.target as HTMLElement).closest?.('.lsn-nav button')) return
     drag.current = {
       id: e.pointerId,
       y0: e.clientY,
@@ -76,7 +86,7 @@ export function CompactSheet({
       d.from = ((d.column.top + d.column.height - (d.y0 - d.grab)) / d.column.height) * 100
       e.currentTarget.setPointerCapture?.(e.pointerId)
     }
-    d.size = sheetSizeAt(e.clientY, d.grab, d.column, sheetSnaps(d.column.height))
+    d.size = sheetSizeAt(e.clientY, d.grab, d.column, sheetSnaps(d.column.height, sheetBarPx()))
     onSize(d.size, false)
   }
   const onUp = (e: ReactPointerEvent<HTMLDivElement>): void => {
@@ -86,12 +96,12 @@ export function CompactSheet({
     if (!d.moved) return
     draggedAt.current = Date.now()
     e.currentTarget.releasePointerCapture?.(e.pointerId)
-    onSize(sheetSnapTarget(d.size, e.clientY - d.y0, sheetSnaps(d.column.height), d.from), true)
+    onSize(sheetSnapTarget(d.size, e.clientY - d.y0, sheetSnaps(d.column.height, sheetBarPx()), d.from), true)
   }
   return (
     <>
       <div
-        className="csheet__bar"
+        className={`csheet__bar${tab === 'lesson' && lesson ? ' csheet__bar--lesson' : ''}`}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -113,7 +123,7 @@ export function CompactSheet({
           <span aria-hidden="true" />
         </button>
         <div className="csheet__tabs" role="tablist" aria-label="Sheet">
-          {TABS.map((t) => (
+          {TABS.filter((t) => t.id !== 'lesson' || lesson).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -126,10 +136,11 @@ export function CompactSheet({
             </button>
           ))}
         </div>
+        {tab === 'lesson' && lesson ? lessonNav : null}
       </div>
       {tab !== 'console' && (
-        <div className="csheet__pane" role="tabpanel">
-          {tab === 'board' ? board : instruments}
+        <div className={`csheet__pane${tab === 'lesson' ? ' csheet__pane--lesson' : ''}`} role="tabpanel">
+          {tab === 'lesson' ? lesson : tab === 'board' ? board : instruments}
         </div>
       )}
     </>

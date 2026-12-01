@@ -107,6 +107,25 @@ export interface InstrumentBlockDef {
   slow?: boolean
 }
 
+/** Shipped instruments are listed everywhere; hidden ones keep their code but no entry point. */
+export type InstrumentStatus = 'shipped' | 'hidden'
+
+/** The catalogue shelf: things you read, things you drive, and tools. */
+export type InstrumentShelf = 'read' | 'drive' | 'tools'
+
+/** What a catalogue card says about an instrument besides its name and description. */
+export interface InstrumentCatalogFacts {
+  shelf: InstrumentShelf
+  /** The part, pin or program it needs, in a few plain words. */
+  needs: string
+  /**
+   * `ready` = it shows something real on the simulated board; `board` = it drives
+   * hardware or a scan the simulator can't answer yet, so the card says it needs
+   * a real board rather than leaving people to find out (audit #1385).
+   */
+  simulator: 'ready' | 'board'
+}
+
 /** One instrument's static descriptor — the dock/toolbar/palette all read this. */
 export interface InstrumentDef {
   /** Stable id (the visibility-map key + the palette/dock key). */
@@ -123,8 +142,19 @@ export interface InstrumentDef {
   group: InstrumentGroup
   /** `pin` = per-pin (scope/meter), `singleton` = one toggleable instance. */
   kind: InstrumentKind
-  /** One-line palette description (what the instrument is for). */
+  /** One plain sentence on what the instrument is for (catalogue card, palette, help). */
   description: string
+  /** How the full-page catalogue (#1387) files and explains this instrument. */
+  catalog: InstrumentCatalogFacts
+  /**
+   * Whether people can find it (#1386). `hidden` takes the instrument out of every
+   * list people browse (catalogue, rail, blocks palette) without deleting its
+   * code, so it can come back once its audit bug (#1385) is fixed. A saved layout
+   * that still names a hidden instrument loads as before. Absent = `shipped`.
+   */
+  status?: InstrumentStatus
+  /** Why it is hidden, with the bug that brings it back. Shown to nobody but us. */
+  hiddenReason?: string
   /**
    * The `parse-pins` peripheral type(s) that, when present in the active file,
    * mark THIS instrument as in-use. `undefined` for instruments with no cheap
@@ -168,7 +198,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M3 15 L3 9 L8 9 L8 15 L13 15 L13 9 L18 9 L18 15 L21 15',
     group: 'input',
     kind: 'pin',
-    description: 'Trace a PWM channel as a live square-wave on a CRT screen.',
+    description: 'Watch a PWM pin as a live waveform.',
+    catalog: { shelf: 'read', needs: 'A PWM pin', simulator: 'ready' },
     uses: ['pwm'],
     blocks: [
       {
@@ -192,7 +223,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M4 18 A9 9 0 0 1 20 18 M12 18 L16.6 12.4',
     group: 'input',
     kind: 'pin',
-    description: 'Read an ADC pin as a voltage with min/max/avg statistics.',
+    description: 'Read an analog pin as a voltage, with min, max and average.',
+    catalog: { shelf: 'read', needs: 'An analog (ADC) pin', simulator: 'ready' },
     uses: ['adc'],
     blocks: [
       {
@@ -217,7 +249,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M3 17 L9 11 L13 14.5 L21 6',
     group: 'input',
     kind: 'singleton',
-    description: 'Plot printed serial values over time as a scrolling chart.',
+    description: 'Graph any numbers your program prints, live.',
+    catalog: { shelf: 'read', needs: 'Nothing, just print numbers', simulator: 'ready' },
     blocks: [
       {
         fn: 'plot',
@@ -240,7 +273,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M6 4 h12 v5 H6 Z M4 9 h16 v6 H4 Z M7 15 h10 v5 H7 Z M9 18 h6',
     group: 'input',
     kind: 'singleton',
-    description: 'Record telemetry onto dot-matrix paper; tear off the page as CSV.'
+    description: 'Record readings over time and save them as a CSV.',
+    catalog: { shelf: 'read', needs: 'Nothing, just print numbers', simulator: 'ready' }
   },
 
   // --- New placeholder bodies (#110–#121) ----------------------------------
@@ -253,7 +287,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M7 11 L11 11 M9 9 L9 13 M16 10 a1.4 1.4 0 1 0 0.01 0 M5 7 h14 a2 2 0 0 1 2 2 v6 a2 2 0 0 1 -2 2 H5 a2 2 0 0 1 -2 -2 V9 a2 2 0 0 1 2 -2 Z',
     group: 'output',
     kind: 'singleton',
-    description: 'Drive a connected device from an on-screen gamepad.',
+    description: 'Drive your robot from an on-screen gamepad.',
+    catalog: { shelf: 'drive', needs: 'A program that reads it', simulator: 'board' },
     hints: ['gamepad', 'joystick'],
     blocks: [
       {
@@ -282,7 +317,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M5 18 A7 7 0 0 1 19 18 M8.5 18 A3.5 3.5 0 0 1 15.5 18 M12 18 v-1',
     group: 'input',
     kind: 'singleton',
-    description: 'Show distance from an ultrasonic / ToF range sensor.',
+    description: 'See distance from an ultrasonic or time-of-flight sensor.',
+    catalog: { shelf: 'read', needs: 'HC-SR04 or VL53L0X', simulator: 'ready' },
     hints: ['hcsr04', 'hc-sr04', 'ultrasonic', 'vl53', 'tof', 'distance', 'range'],
     blocks: [
       {
@@ -306,7 +342,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M12 12 m-8 0 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 M12 12 L12 5 M12 20 v1',
     group: 'input',
     kind: 'singleton',
-    description: 'Read a potentiometer as 0–100% on a vintage ammeter dial.',
+    description: 'Show a knob position as 0 to 100% on a dial.',
+    catalog: { shelf: 'read', needs: 'A potentiometer on an ADC pin', simulator: 'ready' },
     hints: ['potentiometer', 'pot', 'poti']
   },
   {
@@ -318,7 +355,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M12 3 L20 7 L20 16 L12 20 L4 16 L4 7 Z M12 3 L12 12 M12 12 L20 7 M12 12 L4 7',
     group: 'input',
     kind: 'singleton',
-    description: 'Visualise accelerometer / gyro orientation from an IMU.',
+    description: 'See which way your board is tilted and facing, in 3D.',
+    catalog: { shelf: 'read', needs: 'MPU6050, ICM20948 or similar', simulator: 'ready' },
     hints: ['imu', 'mpu6050', 'mpu9250', 'lsm', 'icm20948', 'bno055', 'accel', 'gyro'],
     blocks: [
       {
@@ -343,8 +381,19 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M12 4 a8 8 0 1 1 0 16 a8 8 0 1 1 0 -16 M12 12 L16 8 M12 12 v0.01',
     group: 'input',
     kind: 'singleton',
-    description: 'Temperature, pressure and humidity on an antique barometer.',
-    hints: ['bme280', 'bmp280', 'bme680', 'dht22', 'dht11', 'sht31', 'aht20', 'barometer', 'weather'],
+    description: 'Temperature, pressure and humidity on one dial.',
+    catalog: { shelf: 'read', needs: 'BME280, DHT22 or similar', simulator: 'ready' },
+    hints: [
+      'bme280',
+      'bmp280',
+      'bme680',
+      'dht22',
+      'dht11',
+      'sht31',
+      'aht20',
+      'barometer',
+      'weather'
+    ],
     blocks: [
       {
         fn: 'env',
@@ -368,7 +417,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M12 4 a6 6 0 0 1 4 10.4 V17 H8 v-2.6 A6 6 0 0 1 12 4 Z M9 20 h6',
     group: 'output',
     kind: 'singleton',
-    description: 'Toggle and dim a digital / PWM LED output.',
+    description: 'Switch an LED on and off, dim it, or set a colour.',
+    catalog: { shelf: 'drive', needs: 'An LED or NeoPixels', simulator: 'board' },
     hints: ['neopixel', 'ws2812', 'led']
   },
   {
@@ -380,7 +430,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M4 7 h16 v9 H4 Z M9 16 v3 M15 16 v3 M8 11 h3 M9.5 9.5 v3',
     group: 'output',
     kind: 'singleton',
-    description: 'An adjustable bench supply — set output voltage + current limit (Circuit Sim).'
+    description: 'Set a supply voltage and current limit in the circuit sim.',
+    catalog: { shelf: 'drive', needs: 'The Electronics circuit sim', simulator: 'ready' }
   },
   {
     id: 'servo',
@@ -391,7 +442,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M4 14 a8 8 0 0 1 16 0 M12 14 L17 9',
     group: 'output',
     kind: 'singleton',
-    description: 'Set a servo angle with a dial, sweep, and min/max limits.',
+    description: 'Set a servo angle with a dial, or sweep it.',
+    catalog: { shelf: 'drive', needs: 'A hobby servo', simulator: 'board' },
     // `hints` (not `uses:['pwm']`) so it lights up only when a servo library /
     // name appears — a bare PWM pin already offers the oscilloscope.
     hints: ['servo', 'sg90', 'mg90', 'mg996', 'pca9685']
@@ -405,7 +457,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M4 8 h10 v8 h-10 z M14 12 h6 M6 5 v-1 M12 5 v-1',
     group: 'output',
     kind: 'singleton',
-    description: 'Drive a two-channel DC motor driver — A/B power, trim, brake and standby.',
+    description: 'Drive two DC motors, with trim, brake and standby.',
+    catalog: { shelf: 'drive', needs: 'A motor driver (TB6612, L298…)', simulator: 'board' },
     // `hints` rather than `uses`, since a motor driver is an I²C/bridge device
     // `parse-pins` can't classify from pin usage alone.
     hints: ['tb6612', 'motor', 'l298', 'drv8833', 'mx1508', 'grovemotordriver']
@@ -419,7 +472,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M4 6 h16 M4 12 h16 M4 18 h16 M9 6 m-2 0 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 M15 12 m-2 0 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 M8 18 m-2 0 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0',
     group: 'output',
     kind: 'singleton',
-    description: "Test a robot's saved poses live — jump to a pose or nudge each bound servo.",
+    description: "Try your robot's saved poses live.",
+    catalog: { shelf: 'drive', needs: 'Servos set up in Build', simulator: 'board' },
     // Lights up alongside the Servo panel — a rig with bound servos is what makes it useful.
     hints: ['servo', 'pose', 'rig', 'sg90', 'mg90', 'mg996']
   },
@@ -432,7 +486,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M5 14 a7 7 0 0 1 14 0 M3 14 h18 M9 14 v-2 a3 3 0 0 1 6 0 v2',
     group: 'input',
     kind: 'singleton',
-    description: 'Watch a digital input button / switch state.',
+    description: 'Watch buttons and switches go up and down.',
+    catalog: { shelf: 'read', needs: 'A button on any pin', simulator: 'ready' },
     hints: ['button', 'switch'],
     blocks: [
       {
@@ -456,7 +511,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M4 9 H8 L13 5 V19 L8 15 H4 Z M16 9 a4 4 0 0 1 0 6 M18.5 7 a7 7 0 0 1 0 10',
     group: 'output',
     kind: 'singleton',
-    description: 'Play tones / melodies on a piezo buzzer.',
+    description: 'Play notes and tunes on a piezo buzzer.',
+    catalog: { shelf: 'drive', needs: 'A piezo buzzer', simulator: 'board' },
     hints: ['buzzer', 'piezo', 'tone', 'rtttl']
   },
   {
@@ -468,7 +524,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M4 5 h16 a1 1 0 0 1 1 1 v9 a1 1 0 0 1 -1 1 H9 l-4 4 v-4 H4 a1 1 0 0 1 -1 -1 V6 a1 1 0 0 1 1 -1 Z',
     group: 'output',
     kind: 'singleton',
-    description: 'Software Automated Mouth — speak typed text out of a buzzer pin.',
+    description: 'Make a buzzer speak the words you type.',
+    catalog: { shelf: 'drive', needs: 'A buzzer and the sam library', simulator: 'board' },
     hints: ['sam', 'sam_render', 'software automated mouth']
   },
   {
@@ -480,7 +537,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M12 12 m-7 0 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 M12 12 L12 6 M16 8 l1.5 -1.5 M17.5 6.5 l-3 0 M17.5 6.5 l0 3',
     group: 'input',
     kind: 'singleton',
-    description: 'Count steps and direction from a rotary encoder.',
+    description: 'Count the steps and direction of a rotary encoder.',
+    catalog: { shelf: 'read', needs: 'A rotary encoder', simulator: 'ready' },
     hints: ['encoder', 'rotary'],
     blocks: [
       {
@@ -504,7 +562,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M4 5 h16 a1 1 0 0 1 1 1 v12 a1 1 0 0 1 -1 1 H4 a1 1 0 0 1 -1 -1 V6 a1 1 0 0 1 1 -1 Z M7 9 h10 M7 12 h10 M7 15 h6',
     group: 'both',
     kind: 'singleton',
-    description: 'Preview text/graphics for an I²C OLED / LCD or an ST7789 SPI TFT.',
+    description: 'See what your OLED, LCD or TFT screen is showing.',
+    catalog: { shelf: 'drive', needs: 'SSD1306, LCD or ST7789', simulator: 'ready' },
     uses: ['i2c'],
     hints: ['ssd1306', 'sh1106', 'lcd', 'oled', 'st7789', 'tft', 'spi'],
     blocks: [
@@ -527,7 +586,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M4 18 L10 5 L14 5 L20 18 M7.5 13.5 h9 M3 21 h18',
     group: 'output',
     kind: 'singleton',
-    description: 'Draw a bitmap font glyph by glyph and export it as a MicroPython module.',
+    description: 'Draw your own pixel font for a screen.',
+    catalog: { shelf: 'tools', needs: 'Nothing', simulator: 'ready' },
     // Lights up alongside the display drivers — a custom font is for a screen.
     hints: ['writer', 'framebuf', 'ssd1306', 'sh1106', 'oled', 'st7789', 'font']
   },
@@ -540,7 +600,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M3 9 A13 13 0 0 1 21 9 M6 12.5 A8.5 8.5 0 0 1 18 12.5 M9 16 A4 4 0 0 1 15 16 M12 19 h0.01',
     group: 'input',
     kind: 'singleton',
-    description: 'List nearby Wi-Fi networks and signal strength.',
+    description: 'List nearby Wi-Fi networks and how strong they are.',
+    catalog: { shelf: 'read', needs: 'A Pico W or ESP32', simulator: 'board' },
     hints: ['network', 'wlan', 'wifi'],
     blocks: [
       {
@@ -562,7 +623,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M8 7 L16 17 L12 20 V4 L16 7 L8 17',
     group: 'input',
     kind: 'singleton',
-    description: 'Scan for and inspect nearby Bluetooth / BLE devices.',
+    description: 'Find nearby Bluetooth devices.',
+    catalog: { shelf: 'read', needs: 'A Pico W or ESP32', simulator: 'board' },
     hints: ['bluetooth', 'ble', 'ubluetooth', 'aioble'],
     blocks: [
       {
@@ -584,7 +646,8 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M12 6 a6 6 0 0 1 6 6 a6 6 0 0 1 -6 6 a6 6 0 0 1 -6 -6 a6 6 0 0 1 6 -6 Z M12 4 v2 M6 8 l1.6 1.2 M18 8 l-1.6 1.2 M6 16 l1.6 -1.2 M18 16 l-1.6 -1.2',
     group: 'output',
     kind: 'singleton',
-    description: 'Draw with Logo-style turtle graphics — forward/right as plain MicroPython.',
+    description: 'Draw pictures with forward() and right().',
+    catalog: { shelf: 'tools', needs: 'Nothing, runs anywhere', simulator: 'ready' },
     hints: ['turtle', 'forward(', 'fd(', 'penup', 'pendown']
   },
   {
@@ -596,16 +659,25 @@ export const INSTRUMENTS: InstrumentDef[] = [
     icon: 'M4 4 h16 v16 H4 Z M4 9 h16 M4 14 h16 M9 4 v16 M14 4 v16',
     group: 'input',
     kind: 'singleton',
-    description: 'Scan the I²C bus and list responding device addresses.',
+    description: 'Find which I²C devices are wired up, and their addresses.',
+    catalog: { shelf: 'read', needs: 'An I²C bus', simulator: 'ready' },
     uses: ['i2c'],
     hints: ['i2c', 'scan']
   }
 ]
 
+/** Is this instrument offered to people (#1386)? Absent status means shipped. */
+export function isShipped(def: InstrumentDef): boolean {
+  return (def.status ?? 'shipped') === 'shipped'
+}
+
+/** The instruments people can browse and open, in registry order (#1386). */
+export function shippedInstruments(defs: InstrumentDef[] = INSTRUMENTS): InstrumentDef[] {
+  return defs.filter(isShipped)
+}
+
 /** Quick id → def lookup built once from {@link INSTRUMENTS}. */
-const BY_ID: Record<string, InstrumentDef> = Object.fromEntries(
-  INSTRUMENTS.map((d) => [d.id, d])
-)
+const BY_ID: Record<string, InstrumentDef> = Object.fromEntries(INSTRUMENTS.map((d) => [d.id, d]))
 
 /** Look up one instrument by id (or `undefined` if unknown). */
 export function instrumentById(id: string): InstrumentDef | undefined {
@@ -713,9 +785,7 @@ export function deriveInUse(source: string, isPython: boolean): Set<string> {
 export function moduleCoveredByInstrument(module: string, inUse: Set<string>): boolean {
   const m = module.trim().toLowerCase()
   if (!m) return false
-  return INSTRUMENTS.some(
-    (d) => inUse.has(d.id) && (d.id === m || (d.hints ?? []).includes(m))
-  )
+  return INSTRUMENTS.some((d) => inUse.has(d.id) && (d.id === m || (d.hints ?? []).includes(m)))
 }
 
 /**

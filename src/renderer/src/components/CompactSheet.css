@@ -158,3 +158,32 @@
     transition: none;
   }
 }
+
+/* The Lesson tab (#1416): Back / Next ride in the bar, under the tabs, so they
+   show at every stop, even minimised. */
+.csheet__bar--lesson {
+  height: 104px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+.csheet__bar--lesson .lsn-nav {
+  flex: 1 0 100%;
+  padding-top: 4px;
+}
+.csheet__bar .lsn-nav__meta {
+  color: #b9bdb2;
+}
+.csheet__bar .lsn-nav__title {
+  color: #ffffff;
+}
+.csheet__bar .lsn__back {
+  color: #b9bdb2;
+}
+.csheet__bar .lsn__back:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+.csheet__pane--lesson {
+  top: 109px;
+  overflow: hidden;
+}

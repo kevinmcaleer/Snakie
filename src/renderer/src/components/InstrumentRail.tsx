@@ -3,10 +3,12 @@ import { useTelemetryFeed } from './InstrumentHost'
 import {
   INSTRUMENTS,
   instrumentsForBinds,
+  isShipped,
   isVisible,
   type InstrumentDef,
   type InstrumentVisibility
 } from './instruments-registry'
+import { useInstrumentCatalog } from '../lib/instrument-catalog'
 import './InstrumentRail.css'
 
 /**
@@ -41,12 +43,16 @@ export function InstrumentRail({
   onPick: (id: string | null) => void
 }): JSX.Element {
   const feed = useTelemetryFeed()
+  const catalog = useInstrumentCatalog()
   const used = useMemo(() => {
     const bound = instrumentsForBinds(feed.binds)
     return bound.size === 0 ? inUse : new Set<string>([...inUse, ...bound])
   }, [inUse, feed.binds])
-  const inUseDefs = INSTRUMENTS.filter((d) => used.has(d.id))
-  const pinnedDefs = INSTRUMENTS.filter((d) => !used.has(d.id) && isVisible(vis, d.id))
+  // Hidden instruments (#1386) never get a rail icon, even when code uses them.
+  const inUseDefs = INSTRUMENTS.filter((d) => isShipped(d) && used.has(d.id))
+  const pinnedDefs = INSTRUMENTS.filter(
+    (d) => isShipped(d) && !used.has(d.id) && isVisible(vis, d.id)
+  )
 
   const icon = (def: InstrumentDef, live: boolean): JSX.Element => (
     <button
@@ -111,10 +117,11 @@ export function InstrumentRail({
       </div>
       <button
         type="button"
-        className={`irail__btn irail__all${open && selected === null ? ' is-sel' : ''}`}
+        className={`irail__btn irail__all${catalog.focused ? ' is-sel' : ''}`}
         onClick={() => onPick(null)}
         title="All instruments"
         aria-label="Show all instruments"
+        aria-pressed={catalog.focused}
       >
         <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" focusable="false">
           <rect x="2" y="2" width="5" height="5" rx="1" />

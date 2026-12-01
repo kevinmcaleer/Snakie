@@ -19,7 +19,7 @@
  *
  * To add a page: drop `./help/<id>.md`, add a node here with the right `scope`.
  */
-import { INSTRUMENTS } from './instruments-registry'
+import { INSTRUMENTS, isShipped } from './instruments-registry'
 import { inScope, type DialectScope } from '../../../shared/dialect-api'
 import type { Dialect } from '../../../shared/dialect'
 import { findPart } from '../../../shared/part'
@@ -250,7 +250,8 @@ export const HELP_SECTIONS: HelpNode[] = [
     accent: A.instruments,
     // One article per registered instrument; the "?" button on each instrument
     // opens `inst-<id>`. The page icon takes the instrument's accent.
-    children: INSTRUMENTS.map((d) => ({
+    // Hidden instruments (#1386) have no entry point, so no article in the list.
+    children: INSTRUMENTS.filter(isShipped).map((d) => ({
       id: `inst-${d.id}`,
       kind: 'article' as const,
       title: d.name,

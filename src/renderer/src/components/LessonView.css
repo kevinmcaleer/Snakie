@@ -1,0 +1,601 @@
+/* Lesson view (#1416, epic #1412): one step at a time. Flat (epic #1377):
+   green = something you can press, the current item is the calm --sel chip,
+   no gradients or inset shadows; a shadow only on the menu, which floats. */
+
+.lsn {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--font-ui);
+  position: relative;
+}
+.lsn * {
+  box-sizing: border-box;
+}
+
+/* ── Header: the course menu ─────────────────────────────────────────────── */
+.lsn__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.lsn__menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: var(--text);
+  font: 600 13px var(--font-ui);
+  cursor: pointer;
+  text-align: left;
+}
+.lsn__menu:hover,
+.lsn__menu.is-open {
+  background: var(--sel);
+  border-color: var(--sel-ring);
+}
+.lsn__menu svg {
+  flex: none;
+  color: var(--txt2);
+}
+.lsn__menu span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lsn__role {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--sel);
+  color: var(--sel-ink);
+  border: 1px solid var(--sel-ring);
+  white-space: nowrap;
+}
+
+.lsn-pop {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: calc(100% + 4px);
+  z-index: 30;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--fl-float-shadow, 0 8px 24px rgba(0, 0, 0, 0.18));
+  padding: 6px;
+  max-height: min(70vh, 560px);
+  overflow: auto;
+}
+.lsn-pop__cap {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--txt2);
+  padding: 8px 10px 4px;
+  margin: 0;
+}
+.lsn-pop__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 14px var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.lsn-pop__item:hover {
+  background: var(--fl-rail-hover, rgba(0, 0, 0, 0.05));
+}
+.lsn-pop__item.is-here {
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--sel-ring);
+  font-weight: 700;
+}
+.lsn-pop__name {
+  min-width: 0;
+}
+.lsn-pop__num {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--panel2);
+  color: var(--txt2);
+}
+.lsn-pop__num.is-done {
+  background: var(--green);
+  color: var(--fl-on-primary, #fff);
+}
+.lsn-pop__hint {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--txt2);
+  white-space: nowrap;
+}
+.lsn-pop__sep {
+  height: 1px;
+  background: var(--line);
+  margin: 6px 4px;
+}
+
+/* ── Title + steps ───────────────────────────────────────────────────────── */
+.lsn__titlebox {
+  padding: 14px 20px 10px;
+}
+.lsn__lesson {
+  font-size: 12px;
+  color: var(--txt2);
+  margin: 0 0 4px;
+}
+.lsn__title {
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: var(--head);
+  letter-spacing: -0.01em;
+}
+.lsn__prog {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lsn__segs {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.lsn__seg {
+  flex: 1;
+  height: 6px;
+  min-width: 0;
+  border-radius: 3px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  padding: 0;
+  cursor: pointer;
+}
+/* A bigger target than it looks. */
+.lsn__seg {
+  position: relative;
+}
+.lsn__seg::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+.lsn__seg.is-done {
+  background: var(--green);
+  border-color: var(--green);
+  opacity: 0.55;
+}
+.lsn__seg.is-here {
+  background: var(--green);
+  border-color: var(--green);
+}
+.lsn__stepno {
+  font-size: 12px;
+  color: var(--txt2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The step ────────────────────────────────────────────────────────────── */
+.lsn__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 20px 20px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.lsn__md h2,
+.lsn__md h3 {
+  font-size: 17px;
+  margin: 10px 0 8px;
+  color: var(--head);
+}
+.lsn__md p {
+  margin: 0 0 12px;
+}
+.lsn__md ul,
+.lsn__md ol {
+  padding-left: 22px;
+  margin: 0 0 12px;
+}
+.lsn__md li {
+  margin-bottom: 6px;
+}
+.lsn__md blockquote {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+}
+.lsn__md blockquote p:last-child {
+  margin: 0;
+}
+.lsn-quiz :not(pre) > code,
+.lsn__md :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.lsn .md-code--acts {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--editor);
+  margin: 4px 0 14px;
+}
+.lsn .md-code--acts > pre {
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: 13px/1.6 var(--font-mono);
+  overflow-x: auto;
+}
+.md-code-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line);
+  background: var(--panel2);
+}
+.md-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 13px var(--font-ui);
+  border-radius: 6px;
+  padding: 6px 10px;
+  min-height: 32px;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+}
+.md-act--put {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary, #fff);
+}
+.md-act.is-done {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.lsn-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  margin: 6px 0 12px;
+}
+.lsn-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--greentext);
+  font: 700 14px var(--font-ui);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.lsn-tip {
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  margin-top: 4px;
+}
+.lsn-tip__md p {
+  margin: 4px 0 0;
+}
+
+/* ── Teacher notes (teacher view only) ───────────────────────────────────── */
+.lsn-teach {
+  border: 1.5px dashed var(--fl-border-strong, var(--line));
+  border-radius: 8px;
+  background: var(--panel2);
+  margin: 0 0 14px;
+}
+.lsn-teach__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 2px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.lsn-teach__head small {
+  font-weight: 500;
+  color: var(--txt2);
+  margin-left: auto;
+  font-size: 12px;
+}
+.lsn-teach__body {
+  padding: 4px 12px 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.lsn-teach__body p,
+.lsn-teach__body ul {
+  margin: 0 0 6px;
+}
+
+/* ── Quiz ────────────────────────────────────────────────────────────────── */
+.lsn-quiz {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 14px;
+  margin: 0 0 14px;
+}
+.lsn-quiz__cap {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--txt2);
+  margin: 0 0 8px;
+}
+.lsn-quiz__q + .lsn-quiz__q {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.lsn-quiz__prompt {
+  font-weight: 700;
+  font-size: 15px;
+  margin: 0 0 10px;
+  color: var(--head);
+}
+.lsn-quiz__code,
+.lsn-quiz__raw {
+  font: 13px/1.6 var(--font-mono);
+  background: var(--editor);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  overflow-x: auto;
+  white-space: pre;
+}
+.lsn-ans {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  font: 500 14px/1.35 var(--font-ui);
+  color: var(--text);
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 8px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.lsn-ans:hover {
+  border-color: var(--green);
+}
+.lsn-ans__key {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font: 700 12px var(--font-ui);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--txt2);
+}
+.lsn-ans__text {
+  min-width: 0;
+}
+.lsn-ans__mark {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.lsn-ans.is-right {
+  border-color: var(--green);
+  background: var(--greenpill);
+}
+.lsn-ans.is-right .lsn-ans__key {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary, #fff);
+}
+.lsn-ans.is-right .lsn-ans__mark {
+  color: var(--greentext);
+}
+.lsn-ans.is-wrong {
+  border-color: var(--danger);
+  border-style: dashed;
+}
+.lsn-ans.is-wrong .lsn-ans__mark {
+  color: var(--danger);
+}
+.lsn-fb {
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+  margin-top: 4px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.lsn-fb svg {
+  flex: none;
+  margin-top: 3px;
+}
+.lsn-fb--right {
+  background: var(--greenpill);
+}
+.lsn-fb--right svg {
+  color: var(--greentext);
+}
+.lsn-fb--wrong {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+}
+.lsn-fb--wrong svg {
+  color: var(--danger);
+}
+.lsn-quiz--broken ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+/* ── Footer: big Next, quiet Back ────────────────────────────────────────── */
+.lsn__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.lsn__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  color: var(--txt2);
+  font: 600 14px var(--font-ui);
+  padding: 10px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.lsn__back:hover {
+  background: var(--sel);
+  color: var(--text);
+}
+.lsn__next {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--green);
+  color: var(--fl-on-primary, #fff);
+  font: 700 15px var(--font-ui);
+  cursor: pointer;
+  flex: 1;
+  max-width: 280px;
+}
+.lsn__next:focus-visible,
+.lsn__back:focus-visible,
+.lsn-ans:focus-visible,
+.lsn__seg:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.lsn-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 80px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  overflow-wrap: anywhere;
+  background: var(--head);
+  color: var(--panel);
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 6px;
+}
+
+/* ── Bottom sheet (small screens) ────────────────────────────────────────── */
+.lsn--sheet .lsn__foot,
+.lsn--sheet .lsn__title {
+  display: none;
+}
+.lsn--sheet .lsn__titlebox {
+  padding: 10px 16px 6px;
+}
+.lsn--sheet .lsn__body {
+  padding: 4px 16px 16px;
+}
+.lsn-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 6px 14px;
+  font-family: var(--font-ui);
+}
+.lsn-nav__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lsn-nav__meta {
+  font-size: 11px;
+  color: var(--txt2);
+}
+.lsn-nav__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--head);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lsn__back--small {
+  padding: 8px 10px;
+}
+.lsn__next--small {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
