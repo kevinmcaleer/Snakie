@@ -351,7 +351,12 @@ export function EditorArea({
           </div>
         )}
       </div>
-      <div className="region__body region__body--editor" style={{ position: 'relative' }}>
+      <div
+        className={`region__body region__body--editor${
+          welcome.active || catalogTab.focused ? ' region__body--page' : ''
+        }`}
+        style={{ position: 'relative' }}
+      >
         {welcome.active && (
           <Suspense fallback={null}>
             <WelcomePage />

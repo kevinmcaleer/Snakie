@@ -8,13 +8,12 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   border-radius: 6px;
 }
 
 .action-link:not(.action-link--button)::after {
   content: '›';
-  font-size: 17px;
   line-height: 1;
 }
 
@@ -29,11 +28,11 @@
 
 .action-link--button {
   height: 40px;
-  padding: 0 18px;
+  padding: 0 16px;
   border-radius: 9px;
   background: var(--green);
   color: var(--fl-on-primary, #fff);
-  font-size: 15px;
+  font-size: var(--d-row-font);
   gap: 8px;
 }
 

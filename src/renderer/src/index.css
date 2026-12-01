@@ -1932,3 +1932,13 @@ body {
   font-style: italic;
   opacity: 0.85;
 }
+
+/* While a page (Welcome, the instrument catalogue) is in front, the editor
+   underneath stays mounted, so Monaco and Blockly keep their state and size,
+   but nothing of it may show through. Blockly's toolbox, flyout and the
+   "What block is this?" zone sit above the page's z-index and set their own
+   visibility inline, so everything under the page is hidden outright. */
+.region__body--page > :not(.welcome):not(.icat),
+.region__body--page > :not(.welcome):not(.icat) * {
+  visibility: hidden !important;
+}
