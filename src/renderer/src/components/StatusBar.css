@@ -1,20 +1,15 @@
 /* --------------------------------------------------------------------------
  * Status bar (issue #71)
  *
- * Thin, persistent bar pinned at the very bottom of the shell. Matches the
- * JetBrains-Mono / NES theme: small text, theme tokens, hard 1px-ish dividers.
+ * Thin, persistent bar pinned at the very bottom of the shell. Its height,
+ * surface, hairline and type are Flat chrome and live in flat.css (the
+ * `--d-status-*` density tokens); this sheet lays out what sits on it.
  * ------------------------------------------------------------------------ */
 .statusbar {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  height: 1.6rem;
-  padding: 0 0.5rem;
-  background: var(--bg-elevated);
-  border-top: var(--border-w) solid var(--border);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--text-muted);
+  gap: 8px;
+  padding: 0 8px;
   flex: 0 0 auto;
   user-select: none;
   overflow: hidden;
@@ -89,7 +84,7 @@
 }
 .statusbar__plugin--history:hover,
 .statusbar__plugin--history:focus-visible {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 /* Discovery tip (#434) — a 💡 hint filling the otherwise-empty message area.
@@ -106,7 +101,7 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--text-muted);
+  color: var(--txt2);
   opacity: 1;
   transition: opacity 1s ease;
 }
@@ -135,24 +130,24 @@
 }
 
 .statusbar__tip--link:hover {
-  color: var(--accent);
+  color: var(--greentext);
 }
 
 .statusbar__tip--link:focus-visible {
-  outline: var(--border-w) solid var(--accent);
+  outline: 1px solid var(--accent);
   outline-offset: 1px;
 }
 
 /* Connection indicator. */
 .statusbar__conn {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* Which Python the board runs (#752) — a quiet neighbour to the connection
  * segment, since it answers "what is this board" rather than "am I connected".
  * Only rendered once the connect probe has answered. */
 .statusbar__runtime {
-  color: var(--text-muted);
+  color: var(--txt2);
   white-space: nowrap;
 }
 
@@ -171,18 +166,18 @@ button.statusbar__runtime {
 
 button.statusbar__runtime:hover,
 button.statusbar__runtime[aria-expanded='true'] {
-  color: var(--text);
-  background: var(--bg-sunken);
+  color: var(--head);
+  background: var(--panel2);
 }
 
 button.statusbar__runtime:focus-visible {
-  outline: var(--border-w) solid var(--accent);
+  outline: 1px solid var(--accent);
   outline-offset: 1px;
 }
 
-/* Hints pinned to a different Python than the board runs: say so in the accent. */
+/* Hints pinned to a different Python than the board runs: a warning, so amber. */
 button.statusbar__runtime.is-mismatch {
-  color: var(--accent-ink);
+  color: var(--warn);
 }
 
 .statusbar__runtime-caret {
@@ -238,7 +233,7 @@ button.statusbar__runtime.is-mismatch {
 
 .statusbar__live-stop {
   background: var(--danger);
-  border: var(--border-w) solid var(--danger);
+  border: 1px solid var(--danger);
   border-radius: var(--radius);
   color: var(--bg);
   font: inherit;
@@ -254,7 +249,7 @@ button.statusbar__runtime.is-mismatch {
 }
 
 .statusbar__live-stop:focus-visible {
-  outline: var(--border-w) solid var(--text);
+  outline: 1px solid var(--head);
   outline-offset: 1px;
 }
 
@@ -271,7 +266,7 @@ button.statusbar__runtime.is-mismatch {
 }
 
 .statusbar__conn--connected {
-  color: var(--text);
+  color: var(--head);
 }
 
 /* The virtual board (#1398): a dashed blue ring, the same colour and edge as
@@ -291,7 +286,7 @@ button.statusbar__runtime.is-mismatch {
 .statusbar__link {
   background: transparent;
   border: none;
-  color: var(--accent);
+  color: var(--greentext);
   font: inherit;
   cursor: pointer;
   text-decoration: underline;
@@ -299,11 +294,11 @@ button.statusbar__runtime.is-mismatch {
 }
 
 .statusbar__link:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .statusbar__link:focus-visible {
-  outline: var(--border-w) solid var(--accent);
+  outline: 1px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -311,21 +306,21 @@ button.statusbar__runtime.is-mismatch {
  * and ellipsized so an unexpectedly long label can never blow out the thin bar
  * (issue #90 — the full detail lives in the tooltip + notifier banner). */
 .statusbar__update {
-  color: var(--accent-2);
+  color: var(--success);
   max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Actionable update affordance in the version slot (issue #74) — styled as an
- * accent button so it clearly reads as clickable, distinct from the plain
- * version text it replaces. */
+/* Actionable update affordance in the version slot (issue #74) — a small green
+ * button (green = something you can press), distinct from the plain version
+ * text it replaces. */
 .statusbar__update-btn {
-  background: var(--accent);
-  border: var(--border-w) solid var(--accent);
+  background: var(--green);
+  border: 1px solid var(--green);
   border-radius: var(--radius);
-  color: var(--bg);
+  color: var(--fl-on-primary);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -334,17 +329,17 @@ button.statusbar__runtime.is-mismatch {
 }
 
 .statusbar__update-btn:hover {
-  background: var(--accent-2);
-  border-color: var(--accent-2);
+  filter: brightness(1.07);
 }
 
 .statusbar__update-btn:focus-visible {
-  outline: var(--border-w) solid var(--text);
+  outline: 1px solid var(--head);
   outline-offset: 1px;
 }
 
+/* Unsaved changes are amber (a warning), never green. */
 .statusbar__save--dirty {
-  color: var(--accent-2);
+  color: var(--warn);
 }
 
 /* Plain version slot (issue #89): a button styled to read like the surrounding
@@ -355,15 +350,15 @@ button.statusbar__runtime.is-mismatch {
   border: none;
   font: inherit;
   cursor: pointer;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .statusbar__version:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .statusbar__version:focus-visible {
-  outline: var(--border-w) solid var(--accent);
+  outline: 1px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -383,8 +378,8 @@ button.statusbar__runtime.is-mismatch {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent-2, #46e06a);
-  box-shadow: 0 0 0 1px var(--bg, #111);
+  background: var(--success);
+  box-shadow: 0 0 0 1px var(--bg);
 }
 
 .statusbar__fw-popup {
@@ -401,31 +396,23 @@ button.statusbar__runtime.is-mismatch {
   max-width: 22rem;
   padding: 0.4rem 0.55rem;
   font-size: 0.72rem;
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--fl-float-shadow);
 }
 
+/* A shared small primary `.btn`; it only must not shrink. */
 .statusbar__fw-flash {
   flex: 0 0 auto;
-  font: inherit;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: #fff;
-  background: var(--accent, #2f6b2a);
-  border: var(--border-w) solid var(--accent, #2f6b2a);
-  border-radius: var(--radius);
-  padding: 0.12rem 0.5rem;
-  cursor: pointer;
 }
 
 .statusbar__fw-dismiss {
   flex: 0 0 auto;
   font: inherit;
   font-size: 0.7rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: none;
   border: none;
   cursor: pointer;
@@ -433,7 +420,7 @@ button.statusbar__runtime.is-mismatch {
 }
 
 .statusbar__fw-dismiss:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 /* Flash-firmware action — compact, sits at the far right. The Board Finder
@@ -448,9 +435,9 @@ button.statusbar__runtime.is-mismatch {
 .statusbar__boards,
 .statusbar__flash {
   background: transparent;
-  border: var(--border-w) solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
-  color: var(--text);
+  color: var(--head);
   font: inherit;
   cursor: pointer;
   padding: 0 0.5rem;
@@ -459,12 +446,12 @@ button.statusbar__runtime.is-mismatch {
 
 .statusbar__boards:hover,
 .statusbar__flash:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--green);
+  color: var(--greentext);
 }
 
 .statusbar__boards:focus-visible,
 .statusbar__flash:focus-visible {
-  outline: var(--border-w) solid var(--accent);
+  outline: 1px solid var(--accent);
   outline-offset: 1px;
 }

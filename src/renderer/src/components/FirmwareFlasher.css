@@ -1,9 +1,12 @@
 /*
  * Styles for the firmware-flashing modal (issue #14).
  *
- * A centered, focus-trapping dialog over a dimmed backdrop. Colours follow the
- * dark app chrome used by the update notifier so the modal feels native without
- * touching the shared `index.css`.
+ * A centered, focus-trapping dialog over a dimmed backdrop. Flat (#1275, epic
+ * #1377): it is ordinary chrome, a card in whichever skin is active, built from
+ * the theme tokens. (It used to be a fixed dark navy panel in both skins, with
+ * its own light palette and a brass selected chip.) The runtime and source
+ * pickers mark the selection with the calm `--sel` chip, links are green, and
+ * the buttons are the shared `.btn`s: Flash is the one green action.
  */
 
 .firmware-overlay {
@@ -14,31 +17,20 @@
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.55);
-  padding: 1rem;
+  padding: 16px;
 }
-
-/* ---------------------------------------------------------------------------
- * This dialog is dark in BOTH themes, so its text must NOT come from the theme
- * tokens. On the skeuomorph (parchment) theme `--text` is #34373d and
- * `--text-muted` is #5c616a — near-black on a near-black panel, which is what
- * made the body copy look like it had a white emboss: it was dark text with the
- * theme's own subtle shading behind it, at 70% opacity on top.
- *
- * Everything below therefore uses the dialog's own light palette. Structural
- * tokens (`--accent`, `--radius`, `--border-w`, fonts) stay — they are theme
- * intent, not foreground colour.
- * ------------------------------------------------------------------------- */
 
 .firmware-modal {
   display: flex;
   flex-direction: column;
   width: min(40rem, 100%);
   max-height: min(90vh, 48rem);
-  border-radius: 0.6rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #1f2430;
-  color: #f4f6f8;
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  border: 1px solid var(--shellbd);
+  background: var(--card);
+  color: var(--head);
+  font-family: var(--font-ui);
+  box-shadow: var(--fl-float-shadow);
   overflow: hidden;
 }
 
@@ -46,35 +38,34 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.85rem 1.1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .firmware-modal__title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .firmware-modal__close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
-  border-radius: 0.3rem;
+  border-radius: var(--radius);
   background: transparent;
-  color: inherit;
+  color: var(--txt2);
   font-size: 0.9rem;
   cursor: pointer;
-  opacity: 0.75;
 }
 
 .firmware-modal__close:hover:not(:disabled) {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--panel2);
+  color: var(--head);
 }
 
 .firmware-modal__close:disabled {
@@ -85,40 +76,45 @@
 .firmware-modal__body {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
-  padding: 1.1rem;
+  gap: 16px;
+  padding: 16px;
   overflow-y: auto;
 }
 
 .firmware-field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 4px;
 }
 
 .firmware-field__label {
   font-size: 0.8rem;
   font-weight: 600;
-  opacity: 1;
+  color: var(--head);
 }
 
 .firmware-field__row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .firmware-select,
 .firmware-input {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0.45rem 0.55rem;
-  border-radius: 0.35rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: #161a22;
-  color: #e6e6e6;
+  min-height: var(--d-control-h);
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-control);
+  background: var(--panel);
+  color: var(--head);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--d-btn-font);
+}
+
+.firmware-input::placeholder {
+  color: var(--txt5);
 }
 
 .firmware-input--grow {
@@ -126,39 +122,42 @@
 }
 
 .firmware-input:read-only {
-  opacity: 0.85;
+  background: var(--panel2);
 }
-
 
 .firmware-banner {
   margin: 0;
-  padding: 0.55rem 0.7rem;
-  border-radius: 0.4rem;
+  padding: 8px 12px;
+  border-radius: var(--radius);
   font-size: 0.8rem;
   line-height: 1.4;
   border: 1px solid transparent;
+  color: var(--head);
 }
 
 .firmware-banner code {
-  padding: 0.05rem 0.3rem;
-  border-radius: 0.2rem;
-  background: rgba(255, 255, 255, 0.12);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-family: var(--font-mono);
   font-size: 0.78rem;
 }
 
+/* Amber = warnings only: the theme's warning fill and ink. */
 .firmware-banner--warn {
-  background: #3a2f1f;
-  border-color: rgba(255, 200, 120, 0.4);
+  background: var(--goldbg);
+  border-color: var(--gold);
+  color: var(--goldink);
 }
 
 .firmware-banner--error {
-  background: #3a2326;
-  border-color: rgba(255, 120, 120, 0.45);
+  background: color-mix(in srgb, var(--danger) 12%, var(--card));
+  border-color: var(--danger);
 }
 
 .firmware-banner--success {
-  background: #1f3a2a;
-  border-color: rgba(120, 230, 160, 0.45);
+  background: color-mix(in srgb, var(--success) 12%, var(--card));
+  border-color: var(--success);
 }
 
 .firmware-log {
@@ -173,21 +172,22 @@
      down by whatever else is on screen — the modal body scrolls instead. */
   flex: 0 0 auto;
   overflow-y: auto;
-  padding: 0.55rem 0.7rem;
-  border-radius: 0.4rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #11141b;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--shellbd);
+  background: var(--panel2);
+  color: var(--head);
+  font-family: var(--font-mono);
   font-size: 0.78rem;
   line-height: 1.4;
 }
 
 .firmware-log--success {
-  border-color: rgba(120, 230, 160, 0.4);
+  border-color: var(--success);
 }
 
 .firmware-log--error {
-  border-color: rgba(255, 120, 120, 0.4);
+  border-color: var(--danger);
 }
 
 .firmware-log__line {
@@ -196,7 +196,7 @@
 }
 
 .firmware-log__line--error {
-  color: #ff9b9b;
+  color: var(--danger-ink);
 }
 
 .firmware-log__line--done {
@@ -204,55 +204,62 @@
 }
 
 /*
- * Runtime picker — MicroPython vs CircuitPython, with a glyph each.
+ * Runtime picker — MicroPython vs CircuitPython, with a glyph each — and the
+ * Firmware source toggle (Local file vs Download from MicroPython.org, #64).
  *
- * Its own `firmware-runtime__*` block rather than a modifier on
- * `.firmware-source-tab`: panel CSS here is global, and the icon layout must not
- * leak into the Source toggle further down the same dialog.
- *
- * The surrounding modal is a fixed dark surface in BOTH skins (see the top of
- * this file), so these buttons match it rather than inventing a second palette;
- * the glyphs are `currentColor` and the only theme-varying token in play is
- * `--accent`, which is legible on this surface in dark and skeuomorph alike.
+ * The runtime picker has its own `firmware-runtime__*` block rather than a
+ * modifier on `.firmware-source-tab`: panel CSS here is global, and the icon
+ * layout must not leak into the Source toggle further down the same dialog.
+ * They share a look: quiet options, and the selected one is the `--sel` chip,
+ * so the two controls agree about what "selected" looks like.
  */
-.firmware-runtime {
+.firmware-runtime,
+.firmware-source-toggle {
   display: flex;
-  gap: 0.4rem;
+  gap: 8px;
 }
 
 .firmware-runtime__tab {
-  flex: 1 1 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.55rem;
-  border-radius: 0.35rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: #161a22;
-  color: #e6e6e6;
+  gap: 8px;
+}
+
+.firmware-runtime__tab,
+.firmware-source-tab {
+  flex: 1 1 0;
+  min-height: var(--d-control-h);
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--shellbd);
+  background: transparent;
+  color: var(--txt2);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--d-btn-font);
   cursor: pointer;
-  opacity: 0.8;
 }
 
-.firmware-runtime__tab:hover:not(:disabled) {
-  opacity: 1;
-  border-color: rgba(255, 255, 255, 0.3);
+.firmware-runtime__tab:hover:not(:disabled),
+.firmware-source-tab:hover:not(:disabled) {
+  background: var(--panel2);
+  color: var(--head);
 }
 
-/* Selected reads three ways — tick, a lighter chip with a stronger ring, bolder
-   name — so it still reads with the colour taken away (#188's greyscale rule).
-   Flat (#1379): a calm selection chip, not a brass ring. */
-.firmware-runtime__tab--on {
-  opacity: 1;
-  font-weight: 600;
-  border-color: rgba(255, 255, 255, 0.5);
-  background: rgba(255, 255, 255, 0.1);
+/* Selected reads three ways — tick, the chip with its ring, bolder name — so it
+   still reads with the colour taken away (#188's greyscale rule). */
+.firmware-runtime__tab--on,
+.firmware-runtime__tab--on:hover:not(:disabled),
+.firmware-source-tab.is-active,
+.firmware-source-tab.is-active:hover:not(:disabled) {
+  font-weight: 700;
+  border-color: var(--sel-ring);
+  background: var(--sel);
+  color: var(--sel-ink);
 }
 
-.firmware-runtime__tab:disabled {
+.firmware-runtime__tab:disabled,
+.firmware-source-tab:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -272,105 +279,66 @@
   visibility: visible;
 }
 
-/* Firmware-source toggle (Local file vs Download from MicroPython.org) — #64. */
-.firmware-source-toggle {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.firmware-source-tab {
-  flex: 1 1 0;
-  padding: 0.4rem 0.55rem;
-  border-radius: 0.35rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: #161a22;
-  color: #e6e6e6;
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-  opacity: 0.8;
-}
-
-.firmware-source-tab:hover:not(:disabled) {
-  opacity: 1;
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-/* Accent, not the old hardcoded blue: the Runtime picker directly above now
-   marks its selection with `--accent`, and two segmented controls in one dialog
-   disagreeing about what "selected" looks like reads as a bug. */
-.firmware-source-tab.is-active {
-  opacity: 1;
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, #161a22);
-}
-
-.firmware-source-tab:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* % progress bar (download then copy) — #64. */
+/* % progress bar (download then copy) — #64. Progress is state, not an action. */
 .firmware-progress {
-  height: 0.55rem;
-  border-radius: 0.35rem;
+  height: 8px;
+  border-radius: var(--radius);
   overflow: hidden;
-  background: #11141b;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
 }
 
 .firmware-progress__bar {
   height: 100%;
-  background: #3fb97a;
+  background: var(--success);
   transition: width 0.15s ease-out;
 }
 
 .firmware-progress__label {
-  margin-top: 0.25rem;
+  margin-top: 4px;
 }
 
 .firmware-modal__footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.6rem;
-  padding: 0.85rem 1.1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--shellbd);
 }
 
 /* Board profile hints (#680) — what the board needs you to know, and the warning
-   when the chosen firmware is for a different chip. */
+   when the chosen firmware is for a different chip. The explanatory copy here
+   (the detected port, the identified chip, the recommended build) is the most
+   useful text in the dialog, so it is secondary ink, never a low opacity. */
 .firmware-hint {
-  margin: 0.3rem 0 0;
+  margin: 4px 0 0;
   font-size: 0.72rem;
   line-height: 1.4;
-  /* Not `--text-muted`: on the skeuomorph theme that is #5c616a, i.e. dark grey
-     on this dark dialog. And not a low opacity either — the explanatory copy
-     here (the detected port, the identified chip, the recommended build) is the
-     most useful text in the dialog and was the hardest to read. */
-  color: #c7ccd4;
+  color: var(--txt2);
 }
 
 .firmware-hint--warn {
-  color: #ffcf8a;
+  color: var(--warn);
   font-weight: 600;
 }
 
 /* "Erase first" opt-in (#681). */
 .firmware-check {
   display: flex;
-  gap: 0.4rem;
+  gap: 8px;
   align-items: flex-start;
-  margin-top: 0.4rem;
+  margin-top: 8px;
   font-size: 0.72rem;
   line-height: 1.4;
-  color: #c7ccd4;
+  color: var(--txt2);
   cursor: pointer;
 }
 
 .firmware-check input {
-  margin-top: 0.15rem;
+  margin-top: 2px;
   flex: 0 0 auto;
+  accent-color: var(--green);
 }
 
 /* Log header: a label and the copy button, so a failed flash can be pasted into
@@ -379,47 +347,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
-  margin-bottom: -0.5rem;
+  gap: 8px;
+  margin-bottom: -8px;
 }
 
 .firmware-log__title {
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  color: rgba(230, 230, 230, 0.65);
-}
-
-/* The "Identify board" action beside the port picker (#829). A quiet, secondary
-   action — it only reads — so it must not compete with Flash. Themed tokens
-   throughout, so it stays readable on the skeuomorph parchment as well as dark. */
-.firmware-btn--ghost {
-  align-self: flex-start;
-  margin-top: 6px;
-  font-family: var(--font-ui);
-  font-size: 0.78rem;
-  padding: 0.28rem 0.6rem;
-  color: #f4f6f8;
-  background: rgba(255, 255, 255, 0.08);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.firmware-btn--ghost:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.firmware-btn--ghost:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+  color: var(--txt3);
 }
 
 /* Output-log bar actions: the Autoscroll toggle sits beside Copy log. */
 .firmware-log__actions {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 8px;
 }
 
 /* Deliberately NOT `.firmware-check`: that one is a full-width form row with a
@@ -427,10 +369,10 @@
 .firmware-log__check {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 4px;
   font-size: 0.72rem;
   line-height: 1;
-  color: #c7ccd4;
+  color: var(--txt2);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -438,43 +380,28 @@
 
 .firmware-log__check input {
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--green);
   cursor: pointer;
 }
 
-/* An inline choice inside a hint line — used when the identified chip is claimed
-   by more than one board, so the dialog asks rather than guesses. Styled as a
-   link, not a button: it sits mid-sentence. */
-/* Links inside this dialog, whether a real anchor or a button dressed as one.
- *
- * NOT `var(--accent)`, and not the browser default. The panel is #1f2430 in
- * both themes (see the note at the top of this file), so the default link blue
- * lands as dark blue on dark grey — unreadable, and reported as such. `--accent`
- * is no better: on the skeuomorph theme it is #b07d1e brass, which clears 4:1
- * against this panel only just, at 0.72rem type.
- *
- * A light blue from the dialog's own palette instead, so it reads as a link and
- * as text. */
+/* Links inside this dialog, whether a real anchor or a button dressed as one
+   (an inline choice inside a hint line, used when the identified chip is
+   claimed by more than one board, so the dialog asks rather than guesses).
+   Links are green, the pressable colour; never brass, never the browser blue. */
 .firmware-link,
 .firmware-hint a {
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
-  color: #8fbfff;
+  color: var(--greentext);
   text-decoration: underline;
   cursor: pointer;
 }
 
-.firmware-hint a:hover,
-.firmware-link:hover {
-  color: #b8d8ff;
-}
-
+/* The outline is the app-wide focus ring (index.css). */
 .firmware-link:focus-visible,
 .firmware-hint a:focus-visible {
-  outline: 2px solid #8fbfff;
-  outline-offset: 2px;
   border-radius: 2px;
 }
 
@@ -482,61 +409,40 @@
   text-decoration: none;
 }
 
-/* The one "what have I plugged in" action (#833). Prominent, because pressing it
-   is what makes most of the fields below unnecessary — it is the happy path, not
-   a utility. */
+/* The one "what have I plugged in" action (#833), and Board Finder beside it
+   (#893). Both are the shared secondary `.btn`: Flash is the green action. */
 .firmware-detect {
   align-self: flex-start;
-  margin-bottom: 0.5rem;
-  font-family: var(--font-ui);
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 0.4rem 0.8rem;
-  color: #f4f6f8;
-  background: rgba(255, 255, 255, 0.12);
-  border: var(--border-w) solid var(--accent);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.firmware-detect:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.firmware-detect:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 /* The advanced disclosure. Quiet — it is a way out, not a destination. */
 .firmware-advanced-toggle {
   align-self: flex-start;
-  margin: 0.2rem 0;
-  padding: 0.2rem 0;
+  margin: 4px 0;
+  padding: 4px 0;
   font-family: var(--font-ui);
   font-size: 0.74rem;
-  color: #c7ccd4;
+  color: var(--txt2);
   background: none;
   border: 0;
   cursor: pointer;
 }
 
 .firmware-advanced-toggle:hover {
-  color: #f4f6f8;
+  color: var(--head);
 }
 
 /* The REPL is holding the port Detect needs (#845). A warning with its own way
    out attached, because "that port is busy" is only half the story when the
-   thing holding it is this same app. Laid out on the warning banner, so its
-   colours are the dialog's own dark palette in BOTH themes — see the note at the
-   top of this file. */
+   thing holding it is this same app. Laid out on the warning banner; the
+   action is a plain secondary `.btn`. */
 .firmware-conflict {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.55rem;
-  margin-bottom: 0.5rem;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .firmware-conflict__text {
@@ -547,32 +453,8 @@
 
 .firmware-conflict__action {
   flex: 0 0 auto;
-  padding: 0.35rem 0.7rem;
-  font-family: var(--font-ui);
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: #f4f6f8;
-  background: rgba(255, 255, 255, 0.12);
-  border: var(--border-w) solid var(--accent);
-  border-radius: var(--radius);
-  cursor: pointer;
 }
 
-.firmware-conflict__action:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.firmware-conflict__action:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* The Board Finder button, beside Detect board (#893).
- *
- * Detect is the happy path and stays prominent; this is the answer for a board
- * that is not plugged in yet, or one detection could not name — the same
- * question asked the other way round, so it sits beside it rather than
- * competing with it. Quieter fill, same size and shape. */
 /* The Board dropdown and its two fill-in buttons on one row (#896).
  *
  * The select takes the room and the buttons keep their size, so a long board
@@ -582,8 +464,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .firmware-detect-row .firmware-select {
@@ -596,20 +478,6 @@
   flex: 0 0 auto;
 }
 
-.firmware-detect-row .firmware-detect {
-  margin-bottom: 0;
-}
-
-.firmware-detect--finder {
-  background: rgba(255, 255, 255, 0.08);
-  color: #c7ccd4;
-}
-
-.firmware-detect--finder:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
-  color: #f4f6f8;
-}
-
 /* Family and Model side by side (#896).
  *
  * Family narrows Model, so they are one decision in two steps and read as that
@@ -619,7 +487,7 @@
 .firmware-cols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 0.6rem;
+  gap: 0 12px;
 }
 
 .firmware-col {

@@ -1269,7 +1269,7 @@ export function FirmwareFlasher({
                 <p className="firmware-conflict__text">{detectConflict.reason}</p>
                 <button
                   type="button"
-                  className="firmware-conflict__action"
+                  className="btn btn--sm firmware-conflict__action"
                   onClick={() => void disconnectAndDetect()}
                   disabled={disconnecting || identifying}
                   title="Close the REPL connection and detect the board again"
@@ -1308,7 +1308,7 @@ export function FirmwareFlasher({
               {isElectron() && (
                 <button
                   type="button"
-                  className="firmware-detect"
+                  className="btn firmware-detect"
                   onClick={() => void detectBoard()}
                   disabled={flashing || identifying}
                 >
@@ -1321,7 +1321,7 @@ export function FirmwareFlasher({
                   asked two ways. */}
               <button
                 type="button"
-                className="firmware-detect firmware-detect--finder"
+                className="btn firmware-detect"
                 onClick={(e) => {
                   const r = e.currentTarget.getBoundingClientRect()
                   setFinderOrigin({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
