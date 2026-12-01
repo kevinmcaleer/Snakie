@@ -10,8 +10,15 @@
  *   - 1px hairlines (`--shellbd`) separate surfaces.
  *   - 32px controls, 16px icons (20 on the rail), 6px control radius, 8px for
  *     the one card. Toolbar 48px, status bar 24px.
- *   - Colour carries meaning only: green runs / connects, red stops, amber marks
- *     the current mode.
+ *   - Colour carries meaning only (flat design pass, epic #1377):
+ *       green  = something you can press (Run, primary buttons, links, Add);
+ *       red    = stop / reset / errors;
+ *       amber  = warnings only (the simulated-device dot, unsaved changes);
+ *       the current tab / segment / mode is a calm chip (`--sel`), never a colour.
+ *   - Warm character stays: parchment light skin, warm charcoal dark skin. The
+ *     console, instrument dock, instruments and mini board view stay dark in
+ *     both skins, and the Electronics mat stays blueprint blue.
+ *   - Labels are sentence case in the UI face, not spaced-out mono capitals.
  *   - Layout "C · one card for the work": the sidebars (files, dock) are flat
  *     chrome and only the editor + console sit together in one rounded card.
  *
@@ -65,6 +72,13 @@
   --grad-danger: #c2412d;
   --goldbg: #3a3018;
   --goldink: #f0dca6;
+  --grad-gold: var(--gold);
+  --pillinset: transparent;
+
+  /* Selected tab / segment / mode: a calm chip, not a colour. */
+  --sel: #31362c;
+  --sel-ink: #ffffff;
+  --sel-ring: #3a3f35;
 
   /* Flat-only tokens */
   --fl-border-strong: #3a3f35;
@@ -113,6 +127,12 @@
   --grad-danger: #c2412d;
   --goldbg: #f2e2b3;
   --goldink: #6b4e17;
+  --grad-gold: var(--gold);
+  --pillinset: transparent;
+
+  --sel: #fffdf8;
+  --sel-ink: #24261f;
+  --sel-ring: #cfc7b3;
 
   --fl-border-strong: #cfc7b3;
   --fl-on-primary: #ffffff;
@@ -152,7 +172,7 @@
 :root:not(#flat) .toolbar__wordmark {
   font-family: var(--font-ui);
   font-size: 16px;
-  color: var(--greentext);
+  color: var(--head);
 }
 
 /* New / Open / Save: loose ghost icon buttons, no fused metal strip. */
@@ -280,9 +300,9 @@
   box-shadow: none;
 }
 :root:not(#flat) .btn--knob.is-active {
-  background: var(--goldbg);
-  color: var(--goldink);
-  box-shadow: none;
+  background: var(--sel);
+  color: var(--sel-ink);
+  box-shadow: 0 0 0 1px var(--sel-ring);
 }
 
 /* Segmented icon groups in panel headers: loose ghost icons. */
@@ -337,10 +357,10 @@
 }
 :root:not(#flat) .ws-switcher__btn.is-active,
 :root:not(#flat) .ws-switcher__btn.is-active:hover {
-  background: var(--goldbg);
-  color: var(--goldink);
-  font-weight: 600;
-  box-shadow: none;
+  background: var(--sel);
+  color: var(--sel-ink);
+  font-weight: 700;
+  box-shadow: 0 0 0 1px var(--sel-ring);
 }
 :root:not(#flat) .ws-switcher__dot {
   width: 14px;
@@ -353,12 +373,12 @@
 }
 :root:not(#flat) .is-both .ws-switcher__dot,
 :root:not(#flat) .ws-switcher__dot.is-active {
-  background: var(--goldbg);
-  box-shadow: none;
+  background: var(--sel);
+  box-shadow: 0 1px 0 var(--sel-ring), 0 -1px 0 var(--sel-ring);
 }
 :root:not(#flat) .is-both .ws-switcher__dot-mark,
 :root:not(#flat) .ws-switcher__dot.is-active .ws-switcher__dot-mark {
-  background: var(--goldink);
+  background: var(--sel-ink);
 }
 
 :root:not(#flat) .is-both .ws-switcher__btn[data-ws='blocks'] {
@@ -374,11 +394,11 @@
 :root:not(#flat) .shell:not([data-size='wide']) .ws-switcher__select {
   min-height: 32px;
   height: 32px;
-  border: 0;
+  border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
-  background-color: var(--goldbg);
+  background-color: var(--panel2);
   background-image: none;
-  color: var(--goldink);
+  color: var(--sel-ink);
   font-family: var(--font-ui);
   font-weight: 600;
   box-shadow: none;
@@ -418,8 +438,19 @@
 }
 :root:not(#flat) .activitybar__item.is-active {
   background: var(--fl-rail-on);
-  color: #e7bf62;
+  color: #ffffff;
   box-shadow: none;
+}
+/* The open view is marked by a bar on the rail edge, not a gold icon. */
+:root:not(#flat) .activitybar__item.is-active::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: #ffffff;
 }
 /* Visually hidden — the button's `title` shows the label on hover, and the
    text stays in the accessible name. */
@@ -446,9 +477,8 @@
   box-shadow: none;
   color: var(--txt2);
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
 }
 
 /* --- Layout C: flat sidebars, one card for the editor + console ---------- */
@@ -522,7 +552,7 @@
 }
 :root:not(#flat) .resize-handle:hover,
 :root:not(#flat) .resize-handle[data-resize-handle-active] {
-  background: color-mix(in srgb, var(--green) 40%, transparent);
+  background: var(--fl-border-strong);
 }
 
 /* --- Editor tabs ------------------------------------------------------------ */
@@ -552,7 +582,7 @@
   background: transparent;
   color: var(--head);
   border-radius: 0;
-  box-shadow: inset 0 -2px 0 var(--green);
+  box-shadow: inset 0 -2px 0 var(--head);
 }
 :root:not(#flat) .editor-tab__dirty {
   background: var(--gold);
@@ -688,7 +718,7 @@
 :root:not(#flat) .statusbar__flash {
   border: 0;
   border-radius: 6px;
-  background: var(--greenpill);
+  background: transparent;
   color: var(--greentext);
   box-shadow: none;
   font-weight: 600;

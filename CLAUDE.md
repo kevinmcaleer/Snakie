@@ -93,13 +93,18 @@ published release.
 
 - Match surrounding code style; co-locate component CSS and import it; theme via
   the CSS custom-property tokens (both the `skeuomorph`/`dark` skins).
-- **Design direction: "Soft Shell"** (epic #573) — warm skeuomorphic parchment,
-  green primary + amber/gold accent, tactile instrument controls. New/restyled UI
-  should use the Soft Shell tokens (`--panel`/`--shell`/`--card`/`--editor`/`--kw`…,
-  defined in `index.css`; spec in `design_handoff_snakie_soft_shell/`) and the
-  Soft Shell fonts — **`--font-mono` = IBM Plex Mono**, **`--font-ui` = Plus Jakarta
-  Sans** (bundled via @fontsource; the old JetBrains Mono / retro-NES direction is
-  superseded).
+- **Design direction: Flat** (epic #1377, which supersedes the skeuomorphic parts
+  of Soft Shell #573). Snakie keeps its warm character (parchment light skin, warm
+  charcoal dark skin, green primary) but no gradients, gloss, bevels or inset
+  shadows; a shadow only on things that float. Colour rule: **green = something
+  you can press**, red = stop/reset/errors, **amber = warnings only**, and the
+  current tab/segment/mode is the calm `--sel` chip (`--sel-ink`, `--sel-ring`).
+  The console, instrument dock, instruments and mini board view stay dark in both
+  skins; the Electronics mat stays blueprint blue. Labels are sentence case in the
+  UI font, not spaced-out mono capitals. Tokens and rules live in `flat.css`
+  (imported last); `design_handoff_snakie_soft_shell/` is historical. Fonts:
+  **`--font-mono` = IBM Plex Mono**, **`--font-ui` = Plus Jakarta Sans** (bundled
+  via @fontsource).
 - `window.prompt` does NOT work in Electron's renderer — use the in-app
   `usePrompt()` modal. `window.confirm` is fine.
 - Process management on the dev box: `pkill -f`/`pgrep -f` self-match their own

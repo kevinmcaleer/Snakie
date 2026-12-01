@@ -24,7 +24,7 @@
 }
 
 .mini-board__name {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 0.66rem;
   font-weight: 600;
   color: #aeb4bd;
@@ -76,14 +76,15 @@
   flex: 0 0 auto;
   margin-left: auto;
   white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 0.54rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--accent-contrast, #15161a);
-  background: var(--warn, #d6a23f);
-  padding: 0.05rem 0.3rem;
-  border-radius: 3px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  /* A calm status chip: amber is kept for warnings (flat design pass #1377). */
+  color: #a6ab9e;
+  background: #14160f;
+  border: 1px solid #3a3f35;
+  padding: 1px 6px;
+  border-radius: 6px;
 }
 
 .mini-board__open {

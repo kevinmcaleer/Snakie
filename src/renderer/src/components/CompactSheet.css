@@ -71,9 +71,11 @@
 .csheet__tab:hover {
   color: #eef0e8;
 }
+/* The open pane: a calm chip on the dark sheet (green is for actions, #1377). */
 .csheet__tab.is-active {
-  background: var(--greenpill, var(--accent-2));
-  color: var(--greentext, #fff);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-weight: 700;
 }
 
 /* Board / Instruments pane: covers the console card (which stays mounted). */

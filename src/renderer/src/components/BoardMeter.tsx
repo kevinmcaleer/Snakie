@@ -58,7 +58,7 @@ export function BoardMeter({ reading, refV, onClose, float }: BoardMeterProps): 
 
   return (
     <InstrumentWindow
-      name="MULTIMETER"
+      name="Multimeter"
       source={reading ? reading.label : 'circuit probe'}
       onClose={onClose}
       className={`wc-meter ${float?.className ?? ''}`}

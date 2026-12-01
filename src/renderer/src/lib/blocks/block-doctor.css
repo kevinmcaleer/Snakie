@@ -205,5 +205,5 @@
 
 .block-doctor__help:hover {
   background: var(--gold);
-  color: var(--accent-contrast);
+  color: var(--ongold);
 }

@@ -755,10 +755,9 @@
 }
 
 .wc__browser-title {
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-family: var(--font-ui);
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.12em;
   color: var(--bptext, #8b919b);
   opacity: 0.8;
 }

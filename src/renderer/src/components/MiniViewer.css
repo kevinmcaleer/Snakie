@@ -43,9 +43,10 @@
   color: var(--head, var(--text));
 }
 .miniviewer__seg-btn.is-active {
-  background: var(--grad-gold, var(--accent));
-  color: var(--ongold);
+  background: var(--sel);
+  color: var(--sel-ink);
   font-weight: 700;
+  box-shadow: 0 0 0 1px var(--sel-ring);
 }
 
 .miniviewer__expand {

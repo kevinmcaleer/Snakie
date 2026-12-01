@@ -370,7 +370,7 @@ export function TurtleInstrument({
                     strokeLinejoin="round"
                   />
                 </svg>
-                CLEAR
+                Clear
               </button>
             </div>
           </>

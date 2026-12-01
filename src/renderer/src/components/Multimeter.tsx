@@ -109,7 +109,7 @@ export function Multimeter({
   if (isPlaceholder && sources.length === 0 && volts === undefined) {
     return (
       <InstrumentWindow
-        name="MULTIMETER"
+        name="Multimeter"
         helpId="inst-meter"
         source="no source"
         live={live}
@@ -134,7 +134,7 @@ export function Multimeter({
 
   return (
     <InstrumentWindow
-      name="MULTIMETER"
+      name="Multimeter"
       helpId="inst-meter"
       source={`${channel} ${gp}`}
       live={live}

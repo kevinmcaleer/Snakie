@@ -19,14 +19,14 @@
   border-color: var(--gold, var(--accent));
 }
 
-/* New robot — the gold-gradient CTA when there's no project robot yet. */
+/* New robot — the green primary action when there's no project robot yet. */
 .robotdock .robotdock__btn--cta,
 .robotdock .robotdock__btn--cta:hover,
 :root[data-theme='skeuomorph'] .robotdock .robotdock__btn--cta,
 :root[data-theme='skeuomorph'] .robotdock .robotdock__btn--cta:hover {
-  color: var(--ongold);
-  background: var(--grad-gold, var(--accent, #c8a24a));
-  border: 1px solid var(--gold, var(--accent, #c8a24a));
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border: 1px solid var(--green);
   font-weight: 700;
 }
 .robotdock .robotdock__btn--cta:hover,

@@ -27,6 +27,7 @@
   padding: 1rem 1.1rem 1.1rem;
   background: var(--bg-elevated);
   color: var(--text);
+  font-family: var(--font-ui);
   border: var(--border-w) solid var(--border);
   border-radius: calc(var(--radius) + 4px);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
@@ -92,8 +93,9 @@
 }
 
 .settings-tab.is-active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 700;
+  border-bottom-color: var(--text);
 }
 
 .settings-section {
@@ -112,10 +114,8 @@
 .settings-section__title {
   margin: 0;
   font-size: 0.82rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
+  font-weight: 700;
+  color: var(--text);
 }
 
 .settings-section__hint {
@@ -142,7 +142,7 @@
 .settings-value {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--text);
 }
 
 /* A labelled dropdown (the blocks' language). */
@@ -196,8 +196,10 @@
 }
 
 .settings-segment__btn.is-active {
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--sel, var(--accent));
+  color: var(--sel-ink, var(--accent-contrast));
+  font-weight: 700;
+  box-shadow: 0 0 0 1px var(--sel-ring, transparent);
 }
 
 .settings-range {

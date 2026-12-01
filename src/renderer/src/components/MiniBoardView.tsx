@@ -759,7 +759,7 @@ export function MiniBoardView({
             className="mini-board__sim"
             title="Connected to the simulated device — no hardware connected (offline mode)"
           >
-            SIMULATION
+            Simulation
           </span>
         )}
         {/* The full board lives in the Electronics workspace. Without an

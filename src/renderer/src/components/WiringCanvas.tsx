@@ -4189,7 +4189,7 @@ function BoardBrowser({
             </svg>
           </button>
         )}
-        <span className="wc__browser-title">BROWSER</span>
+        <span className="wc__browser-title">Browser</span>
         <button
           type="button"
           className="wc__browser-collapse"

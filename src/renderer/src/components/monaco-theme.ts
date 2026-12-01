@@ -57,8 +57,12 @@ export function ensureMonacoThemes(): void {
       // Lightened from #5a5f6e so inactive line numbers clear ≥3:1 on the dark
       // ruled-paper band (a11y, #188).
       'editorLineNumber.foreground': '#6e7488',
-      'editorLineNumber.activeForeground': '#d6a23f',
+      // Neutral, not amber: amber is kept for warnings (flat design pass #1377).
+      'editorLineNumber.activeForeground': '#e4e7df',
       'minimap.background': '#1c1e24',
+      // An explicit ruler colour: with a transparent editor background Monaco
+      // painted the overview ruler as a solid black strip.
+      'editorOverviewRuler.background': '#1c1e24',
       'editorWidget.background': '#23262f',
       'editor.lineHighlightBackground': '#00000000',
       'editor.selectionBackground': '#3a4258',
@@ -82,6 +86,7 @@ export function ensureMonacoThemes(): void {
         'editorLineNumber.foreground': def.monaco.lineNumber,
         'editorLineNumber.activeForeground': def.monaco.lineNumberActive,
         'minimap.background': def.monaco.minimap,
+        'editorOverviewRuler.background': def.monaco.minimap,
         'editorWidget.background': def.monaco.widget,
         'editor.lineHighlightBackground': def.monaco.lineHighlight,
         'editor.selectionBackground': def.monaco.selection,

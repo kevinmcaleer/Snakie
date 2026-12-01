@@ -44,10 +44,10 @@
 }
 
 .ws-switcher__btn.is-active {
-  background: var(--grad-gold, var(--accent));
-  color: var(--ongold);
-  font-weight: 750;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  background: var(--sel);
+  color: var(--sel-ink);
+  font-weight: 700;
+  box-shadow: 0 0 0 1px var(--sel-ring);
 }
 .ws-switcher__btn.is-active:hover {
   color: var(--ongold);
@@ -89,16 +89,16 @@
 
 /* Lit: the dot joins the two segments into ONE highlight, because what is on
    screen is both. The segments themselves already carry `.is-active`; this
-   fills the gap between them so the gold runs through rather than breaking. */
+   fills the gap between them so the chip runs through rather than breaking. */
 .is-both .ws-switcher__dot,
 .ws-switcher__dot.is-active {
-  background: var(--grad-gold, var(--accent));
+  background: var(--sel);
   border-radius: 0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 1px 0 var(--sel-ring), 0 -1px 0 var(--sel-ring);
 }
 .is-both .ws-switcher__dot-mark,
 .ws-switcher__dot.is-active .ws-switcher__dot-mark {
-  background: var(--ongold);
+  background: var(--sel-ink);
   opacity: 1;
 }
 /* Square off the inner corners so the three pieces read as ONE pill rather than

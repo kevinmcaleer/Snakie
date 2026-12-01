@@ -202,7 +202,7 @@ export function clampSpacing(px: number): number {
 
 /** Provides the editor settings store. Wrap the app once near the root. */
 export function SettingsProvider({ children }: { children: ReactNode }): JSX.Element {
-  const [paper, setPaper] = useLocalStorage<EditorPaper>('snakie.editor.paper', 'lines')
+  const [paper, setPaper] = useLocalStorage<EditorPaper>('snakie.editor.paper', 'off')
   const [lineSpacing, setLineSpacingRaw] = useLocalStorage<number>(
     'snakie.editor.lineSpacing',
     DEFAULT_LINE_SPACING

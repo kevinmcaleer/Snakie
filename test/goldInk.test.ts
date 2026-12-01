@@ -66,13 +66,35 @@ describe('nothing paints gold ink on a gold surface', () => {
     ).toEqual([])
   })
 
-  it('the gold controls actually use --ongold', () => {
-    // Both directions: a later change that dropped the token would leave the
-    // controls inheriting whatever, which is how this started.
-    const users = goldSurfaceRules().filter((r) => r.color.includes('--ongold'))
-    expect(users.length).toBeGreaterThan(8)
-    expect(users.some((r) => r.file.includes('WorkspaceSwitcher'))).toBe(true)
-    expect(users.some((r) => r.file.includes('PartsPanel'))).toBe(true)
+  it('the gold surfaces that remain use --ongold', () => {
+    // Since the flat design pass (#1377) gold is a WARNING colour only, so only
+    // a few surfaces still paint it (update badges and the like). Each of them
+    // that sets an ink must use --ongold.
+    const setsInk = goldSurfaceRules().filter((r) => r.color !== '(inherits)')
+    expect(setsInk.length).toBeGreaterThan(0)
+    expect(
+      setsInk
+        .filter((r) => !r.color.includes('--ongold'))
+        .map((r) => `${r.file}:${r.line}  ${r.selector}  ${r.color}`)
+    ).toEqual([])
+  })
+
+  it('selection is not gold any more (flat design pass, #1377)', () => {
+    // The active workspace tab, view tabs and segments use the calm `--sel`
+    // chip: amber is kept for warnings.
+    const selectors = goldSurfaceRules().map((r) => r.selector)
+    for (const sel of [
+      '.ws-switcher__btn.is-active',
+      '.boardgraph__viewtab.is-active',
+      '.miniviewer__seg-btn.is-active',
+      '.pl__seg-btn.is-active',
+      '.robottool__mode.is-on'
+    ]) {
+      expect(
+        selectors.some((s) => s.includes(sel)),
+        sel
+      ).toBe(false)
+    }
   })
 })
 
@@ -116,9 +138,7 @@ describe('--goldink keeps the job it was named for', () => {
   it('is still used for gold text on dark surfaces', () => {
     // The fix is a split, not a rename: gold-coloured text on the dark chrome
     // is exactly what this token is for, and those uses were never wrong.
-    const remaining = stylesheets().filter((f) =>
-      readFileSync(f, 'utf8').includes('var(--goldink')
-    )
+    const remaining = stylesheets().filter((f) => readFileSync(f, 'utf8').includes('var(--goldink'))
     expect(remaining.length).toBeGreaterThan(0)
   })
 })

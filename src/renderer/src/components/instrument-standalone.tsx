@@ -82,7 +82,7 @@ export function StandaloneInstrument({
   if (payload.defId === 'plotter') {
     return (
       <InstrumentWindow
-        name="PLOTTER"
+        name="Plotter"
         helpId="inst-plotter"
         source="serial · live"
         docked
