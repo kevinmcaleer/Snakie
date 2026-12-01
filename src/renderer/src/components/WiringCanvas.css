@@ -871,7 +871,7 @@
 .wc__project-saved {
   font-family: var(--font-ui), sans-serif;
   font-size: 0.66rem;
-  color: var(--green, #46e06a);
+  color: var(--success, #46e06a);
   min-height: 0.9rem;
   opacity: 0;
   transition: opacity 0.15s;
@@ -1064,7 +1064,7 @@
 }
 
 .wc__pin.is-pinned {
-  color: var(--green, #34ad4f);
+  color: var(--success, #34ad4f);
 }
 
 /* ERC "Show me" net highlight (#601): the net's wires glow, its node id is pinned. */

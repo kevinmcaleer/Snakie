@@ -1,3 +1,9 @@
+> **Superseded for chrome (Snakie 2.0, epic #1377).** The app's chrome now
+> follows **Snakie Flat**: no gradients, gloss, bevels or inset shadows. See the
+> Design direction in `CLAUDE.md` and `docs/design/design-system.md`. This
+> folder is kept as a historical reference; its fonts, green primary, warm
+> palette and workspace layout carry over, its skeuomorphic surfaces do not.
+
 # Handoff: Snakie — "Soft Shell" IDE redesign
 
 ## Overview

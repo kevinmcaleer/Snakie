@@ -316,14 +316,14 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  color: var(--green, #43c46a);
+  color: var(--success, #43c46a);
 }
 
 .boardgraph__led {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--green, #43c46a);
+  background: var(--success, #43c46a);
   box-shadow: 0 0 7px rgba(38, 162, 105, 0.8);
   animation: boardgraph-pulse 1.6s ease-in-out infinite;
 }
@@ -686,7 +686,7 @@
 /* Asserted/active live value (#97): output high / input high / pwm non-zero /
    bus active → green text + glowing dot. Rest stays the dim grey above. */
 .boardgraph__node-val.is-asserted {
-  color: var(--green, #43c46a);
+  color: var(--success, #43c46a);
 }
 
 /* Right-column cards (#148) mirror the left ones: the dot/wire leave the card's
@@ -713,7 +713,7 @@
 }
 
 .boardgraph__node-dot.is-asserted {
-  background: var(--green, #43c46a);
+  background: var(--success, #43c46a);
   box-shadow: 0 0 7px rgba(38, 162, 105, 0.85);
 }
 
@@ -1050,7 +1050,7 @@
 }
 
 .boardgraph__pin.is-pinned {
-  color: var(--green, #34ad4f);
+  color: var(--success, #34ad4f);
 }
 
 /* Interactive potentiometer wiper sliders (#605) — a compact floating panel over

@@ -63,6 +63,7 @@ makers wiring a robot. The design system exists so that every screen:
 | Ink 2 / 3 | Secondary, tertiary | `--txt2`, `--txt3` | #5b5a4f / #6b6858 | #a6ab9e / #9aa093 |
 | Ink 4 / 5 | Captions, placeholders (**fail today**) | `--txt4`, `--txt5` | #9a9686 / #a5a08e | #73766a |
 | **Green = pressable** | Primary buttons, Run, Add, links | `--green` fill + `--fl-on-primary`; `--greentext` for text actions; `--greenpill` | #1d8150 / #fff | #3fb97a / #0f2a1b |
+| State on / OK | Live, connected, saved, pinned, a bus line asserted (not pressable) | `--success` (same hue as green, different role; `test/actionGreen.test.ts` keeps `--green` on pressable things) | #1d8150 | #3fb97a |
 | **Red = stop, reset, errors** | Reset, destructive actions, error text | `--danger` (fill, with white) | #c2412d | #c2412d (text needs a lighter ink) |
 | **Amber = warnings only** | The simulated-device dot, unsaved changes, warnings | `--warn`, `--gold`, `--goldbg` / `--goldink` | #9a6b1e | #d6a23f |
 | **Selected** | Current tab, segment, mode | `--sel` fill, `--sel-ink`, `--sel-ring` | #fffdf8 / #24261f | #31362c / #fff |

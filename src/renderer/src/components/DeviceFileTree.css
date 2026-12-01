@@ -125,7 +125,7 @@
   border-radius: 3px;
   /* Soft Shell (#578): a green fill for the healthy flash gauge, amber/red as it
      fills up (below). */
-  background: var(--green, var(--accent, #6aa9ff));
+  background: var(--success, var(--accent, #6aa9ff));
   transition: width 0.3s ease;
 }
 .devicetree__disk-fill.is-high {

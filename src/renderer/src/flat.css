@@ -779,7 +779,7 @@
   font-weight: 500;
 }
 :root .statusbar__conn--connected .statusbar__dot {
-  background: var(--green);
+  background: var(--success);
   box-shadow: none;
 }
 :root .statusbar__flash {

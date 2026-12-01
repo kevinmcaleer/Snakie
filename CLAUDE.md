@@ -102,9 +102,17 @@ published release.
   The console, instrument dock, instruments and mini board view stay dark in both
   skins; the Electronics mat stays blueprint blue. Labels are sentence case in the
   UI font, not spaced-out mono capitals. Tokens and rules live in `flat.css`
-  (imported last); `design_handoff_snakie_soft_shell/` is historical. Fonts:
-  **`--font-mono` = IBM Plex Mono**, **`--font-ui` = Plus Jakarta Sans** (bundled
-  via @fontsource).
+  (imported last) as plain `:root .x` rules: when a component rule wins, fix
+  the component rule, don't add specificity. Two densities via `data-density`
+  on `<html>`: compact (today's sizes) and comfortable (40px controls, 44px
+  touch targets); size things with the density tokens in `flat.css`. Spec and
+  colour roles: `docs/design/design-system.md`; `design_handoff_snakie_soft_shell/`
+  is historical. Fonts: **`--font-mono` = IBM Plex Mono**, **`--font-ui` = Plus
+  Jakarta Sans** (bundled via @fontsource).
+- **Snakie 2.0 principles:** (1) no simple/advanced toggle: advanced features
+  appear in context and through the command palette; (2) never grey out or
+  disable options: keep them live and guide the user to the next step; (3) one
+  primary green action per view.
 - `window.prompt` does NOT work in Electron's renderer — use the in-app
   `usePrompt()` modal. `window.confirm` is fine.
 - Process management on the dev box: `pkill -f`/`pgrep -f` self-match their own

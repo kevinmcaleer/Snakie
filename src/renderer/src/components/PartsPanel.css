@@ -293,7 +293,7 @@
 
 .pl__badge--mine {
   cursor: default;
-  color: var(--green, #46e06a);
+  color: var(--txt2);
   border-color: currentColor;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -624,7 +624,7 @@
   font-size: 0.62rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--green, #46e06a);
+  color: var(--txt2);
 }
 
 .pl__works-note {
@@ -853,6 +853,6 @@
 /* Edited since seeding, so it differs from what ships. Green = "yours is ahead",
    matching the "your library" accent rather than the warning amber. */
 .pl__part-mark--unpublished {
-  color: var(--green, #46e06a);
+  color: var(--txt2);
 }
 
