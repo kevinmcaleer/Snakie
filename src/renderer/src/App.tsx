@@ -18,6 +18,8 @@ import { SESSION } from './lib/first-minute'
 import { StarterFile } from './components/StarterFile'
 import { ActionRunner } from './components/ActionRunner'
 import { OpenFromUrl } from './code-embed/OpenFromUrl'
+import { CourseBuilderProvider } from './store/course-builder'
+import { CourseFromUrl } from './components/CourseFromUrl'
 
 function App(): JSX.Element {
   return (
@@ -36,6 +38,7 @@ function App(): JSX.Element {
                 <DiagnosticsProvider>
                   <ConsoleProvider>
                     <TutorialsProvider>
+                    <CourseBuilderProvider>
                       <AppShell />
                       <UpdateNotifier />
                       {/* What's new: a card naming the new features once after
@@ -62,9 +65,11 @@ function App(): JSX.Element {
                         OpenFromUrl so it reads the address bar first. */}
                       <StarterFile />
                       <OpenFromUrl />
+                      <CourseFromUrl />
                       {/* Does what a `snakie:` action link in Welcome or a
                         lesson says (#1392). */}
                       <ActionRunner />
+                    </CourseBuilderProvider>
                     </TutorialsProvider>
                   </ConsoleProvider>
                 </DiagnosticsProvider>

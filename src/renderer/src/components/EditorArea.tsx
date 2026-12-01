@@ -12,6 +12,8 @@ import { useProjectDriverNeeds } from './use-project-driver-needs'
 import { ShowBoardButton } from './FloatingBoard'
 import { useFloatBoard } from '../lib/float-board'
 import { useViewportSize } from '../hooks/useViewportSize'
+import { useCourseBuilder } from '../store/course-builder'
+import { IClose, IHat } from './course-icons'
 import { deactivateWelcome, useWelcome } from '../welcome/welcome-store'
 import { blurCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 
@@ -49,6 +51,7 @@ const BlocksSplit = lazy(() => import('./BlocksSplit'))
 // CREATE a blocks program, so picking Blocks with nothing open is a door rather
 // than a dead end. Small and not code-split — it is what the workspace shows
 // first, and it must not wait on a chunk.
+const LessonEditor = lazy(() => import('./LessonEditor').then((m) => ({ default: m.LessonEditor })))
 // The Welcome tab's page (#1391): markdown in reading mode, over the editor.
 const WelcomePage = lazy(() => import('../welcome/WelcomePage'))
 const BlocksStart = lazy(() => import('./BlocksStart'))
@@ -97,6 +100,25 @@ export function EditorArea({
   }, [catalogTab.focused])
   const layout = useWorkspaceLayout()
   const { setBlocksBoth } = layout
+  // The course builder's lesson tab (#1423) sits first in the tab strip; picking
+  // a file tab steps away from it, picking it again comes back.
+  const builder = useCourseBuilder()
+  const lessonTab = builder.tabOpen && builder.lesson && !builder.previewing ? builder.lesson : null
+  const showLesson =
+    !!lessonTab &&
+    builder.tabFocused &&
+    !catalogTab.focused &&
+    (layout.active === 'code' || layout.active === 'blocks')
+  const { setTabFocused } = builder
+  // The instrument catalogue and the lesson take turns at the front.
+  useEffect(() => {
+    if (catalogTab.focused) setTabFocused(false)
+  }, [catalogTab.focused, setTabFocused])
+  useEffect(() => {
+    setTabFocused(false)
+    // Only when the user picks a file tab, not on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId])
   const hasFiles = openFiles.length > 0
   const activeFile = openFiles.find((f) => f.id === activeId) ?? null
   const showData = isDataFile(activeFile?.name)
@@ -127,6 +149,10 @@ export function EditorArea({
     lastActive.current = activeId
     deactivateWelcome()
   }, [activeId])
+  // The Welcome tab and the lesson take turns at the front too.
+  useEffect(() => {
+    if (welcome.active) setTabFocused(false)
+  }, [welcome.active, setTabFocused])
 
   const floatBoard = useFloatBoard()
   const wide = useViewportSize() === 'wide'
@@ -141,7 +167,8 @@ export function EditorArea({
     return [...projectNeeds, ...blocksNeeds.filter((n) => !keys.has(n.key))]
   }, [projectNeeds, blocksNeeds, showBlocks])
   const hasPartsNotice =
-    !!partsNotice && (partsNotice.missingImports.length > 0 || partsNotice.missingOnBoard.length > 0)
+    !!partsNotice &&
+    (partsNotice.missingImports.length > 0 || partsNotice.missingOnBoard.length > 0)
   const showDriverChip = chipView && (driverNeeds.length > 0 || hasPartsNotice)
 
   // The blocks emphasis is PER FILE, seeded from the workspace default (epic
@@ -173,9 +200,9 @@ export function EditorArea({
   // Pressing it clears the override and lets the workspace answer again.
   useEffect(() => {
     if (!activeId) return
-    setModes((m) => (activeId in m ? Object.fromEntries(
-      Object.entries(m).filter(([id]) => id !== activeId)
-    ) : m))
+    setModes((m) =>
+      activeId in m ? Object.fromEntries(Object.entries(m).filter(([id]) => id !== activeId)) : m
+    )
     // Only when the DOT changes — not on every file switch, which would throw
     // away an emphasis the learner set for a file they are still looking at.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -247,6 +274,41 @@ export function EditorArea({
       onKeyDownCapture={onKeyDownCapture}
     >
       <div className="editor-header">
+        {lessonTab && (
+          <button
+            type="button"
+            className={`lesson-tab-chip${showLesson ? ' is-on' : ''}`}
+            onClick={() => {
+              blurCatalog()
+              deactivateWelcome()
+              builder.setTabFocused(true)
+            }}
+            title={`Lesson ${builder.lessonIndex + 1}: ${lessonTab.title}`}
+          >
+            <IHat />
+            <span>
+              Lesson {builder.lessonIndex + 1} · {lessonTab.title}
+            </span>
+            <span
+              className="lesson-tab-chip__x"
+              role="button"
+              tabIndex={0}
+              aria-label="Close the lesson tab"
+              onClick={(e) => {
+                e.stopPropagation()
+                builder.closeTab()
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.stopPropagation()
+                  builder.closeTab()
+                }
+              }}
+            >
+              <IClose size={11} />
+            </span>
+          </button>
+        )}
         <EditorTabs />
         {(onToggleChat || showCode || showDriverChip || showBoardButton) && (
           <div className="editor-header__actions">
@@ -305,7 +367,11 @@ export function EditorArea({
             />
           </Suspense>
         )}
-        {!hasFiles ? (
+        {showLesson ? (
+          <Suspense fallback={<EditorPlaceholder text="Loading lesson…" />}>
+            <LessonEditor />
+          </Suspense>
+        ) : !hasFiles ? (
           // In the Blocks workspace an empty editor is an opportunity, not a
           // gap: it is where the "Draw a square" starter and "new blocks
           // program" live (#1013). Everywhere else the plain placeholder is
@@ -328,7 +394,11 @@ export function EditorArea({
           </Suspense>
         ) : showBlocks ? (
           <Suspense fallback={<EditorPlaceholder text="Loading blocks…" />}>
-            <BlocksSplit mode={blocksMode} onModeChange={setBlocksMode} onDriverNeeds={setBlocksNeeds} />
+            <BlocksSplit
+              mode={blocksMode}
+              onModeChange={setBlocksMode}
+              onDriverNeeds={setBlocksNeeds}
+            />
           </Suspense>
         ) : showMpy ? (
           <Suspense fallback={<EditorPlaceholder text="Loading bytecode view…" />}>
