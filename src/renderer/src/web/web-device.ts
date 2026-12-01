@@ -46,7 +46,6 @@ interface DeviceStatus {
   runtime?: RuntimeInfo
 }
 
-
 const enc = new TextEncoder()
 
 /** Render a JS string as a Python string literal (paths/data injected into snippets). */
@@ -141,29 +140,43 @@ export function createWebDeviceApi(): Record<string, unknown> {
     return runtime.runCaptured(code)
   }
 
+  // One in-flight boot at a time (#510): a second connect() during `connecting`
+  // waits on this instead of spawning (and leaking) another worker.
+  let booting: Promise<void> | null = null
+  const boot = async (): Promise<void> => {
+    setState('connecting')
+    const rt = new WorkerMicroPythonRuntime()
+    runtime = rt
+    pinStream = new PinEventStream()
+    try {
+      await rt.init(emitProgramData, heapBytes)
+      bootedHeapBytes = heapBytes
+    } catch (err) {
+      // No interpreter came up, so no heap was chosen — don't claim one.
+      bootedHeapBytes = null
+      emitData(
+        enc.encode(`\r\nSimulated device — Python REPL unavailable (${String(err)}).\r\n>>> `)
+      )
+    }
+    // Disconnected while booting: that worker is already disposed, stay down.
+    if (runtime !== rt) return
+    setState('connected')
+    if (dialect !== 'micropython' && runtime) emitData(enc.encode(simDialectNotice(dialect)))
+    startTelemetry()
+  }
+
   return {
     listPorts: async () => [{ path: VIRTUAL_PORT_PATH, friendlyName: VIRTUAL_PORT_LABEL }],
 
     connect: async () => {
       if (state === 'connected') return
-      setState('connecting')
-      runtime = new WorkerMicroPythonRuntime()
-      pinStream = new PinEventStream()
-      try {
-        await runtime.init(emitProgramData, heapBytes)
-        bootedHeapBytes = heapBytes
-      } catch (err) {
-        // No interpreter came up, so no heap was chosen — don't claim one.
-        bootedHeapBytes = null
-        emitData(
-          enc.encode(
-            `\r\nSimulated device — Python REPL unavailable (${String(err)}).\r\n>>> `
-          )
-        )
-      }
-      setState('connected')
-      if (dialect !== 'micropython' && runtime) emitData(enc.encode(simDialectNotice(dialect)))
-      startTelemetry()
+      // A boot is already in flight (a Run auto-connect racing a Connect click):
+      // wait for it rather than spawning, and leaking, a second worker (#510).
+      if (booting) return booting
+      booting = boot().finally(() => {
+        booting = null
+      })
+      return booting
     },
 
     // Switch the Python the simulator presents as (#764). Live: no reboot, the

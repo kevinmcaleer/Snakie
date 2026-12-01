@@ -65,6 +65,20 @@ export function recentFolderMenuCommand(i: RecentFolderSlot): RecentFolderMenuCo
   return `file.openRecent.${i}`
 }
 
+/**
+ * `View ▸ Density ▸ …` (#1381) — comfortable or compact chrome. Mirrors
+ * `Density` in the renderer's settings store; kept here because `src/shared`
+ * cannot import the renderer.
+ */
+export const DENSITY_IDS = ['comfortable', 'compact'] as const
+export type DensityId = (typeof DENSITY_IDS)[number]
+export type DensityMenuCommand = `view.density.${DensityId}`
+
+/** The command that switches to density `id`. */
+export function densityMenuCommand(id: DensityId): DensityMenuCommand {
+  return `view.density.${id}`
+}
+
 /** Commands the RENDERER performs, relayed to the main window. */
 export type RendererMenuCommand =
   | 'file.new'
@@ -92,6 +106,7 @@ export type RendererMenuCommand =
   | 'help.snakieHelp'
   | 'help.whatsNew'
   | WorkspaceMenuCommand
+  | DensityMenuCommand
   | RecentFolderMenuCommand
 
 /** Every renderer command, in menu order. The workspace and recent-folder
@@ -122,6 +137,7 @@ export const RENDERER_MENU_COMMANDS: readonly RendererMenuCommand[] = [
   'tools.find',
   'tools.settings',
   ...WORKSPACE_IDS.map(workspaceMenuCommand),
+  ...DENSITY_IDS.map(densityMenuCommand),
   'help.snakieHelp',
   'help.whatsNew',
   'help.shortcuts'
@@ -193,6 +209,9 @@ export interface MenuContext {
   /** Whether anything is tagged for sync in the current folder — Sync now with
    *  nothing tagged would do nothing, loudly. */
   hasSyncedFiles: boolean
+  /** The chrome density — the radio tick in View ▸ Density (#1381). Optional
+   *  so a caller that has nothing to say about it ticks neither. */
+  density?: DensityId
 }
 
 /** Derive the menu's state from the renderer's. Pure, so what the menu shows is
@@ -200,6 +219,9 @@ export interface MenuContext {
 export function menuStateFrom(ctx: MenuContext): MenuState {
   const checked: Partial<Record<MenuCommand, boolean>> = {}
   for (const id of WORKSPACE_IDS) checked[workspaceMenuCommand(id)] = id === ctx.workspace
+  if (ctx.density) {
+    for (const id of DENSITY_IDS) checked[densityMenuCommand(id)] = id === ctx.density
+  }
   const enabled: Partial<Record<MenuCommand, boolean>> = {
     'file.save': ctx.hasActiveFile,
     'file.saveAs': ctx.hasActiveFile,

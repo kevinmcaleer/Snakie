@@ -343,234 +343,8 @@
   --pillinset: rgba(255, 255, 255, 0.6);
 }
 
-/* Chrome speaks the Soft Shell UI font (Plus Jakarta Sans, #576); editor/console/trees stay mono. */
-:root[data-theme='skeuomorph'] .toolbar,
-:root[data-theme='skeuomorph'] .btn,
-:root[data-theme='skeuomorph'] .panel-header,
-:root[data-theme='skeuomorph'] .activitybar,
-:root[data-theme='skeuomorph'] .activitybar__item,
-:root[data-theme='skeuomorph'] .statusbar,
-:root[data-theme='skeuomorph'] .shell-toggle__btn,
-:root[data-theme='skeuomorph'] .editor-tab,
-:root[data-theme='skeuomorph'] .localtree__title,
-:root[data-theme='skeuomorph'] .devicetree__title {
-  font-family: var(--font-ui);
-}
-
-/* Metal backdrop shows through any seams between panels. */
-:root[data-theme='skeuomorph'] .shell {
-  background: linear-gradient(180deg, #d3d6dc, #b9bdc6);
-}
-
-/* --- Toolbar: brushed aluminium ----------------------------------------- */
-:root[data-theme='skeuomorph'] .toolbar {
-  height: 60px;
-  background: linear-gradient(180deg, #f3f4f7, #cfd3da 52%, #bcc1ca);
-  border-bottom: 1px solid #8d9099;
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 1px 0 rgba(0, 0, 0, 0.15);
-}
-
-:root[data-theme='skeuomorph'] .toolbar__divider {
-  width: 2px;
-  background: linear-gradient(#9498a1, #cfd3da);
-  box-shadow: 1px 0 0 #fff;
-}
-
-:root[data-theme='skeuomorph'] .toolbar__wordmark {
-}
-
-/* New / Save fuse into one brushed-metal segmented control (the internal
- * dividers were intentionally removed in the refined concept). */
-:root[data-theme='skeuomorph'] .toolbar__seg {
-  gap: 0;
-  border-radius: 9px;
-  border: 1px solid #9498a1;
-  background: linear-gradient(180deg, #fbfbfd, #cdd1d8);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 1px 2px rgba(0, 0, 0, 0.25);
-  overflow: hidden;
-}
-
-:root[data-theme='skeuomorph'] .toolbar__seg .btn {
-  width: 44px;
-  height: 38px;
-  padding: 0;
-  justify-content: center;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: #5a5e66;
-}
-
-:root[data-theme='skeuomorph'] .toolbar__seg .btn:hover {
-  border: none;
-  background: rgba(0, 0, 0, 0.05);
-}
-
-:root[data-theme='skeuomorph'] .toolbar__seg .btn:active:not(:disabled) {
-  transform: none;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22);
-}
-
-/* --- Buttons: glossy bevelled pills -------------------------------------- */
-:root[data-theme='skeuomorph'] .btn {
-  border-radius: 9px;
-  border: 1px solid #9498a1;
-  background: linear-gradient(180deg, #fbfbfd, #cdd1d8);
-  color: #4a4e56;
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 1px 2px rgba(0, 0, 0, 0.22);
-}
-
-:root[data-theme='skeuomorph'] .btn:hover {
-  border-color: #7d818b;
-}
-
-:root[data-theme='skeuomorph'] .btn:active:not(:disabled) {
-  transform: none;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-:root[data-theme='skeuomorph'] .btn--primary {
-  border-radius: 21px;
-  background: linear-gradient(180deg, #8fe49a, #34ad4f 52%, #218c39);
-  border: 1px solid #1c7a34;
-  color: #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.22),
-    0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-:root[data-theme='skeuomorph'] .btn--danger {
-  border-radius: 21px;
-  background: linear-gradient(180deg, #ff9d8e, #e34f3d 52%, #c4301f);
-  border: 1px solid #aa2a1c;
-  color: #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.22),
-    0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-/* Domed Run / Stop pills in the toolbar get the roomier hardware padding;
- * the small Connect / Disconnect keys in the shell keep their compact size. */
-:root[data-theme='skeuomorph'] .toolbar .btn--primary,
-:root[data-theme='skeuomorph'] .toolbar .btn--danger {
-  padding: 10px 22px;
-}
-
-:root[data-theme='skeuomorph'] .btn--ghost {
-  background: linear-gradient(180deg, #fbfbfd, #cdd1d8);
-}
-
-/* A ghost-style danger key (e.g. the Device Files panel's Delete) keeps the
- * silver ghost body, so the domed red pill's WHITE text is unreadable on it —
- * read dark exactly like its sibling ghost buttons instead. */
-:root[data-theme='skeuomorph'] .btn--ghost.btn--danger {
-  color: #4a4e56;
-}
-
-:root[data-theme='skeuomorph'] .btn--ghost.is-active {
-  background: linear-gradient(180deg, #bcc0c8, #d6dae1);
-  border-color: #8d9099;
-  color: #2e3138;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-/* The theme toggle is a round brass knob. */
-:root[data-theme='skeuomorph'] .btn--knob {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  justify-content: center;
-  border-radius: 50%;
-  border: 1px solid #9a6b1e;
-  background: radial-gradient(circle at 50% 30%, #fff4b8, #f6d572 40%, #e6ab30 72%, #c4881d);
-  color: #5a3d0e;
-  box-shadow:
-    inset 0 2px 1px rgba(255, 255, 255, 0.9),
-    inset 0 -4px 6px rgba(120, 75, 10, 0.55),
-    0 2px 4px rgba(0, 0, 0, 0.4);
-}
-
-:root[data-theme='skeuomorph'] .btn--knob:hover {
-  border-color: #8a5f15;
-}
-
-:root[data-theme='skeuomorph'] .btn--knob:active:not(:disabled) {
-  box-shadow: inset 0 3px 5px rgba(70, 45, 5, 0.6);
-}
-
-/* A panel-collapse knob whose panel is shown reads as a pressed-in (concave)
- * hardware key — the active/toggled state from the Skeuomorph concept. */
-:root[data-theme='skeuomorph'] .btn--knob.is-active {
-  border-color: #8a5f15;
-  background: radial-gradient(circle at 50% 68%, #e6b743, #c4881d 58%, #a06c16);
-  color: #4a3209;
-  box-shadow:
-    inset 0 3px 5px rgba(70, 45, 5, 0.6),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.3);
-}
-
-/* --- Activity bar: dark brushed metal ----------------------------------- */
-:root[data-theme='skeuomorph'] .activitybar {
-  background: linear-gradient(180deg, #3a3d45, #23252b);
-  border-right: 1px solid #15171b;
-  box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.4);
-}
-
-:root[data-theme='skeuomorph'] .activitybar__item {
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: #9498a1;
-  box-shadow: none;
-}
-
-:root[data-theme='skeuomorph'] .activitybar__item:hover {
-  border: none;
-  color: #d6dae1;
-}
-
-:root[data-theme='skeuomorph'] .activitybar__item:active {
-  transform: none;
-  box-shadow: none;
-}
-
-:root[data-theme='skeuomorph'] .activitybar__item.is-active {
-  border: none;
-  background: linear-gradient(180deg, #5a5e68, #3a3d45);
-  color: #ffd36b;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-/* --- Panel headers: light brushed metal --------------------------------- */
-:root[data-theme='skeuomorph'] .panel-header {
-  background: linear-gradient(180deg, #dfe2e7, #c9cdd4);
-  border-bottom: 1px solid #9498a1;
-  color: #43474f;
-  box-shadow: inset 0 1px 0 #fff;
-}
-
-/* --- Resize handles: metal seams ---------------------------------------- */
-:root[data-theme='skeuomorph'] .resize-handle {
-  background: #a9aeb8;
-}
-
-:root[data-theme='skeuomorph'] .resize-handle:hover,
-:root[data-theme='skeuomorph'] .resize-handle[data-resize-handle-active] {
-  background: #8d9099;
-}
-
 /* --- Source Control: green felt with cream-paper inputs ------------------ */
+
 :root[data-theme='skeuomorph'] .git {
   position: relative;
   background-color: #2f5d44;
@@ -582,7 +356,6 @@
   border-left: 3px solid #1c3b2a;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3);
 }
-
 
 :root[data-theme='skeuomorph'] .git::before {
   content: '';
@@ -649,62 +422,6 @@
   color: #fff;
 }
 
-/* --- Editor: cream paper tabs ------------------------------------------- */
-/* The cream surface is painted on the whole header row so the tab strip and
-   the Find button share one continuous background (issue #137). */
-:root[data-theme='skeuomorph'] .editor-header {
-  background: linear-gradient(180deg, #d6cfba, #cabfa3);
-  border-bottom: 1px solid #b3a888;
-}
-
-:root[data-theme='skeuomorph'] .editor-tabs {
-  background: transparent;
-  border-bottom: none;
-}
-
-/* Find button: flat on the cream paper, with the tab's text colour and
-   hover/active treatment so it reads as part of the tab bar. (Higher
-   specificity than the themed `.btn`/`.btn--ghost` pill so it strips the
-   gradient, border and shadow.) */
-:root[data-theme='skeuomorph'] .editor-header__actions .btn {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: #6a6450;
-}
-
-:root[data-theme='skeuomorph'] .editor-header__actions .btn:hover {
-  background: rgba(255, 255, 255, 0.25);
-  border-color: transparent;
-}
-
-:root[data-theme='skeuomorph'] .editor-header__actions .btn[aria-pressed='true'] {
-  background: #f6f1e3;
-  border-color: transparent;
-  color: #4a4636;
-}
-
-:root[data-theme='skeuomorph'] .editor-tab {
-  background: transparent;
-  color: #6a6450;
-  border-right: 1px solid #b3a888;
-}
-
-:root[data-theme='skeuomorph'] .editor-tab:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-:root[data-theme='skeuomorph'] .editor-tab--active {
-  background: #f6f1e3;
-  color: #4a4636;
-  border-radius: 8px 8px 0 0;
-  box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.08);
-}
-
-:root[data-theme='skeuomorph'] .editor-tab__dirty {
-  background: #bd8526;
-}
-
 :root[data-theme='skeuomorph'] .region--editor .region__body--editor,
 :root[data-theme='skeuomorph'] .editor-empty {
   background: var(--editor-region-bg);
@@ -717,6 +434,7 @@
  * cross, `off` clears it. The period is `--editor-rule-spacing`, which equals
  * Monaco's line height so the text always sits on the lines. `:not([data-…])`
  * covers the first paint before the settings store sets the attribute. */
+
 :root[data-theme='skeuomorph'][data-editor-paper='lines']
   .region--editor
   .monaco-editor
@@ -733,6 +451,7 @@
 
 /* Squared-grid dots — really subtle, sitting where the ruled lines would meet
  * each other, spaced into squares by the same rule spacing. */
+
 :root[data-theme='skeuomorph'][data-editor-paper='dots']
   .region--editor
   .monaco-editor
@@ -744,6 +463,7 @@
 
 /* Off (the default since the flat design pass, #1377): one plain sheet in the
  * paper colour, gutter included. */
+
 :root[data-theme='skeuomorph'][data-editor-paper='off']
   .region--editor
   .monaco-editor
@@ -754,6 +474,7 @@
 
 /* Red margin rule down the right edge of the line-number gutter (inset shadow
  * so it doesn't shift Monaco's gutter width). Hidden when the paper is off. */
+
 :root[data-theme='skeuomorph']:not([data-editor-paper='off'])
   .region--editor
   .monaco-editor
@@ -765,6 +486,7 @@
  * itself, so the CSS ruled-paper lines/dots are intentionally hidden — Monaco's
  * own background already shows. The line height still equals the rule spacing,
  * so switching back to a paper theme lands text on the lines unchanged. */
+
 :root[data-theme='skeuomorph'][data-editor-theme='midnight']
   .region--editor
   .monaco-editor
@@ -772,331 +494,8 @@
   background-image: none;
 }
 
-/* --- Shell: brushed-metal frame around a recessed dark-glass screen ------ */
-:root[data-theme='skeuomorph'] .region--shell {
-  background: linear-gradient(180deg, #cdd1d8, #b4b9c2);
-}
-
-:root[data-theme='skeuomorph'] .region--shell .region__body--terminal {
-  background: transparent;
-  /* The black console fills the whole area under the header — no inset gap. */
-  padding: 0;
-}
-
-:root[data-theme='skeuomorph'] .terminal {
-  position: relative;
-  border-radius: 0;
-  background: #080a07;
-  border: none;
-  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.85);
-}
-
-/* Glass sheen across the top of the recessed screen. */
-:root[data-theme='skeuomorph'] .terminal::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 42%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent);
-  pointer-events: none;
-}
-
-:root[data-theme='skeuomorph'] .shell-toggle {
-  border: 1px solid #9498a1;
-  border-radius: 8px;
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 1px 2px rgba(0, 0, 0, 0.25);
-}
-
-:root[data-theme='skeuomorph'] .shell-toggle__btn {
-  background: linear-gradient(180deg, #fbfbfd, #cdd1d8);
-  color: #5a5e66;
-}
-
-:root[data-theme='skeuomorph'] .shell-toggle__btn + .shell-toggle__btn {
-  border-left: 1px solid #9498a1;
-}
-
-:root[data-theme='skeuomorph'] .shell-toggle__btn:hover {
-  background: linear-gradient(180deg, #fff, #d6dae1);
-  color: #2e3138;
-}
-
-:root[data-theme='skeuomorph'] .shell-toggle__btn--active {
-  background: linear-gradient(180deg, #bcc0c8, #d6dae1);
-  color: #2e3138;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.32);
-}
-
-:root[data-theme='skeuomorph'] .conn-control__select {
-  border-radius: 8px;
-  border: 1px solid #9498a1;
-  background: linear-gradient(180deg, #fbfbfd, #cdd1d8);
-  color: #3a3d44;
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 1px 2px rgba(0, 0, 0, 0.22);
-}
-
-/* --- Status bar: brushed metal with a glossy connection LED -------------- */
-:root[data-theme='skeuomorph'] .statusbar {
-  background: linear-gradient(180deg, #c9cdd4, #a9aeb8);
-  border-top: 1px solid #fff;
-  color: #3a3d44;
-}
-
-:root[data-theme='skeuomorph'] .statusbar__conn--connected .statusbar__dot {
-  background: radial-gradient(circle at 30% 30%, #9dffb6, #15a64a);
-  box-shadow:
-    0 0 5px rgba(33, 200, 90, 0.8),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.3);
-}
-
-:root[data-theme='skeuomorph'] .statusbar__flash {
-  border-radius: 7px;
-  background: linear-gradient(180deg, #fbfbfd, #cdd1d8);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-:root[data-theme='skeuomorph'] .statusbar__update-btn {
-  border-radius: 7px;
-  color: #2a2008;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 1px 2px rgba(0, 0, 0, 0.25);
-}
-
-/* ===========================================================================
- * Dark Skeuomorph (issue #91) — the SAME structural treatments as the light
- * Skeuomorph skin above, in a cohesive dark palette. Each rule mirrors its
- * `data-theme='skeuomorph'` counterpart: dark brushed-metal chrome, glossy-dark
- * pills, the same brass knobs, dark green felt source control, deep-slate ruled
- * paper, the recessed green-phosphor console and a dark metal status bar. The
- * Monaco editor (snakie-dark) and xterm (DARK_TERMINAL_THEME) carry the matching
- * dark-paper / phosphor palettes in their own components.
- * ========================================================================= */
-
-/* Chrome speaks the Soft Shell UI font (Plus Jakarta Sans, #576); editor/console/trees mono. */
-:root[data-theme='dark'] .toolbar,
-:root[data-theme='dark'] .btn,
-:root[data-theme='dark'] .panel-header,
-:root[data-theme='dark'] .activitybar,
-:root[data-theme='dark'] .activitybar__item,
-:root[data-theme='dark'] .statusbar,
-:root[data-theme='dark'] .shell-toggle__btn,
-:root[data-theme='dark'] .editor-tab,
-:root[data-theme='dark'] .localtree__title,
-:root[data-theme='dark'] .devicetree__title {
-  font-family: var(--font-ui);
-}
-
-/* Metal backdrop shows through any seams between panels. */
-:root[data-theme='dark'] .shell {
-  background: linear-gradient(180deg, #25272c, #16181c);
-}
-
-/* --- Toolbar: dark brushed aluminium ------------------------------------- */
-:root[data-theme='dark'] .toolbar {
-  height: 60px;
-  background: linear-gradient(180deg, #34373d, #25272c 52%, #1c1e22);
-  border-bottom: 1px solid #0f1013;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 1px 0 rgba(0, 0, 0, 0.5);
-}
-
-:root[data-theme='dark'] .toolbar__divider {
-  width: 2px;
-  background: linear-gradient(#15171b, #34373d);
-  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.05);
-}
-
-:root[data-theme='dark'] .toolbar__wordmark {
-}
-
-/* New / Save: one dark brushed-metal segmented control. */
-:root[data-theme='dark'] .toolbar__seg {
-  gap: 0;
-  border-radius: 9px;
-  border: 1px solid #15171b;
-  background: linear-gradient(180deg, #3a3d44, #25272c);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 1px 2px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-}
-
-:root[data-theme='dark'] .toolbar__seg .btn {
-  width: 44px;
-  height: 38px;
-  padding: 0;
-  justify-content: center;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: #c2c6cd;
-}
-
-:root[data-theme='dark'] .toolbar__seg .btn:hover {
-  border: none;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-:root[data-theme='dark'] .toolbar__seg .btn:active:not(:disabled) {
-  transform: none;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
-}
-
-/* --- Buttons: glossy bevelled dark pills --------------------------------- */
-:root[data-theme='dark'] .btn {
-  border-radius: 9px;
-  border: 1px solid #15171b;
-  background: linear-gradient(180deg, #3a3d44, #25272c);
-  color: #d2d6dd;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-:root[data-theme='dark'] .btn:hover {
-  border-color: #4d515a;
-}
-
-:root[data-theme='dark'] .btn:active:not(:disabled) {
-  transform: none;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
-}
-
-:root[data-theme='dark'] .btn--primary {
-  border-radius: 21px;
-  background: linear-gradient(180deg, #4fce6e, #2f9a48 52%, #1f7a38);
-  border: 1px solid #14512a;
-  color: #f3fff5;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.35),
-    0 2px 4px rgba(0, 0, 0, 0.5);
-}
-
-:root[data-theme='dark'] .btn--danger {
-  border-radius: 21px;
-  background: linear-gradient(180deg, #ef7e6c, #cf4434 52%, #a8301f);
-  border: 1px solid #7a2316;
-  color: #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.35),
-    0 2px 4px rgba(0, 0, 0, 0.5);
-}
-
-/* Domed Run / Stop pills in the toolbar get the roomier hardware padding. */
-:root[data-theme='dark'] .toolbar .btn--primary,
-:root[data-theme='dark'] .toolbar .btn--danger {
-  padding: 10px 22px;
-}
-
-:root[data-theme='dark'] .btn--ghost {
-  background: linear-gradient(180deg, #34373d, #25272c);
-}
-
-:root[data-theme='dark'] .btn--ghost.is-active {
-  background: linear-gradient(180deg, #202226, #16181c);
-  border-color: #15171b;
-  color: #e9c878;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
-}
-
-/* The theme toggle is a round brass knob — reads fine on dark, so keep it. */
-:root[data-theme='dark'] .btn--knob {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  justify-content: center;
-  border-radius: 50%;
-  border: 1px solid #7a531a;
-  background: radial-gradient(circle at 50% 30%, #f7e6a8, #e2bd6a 40%, #c4881d 72%, #9a6716);
-  color: #4a3209;
-  box-shadow:
-    inset 0 2px 1px rgba(255, 255, 255, 0.65),
-    inset 0 -4px 6px rgba(60, 38, 6, 0.6),
-    0 2px 4px rgba(0, 0, 0, 0.6);
-}
-
-:root[data-theme='dark'] .btn--knob:hover {
-  border-color: #8a5f15;
-}
-
-:root[data-theme='dark'] .btn--knob:active:not(:disabled) {
-  box-shadow: inset 0 3px 5px rgba(40, 26, 4, 0.7);
-}
-
-/* Pressed-in (concave) hardware key for a shown panel's collapse knob. */
-:root[data-theme='dark'] .btn--knob.is-active {
-  border-color: #8a5f15;
-  background: radial-gradient(circle at 50% 68%, #d0a13a, #a06c16 58%, #7a5212);
-  color: #2e1f06;
-  box-shadow:
-    inset 0 3px 5px rgba(40, 26, 4, 0.7),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.18);
-}
-
-/* --- Activity bar: near-black brushed metal ------------------------------ */
-:root[data-theme='dark'] .activitybar {
-  background: linear-gradient(180deg, #25272c, #131418);
-  border-right: 1px solid #0c0d10;
-  box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.6);
-}
-
-:root[data-theme='dark'] .activitybar__item {
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: #8a8f98;
-  box-shadow: none;
-}
-
-:root[data-theme='dark'] .activitybar__item:hover {
-  border: none;
-  color: #d6dae1;
-}
-
-:root[data-theme='dark'] .activitybar__item:active {
-  transform: none;
-  box-shadow: none;
-}
-
-:root[data-theme='dark'] .activitybar__item.is-active {
-  border: none;
-  background: linear-gradient(180deg, #3d4047, #25272c);
-  color: #ffd36b;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 1px 2px rgba(0, 0, 0, 0.6);
-}
-
-/* --- Panel headers: dark brushed metal ----------------------------------- */
-:root[data-theme='dark'] .panel-header {
-  background: linear-gradient(180deg, #313439, #23252a);
-  border-bottom: 1px solid #15171b;
-  color: #b6bbc3;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-/* --- Resize handles: metal seams ----------------------------------------- */
-:root[data-theme='dark'] .resize-handle {
-  background: #2c2f36;
-}
-
-:root[data-theme='dark'] .resize-handle:hover,
-:root[data-theme='dark'] .resize-handle[data-resize-handle-active] {
-  background: #4d515a;
-}
-
 /* --- Source Control: dark green felt with slate-paper inputs -------------- */
+
 :root[data-theme='dark'] .git {
   position: relative;
   background-color: #1a3326;
@@ -1110,6 +509,7 @@
 }
 
 /* Stitched-leather inset border framing the felt panel content. */
+
 :root[data-theme='dark'] .git::before {
   content: '';
   position: absolute;
@@ -1175,61 +575,6 @@
   color: #fff;
 }
 
-/* --- Packages: manila tags on dark felt ---------------------------------- */
-/* Same manila-tag layout as the light skeuomorph skin, on the darker felt the
- * dark Source Control view uses, so the panel reads correctly in dark mode. */
-
-/* --- Editor: dark "paper" tabs ------------------------------------------- */
-/* Surface painted on the header row so tabs + Find button share it (issue #137). */
-:root[data-theme='dark'] .editor-header {
-  background: linear-gradient(180deg, #26282e, #1d1f24);
-  border-bottom: 1px solid #131418;
-}
-
-:root[data-theme='dark'] .editor-tabs {
-  background: transparent;
-  border-bottom: none;
-}
-
-:root[data-theme='dark'] .editor-header__actions .btn {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: #9398a1;
-}
-
-:root[data-theme='dark'] .editor-header__actions .btn:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: transparent;
-}
-
-:root[data-theme='dark'] .editor-header__actions .btn[aria-pressed='true'] {
-  background: var(--editor-paper-band);
-  border-color: transparent;
-  color: #d8dce3;
-}
-
-:root[data-theme='dark'] .editor-tab {
-  background: transparent;
-  color: #9398a1;
-  border-right: 1px solid #131418;
-}
-
-:root[data-theme='dark'] .editor-tab:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-:root[data-theme='dark'] .editor-tab--active {
-  background: var(--editor-paper-band);
-  color: #d8dce3;
-  border-radius: 8px 8px 0 0;
-  box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.4);
-}
-
-:root[data-theme='dark'] .editor-tab__dirty {
-  background: #d6a23f;
-}
-
 :root[data-theme='dark'] .region--editor .region__body--editor,
 :root[data-theme='dark'] .editor-empty {
   background: var(--editor-region-bg);
@@ -1241,6 +586,7 @@
  * `--editor-rule-spacing`, equal to Monaco's line height so text sits on the
  * lines. `:not([data-…])` covers the first paint before the settings store sets
  * the attribute. */
+
 :root[data-theme='dark'][data-editor-paper='lines'] .region--editor .monaco-editor .lines-content,
 :root[data-theme='dark']:not([data-editor-paper]) .region--editor .monaco-editor .lines-content {
   background-image: repeating-linear-gradient(
@@ -1250,6 +596,7 @@
 }
 
 /* Squared-grid dots — subtle, where the ruled lines would meet. */
+
 :root[data-theme='dark'][data-editor-paper='dots'] .region--editor .monaco-editor .lines-content {
   background-image: radial-gradient(circle, var(--editor-paper-dot) 1px, transparent 1.5px);
   background-size: var(--editor-rule-spacing) var(--editor-rule-spacing);
@@ -1265,111 +612,16 @@
 }
 
 /* Red margin rule down the right edge of the gutter; hidden when paper is off. */
+
 :root[data-theme='dark']:not([data-editor-paper='off']) .region--editor .monaco-editor .margin {
   box-shadow: inset -2px 0 0 var(--editor-margin-rule);
 }
 
 /* Opaque editor themes (Midnight, #84) paint their own surface, so the CSS
  * ruled-paper lines are intentionally hidden. */
+
 :root[data-theme='dark'][data-editor-theme='midnight'] .region--editor .monaco-editor .lines-content {
   background-image: none;
-}
-
-/* --- Shell: dark brushed-metal frame around a recessed dark-glass screen -- */
-:root[data-theme='dark'] .region--shell {
-  background: linear-gradient(180deg, #25272c, #1a1c20);
-}
-
-:root[data-theme='dark'] .region--shell .region__body--terminal {
-  background: transparent;
-  /* The black console fills the whole area under the header — no inset gap. */
-  padding: 0;
-}
-
-:root[data-theme='dark'] .terminal {
-  position: relative;
-  border-radius: 0;
-  background: #080a07;
-  border: none;
-  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9);
-}
-
-/* Glass sheen across the top of the recessed screen. */
-:root[data-theme='dark'] .terminal::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 42%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent);
-  pointer-events: none;
-}
-
-:root[data-theme='dark'] .shell-toggle {
-  border: 1px solid #15171b;
-  border-radius: 8px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-:root[data-theme='dark'] .shell-toggle__btn {
-  background: linear-gradient(180deg, #34373d, #25272c);
-  color: #c2c6cd;
-}
-
-:root[data-theme='dark'] .shell-toggle__btn + .shell-toggle__btn {
-  border-left: 1px solid #15171b;
-}
-
-:root[data-theme='dark'] .shell-toggle__btn:hover {
-  background: linear-gradient(180deg, #3d4047, #2a2c30);
-  color: #e9edf2;
-}
-
-:root[data-theme='dark'] .shell-toggle__btn--active {
-  background: linear-gradient(180deg, #202226, #16181c);
-  color: #e9edf2;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.62);
-}
-
-:root[data-theme='dark'] .conn-control__select {
-  border-radius: 8px;
-  border: 1px solid #15171b;
-  background: linear-gradient(180deg, #34373d, #25272c);
-  color: #d2d6dd;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-/* --- Status bar: dark brushed metal with a glossy connection LED ---------- */
-:root[data-theme='dark'] .statusbar {
-  background: linear-gradient(180deg, #2c2f35, #1c1e22);
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  color: #c2c6cd;
-}
-
-:root[data-theme='dark'] .statusbar__conn--connected .statusbar__dot {
-  background: radial-gradient(circle at 30% 30%, #9dffb6, #15a64a);
-  box-shadow:
-    0 0 5px rgba(33, 200, 90, 0.8),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.4);
-}
-
-:root[data-theme='dark'] .statusbar__flash {
-  border-radius: 7px;
-  background: linear-gradient(180deg, #34373d, #25272c);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-:root[data-theme='dark'] .statusbar__update-btn {
-  border-radius: 7px;
-  color: #2a2008;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 * {
@@ -1394,14 +646,18 @@ body {
   color: var(--text);
 }
 
-/* One readable font everywhere (JetBrains Mono), anti-aliased for crispness. */
+/* Chrome speaks the UI font (Plus Jakarta Sans); editor, console and trees stay mono. */
 .toolbar,
-.activitybar,
+.btn,
 .panel-header,
+.activitybar,
+.activitybar__item,
+.statusbar,
+.shell-toggle__btn,
+.editor-tab,
 .localtree__title,
-.devicetree__title,
-.btn {
-  font-family: var(--font-mono);
+.devicetree__title {
+  font-family: var(--font-ui);
 }
 
 /* --------------------------------------------------------------------------
@@ -1607,8 +863,7 @@ body {
   justify-content: center;
 }
 
-.btn-seg .btn,
-:root[data-theme='skeuomorph'] .btn-seg .btn {
+.btn-seg .btn {
   border: none;
   border-radius: 0;
   background: transparent;
@@ -1617,18 +872,15 @@ body {
 
 /* Hairline between segments. On the button's own left edge rather than a
    pseudo-element, so it goes when the button does. */
-.btn-seg .btn + .btn,
-:root[data-theme='skeuomorph'] .btn-seg .btn + .btn {
+.btn-seg .btn + .btn {
   border-left: var(--border-w) solid var(--shellbd, var(--border));
 }
 
-.btn-seg .btn:hover:not(:disabled),
-:root[data-theme='skeuomorph'] .btn-seg .btn:hover:not(:disabled) {
+.btn-seg .btn:hover:not(:disabled) {
   background: var(--bg-elevated);
 }
 
-.btn-seg .btn:active:not(:disabled),
-:root[data-theme='skeuomorph'] .btn-seg .btn:active:not(:disabled) {
+.btn-seg .btn:active:not(:disabled) {
   transform: none;
   box-shadow: var(--pixel-shadow-active, inset 0 2px 4px rgba(0, 0, 0, 0.3));
 }
@@ -1641,8 +893,7 @@ body {
  * red cross for the sync outcome using a doubled class (0,2,0). Setting `color`
  * here would be (0,3,0) and silently win, so a completed sync would stop being
  * green the moment auto-sync was on — which is most of the time. */
-.btn-seg .btn.is-active,
-:root[data-theme='skeuomorph'] .btn-seg .btn.is-active {
+.btn-seg .btn.is-active {
   background: var(--bg-sunken);
 }
 
@@ -2240,8 +1491,8 @@ body {
    gap (a warm --stitch thread — a darker parchment tone, NOT grey). The handle is
    a transparent grabbable track; a centred dashed pseudo-element draws the stitch.
    Theme-scoped so it out-specifies the skins' grey `.resize-handle` fill. */
-:root[data-theme] .shell__panels > .resize-handle,
-:root[data-theme] .shell__vgroup > .resize-handle {
+:root .shell__panels > .resize-handle,
+:root .shell__vgroup > .resize-handle {
   background: transparent;
   position: relative;
 }
@@ -2250,25 +1501,25 @@ body {
    transparent gap; a WIDER transparent `::before` keeps it easy to grab. Its
    thin footprint (2px) + the workspace padding below make the gap BETWEEN panels
    match the margin AROUND them (consistent spacing). */
-:root[data-theme] .shell__panels > .resize-handle {
+:root .shell__panels > .resize-handle {
   width: 2px;
 }
-:root[data-theme] .shell__vgroup > .resize-handle {
+:root .shell__vgroup > .resize-handle {
   height: 2px;
 }
-:root[data-theme] .shell__panels > .resize-handle::before,
-:root[data-theme] .shell__vgroup > .resize-handle::before {
+:root .shell__panels > .resize-handle::before,
+:root .shell__vgroup > .resize-handle::before {
   content: '';
   position: absolute;
 }
-:root[data-theme] .shell__panels > .resize-handle::before {
+:root .shell__panels > .resize-handle::before {
   top: 0;
   bottom: 0;
   left: 50%;
   width: 10px;
   transform: translateX(-50%);
 }
-:root[data-theme] .shell__vgroup > .resize-handle::before {
+:root .shell__vgroup > .resize-handle::before {
   left: 0;
   right: 0;
   top: 50%;
@@ -2535,7 +1786,6 @@ body {
   gap: 0.2rem;
   width: 44px;
   height: 44px;
-  font-family: var(--font-pixel);
   font-size: 1rem;
   color: var(--text-muted);
   background: var(--bg-sunken);

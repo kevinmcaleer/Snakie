@@ -128,6 +128,7 @@ import { useViewportSize } from '../hooks/useViewportSize'
 import { BoardPip, CompactSheet, type SheetTab } from './CompactSheet'
 import { useLivePins } from '../store/sim-pins-live'
 import { isSheetMin, nextSheetSnap, sheetBarPx, sheetSnaps } from './sheet-snap'
+import { openCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 import { LessonSeeder } from './LessonSeeder'
 import { LessonSheetNav, LessonView } from './LessonView'
 import { useTutorials } from '../store/tutorials'
@@ -268,7 +269,10 @@ export function AppShell(): JSX.Element {
   const { theme, setTheme } = useTheme()
   // Breadboard background choice (#…) — streamed to the Board View window alongside
   // the theme so its wiring canvas repaints live when the setting changes.
-  const { breadboardBg } = useEditorSettings()
+  const { breadboardBg, density, setDensity } = useEditorSettings()
+  // The menu subscription is set up once, so it reaches the CURRENT setter.
+  const setDensityRef = useRef(setDensity)
+  setDensityRef.current = setDensity
 
   // The active file feeds the floating Board View window. Reading it here lets
   // us stream every edit / theme change to that window over IPC so it updates
@@ -516,6 +520,16 @@ export function AppShell(): JSX.Element {
     const [, sheet = 0] = group.getLayout()
     if (isSheetMin(sheet, snaps)) setSheetSize(snaps[1], true)
   }, [setSheetSize])
+  // Phones: opening the instrument catalogue (#1387) from the sheet folds the
+  // sheet down to its bar, so the catalogue gets the screen. Open on a card
+  // brings the sheet back up with that instrument showing.
+  const catalogTab = useInstrumentCatalog()
+  useEffect(() => {
+    if (!catalogTab.focused || !compactRef.current) return
+    const snaps = sheetSnaps(columnHeight())
+    setSheetSize(snaps[0], true)
+  }, [catalogTab.focused, setSheetSize])
+
   // --- Lessons (#1416, epic #1412) ------------------------------------------
   // A lesson reads at about a third of the window on a wide screen (the width
   // Kev approved), and the learner's own drag is remembered. Leaving Learn puts
@@ -727,6 +741,12 @@ export function AppShell(): JSX.Element {
     () => normaliseVisibility(visibilityRaw, initialDefaultsRef.current as Record<string, boolean>),
     [visibilityRaw]
   )
+  // The instrument catalogue tab (#1387) suggests for the file on the board and
+  // says which instruments are already showing.
+  const catalogProps = useMemo(
+    () => ({ source: boardSource, isPython: boardIsPython, shown: visibility }),
+    [boardSource, boardIsPython, visibility]
+  )
   const setVisibility = setVisibilityRaw as (v: InstrumentVisibility) => void
 
   // Set one kind's dock visibility directly (used by the close→hide flow and the
@@ -897,10 +917,12 @@ export function AppShell(): JSX.Element {
         recentFolders,
         // Connect/Disconnect, Stop, Soft Reset and Sync follow the board (#918).
         connected: menuConnected,
-        hasSyncedFiles: menuSync.syncedPaths.length > 0
+        hasSyncedFiles: menuSync.syncedPaths.length > 0,
+        // View ▸ Density follows the Settings choice (#1381).
+        density
       })
     )
-  }, [layout.active, activeId, recentFolders, menuConnected, menuSync.syncedPaths.length])
+  }, [layout.active, activeId, recentFolders, menuConnected, menuSync.syncedPaths.length, density])
   useEffect(() => {
     const off = window.api.board.onClosed(() => {
       if (poppedFromBoardRef.current) {
@@ -1478,6 +1500,9 @@ export function AppShell(): JSX.Element {
     setVisibility(next)
     setDockOpen(true)
     revealSheetInstruments()
+    // A sheet folded down to its bar (e.g. by the instrument catalogue) comes
+    // back up, or the instrument would open where nobody can see it.
+    if (compactRef.current) raiseSheetIfMin()
     // And SCROLL IT INTO VIEW. The dock is a column with the mini board and the
     // always-on Plotter above, so a newly shown instrument lands below the fold
     // on a laptop screen — "opened" in the sense that it exists somewhere, which
@@ -1736,6 +1761,7 @@ export function AppShell(): JSX.Element {
     const off = window.api.menu.onCommand((id) => {
       runMenuCommand(id, {
         switchWorkspace: (target) => switchWorkspaceRef.current(target),
+        setDensity: (d) => setDensityRef.current(d),
         showShortcuts: () => setShortcutsOpen(true),
         openFolder: () => {
           revealFiles()
@@ -1998,6 +2024,7 @@ export function AppShell(): JSX.Element {
                   <Panel order={1} minSize={20}>
                     <div className="shell__editor-region">
                       <EditorArea
+                        catalog={catalogProps}
                         chatOpen={!rightCollapsed}
                         onToggleChat={IS_WEB ? undefined : () => toggle(rightRef)}
                         partsNotice={
@@ -2087,7 +2114,7 @@ export function AppShell(): JSX.Element {
                 </PanelGroup>
                 {/* The wide-screen mini board floats over the code (#1403), the
                     same card as the phone's floating board. */}
-                {!compact && dockWorkspace && !focus && !lessonWriting && (
+                {!compact && dockWorkspace && !focus && !lessonWriting && !catalogTab.focused && (
                   <FloatingBoard source={boardSource} isPython={boardIsPython} held={pipHeld} />
                 )}
                 {/* Reopen rail (#592): when the console is collapsed to nothing, a
@@ -2237,8 +2264,8 @@ export function AppShell(): JSX.Element {
             onToggleOpen={() => setDockOpen(!dockOpen)}
             onPick={(id) => {
               if (id === null) {
-                setRailSelected(null)
-                setDockOpen(true)
+                // All instruments opens the full-page catalogue (#1387).
+                openCatalog()
                 return
               }
               if (dockOpen && railSelected === id) {

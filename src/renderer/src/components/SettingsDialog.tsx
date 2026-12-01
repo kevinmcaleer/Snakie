@@ -7,7 +7,8 @@ import {
   MAX_LINE_SPACING,
   type EditorPaper,
   type BreadboardBg,
-  type BlockShape
+  type BlockShape,
+  type Density
 } from '../store/settings'
 import { EDITOR_THEME_LIST } from '../store/editorThemes'
 import { useFocusTrap } from '../hooks/useFocusTrap'
@@ -53,6 +54,16 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'appearance', label: 'Appearance' },
   { id: 'editor', label: 'Editor' },
   { id: 'chat', label: 'Chat' }
+]
+
+/** Chrome density (#1381): spacing only, never which features exist. */
+const DENSITY_OPTIONS: { value: Density; label: string; hint: string }[] = [
+  {
+    value: 'comfortable',
+    label: 'Comfortable',
+    hint: 'Bigger buttons, tabs and labels with more room: good for touch screens and classrooms'
+  },
+  { value: 'compact', label: 'Compact', hint: 'Smaller controls, more code and console on screen' }
 ]
 
 /** The app-wide skins (moved here from the toolbar toggle). "Light" is the
@@ -287,7 +298,9 @@ function AppearanceTab({
     blockShape,
     setBlockShape,
     blockLevel,
-    setBlockLevel
+    setBlockLevel,
+    density,
+    setDensity
   } = useEditorSettings()
   return (
     <>
@@ -305,6 +318,29 @@ function AppearanceTab({
               aria-checked={theme === opt.value}
               className={`settings-segment__btn${theme === opt.value ? ' is-active' : ''}`}
               onClick={() => setTheme(opt.value)}
+              title={opt.hint}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <h3 className="settings-section__title">Density</h3>
+        <p className="settings-section__hint">
+          Comfortable gives bigger buttons and tabs for touch screens. Compact fits more on
+          screen. Everything works the same in both.
+        </p>
+        <div className="settings-segment" role="radiogroup" aria-label="Density">
+          {DENSITY_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={density === opt.value}
+              className={`settings-segment__btn${density === opt.value ? ' is-active' : ''}`}
+              onClick={() => setDensity(opt.value)}
               title={opt.hint}
             >
               {opt.label}

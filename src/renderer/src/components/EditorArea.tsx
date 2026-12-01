@@ -14,6 +14,7 @@ import { useFloatBoard } from '../lib/float-board'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { useCourseBuilder } from '../store/course-builder'
 import { IClose, IHat } from './course-icons'
+import { blurCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 
 export interface EditorAreaProps {
   /** Whether the AI chat pane is open (drives the Chat toggle's state). */
@@ -24,6 +25,8 @@ export interface EditorAreaProps {
   /** The open file's parts check (#166), shown in the Drivers chip rather than as
    *  a banner above the app. Absent ⇒ nothing to say. */
   partsNotice?: PartsNotice
+  /** What the instrument catalogue (#1387) needs to suggest and label instruments. */
+  catalog?: { source: string; isPython: boolean; shown: Record<string, boolean> }
 }
 
 // Code-split Monaco: the editor (multi-MB chunk) is only loaded once a file is
@@ -49,6 +52,7 @@ const BlocksSplit = lazy(() => import('./BlocksSplit'))
 // first, and it must not wait on a chunk.
 const LessonEditor = lazy(() => import('./LessonEditor').then((m) => ({ default: m.LessonEditor })))
 const BlocksStart = lazy(() => import('./BlocksStart'))
+const InstrumentCatalog = lazy(() => import('./InstrumentCatalog'))
 
 /** Files opened as a table (Data View) rather than in the code editor (#274). */
 const DATA_FILE_RE = /\.(csv|tsv|tab)$/i
@@ -77,17 +81,32 @@ function isRobotFile(name: string | undefined): boolean {
 export function EditorArea({
   chatOpen = false,
   onToggleChat,
-  partsNotice
+  partsNotice,
+  catalog
 }: EditorAreaProps = {}): JSX.Element {
   const { openFiles, activeId, currentFolder } = useWorkspace()
+  const catalogTab = useInstrumentCatalog()
+  // Opening or switching to a file (from the tree, a link, a lesson) shows that
+  // file: the catalogue tab steps back but stays in the strip.
+  useEffect(() => {
+    blurCatalog()
+  }, [activeId])
   const layout = useWorkspaceLayout()
   const { setBlocksBoth } = layout
   // The course builder's lesson tab (#1423) sits first in the tab strip; picking
   // a file tab steps away from it, picking it again comes back.
   const builder = useCourseBuilder()
   const lessonTab = builder.tabOpen && builder.lesson && !builder.previewing ? builder.lesson : null
-  const showLesson = !!lessonTab && builder.tabFocused && (layout.active === 'code' || layout.active === 'blocks')
+  const showLesson =
+    !!lessonTab &&
+    builder.tabFocused &&
+    !catalogTab.focused &&
+    (layout.active === 'code' || layout.active === 'blocks')
   const { setTabFocused } = builder
+  // The instrument catalogue and the lesson take turns at the front.
+  useEffect(() => {
+    if (catalogTab.focused) setTabFocused(false)
+  }, [catalogTab.focused, setTabFocused])
   useEffect(() => {
     setTabFocused(false)
     // Only when the user picks a file tab, not on mount.
@@ -126,7 +145,8 @@ export function EditorArea({
     return [...projectNeeds, ...blocksNeeds.filter((n) => !keys.has(n.key))]
   }, [projectNeeds, blocksNeeds, showBlocks])
   const hasPartsNotice =
-    !!partsNotice && (partsNotice.missingImports.length > 0 || partsNotice.missingOnBoard.length > 0)
+    !!partsNotice &&
+    (partsNotice.missingImports.length > 0 || partsNotice.missingOnBoard.length > 0)
   const showDriverChip = chipView && (driverNeeds.length > 0 || hasPartsNotice)
 
   // The blocks emphasis is PER FILE, seeded from the workspace default (epic
@@ -158,9 +178,9 @@ export function EditorArea({
   // Pressing it clears the override and lets the workspace answer again.
   useEffect(() => {
     if (!activeId) return
-    setModes((m) => (activeId in m ? Object.fromEntries(
-      Object.entries(m).filter(([id]) => id !== activeId)
-    ) : m))
+    setModes((m) =>
+      activeId in m ? Object.fromEntries(Object.entries(m).filter(([id]) => id !== activeId)) : m
+    )
     // Only when the DOT changes — not on every file switch, which would throw
     // away an emphasis the learner set for a file they are still looking at.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,7 +256,10 @@ export function EditorArea({
           <button
             type="button"
             className={`lesson-tab-chip${showLesson ? ' is-on' : ''}`}
-            onClick={() => builder.setTabFocused(true)}
+            onClick={() => {
+              blurCatalog()
+              builder.setTabFocused(true)
+            }}
             title={`Lesson ${builder.lessonIndex + 1}: ${lessonTab.title}`}
           >
             <IHat />
@@ -305,7 +328,17 @@ export function EditorArea({
           </div>
         )}
       </div>
-      <div className="region__body region__body--editor">
+      <div className="region__body region__body--editor" style={{ position: 'relative' }}>
+        {catalogTab.focused && (
+          <Suspense fallback={null}>
+            <InstrumentCatalog
+              fileName={activeFile?.name}
+              source={catalog?.source ?? ''}
+              isPython={catalog?.isPython ?? false}
+              shown={catalog?.shown ?? {}}
+            />
+          </Suspense>
+        )}
         {showLesson ? (
           <Suspense fallback={<EditorPlaceholder text="Loading lesson…" />}>
             <LessonEditor />
@@ -333,7 +366,11 @@ export function EditorArea({
           </Suspense>
         ) : showBlocks ? (
           <Suspense fallback={<EditorPlaceholder text="Loading blocks…" />}>
-            <BlocksSplit mode={blocksMode} onModeChange={setBlocksMode} onDriverNeeds={setBlocksNeeds} />
+            <BlocksSplit
+              mode={blocksMode}
+              onModeChange={setBlocksMode}
+              onDriverNeeds={setBlocksNeeds}
+            />
           </Suspense>
         ) : showMpy ? (
           <Suspense fallback={<EditorPlaceholder text="Loading bytecode view…" />}>

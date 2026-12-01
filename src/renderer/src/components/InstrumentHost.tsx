@@ -9,10 +9,7 @@ import {
   type Stats
 } from './instrument-data'
 import {
-  AddInstrumentButton,
   InstrumentDock,
-  InstrumentToggle,
-  InstrumentToggleGroup,
   InstrumentWindow,
   type FloatProps
 } from './InstrumentWindow'
@@ -42,12 +39,11 @@ import { I2cDetectInstrument } from './I2cDetectInstrument'
 import { FontInstrument } from './FontInstrument'
 import { TurtleInstrument } from './TurtleInstrument'
 import { MiniBoardView } from './MiniBoardView'
+import { openCatalog } from '../lib/instrument-catalog'
 import {
   SINGLETON_IDS,
-  filterPalette,
-  groupInstruments,
   instrumentById,
-  instrumentsForBinds,
+  isShipped,
   isVisible,
   normaliseVisibility,
   type InstrumentDef,
@@ -681,140 +677,30 @@ function renderResolved(r: ResolvedInstrument, host: UseInstrumentsResult, float
 }
 
 /**
- * The grouped header rows + the `+ Add` palette trigger, built off the instrument
- * registry (#119). Two engraved groups (`INPUTS` / `OUTPUTS`) of icon-only
- * toggles, so the always-visible row stays readable at 13+ instruments; the
- * `both`-group I²C display lands in INPUTS (sensible default — it reads a bus).
- * In-use instruments (declared by the active file) carry an accent dot.
+ * The dock's one way to every instrument (#1387): it opens the full-page
+ * catalogue, which replaced the two rows of unlabelled icons and the `+ Add`
+ * palette. The rail's "All instruments" button does the same on a wide screen.
  */
-function DockHeader({
-  vis,
-  inUse,
-  onToggleVisible,
-  paletteOpen,
-  onTogglePalette
-}: {
-  vis: InstrumentVisibility
-  inUse: Set<string>
-  onToggleVisible: (id: string) => void
-  paletteOpen: boolean
-  onTogglePalette: () => void
-}): JSX.Element {
-  const { input, output } = groupInstruments()
-  const renderToggle = (def: InstrumentDef): JSX.Element => (
-    <InstrumentToggle
-      key={def.id}
-      id={def.id}
-      name={def.name}
-      accent={def.accent}
-      border={def.border}
-      icon={def.icon}
-      active={isVisible(vis, def.id)}
-      inUse={inUse.has(def.id)}
-      onToggle={() => onToggleVisible(def.id)}
-    />
-  )
+function BrowseInstrumentsButton(): JSX.Element {
   return (
-    <div className="instr-dock__header">
-      <InstrumentToggleGroup label="Inputs">{input.map(renderToggle)}</InstrumentToggleGroup>
-      <InstrumentToggleGroup label="Outputs">{output.map(renderToggle)}</InstrumentToggleGroup>
-      <AddInstrumentButton open={paletteOpen} onClick={onTogglePalette} />
-    </div>
-  )
-}
-
-/**
- * The `+ Add instrument` palette: a grouped catalogue (icon + name + one-line
- * description + in/out group) so EVERY instrument is reachable in ≤2 clicks even
- * though the always-visible toggle row stays uncluttered. A search box filters
- * by name/description ({@link filterPalette}); clicking an entry toggles its
- * visibility and closes the palette. Already-visible entries read as active.
- */
-function AddInstrumentPalette({
-  vis,
-  inUse,
-  onToggleVisible,
-  onClose
-}: {
-  vis: InstrumentVisibility
-  inUse: Set<string>
-  onToggleVisible: (id: string) => void
-  onClose: () => void
-}): JSX.Element {
-  const [query, setQuery] = useState('')
-  const matches = filterPalette(query)
-  const { input, output } = groupInstruments(matches)
-  const renderRow = (def: InstrumentDef): JSX.Element => {
-    const active = isVisible(vis, def.id)
-    return (
-      <li key={def.id}>
-        <button
-          type="button"
-          className={`instr-palette__row${active ? ' instr-palette__row--active' : ''}`}
-          style={{ '--toggle-accent': def.accent } as React.CSSProperties}
-          onClick={() => {
-            onToggleVisible(def.id)
-            onClose()
-          }}
-        >
-          <span className="instr-palette__icon" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" focusable="false">
-              <path
-                d={def.icon}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-          <span className="instr-palette__text">
-            <span className="instr-palette__name">
-              {def.name}
-              {inUse.has(def.id) && <span className="instr-palette__inuse">in use</span>}
-              {active && <span className="instr-palette__shown">shown</span>}
-            </span>
-            <span className="instr-palette__desc">{def.description}</span>
-          </span>
-        </button>
-      </li>
-    )
-  }
-  return (
-    <div className="instr-palette" role="dialog" aria-label="Add instrument">
-      <input
-        type="text"
-        className="instr-palette__search"
-        placeholder="Search instruments…"
-        value={query}
-        autoFocus
-        onChange={(e) => setQuery(e.target.value)}
-        aria-label="Search instruments"
-      />
-      <div className="instr-palette__groups">
-        {input.length > 0 && (
-          <div className="instr-palette__group">
-            <span className="instr-palette__group-label">Inputs</span>
-            <ul className="instr-palette__list">{input.map(renderRow)}</ul>
-          </div>
-        )}
-        {output.length > 0 && (
-          <div className="instr-palette__group">
-            <span className="instr-palette__group-label">Outputs</span>
-            <ul className="instr-palette__list">{output.map(renderRow)}</ul>
-          </div>
-        )}
-        {matches.length === 0 && <p className="instr-palette__empty">No instruments match.</p>}
-      </div>
+    <div className="instr-dock__header instr-dock__header--browse">
+      <button type="button" className="instr-dock__browse" onClick={openCatalog}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="5" height="5" rx="1" />
+          <rect x="9" y="2" width="5" height="5" rx="1" />
+          <rect x="2" y="9" width="5" height="5" rx="1" />
+          <path d="M11.5 9v5M9 11.5h5" strokeLinecap="round" />
+        </svg>
+        Browse all instruments
+      </button>
     </div>
   )
 }
 
 /**
  * THE DOCK REGION — the rightmost panel content (right of chat). Renders the
- * `INSTRUMENT DOCK` header (grouped Inputs/Outputs toggle rows + the `+ Add`
- * palette, all driven by the registry #119), then the visible docked windows:
+ * `INSTRUMENT DOCK` header (one "Browse all instruments" button that opens the
+ * catalogue, #1387), then the visible docked windows:
  * the per-pin scope/meter, the real Plotter, and a {@link PlaceholderInstrument}
  * for every other visible singleton (the #110–#121 panels replace those bodies).
  *
@@ -824,29 +710,20 @@ function AddInstrumentPalette({
 export function InstrumentDockRegion({
   host,
   vis,
-  inUse,
   onToggleVisible,
   hideMiniBoard = false
 }: {
   host: UseInstrumentsResult
   vis: InstrumentVisibility
-  /** Instrument ids the active file declares in-use (prominent in the header). */
-  inUse: Set<string>
+  /** Instrument ids the active file declares in-use. The rail and the catalogue
+   *  show them now (#1387); kept so callers need not change. */
+  inUse?: Set<string>
   onToggleVisible: (id: string) => void
   /** Hide the mini board pinned above the toggles — Board MODE shows the real
    *  embedded Board View beside the dock, so the mini twin is redundant. */
   hideMiniBoard?: boolean
 }): JSX.Element {
-  const [paletteOpen, setPaletteOpen] = useState(false)
-  // Merge the LIVE object bindings (from `inst.watch(pwm=…)` → `SNK BIND`) into the
-  // in-use set, so watching a real PWM lights up the Oscilloscope + Servo (an ADC
-  // the Multimeter, an I²C bus the scanner, …) — the object's TYPE drives which
-  // instruments the dock highlights, no matter whose code created it.
   const feed = useTelemetryFeed()
-  const inUseWithBinds = useMemo(() => {
-    const bound = instrumentsForBinds(feed.binds)
-    return bound.size === 0 ? inUse : new Set<string>([...inUse, ...bound])
-  }, [inUse, feed.binds])
   const scopeDocked = host.dockedItems.filter((r) => r.it.kind === 'scope')
   const meterDocked = host.dockedItems.filter((r) => r.it.kind === 'meter')
 
@@ -879,7 +756,9 @@ export function InstrumentDockRegion({
     (id) => id !== 'plotter' && isVisible(vis, id)
   )
     .map((id) => instrumentById(id))
-    .filter((d): d is InstrumentDef => d !== undefined)
+    // A hidden instrument (#1386) stays out of the dock even if a saved layout
+    // still has it switched on; the layout itself loads untouched.
+    .filter((d): d is InstrumentDef => d !== undefined && isShipped(d))
   return (
     <InstrumentDock
       top={
@@ -888,24 +767,8 @@ export function InstrumentDockRegion({
         // is right there; two boards would be redundant).
         hideMiniBoard ? undefined : <MiniBoardView source={host.source} isPython={host.isPython} />
       }
-      header={
-        <DockHeader
-          vis={vis}
-          inUse={inUseWithBinds}
-          onToggleVisible={onToggleVisible}
-          paletteOpen={paletteOpen}
-          onTogglePalette={() => setPaletteOpen((o) => !o)}
-        />
-      }
+      header={<BrowseInstrumentsButton />}
     >
-      {paletteOpen && (
-        <AddInstrumentPalette
-          vis={vis}
-          inUse={inUseWithBinds}
-          onToggleVisible={onToggleVisible}
-          onClose={() => setPaletteOpen(false)}
-        />
-      )}
       {isVisible(vis, 'scope') &&
         (scopeDocked.length > 0
           ? scopeDocked.map((r) => (
