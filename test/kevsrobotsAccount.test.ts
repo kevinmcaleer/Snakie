@@ -317,7 +317,7 @@ describe('KevsrobotsClient', () => {
     expect(await c1.sendWiring({ projectId: 1, robot: {} })).toMatchObject({ ok: false, error: expect.stringContaining('terms') })
     const notYours = fakeFetch(() => ({ status: 403, body: { detail: 'Not the project owner' } }))
     const c2 = new KevsrobotsClient(memoryStore(tokens()), notYours.fn, () => NOW)
-    expect(await c2.sendWiring({ projectId: 1, robot: {} })).toEqual({ ok: false, error: 'Not the project owner' })
+    expect(await c2.sendWiring({ projectId: 1, robot: {} })).toEqual({ ok: false, error: 'Not the project owner', status: 403 })
   })
 
   it('signs out by forgetting the tokens and revoking them', async () => {

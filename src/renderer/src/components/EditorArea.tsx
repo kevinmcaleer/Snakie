@@ -12,6 +12,8 @@ import { useProjectDriverNeeds } from './use-project-driver-needs'
 import { ShowBoardButton } from './FloatingBoard'
 import { useFloatBoard } from '../lib/float-board'
 import { useViewportSize } from '../hooks/useViewportSize'
+import { useCourseBuilder } from '../store/course-builder'
+import { IClose, IHat } from './course-icons'
 
 export interface EditorAreaProps {
   /** Whether the AI chat pane is open (drives the Chat toggle's state). */
@@ -45,6 +47,7 @@ const BlocksSplit = lazy(() => import('./BlocksSplit'))
 // CREATE a blocks program, so picking Blocks with nothing open is a door rather
 // than a dead end. Small and not code-split — it is what the workspace shows
 // first, and it must not wait on a chunk.
+const LessonEditor = lazy(() => import('./LessonEditor').then((m) => ({ default: m.LessonEditor })))
 const BlocksStart = lazy(() => import('./BlocksStart'))
 
 /** Files opened as a table (Data View) rather than in the code editor (#274). */
@@ -79,6 +82,17 @@ export function EditorArea({
   const { openFiles, activeId, currentFolder } = useWorkspace()
   const layout = useWorkspaceLayout()
   const { setBlocksBoth } = layout
+  // The course builder's lesson tab (#1423) sits first in the tab strip; picking
+  // a file tab steps away from it, picking it again comes back.
+  const builder = useCourseBuilder()
+  const lessonTab = builder.tabOpen && builder.lesson && !builder.previewing ? builder.lesson : null
+  const showLesson = !!lessonTab && builder.tabFocused && (layout.active === 'code' || layout.active === 'blocks')
+  const { setTabFocused } = builder
+  useEffect(() => {
+    setTabFocused(false)
+    // Only when the user picks a file tab, not on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId])
   const hasFiles = openFiles.length > 0
   const activeFile = openFiles.find((f) => f.id === activeId) ?? null
   const showData = isDataFile(activeFile?.name)
@@ -218,6 +232,37 @@ export function EditorArea({
       onKeyDownCapture={onKeyDownCapture}
     >
       <div className="editor-header">
+        {lessonTab && (
+          <button
+            type="button"
+            className={`lesson-tab-chip${showLesson ? ' is-on' : ''}`}
+            onClick={() => builder.setTabFocused(true)}
+            title={`Lesson ${builder.lessonIndex + 1}: ${lessonTab.title}`}
+          >
+            <IHat />
+            <span>
+              Lesson {builder.lessonIndex + 1} · {lessonTab.title}
+            </span>
+            <span
+              className="lesson-tab-chip__x"
+              role="button"
+              tabIndex={0}
+              aria-label="Close the lesson tab"
+              onClick={(e) => {
+                e.stopPropagation()
+                builder.closeTab()
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.stopPropagation()
+                  builder.closeTab()
+                }
+              }}
+            >
+              <IClose size={11} />
+            </span>
+          </button>
+        )}
         <EditorTabs />
         {(onToggleChat || showCode || showDriverChip || showBoardButton) && (
           <div className="editor-header__actions">
@@ -261,7 +306,11 @@ export function EditorArea({
         )}
       </div>
       <div className="region__body region__body--editor">
-        {!hasFiles ? (
+        {showLesson ? (
+          <Suspense fallback={<EditorPlaceholder text="Loading lesson…" />}>
+            <LessonEditor />
+          </Suspense>
+        ) : !hasFiles ? (
           // In the Blocks workspace an empty editor is an opportunity, not a
           // gap: it is where the "Draw a square" starter and "new blocks
           // program" live (#1013). Everywhere else the plain placeholder is

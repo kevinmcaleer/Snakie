@@ -129,6 +129,7 @@ export function createWebKevsrobotsApi(): KevsrobotsApi {
     listProjects: () => client.listProjects(),
     sendWiring: (payload) => client.sendWiring(payload),
     createProject: (payload) => client.createProject(payload),
-    sendRobot: (payload) => client.sendRobot(payload)
+    sendRobot: (payload) => client.sendRobot(payload),
+    publishCourse: (payload) => client.publishCourse(payload)
   }
 }

@@ -131,6 +131,9 @@ import { isSheetMin, nextSheetSnap, sheetBarPx, sheetSnaps } from './sheet-snap'
 import { LessonSeeder } from './LessonSeeder'
 import { LessonSheetNav, LessonView } from './LessonView'
 import { useTutorials } from '../store/tutorials'
+import { useCourseBuilder } from '../store/course-builder'
+import { CoursePreviewBanner } from './CoursePreviewBanner'
+import { OPEN_LEARN_EVENT } from '../lib/course-actions'
 import './AppShell.css'
 
 /**
@@ -518,6 +521,28 @@ export function AppShell(): JSX.Element {
   // Kev approved), and the learner's own drag is remembered. Leaving Learn puts
   // the side panel back to the width it had before.
   const tutorials = useTutorials()
+  // Writing a lesson in the course builder (#1423): the lesson
+  // gets the editor area's full height, so the console folds away and the
+  // floating board steps aside until a code tab is picked again. Not saved to
+  // the layout: it is a reading position, not a preference.
+  const builder = useCourseBuilder()
+  const lessonWriting = builder.tabFocused && !!builder.lesson
+  const lessonWritingRef = useRef(lessonWriting)
+  lessonWritingRef.current = lessonWriting
+  const shellBeforeWriting = useRef<boolean | null>(null)
+  useEffect(() => {
+    const shell = shellRef.current
+    if (!shell) return
+    if (lessonWriting) {
+      shellBeforeWriting.current = layout.workspace.shellCollapsed
+      shell.collapse()
+    } else if (shellBeforeWriting.current !== null) {
+      if (!shellBeforeWriting.current && !layout.focus) shell.expand()
+      shellBeforeWriting.current = null
+    }
+    // Only when writing starts or stops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonWriting])
   const lessonOpen = !!tutorials.course && tutorials.lessonIndex >= 0
   const lessonKey = lessonOpen ? `${tutorials.course?.id}#${tutorials.lessonIndex}` : ''
   const beforeLearnSize = useRef<number | null>(null)
@@ -626,7 +651,7 @@ export function AppShell(): JSX.Element {
     // Electronics collapses the centre column (code + console) so the Board View
     // fills the main area; the editor stays mounted behind the 0-width panel.
     sync(centreRef, ws.centreCollapsed)
-    sync(shellRef, focus || ws.shellCollapsed)
+    sync(shellRef, focus || lessonWritingRef.current || ws.shellCollapsed)
     sync(rightRef, ws.rightCollapsed)
   }, [layout.workspace, layout.active, focus])
   const applyGeomRef = useRef(applyWorkspaceGeometry)
@@ -1592,6 +1617,29 @@ export function AppShell(): JSX.Element {
     return () => window.removeEventListener(HELP_EVENT, handler)
   }, [setActivityView, setLeftCollapsed])
 
+  // The course builder and class links (#1421) ask for the Learn panel: show it
+  // (on a phone, open the drawer it lives in).
+  useEffect(() => {
+    const handler = (): void => {
+      setActivityView('learn')
+      setLeftCollapsed('files', false)
+      filesRef.current?.expand()
+      if (phone) setMenuOpen(true)
+    }
+    window.addEventListener(OPEN_LEARN_EVENT, handler)
+    return () => window.removeEventListener(OPEN_LEARN_EVENT, handler)
+  }, [setActivityView, setLeftCollapsed, phone])
+
+  // On a small screen, picking a lesson in the builder closes the drawer so the
+  // lesson tab (in the editor area) is what you see.
+  const builderLessonKey = builder.tabFocused && builder.lesson ? builder.lesson.id : ''
+  useEffect(() => {
+    if (!compact || !builderLessonKey) return
+    filesRef.current?.collapse()
+    setMenuOpen(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [builderLessonKey])
+
   // THE APP MENU'S COMMANDS (#914) — one subscription for the whole menu.
   //
   // File ▸ Open Folder… (#882): the main toolbar's folder icon was a duplicate of
@@ -1806,6 +1854,8 @@ export function AppShell(): JSX.Element {
       {/* #621: notices stack as compact one-line rows, so two showing at once
           costs two lines instead of two paragraphs. Each Notice announces itself
           politely, so the group needs no aria-live of its own. */}
+      {/* Previewing a course as a pupil (#1424): a calm row above the toolbar. */}
+      <CoursePreviewBanner />
       <NoticeStack>
         {showLibBanner && (
           <InstrumentLibBanner
@@ -1966,6 +2016,7 @@ export function AppShell(): JSX.Element {
                     {compact &&
                       dockWorkspace &&
                       !focus &&
+                      !lessonWriting &&
                       ((!pipHidden && !pipHeld) || pipPeek) &&
                       sheetTab !== 'board' && (
                         <BoardPip
@@ -2036,7 +2087,7 @@ export function AppShell(): JSX.Element {
                 </PanelGroup>
                 {/* The wide-screen mini board floats over the code (#1403), the
                     same card as the phone's floating board. */}
-                {!compact && dockWorkspace && !focus && (
+                {!compact && dockWorkspace && !focus && !lessonWriting && (
                   <FloatingBoard source={boardSource} isPython={boardIsPython} held={pipHeld} />
                 )}
                 {/* Reopen rail (#592): when the console is collapsed to nothing, a
