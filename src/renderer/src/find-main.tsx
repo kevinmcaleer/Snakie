@@ -16,7 +16,13 @@ import { FindReplace } from './components/FindReplace'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import '@fontsource/ibm-plex-mono/600.css'
+import '@fontsource/plus-jakarta-sans/400.css'
+import '@fontsource/plus-jakarta-sans/600.css'
+import '@fontsource/plus-jakarta-sans/700.css'
 import './index.css'
+// The Flat tokens (--panel, --sel, --green …) the panel is drawn with (#1379);
+// imported last, as in main.tsx.
+import './flat.css'
 
 /** Theme key shared with the editor window's `useTheme`. */
 const THEME_KEY = 'snakie.theme.v2'

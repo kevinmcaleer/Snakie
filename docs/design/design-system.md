@@ -58,12 +58,14 @@ makers wiring a robot. The design system exists so that every screen:
 | Panel | Sidebars, toolbar, side views | `--panel`, `--bg-elevated` | #f7f3ea | #1b1e18 |
 | Sunken | Headers, tracks, rows | `--panel2`, `--bg-sunken` | #ebe5d8 | #23271f |
 | Card / editor | The one card; dialogs | `--card`, `--editor` | #fbf8f1 | #23271f / #171a14 |
-| Hairline | Decorative separation | `--shellbd`, `--line` | #e2dccd | #2c3027 |
+| Hairline | Decorative separation, button edges | `--shellbd`, `--line` | #e2dccd | #2c3027 |
+| Input edge | Text boxes and dropdowns, the selected chip's ring (3:1) | `--border-control`, `--sel-ring` | #9b8b62 | #697260 |
 | Ink | Headings, body | `--head`, `--text` | #24261f | #e4e7df |
 | Ink 2 / 3 | Secondary, tertiary | `--txt2`, `--txt3` | #5b5a4f / #6b6858 | #a6ab9e / #9aa093 |
-| Ink 4 / 5 | Captions, placeholders (**fail today**) | `--txt4`, `--txt5` | #9a9686 / #a5a08e | #73766a |
+| Ink 4 / 5 | Captions, placeholders (AA since #1274) | `--txt4`, `--txt5` | #736f60 / #746f5d | #828678 |
 | **Green = pressable** | Primary buttons, Run, Add, links | `--green` fill + `--fl-on-primary`; `--greentext` for text actions; `--greenpill` | #1d8150 / #fff | #3fb97a / #0f2a1b |
-| **Red = stop, reset, errors** | Reset, destructive actions, error text | `--danger` (fill, with white) | #c2412d | #c2412d (text needs a lighter ink) |
+| State on / OK | Live, connected, saved, pinned, a bus line asserted (not pressable) | `--success` (same hue as green, different role; `test/actionGreen.test.ts` keeps `--green` on pressable things) | #1d8150 | #3fb97a |
+| **Red = stop, reset, errors** | Reset, destructive actions, error text | `--danger` (fill, with white); `--danger-ink` for text | #c2412d | #c2412d / text #d96c5b |
 | **Amber = warnings only** | The simulated-device dot, unsaved changes, warnings | `--warn`, `--gold`, `--goldbg` / `--goldink` | #9a6b1e | #d6a23f |
 | **Selected** | Current tab, segment, mode | `--sel` fill, `--sel-ink`, `--sel-ring` | #fffdf8 / #24261f | #31362c / #fff |
 | Rail | Activity rail (dark in both skins) | `--fl-rail`, `--fl-rail-ink`, `--fl-rail-on` | #2b2e29 | #10120e |
@@ -80,9 +82,52 @@ and amber is only a warning. See `theme-parity-audit.md`.
 
 | Command | Use it when |
 |---|---|
-| `npm run design:contrast` | You change a token. It exits 1 if any graded pairing fails |
+| `npm run design:contrast` | You change a token. It exits 1 if any graded pairing fails (also runs in `npm test`) |
+| `npm run lint:design` | Always runs in `npm test`. Fails when a stylesheet adds raw colours, font sizes, font families or off-grid spacing. After removing some, `npm run lint:design -- --update` lowers the baseline |
 | `npm run design:rendered` | You change a screen. It renders 16 screens in both skins and scores every run of text against the pixels behind it |
 | `npm run design:audit` | You want the raw-value, fallback, sprawl and Soft Shell residue counts, or want to check that no component sheet out-ranks `flat.css` |
+
+## Tokens and Storybook
+
+**Token export.** `docs/design/tokens/` holds the tokens in Tokens Studio JSON,
+for Penpot or anything else that reads it: `core.json` (fonts, type, 4px
+spacing, radius, border widths, elevation, z-index, motion, and the compact and
+comfortable densities), `color-light.json` (`data-theme='skeuomorph'`),
+`color-dark.json`, `$themes.json` (Light and Dark) and `$metadata.json`. Colours
+use the role names in the table above (`color.surface.panel`,
+`color.text.tertiary`, `color.action.default`, `color.sel.ring`,
+`color.border.control`, `color.fixed.instrument.*` …), and each token names its
+CSS custom property in `$extensions["com.snakie"].css`.
+
+The CSS is still the source of truth. The JSON is generated from the real
+cascade (index.css, then flat.css, which wins), never edited by hand:
+
+```bash
+npm run design:tokens              # regenerate after changing a token
+npm run design:tokens -- --check   # exit 1 if the committed JSON is stale
+```
+
+`test/designTokens.test.ts` runs the same check in `npm test`, so CI fails when
+a token changes without the JSON. The type, spacing, radius, z-index and motion
+scales are pass 2's decisions and not CSS tokens yet; they live in `SCALES` in
+`scripts/design/tokens.mjs` until pass 3 adds them to flat.css.
+
+**Storybook.** The canonical components, with their states, in both skins:
+
+```bash
+npm run storybook          # http://localhost:6006
+npm run build-storybook    # static build in storybook-static/ (gitignored)
+```
+
+The toolbar's Theme and Density menus set `data-theme` and `data-density` on
+`<html>`, as the app does. Storybook loads the app's fonts, `index.css` and
+`flat.css` (last), so a story shows exactly what the app renders. Config is in
+`.storybook/`, stories in `stories/` (outside `src/renderer`, so nothing reaches
+the app bundle). Stories use the app's real components and classes where they
+exist; where a pattern has no shared class yet (chip, card), the story is the
+proposed shape, built from tokens. *Tokens → Contrast pairs* shows every graded
+pair with its ratio in both skins. A disabled control only ever appears labelled
+"Legacy, do not use".
 
 ## The three passes
 

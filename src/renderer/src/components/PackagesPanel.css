@@ -386,13 +386,13 @@
 }
 
 .pkgs__log--error {
-  color: var(--danger, #c0392b);
+  color: var(--danger-ink, #c0392b);
 }
 
 .pkgs__error {
   margin: 0;
   padding: 0.6rem 0.85rem;
-  color: var(--danger, #c0392b);
+  color: var(--danger-ink, #c0392b);
   background: var(--bg-sunken);
   font-size: 0.8rem;
   white-space: pre-wrap;
@@ -429,7 +429,7 @@
   cursor: default;
 }
 .pkgs__act--uninstall:hover:not(:disabled) {
-  color: var(--danger);
+  color: var(--danger-ink);
   border-color: var(--danger);
 }
 .pkgs__act--upgrade {

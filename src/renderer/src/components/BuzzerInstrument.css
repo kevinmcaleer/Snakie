@@ -76,19 +76,12 @@
   justify-content: center;
   padding-bottom: 6px;
   border-radius: 0 0 5px 5px;
-  background: linear-gradient(#f4f1ea, #d7d2c6);
-  border: 1px solid #1c1f22;
-  box-shadow:
-    inset 0 -6px 8px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background: #e6e2d8;
+  border: 1px solid #2c3027;
 }
 
 .buzzer__key--white.is-active {
-  background: linear-gradient(
-    color-mix(in srgb, var(--accent) 35%, #f4f1ea),
-    color-mix(in srgb, var(--accent) 22%, #d7d2c6)
-  );
-  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.28);
+  background: color-mix(in srgb, var(--accent) 22%, #d7d2c6);
 }
 
 .buzzer__key-lbl {
@@ -111,19 +104,14 @@
   width: 9.5%;
   height: 60%;
   border-radius: 0 0 4px 4px;
-  background: linear-gradient(#2a2c30, #0c0e10);
+  background: #1b1e18;
   border: 1px solid #000;
-  box-shadow:
-    inset 0 -4px 6px rgba(0, 0, 0, 0.6),
-    0 2px 3px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
   pointer-events: auto;
 }
 
 .buzzer__key--black.is-active {
-  background: linear-gradient(
-    color-mix(in srgb, var(--accent) 55%, #2a2c30),
-    color-mix(in srgb, var(--accent) 30%, #0c0e10)
-  );
+  background: color-mix(in srgb, var(--accent) 30%, #0c0e10);
 }
 
 /* There are 7 white keys; black keys sit at C# D# F# G# A#.
@@ -150,9 +138,8 @@
 .buzzer__controls,
 .buzzer__bottom {
   border-radius: 8px;
-  background: #0c0e10;
-  border: 1px solid #1c1f22;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  background: #14160f;
+  border: 1px solid #2c3027;
 }
 
 .buzzer__seq {
@@ -280,9 +267,8 @@
 /* --- Demo prompt (no Snakie program running) ----------------------------- */
 .buzzer__prompt {
   border-radius: 8px;
-  background: #0c0e10;
+  background: #14160f;
   border: 1px solid var(--accent-border);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
   padding: 9px 10px 10px;
   display: flex;
   flex-direction: column;
@@ -316,9 +302,8 @@
 /* --- Musical staff -------------------------------------------------------- */
 .buzzer__staff {
   border-radius: 8px;
-  background: #0c0e10;
-  border: 1px solid #1c1f22;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  background: #14160f;
+  border: 1px solid #2c3027;
   padding: 8px 9px 9px;
   display: flex;
   flex-direction: column;
@@ -398,19 +383,16 @@
   border-radius: 5px;
   cursor: pointer;
   color: #cfd3da;
-  background: linear-gradient(#26282b, #1a1c1f);
-  border: 1px solid #34373c;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.4);
+  background: #23271f;
+  border: 1px solid #3a3f35;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 .buzzer__btn:hover:not(:disabled) {
-  background: linear-gradient(#303236, #222427);
+  background: #2c3027;
 }
 
 .buzzer__btn:active:not(:disabled) {
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
 .buzzer__btn:disabled {
@@ -420,25 +402,22 @@
 
 .buzzer__btn--play {
   color: #0c0e10;
-  background: linear-gradient(
-    color-mix(in srgb, var(--accent) 92%, #fff),
-    var(--accent)
-  );
+  background: var(--accent);
   border-color: var(--accent-border);
 }
 
 .buzzer__btn--play:hover:not(:disabled) {
-  background: linear-gradient(#fff, color-mix(in srgb, var(--accent) 88%, #fff));
+  background: color-mix(in srgb, var(--accent) 88%, #fff);
 }
 
 .buzzer__btn--stop {
   color: #ffd6d6;
-  background: linear-gradient(#5a2326, #3a1518);
+  background: #4a1c1f;
   border-color: #7a2e32;
 }
 
 .buzzer__btn--stop:hover {
-  background: linear-gradient(#6a292d, #45191c);
+  background: #582124;
 }
 
 .buzzer__btn--export,
@@ -566,15 +545,12 @@
   font-size: 9px;
   padding: 3px 7px;
   color: #0c0e10;
-  background: linear-gradient(
-    color-mix(in srgb, var(--accent) 92%, #fff),
-    var(--accent)
-  );
+  background: var(--accent);
   border-color: var(--accent-border);
 }
 
 .buzzer__pinwarn-btn:hover:not(:disabled) {
-  background: linear-gradient(#fff, color-mix(in srgb, var(--accent) 88%, #fff));
+  background: color-mix(in srgb, var(--accent) 88%, #fff);
 }
 
 /* --- Bottom readout + main actions --------------------------------------- */

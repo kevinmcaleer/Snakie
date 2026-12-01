@@ -58,16 +58,11 @@
 }
 
 .pcv__zoom-btn.is-active {
-  color: #fff;
-  background: var(--accent, #2f6b2a);
-  border-color: var(--accent, #2f6b2a);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
-:root[data-theme='skeuomorph'] .pcv__zoom-btn.is-active {
-  background: #e6ab30;
-  border-color: #9a6b1e;
-  color: #5a3d0e;
-}
 
 .pcv__zoom-sep {
   width: 1px;
@@ -209,8 +204,9 @@
 }
 
 .pcv__hint.is-active {
-  color: var(--text);
-  border-color: var(--accent, #2f6b2a);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
 .pcv__hint-key {
@@ -225,20 +221,11 @@
 }
 
 .pcv__hint.is-active .pcv__hint-key {
-  color: #fff;
-  background: var(--accent, #2f6b2a);
-  border-color: var(--accent, #2f6b2a);
+  color: var(--sel-ink);
+  border-color: var(--sel-ring);
 }
 
-:root[data-theme='skeuomorph'] .pcv__hint.is-active {
-  border-color: #9a6b1e;
-}
 
-:root[data-theme='skeuomorph'] .pcv__hint.is-active .pcv__hint-key {
-  background: #e6ab30;
-  border-color: #9a6b1e;
-  color: #5a3d0e;
-}
 
 /* Selected-component toolbar (duplicate / fill / border / delete) — floats above
    the component, same dark style as the other mini toolbars. */
@@ -554,18 +541,18 @@
   color: #9aa0a8;
 }
 
-/* Light (skeuomorph) theme, PART EDITOR ONLY: the silk label + pin number sit on
-   the light editor canvas, so render them near-black (the default light-grey is
-   tuned for dark surfaces). Scoped to `.pe` on purpose — the Board View and Mini
+/* PART EDITOR ONLY: the silk label + pin number sit on the editor canvas, which
+   follows the theme, so they take the theme's text tokens (near-black on the
+   light skin; the default light-grey is tuned for dark surfaces). Scoped to `.pe` on purpose — the Board View and Mini
    Board View render the same `.pcv__*` labels but are intentionally DARK islands
    in every theme (#181), so they must keep the default light-on-dark palette. */
-:root[data-theme='skeuomorph'] .pe .pcv__pin-label {
+.pe .pcv__pin-label {
   fill: var(--text);
 }
 /* The number box is a solid dark chip in every theme now, so its white text +
    dark fill are NOT overridden for the light editor (they'd become invisible). */
 
-:root[data-theme='skeuomorph'] .pe .pcv__pin-var {
+.pe .pcv__pin-var {
   color: var(--text-muted);
 }
 

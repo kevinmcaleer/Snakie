@@ -1,0 +1,22 @@
+{
+  // Type-checking for Storybook (#1274): the config in `.storybook/` and the
+  // stories in `stories/`. Kept apart from tsconfig.web.json so the renderer
+  // project never sees Storybook's types and the stories never join the bundle.
+  "extends": "@electron-toolkit/tsconfig/tsconfig.web.json",
+  "include": [
+    ".storybook/**/*",
+    "stories/**/*",
+    "src/renderer/src/env.d.ts",
+    "src/preload/index.d.ts"
+  ],
+  "compilerOptions": {
+    "composite": true,
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@renderer/*": ["src/renderer/src/*"]
+    }
+  }
+}

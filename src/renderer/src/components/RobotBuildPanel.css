@@ -56,10 +56,6 @@
   font-size: 0.66rem;
   outline: none;
 }
-/* Light skin: a warm translucent parchment instead of dark glass. */
-:root[data-theme='skeuomorph'] .robotbuild__tab {
-  background: rgba(231, 226, 211, 0.85);
-}
 
 .robotbuild__head {
   display: flex;
@@ -158,10 +154,7 @@
 .robotbuild__part {
   border-radius: 5px;
   /* Each row is its own subtle line over the canvas (Fusion-style). */
-  background: rgba(28, 30, 35, 0.62);
-}
-:root[data-theme='skeuomorph'] .robotbuild__part {
-  background: rgba(250, 247, 240, 0.82);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
 }
 /* A leaf node that opens a context dialog (joint / servo / pose). */
 .robotbuild__node {

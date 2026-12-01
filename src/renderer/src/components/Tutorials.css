@@ -387,7 +387,7 @@
 .tp__demo-error {
   margin: 0.35rem 0 0;
   font-size: 0.7rem;
-  color: var(--danger, #c0392b);
+  color: var(--danger-ink, #c0392b);
 }
 
 .tp__demo-btn {

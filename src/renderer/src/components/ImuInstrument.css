@@ -133,7 +133,6 @@
   box-sizing: border-box;
   border: 1px solid var(--accent-border);
   background: color-mix(in srgb, var(--accent) 14%, rgba(8, 12, 14, 0.86));
-  box-shadow: inset 0 0 12px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 /* top / bottom = the broad board faces (96 × 64), ±5px in Z. */
@@ -258,10 +257,9 @@
   padding: 3px 7px;
   border-radius: 4px;
   color: #9aa0a8;
-  background: #0c0e10;
+  background: #14160f;
   border: 1px solid #26282b;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: color 90ms, border-color 90ms, background 90ms;
 }
 
@@ -288,9 +286,8 @@
   gap: 0;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #0c0e10;
-  border: 1px solid #1c1f22;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  background: #14160f;
+  border: 1px solid #2c3027;
 }
 
 .imu__cell {

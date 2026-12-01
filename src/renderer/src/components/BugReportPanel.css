@@ -147,7 +147,7 @@
 }
 
 .bugpanel__status--error {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .bugpanel__status--ok {

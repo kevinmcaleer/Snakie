@@ -39,7 +39,7 @@
 }
 
 .syncind__btn--error {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .syncind__btn--syncing {

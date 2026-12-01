@@ -34,6 +34,7 @@ const PAIRS = [
   ['--txt3', '--panel2', 'text', 'Tertiary labels on sunken surfaces (tabs, segments)'],
   ['--txt4', '--panel', 'text', 'Quiet captions (counts, meta)'],
   ['--txt5', '--panel', 'text', 'Placeholder / quietest captions'],
+  ['--txt5', '--card', 'text', 'Placeholder text in a box on the card'],
   ['--text', '--bg', 'text', 'Legacy chrome text (pre Soft Shell components)'],
   ['--text-muted', '--bg-elevated', 'text', 'Legacy muted text on legacy elevated chrome'],
   ['--text-muted', '--panel', 'text', 'Legacy muted text on Flat panels (mixed families)'],
@@ -41,6 +42,7 @@ const PAIRS = [
   // The selected chip and the rail
   ['--sel-ink', '--sel', 'text', 'Current tab / segment / mode chip'],
   ['--sel-ring', '--panel', 'ui', 'Edge of the selected chip against its track'],
+  ['--sel-ring', '--panel2', 'ui', 'Edge of the selected chip on a sunken segment track'],
   ['--fl-rail-ink', '--fl-rail', 'text', 'Activity rail icons and labels'],
   ['--fl-rail-ink', '--fl-rail-on', 'large', 'Rail icon on the active rail slot'],
   // Green = pressable
@@ -50,7 +52,7 @@ const PAIRS = [
   ['--green', '--panel', 'large', 'Green icon on a panel (ghost primary)'],
   // Red = stop / errors
   ['#ffffff', '--danger', 'text', 'Stop / reset / destructive button label'],
-  ['--danger', '--panel', 'text', 'Error text on panels'],
+  ['--danger-ink', '--panel', 'text', 'Error text on panels'],
   // Amber = warnings only
   ['--warn', '--panel', 'text', 'Warning text on panels'],
   ['--goldink', '--goldbg', 'text', 'Gold badge / unsaved marker'],
@@ -60,8 +62,8 @@ const PAIRS = [
   ['--accent-contrast', '--accent', 'text', 'Text on a legacy accent fill (Settings segments)'],
   ['--success', '--panel', 'text', 'Success text on panels'],
   // Borders
-  ['--fl-border-strong', '--panel', 'ui', 'Control border (inputs, buttons) on panels'],
-  ['--fl-border-strong', '--card', 'ui', 'Control border on the card'],
+  ['--border-control', '--panel', 'ui', 'Edge of text boxes and dropdowns on panels'],
+  ['--border-control', '--card', 'ui', 'Edge of text boxes and dropdowns on the card'],
   ['--shellbd', '--panel', 'info', 'Decorative hairline between surfaces'],
   // Fixed surfaces (same in both skins by design)
   ['--bptext', '--blueprint', 'text', 'Electronics mat ink on blueprint blue'],

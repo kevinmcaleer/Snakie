@@ -335,7 +335,7 @@ button.uhier__joint.is-on {
 }
 
 .uhier__warn.is-danger {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .uhier__warn svg {
@@ -376,7 +376,7 @@ button.uhier__joint.is-on {
 }
 
 .uhier__del:hover {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .uhier__row.is-selected .uhier__del:hover {

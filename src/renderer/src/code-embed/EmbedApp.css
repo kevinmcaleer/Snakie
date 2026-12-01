@@ -435,7 +435,7 @@
 
 .snk-board__warn {
   flex: 0 0 auto;
-  color: var(--danger, #c22032);
+  color: var(--danger-ink, #c22032);
 }
 
 .snk-board__id {

@@ -115,6 +115,6 @@
 .chat-settings__error {
   margin: 0;
   font-size: 0.78rem;
-  color: var(--danger);
+  color: var(--danger-ink);
   line-height: 1.4;
 }

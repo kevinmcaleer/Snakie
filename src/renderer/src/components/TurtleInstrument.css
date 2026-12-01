@@ -48,10 +48,9 @@
 /* X / Y / HEADING / PEN readout strip (mirrors the Range panel's readout). */
 .turtle__readout {
   display: flex;
-  background: linear-gradient(180deg, #26282b, #15171a);
+  background: #23271f;
   border-radius: 9px;
   padding: 9px 13px;
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
 }
 .turtle__cell {
   flex: 1;

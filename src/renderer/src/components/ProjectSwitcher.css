@@ -442,7 +442,7 @@
 }
 .newproj__error {
   margin: 4px 0 0;
-  color: var(--danger);
+  color: var(--danger-ink);
   font-weight: 600;
 }
 .newproj__actions {

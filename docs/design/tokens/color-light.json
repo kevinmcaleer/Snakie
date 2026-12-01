@@ -1,0 +1,766 @@
+{
+  "color": {
+    "surface": {
+      "desk": {
+        "$type": "color",
+        "$value": "#efeadf",
+        "$description": "App background behind everything",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--desk"
+          }
+        }
+      },
+      "shell": {
+        "$type": "color",
+        "$value": "#efeadf",
+        "$description": "Shell ground around the work card",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--shell"
+          }
+        }
+      },
+      "panel": {
+        "$type": "color",
+        "$value": "#f7f3ea",
+        "$description": "Sidebars, toolbar, side views, status bar",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--panel"
+          }
+        }
+      },
+      "sunken": {
+        "$type": "color",
+        "$value": "#ebe5d8",
+        "$description": "Headers, tracks, hovered rows, segment tracks",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--panel2"
+          }
+        }
+      },
+      "card": {
+        "$type": "color",
+        "$value": "#fbf8f1",
+        "$description": "The one card, dialogs, secondary buttons",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--card"
+          }
+        }
+      },
+      "editor": {
+        "$type": "color",
+        "$value": "#fbf8f1",
+        "$description": "The code editor",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--editor"
+          }
+        }
+      }
+    },
+    "text": {
+      "primary": {
+        "$type": "color",
+        "$value": "#24261f",
+        "$description": "Headings and body text",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--head"
+          }
+        }
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": "#5b5a4f",
+        "$description": "Secondary text, ghost button ink",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--txt2"
+          }
+        }
+      },
+      "tertiary": {
+        "$type": "color",
+        "$value": "#6a6758",
+        "$description": "Tertiary text, inactive tabs",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--txt3"
+          }
+        }
+      },
+      "caption": {
+        "$type": "color",
+        "$value": "#736f60",
+        "$description": "Captions",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--txt4"
+          }
+        }
+      },
+      "placeholder": {
+        "$type": "color",
+        "$value": "#746f5d",
+        "$description": "Placeholders",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--txt5"
+          }
+        }
+      }
+    },
+    "action": {
+      "default": {
+        "$type": "color",
+        "$value": "#1d8150",
+        "$description": "Green = something you can press: primary buttons, Run, Add",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--green"
+          }
+        }
+      },
+      "on": {
+        "$type": "color",
+        "$value": "#ffffff",
+        "$description": "Ink on a green fill",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fl-on-primary"
+          }
+        }
+      },
+      "text": {
+        "$type": "color",
+        "$value": "#1c7a4d",
+        "$description": "Text actions and links",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--greentext"
+          }
+        }
+      },
+      "subtle": {
+        "$type": "color",
+        "$value": "#e6f4ec",
+        "$description": "Quiet green fill behind an action pill",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--greenpill"
+          }
+        }
+      }
+    },
+    "success": {
+      "default": {
+        "$type": "color",
+        "$value": "#1a7549",
+        "$description": "State on / OK: live, connected, saved (not pressable)",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--success"
+          }
+        }
+      }
+    },
+    "danger": {
+      "default": {
+        "$type": "color",
+        "$value": "#c2412d",
+        "$description": "Stop, reset, destructive actions (fill, with white ink)",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--danger"
+          }
+        }
+      },
+      "ink": {
+        "$type": "color",
+        "$value": "#c2412d",
+        "$description": "Error text on chrome surfaces",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--danger-ink"
+          }
+        }
+      },
+      "on": {
+        "$type": "color",
+        "$value": "#ffffff",
+        "$description": "Ink on a red fill"
+      }
+    },
+    "warn": {
+      "default": {
+        "$type": "color",
+        "$value": "#93661d",
+        "$description": "Amber = warnings only: warning text and icons",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--warn"
+          }
+        }
+      },
+      "dot": {
+        "$type": "color",
+        "$value": "#d9a441",
+        "$description": "The simulated-device dot, unsaved-changes dot",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--gold"
+          }
+        }
+      },
+      "bg": {
+        "$type": "color",
+        "$value": "#f2e2b3",
+        "$description": "Warning notice fill",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--goldbg"
+          }
+        }
+      },
+      "ink": {
+        "$type": "color",
+        "$value": "#6b4e17",
+        "$description": "Ink on the warning notice fill",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--goldink"
+          }
+        }
+      },
+      "on-dot": {
+        "$type": "color",
+        "$value": "#4a3209",
+        "$description": "Ink on a solid gold fill (same in both skins)",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--ongold"
+          }
+        }
+      }
+    },
+    "sel": {
+      "bg": {
+        "$type": "color",
+        "$value": "#fffdf8",
+        "$description": "Selected tab / segment / mode chip",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--sel"
+          }
+        }
+      },
+      "ink": {
+        "$type": "color",
+        "$value": "#24261f",
+        "$description": "Ink on the selected chip",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--sel-ink"
+          }
+        }
+      },
+      "ring": {
+        "$type": "color",
+        "$value": "#91825c",
+        "$description": "1px ring around the selected chip (3:1)",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--sel-ring"
+          }
+        }
+      }
+    },
+    "border": {
+      "hairline": {
+        "$type": "color",
+        "$value": "#e2dccd",
+        "$description": "Decorative 1px separation between surfaces",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--shellbd"
+          }
+        }
+      },
+      "line": {
+        "$type": "color",
+        "$value": "#e2dccd",
+        "$description": "Rules inside a surface",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--line"
+          }
+        }
+      },
+      "strong": {
+        "$type": "color",
+        "$value": "#cfc7b3",
+        "$description": "Button edges, hovered hairlines",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fl-border-strong"
+          }
+        }
+      },
+      "control": {
+        "$type": "color",
+        "$value": "#9b8b62",
+        "$description": "Text box and dropdown edges (3:1, WCAG 1.4.11)",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--border-control"
+          }
+        }
+      }
+    },
+    "focus": {
+      "ring": {
+        "$type": "color",
+        "$value": "#996d1a",
+        "$description": "Keyboard focus outline (2px, 2px offset). Still the legacy brass `--accent`; pass 3 gives it its own token",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--accent"
+          }
+        }
+      }
+    },
+    "rail": {
+      "bg": {
+        "$type": "color",
+        "$value": "#2b2e29",
+        "$description": "Activity rail (dark in both skins)",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fl-rail"
+          }
+        }
+      },
+      "ink": {
+        "$type": "color",
+        "$value": "#c9ccc4",
+        "$description": "Rail icons",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fl-rail-ink"
+          }
+        }
+      },
+      "on": {
+        "$type": "color",
+        "$value": "#3a3e36",
+        "$description": "The open view on the rail",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fl-rail-on"
+          }
+        }
+      },
+      "hover": {
+        "$type": "color",
+        "$value": "rgba(255, 255, 255, 0.07)",
+        "$description": "Rail hover wash",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fl-rail-hover"
+          }
+        }
+      }
+    },
+    "syntax": {
+      "keyword": {
+        "$type": "color",
+        "$value": "#a23b2e",
+        "$description": "Code: keywords",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--kw"
+          }
+        }
+      },
+      "string": {
+        "$type": "color",
+        "$value": "#8d6e2a",
+        "$description": "Code: strings",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--str"
+          }
+        }
+      },
+      "number": {
+        "$type": "color",
+        "$value": "#2f6f8f",
+        "$description": "Code: numbers",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--num"
+          }
+        }
+      },
+      "comment": {
+        "$type": "color",
+        "$value": "#7c7254",
+        "$description": "Code: comments",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--com"
+          }
+        }
+      },
+      "identifier": {
+        "$type": "color",
+        "$value": "#3a362a",
+        "$description": "Code: identifiers",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--ident"
+          }
+        }
+      }
+    },
+    "fixed": {
+      "console": {
+        "bg": {
+          "$type": "color",
+          "$value": "#14160f",
+          "$description": "Console well (dark in both skins)",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--con"
+            }
+          }
+        },
+        "border": {
+          "$type": "color",
+          "$value": "#2a2d24",
+          "$description": "Console edge",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--conbd"
+            }
+          }
+        }
+      },
+      "blueprint": {
+        "bg": {
+          "$type": "color",
+          "$value": "#1f4e6b",
+          "$description": "Electronics mat (blueprint blue in both skins)",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--blueprint"
+            }
+          }
+        },
+        "ink": {
+          "$type": "color",
+          "$value": "#cfe4f0",
+          "$description": "Text on the mat",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--bptext"
+            }
+          }
+        },
+        "surface": {
+          "$type": "color",
+          "$value": "rgba(12, 20, 28, 0.82)",
+          "$description": "Panels floating on the mat",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--bpsurface"
+            }
+          }
+        },
+        "edge": {
+          "$type": "color",
+          "$value": "rgba(220, 235, 245, 0.16)",
+          "$description": "Edges on the mat",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--bpedge"
+            }
+          }
+        },
+        "grid": {
+          "$type": "color",
+          "$value": "rgba(220, 235, 245, 0.09)",
+          "$description": "Mat grid lines",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--bpline"
+            }
+          }
+        }
+      },
+      "pin": {
+        "power": {
+          "$type": "color",
+          "$value": "#d4553f",
+          "$description": "Power pins",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--pin-power"
+            }
+          }
+        },
+        "gpio": {
+          "$type": "color",
+          "$value": "#d9a441",
+          "$description": "GPIO pins",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--pin-gpio"
+            }
+          }
+        },
+        "ground": {
+          "$type": "color",
+          "$value": "#e8ecef",
+          "$description": "Ground pins",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--pin-gnd"
+            }
+          }
+        }
+      },
+      "instrument": {
+        "bg": {
+          "$type": "color",
+          "$value": "#1b1e18",
+          "$description": "Instrument window",
+          "$extensions": {
+            "com.snakie": {
+              "css": ".instr --card"
+            }
+          }
+        },
+        "sunken": {
+          "$type": "color",
+          "$value": "#14160f",
+          "$description": "Instrument screen well",
+          "$extensions": {
+            "com.snakie": {
+              "css": ".instr --panel2"
+            }
+          }
+        },
+        "text": {
+          "$type": "color",
+          "$value": "#e4e7df",
+          "$description": "Instrument text",
+          "$extensions": {
+            "com.snakie": {
+              "css": ".instr --head"
+            }
+          }
+        },
+        "text-secondary": {
+          "$type": "color",
+          "$value": "#a6ab9e",
+          "$description": "Instrument secondary text",
+          "$extensions": {
+            "com.snakie": {
+              "css": ".instr --txt2"
+            }
+          }
+        },
+        "text-tertiary": {
+          "$type": "color",
+          "$value": "#8f9488",
+          "$description": "Instrument tertiary text",
+          "$extensions": {
+            "com.snakie": {
+              "css": ".instr --txt3"
+            }
+          }
+        },
+        "hairline": {
+          "$type": "color",
+          "$value": "#2c3027",
+          "$description": "Instrument hairline",
+          "$extensions": {
+            "com.snakie": {
+              "css": ".instr --shellbd"
+            }
+          }
+        }
+      },
+      "blocks": {
+        "control": {
+          "$type": "color",
+          "$value": "#4e7715",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-control"
+            }
+          }
+        },
+        "dicts": {
+          "$type": "color",
+          "$value": "#a25a0d",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-dicts"
+            }
+          }
+        },
+        "functions": {
+          "$type": "color",
+          "$value": "#c22298",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-functions"
+            }
+          }
+        },
+        "hardware": {
+          "$type": "color",
+          "$value": "#d99541",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-hardware"
+            }
+          }
+        },
+        "instruments": {
+          "$type": "color",
+          "$value": "#157965",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-instruments"
+            }
+          }
+        },
+        "lists": {
+          "$type": "color",
+          "$value": "#227d16",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-lists"
+            }
+          }
+        },
+        "logic": {
+          "$type": "color",
+          "$value": "#8c45de",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-logic"
+            }
+          }
+        },
+        "math": {
+          "$type": "color",
+          "$value": "#2b66da",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-math"
+            }
+          }
+        },
+        "modules": {
+          "$type": "color",
+          "$value": "#b223c9",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-modules"
+            }
+          }
+        },
+        "parts": {
+          "$type": "color",
+          "$value": "#c63923",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-parts"
+            }
+          }
+        },
+        "plugins": {
+          "$type": "color",
+          "$value": "#cd2457",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-plugins"
+            }
+          }
+        },
+        "python": {
+          "$type": "color",
+          "$value": "#676e60",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-python"
+            }
+          }
+        },
+        "text": {
+          "$type": "color",
+          "$value": "#6158e1",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-text"
+            }
+          }
+        },
+        "turtle": {
+          "$type": "color",
+          "$value": "#167d38",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-turtle"
+            }
+          }
+        },
+        "variables": {
+          "$type": "color",
+          "$value": "#1a7595",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-variables"
+            }
+          }
+        },
+        "wait": {
+          "$type": "color",
+          "$value": "#766d15",
+          "$extensions": {
+            "com.snakie": {
+              "css": "--block-wait"
+            }
+          }
+        }
+      }
+    }
+  },
+  "elevation": {
+    "float": {
+      "$type": "boxShadow",
+      "$value": {
+        "x": "0",
+        "y": "8",
+        "blur": "24",
+        "spread": "0",
+        "color": "rgba(36, 38, 31, 0.16)",
+        "type": "dropShadow"
+      },
+      "$description": "Only things that float: menus, popovers, dialogs",
+      "$extensions": {
+        "com.snakie": {
+          "css": "--fl-float-shadow"
+        }
+      }
+    }
+  }
+}

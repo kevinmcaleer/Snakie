@@ -1,0 +1,1 @@
+- **CLAUDE.md and the Soft Shell handoff point new work at Flat and the 2.0 principles (#1383).** 

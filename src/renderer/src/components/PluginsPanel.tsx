@@ -277,7 +277,7 @@ export function PluginsPanel(): JSX.Element {
           {/* Accent stripe */}
           <span
             className="rack__stripe"
-            style={{ background: accent, boxShadow: `0 0 6px ${accent}` }}
+            style={{ background: accent }}
             aria-hidden="true"
           />
 
@@ -312,7 +312,7 @@ export function PluginsPanel(): JSX.Element {
             ) : null}
           </span>
 
-          {/* AVAILABLE → gold GET button (re-spawns the host) */}
+          {/* AVAILABLE → Get button (re-spawns the host) */}
           {!isMounted && (
             <button
               type="button"
@@ -324,7 +324,7 @@ export function PluginsPanel(): JSX.Element {
                 void reload()
               }}
             >
-              GET
+              Get
             </button>
           )}
 
@@ -357,7 +357,7 @@ export function PluginsPanel(): JSX.Element {
                       }
                       onClick={() => void runCommand(c)}
                     >
-                      {busy === c.id ? 'RUN…' : 'RUN'}
+                      {busy === c.id ? 'Run…' : 'Run'}
                     </button>
                   </li>
                 ))}
@@ -417,14 +417,14 @@ export function PluginsPanel(): JSX.Element {
 
         {mounted.length > 0 && (
           <>
-            <p className="rack__group-label">MOUNTED — {mounted.length}</p>
+            <p className="rack__group-label">Mounted — {mounted.length}</p>
             <ul className="rack__modules">{mounted.map(renderModule)}</ul>
           </>
         )}
 
         {available.length > 0 && (
           <>
-            <p className="rack__group-label">AVAILABLE MODULES</p>
+            <p className="rack__group-label">Available modules</p>
             <ul className="rack__modules">{available.map(renderModule)}</ul>
           </>
         )}
@@ -456,7 +456,7 @@ function RackHeader({
 }): JSX.Element {
   return (
     <div className="rack__header">
-      <span className="rack__brand">PLUGIN RACK</span>
+      <span className="rack__brand">Plugin rack</span>
       <span className="rack__header-spacer" />
       <button
         type="button"

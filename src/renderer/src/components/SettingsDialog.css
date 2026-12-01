@@ -270,7 +270,7 @@
 }
 .settings-shist__clear:hover:not(:disabled) {
   border-color: var(--danger);
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 .settings-shist__clear:disabled {
   opacity: 0.5;

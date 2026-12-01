@@ -96,15 +96,11 @@
   align-items: baseline;
   padding: 0.3rem 0.55rem;
   border-radius: 6px;
-  background: rgba(20, 21, 24, 0.72);
-  border: 1px solid var(--border, #2c2e33);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   font-size: 0.64rem;
   color: var(--text, #cdd2d9);
   pointer-events: none;
-}
-/* Light theme: parchment pill so the (dark) text is readable, not black-on-dark. */
-:root[data-theme='skeuomorph'] .robotview__hud {
-  background: rgba(231, 226, 211, 0.86);
 }
 .robotview__hud strong {
   color: var(--accent-ink);
@@ -158,9 +154,6 @@
   color: #c8a24a;
   border-color: #5a606b;
 }
-:root[data-theme='skeuomorph'] .robotview__home {
-  background: rgba(231, 226, 211, 0.92);
-}
 /* Compact (mini dock) home button — top-right, clear of the New/Pop-out actions
    on the left. Always visible (the mini view has no hover nav zone). */
 .robotview__minihome {
@@ -175,13 +168,10 @@
   width: 24px;
   height: 24px;
   color: var(--text, #cdd2d9);
-  background: rgba(20, 21, 24, 0.78);
-  border: 1px solid var(--border, #3a3d44);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 5px;
   cursor: pointer;
-}
-:root[data-theme='skeuomorph'] .robotview__minihome {
-  background: rgba(231, 226, 211, 0.9);
 }
 .robotview__minihome:hover {
   color: var(--accent-ink);
@@ -199,27 +189,24 @@
   width: 24px;
   height: 24px;
   color: var(--text, #cdd2d9);
-  background: rgba(20, 21, 24, 0.78);
-  border: 1px solid var(--border, #3a3d44);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 5px;
   cursor: pointer;
-}
-:root[data-theme='skeuomorph'] .robotview__miniglasses {
-  background: rgba(231, 226, 211, 0.9);
 }
 .robotview__miniglasses:hover {
   color: var(--accent-ink);
   border-color: var(--accent-ink);
 }
 .robotview__miniglasses.is-on {
-  color: #fff;
-  border-color: var(--accent, #e6ab30);
-  background: var(--accent, #e6ab30);
+  color: var(--sel-ink);
+  border-color: var(--sel-ring);
+  background: var(--sel);
 }
 /* Saved-pose preview dropdown in the compact/docked viewer (#409). Top-right, just
    LEFT of the 24px Home button. Its width is capped so, growing leftward from the
    right anchor, it can never reach the top-left New/Open/Pop-out action row on a
-   narrow dock. Mirrors the mini-home chrome: dark glass + skeuomorph parchment. */
+   narrow dock. Mirrors the mini-home chrome: a flat `--panel` chip. */
 .robotview__minipose {
   position: absolute;
   top: 0.35rem;
@@ -232,14 +219,11 @@
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 0.6rem;
   color: var(--text, #cdd2d9);
-  background: rgba(20, 21, 24, 0.78);
-  border: 1px solid var(--border, #3a3d44);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 5px;
   padding: 0.18rem 0.3rem;
   cursor: pointer;
-}
-:root[data-theme='skeuomorph'] .robotview__minipose {
-  background: rgba(231, 226, 211, 0.9);
 }
 .robotview__minipose:hover {
   color: var(--accent-ink);
@@ -268,8 +252,8 @@
   font-family: inherit;
   font-size: 0.6rem;
   color: var(--text, #cdd2d9);
-  background: rgba(31, 32, 36, 0.92);
-  border: 1px solid var(--border, #3a3d44);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 6px;
   padding: 0.22rem 0.15rem;
   cursor: pointer;
@@ -282,10 +266,6 @@
 .robotview__proj:focus {
   opacity: 1;
   pointer-events: auto;
-}
-:root[data-theme='skeuomorph'] .robotview__proj {
-  background: rgba(231, 226, 211, 0.92);
-  color: var(--text, #34373d);
 }
 
 /* 3-D glasses toggle (#521 / #622) — sits under the projection dropdown in the
@@ -301,8 +281,8 @@
   align-items: center;
   justify-content: center;
   color: var(--text, #cdd2d9);
-  background: rgba(20, 21, 24, 0.82);
-  border: 1px solid var(--border, #3a3d44);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 5px;
   cursor: pointer;
   opacity: 0;
@@ -316,20 +296,15 @@
   pointer-events: auto;
 }
 .robotview__glasses.is-on {
-  color: #fff;
-  border-color: var(--accent, #e6ab30);
-  background: var(--accent, #e6ab30);
-}
-:root[data-theme='skeuomorph'] .robotview__glasses {
-  background: rgba(231, 226, 211, 0.92);
-  color: var(--text, #34373d);
+  color: var(--sel-ink);
+  border-color: var(--sel-ring);
+  background: var(--sel);
 }
 
 /* Bottom-right zoom cluster — identical to the node-graph viewport control
    (.boardgraph__viewport-ctl) so every zoom control in the app matches. */
-/* Soft Shell glass — a warm parchment cluster in the light skin, dark glass in the
-   dark skin (the legacy hard darks had no skeuomorph override and read black on the
-   light grid). */
+/* A floating cluster on theme tokens (warm parchment in the light skin, charcoal
+   in the dark), with the shared float shadow (Flat, #1379). */
 .robotview__zoom {
   position: absolute;
   right: 16px;
@@ -342,9 +317,7 @@
   border-radius: 12px;
   background: var(--glass, rgba(31, 32, 36, 0.92));
   border: 1px solid var(--shellbd, #3a3d44);
-  box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 var(--pillinset, rgba(255, 255, 255, 0.04));
+  box-shadow: var(--fl-float-shadow);
   backdrop-filter: blur(6px);
   -webkit-user-select: none;
   user-select: none;
@@ -360,15 +333,15 @@
   font-size: 17px;
   line-height: 1;
   color: var(--txt2, #c2c7cf);
-  background: var(--card, linear-gradient(180deg, #2c2f35, #232529));
+  background: var(--card);
   border: 1px solid var(--shellbd, #3d414a);
   border-radius: 8px;
   cursor: pointer;
 }
 .robotview__zbtn:hover {
   color: var(--head, #fff);
-  border-color: var(--accent, #5a606b);
-  background: var(--panel2, linear-gradient(180deg, #34373e, #292b30));
+  border-color: var(--fl-border-strong);
+  background: var(--panel2);
 }
 .robotview__zbtn:active {
   background: var(--panel2, #202227);
@@ -467,15 +440,11 @@
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 0.6rem;
   color: var(--text, #cdd2d9);
-  background: rgba(20, 21, 24, 0.72);
-  border: 1px solid var(--border, #3a3d44);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 999px;
   padding: 0.15rem 0.5rem;
   backdrop-filter: blur(6px);
-}
-:root[data-theme='skeuomorph'] .robotview__hud-pill {
-  color: #2c2a24;
-  background: rgba(246, 242, 232, 0.85);
 }
 
 /* Exploded view (#499) — inline cluster on the zoom toolbar. Theme tokens only
@@ -501,8 +470,9 @@
   user-select: none;
 }
 .robotview__zbtn.is-active {
-  color: var(--accent-ink);
-  border-color: var(--accent);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
 /* CoM overlay stability pill (#558) — colour tracks the stability state. */
@@ -541,13 +511,10 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.35rem 0.4rem;
-  background: rgba(20, 21, 24, 0.86);
-  border: 1px solid var(--border, #3a3d44);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 6px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-}
-:root[data-theme='skeuomorph'] .robotview__stereo-ctl {
-  background: rgba(231, 226, 211, 0.94);
 }
 .robotview__stereo-mode {
   font-family: inherit;

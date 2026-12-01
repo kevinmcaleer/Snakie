@@ -1,0 +1,19 @@
+/* Storybook canvas only (never shipped): paints each story on the app's ground
+   in the UI font, so it looks the way it does inside Snakie. */
+html,
+body,
+#storybook-root {
+  height: auto;
+  min-height: 100%;
+}
+body {
+  background: var(--shell);
+}
+.sb-canvas {
+  min-height: 100vh;
+  padding: 24px;
+  background: var(--shell);
+  color: var(--head);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}

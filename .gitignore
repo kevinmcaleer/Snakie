@@ -29,3 +29,5 @@ dist-design/
 # Playwright screenshot tests (#1406)
 test-results/
 playwright-report/
+# Storybook build output (#1274)
+storybook-static/
