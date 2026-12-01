@@ -30,7 +30,6 @@ const SpriteEditor = lazy(() => import('./SpriteEditor').then((m) => ({ default:
 import { MiniViewer } from './MiniViewer'
 import { FloatingBoard } from './FloatingBoard'
 import { InstrumentRail } from './InstrumentRail'
-import { MiniBoardView } from './MiniBoardView'
 import { useTheme } from '../hooks/useTheme'
 import { Toolbar } from './Toolbar'
 import { ActivityBar, ActivityView, DESKTOP_ONLY_VIEWS } from './ActivityBar'
@@ -125,7 +124,8 @@ import { readRobotModel } from '../../../shared/krf'
 import { isUrdfPath } from './urdf-target'
 import { useEditorSettings } from '../store/settings'
 import { useViewportSize } from '../hooks/useViewportSize'
-import { BoardPip, CompactSheet, type SheetTab } from './CompactSheet'
+import { CompactSheet, type SheetTab } from './CompactSheet'
+import { setFloatBoard } from '../lib/float-board'
 import { useLivePins } from '../store/sim-pins-live'
 import { isSheetMin, nextSheetSnap, sheetSnaps } from './sheet-snap'
 import './AppShell.css'
@@ -446,7 +446,6 @@ export function AppShell(): JSX.Element {
   const compactRef = useRef(compact)
   compactRef.current = compact
   const [sheetTab, setSheetTab] = useState<SheetTab>('console')
-  const [pipHidden, setPipHidden] = useLocalStorage<boolean>('snakie.compact.pipHidden', false)
   // The quiet first minute (#1361): on a brand-new user's phone the floating
   // board would sit over the starter code, so it waits for their first Run —
   // and then appears just as the LED starts blinking.
@@ -1886,21 +1885,22 @@ export function AppShell(): JSX.Element {
                         }
                       />
                     </div>
+                    {/* Small screens: the same floating board card (#1403), over the
+                        editor. A brand-new user's waits for their first Run (#1361);
+                        a running program brings it back even if it was closed (#1362). */}
                     {compact &&
                       dockWorkspace &&
                       !focus &&
-                      ((!pipHidden && !pipHeld) || pipPeek) &&
+                      (!pipHeld || pipPeek) &&
                       sheetTab !== 'board' && (
-                        <BoardPip
+                        <FloatingBoard
+                          compact
+                          source={boardSource}
+                          isPython={boardIsPython}
                           peek={pipPeek}
-                          onOpen={() => showSheetTab('board')}
-                          onHide={() => {
-                            setPipHidden(true)
-                            setPeekClosedRun(livePins.run)
-                          }}
-                        >
-                          <MiniBoardView source={boardSource} isPython={boardIsPython} />
-                        </BoardPip>
+                          onOpenFull={() => showSheetTab('board')}
+                          onClosed={() => setPeekClosedRun(livePins.run)}
+                        />
                       )}
                   </Panel>
 
@@ -1930,7 +1930,7 @@ export function AppShell(): JSX.Element {
                         tab={dockWorkspace ? sheetTab : 'console'}
                         onTab={(tab) => {
                           setSheetTab(tab)
-                          if (tab === 'board') setPipHidden(false)
+                          if (tab === 'board') setFloatBoard({ mode: 'card' }, 'compact')
                           raiseSheetIfMin()
                         }}
                         onGrip={snapSheet}
