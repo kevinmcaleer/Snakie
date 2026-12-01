@@ -37,7 +37,7 @@ import { pickFocusedName, useCodeFocus } from './code-focus'
 import { getActiveEditor } from './editorBridge'
 import { definitionOf } from './python-definitions'
 import { useLivePins } from '../store/sim-pins-live'
-import { boardLedSpot, liveLedOn, LED_FRAME_ZOOM, scrollToCentre } from './board-led-live'
+import { boardLedSpot, ledGlowOpacity, liveLedLevel, LED_FRAME_ZOOM, scrollToCentre } from './board-led-live'
 import './MiniBoardView.css'
 
 /** Shared with BoardView/BoardGraph so the full viewer adopts the same board. */
@@ -493,7 +493,10 @@ export function MiniBoardView({
   // and framed for the first part of the run so the blink is the first thing a
   // learner sees. Only the simulator reports pins, so a real board is unchanged.
   const live = useLivePins()
-  const ledOn = useMemo(() => liveLedOn(live.pins.values(), def, boardPart), [live.pins, def, boardPart])
+  // 0..1: on/off is full or nothing, a PWM duty dims it (the fade example).
+  const ledLevel = useMemo(() => liveLedLevel(live.pins.values(), def, boardPart), [live.pins, def, boardPart])
+  const ledOn = ledLevel === null ? null : ledLevel > 0
+  const ledGlow = ledLevel === null ? 0 : ledGlowOpacity(ledLevel)
   const ledSpot = useMemo(() => boardLedSpot(def, boardPart, box), [def, boardPart, box])
   // How many times the LED has changed this run, so the note can say "blinking".
   const ledFlips = useRef({ run: -1, last: null as boolean | null, count: 0 })
@@ -503,6 +506,15 @@ export function MiniBoardView({
     ledFlips.current.last = ledOn
   }
   const ledBlinking = ledFlips.current.count >= 2
+  // A PWM fade never switches the LED off, so it is "fading", not "blinking":
+  // count the changes of a part-way brightness this run.
+  const ledDims = useRef({ run: -1, last: null as number | null, count: 0 })
+  if (ledDims.current.run !== live.run) ledDims.current = { run: live.run, last: null, count: 0 }
+  if (ledLevel !== null && ledLevel !== ledDims.current.last) {
+    if (ledDims.current.last !== null && ledLevel > 0 && ledLevel < 1) ledDims.current.count += 1
+    ledDims.current.last = ledLevel
+  }
+  const ledFading = ledDims.current.count >= 3
 
   const summaryRef = useRef(onSummary)
   summaryRef.current = onSummary
@@ -884,7 +896,7 @@ export function MiniBoardView({
                   cy={led.y}
                   r="5"
                   fill="#46e06a"
-                  opacity={ledOn === false ? 0.25 : 1}
+                  opacity={ledOn === null ? 1 : 0.25 + 0.75 * ledGlow}
                   stroke="rgba(0,0,0,.5)"
                   strokeWidth="1"
                 />
@@ -914,14 +926,16 @@ export function MiniBoardView({
             aria-hidden="true"
             style={{ pointerEvents: 'none' }}
           >
-            {ledOn ? (
-              <>
+            {/* The dark LED underneath shows through a dimmed (PWM) glow. */}
+            {ledSpot.drawn && (ledLevel ?? 0) < 1 && (
+              <circle cx={ledSpot.x} cy={ledSpot.y} r={5.5} className="mini-board__led-off" />
+            )}
+            {ledOn && (
+              <g opacity={ledGlow} data-level={ledLevel?.toFixed(3)}>
                 <circle cx={ledSpot.x} cy={ledSpot.y} r={14} className="mini-board__led-halo" />
                 <circle cx={ledSpot.x} cy={ledSpot.y} r={7} className="mini-board__led-glow" />
                 <circle cx={ledSpot.x} cy={ledSpot.y} r={3} className="mini-board__led-core" />
-              </>
-            ) : (
-              ledSpot.drawn && <circle cx={ledSpot.x} cy={ledSpot.y} r={5.5} className="mini-board__led-off" />
+              </g>
             )}
             {spotlit && <circle cx={ledSpot.x} cy={ledSpot.y} r={18} className="mini-board__led-ring" />}
           </g>
@@ -930,8 +944,18 @@ export function MiniBoardView({
       </div>
       {spotlit && (
         <p className="mini-board__led-note" role="status">
-          <span className={`mini-board__led-dot${ledOn ? ' is-on' : ''}`} aria-hidden="true" />
-          {ledBlinking ? 'Look, the LED is blinking' : ledOn ? 'The LED is on' : 'The LED is off'}
+          <span
+            className={`mini-board__led-dot${ledOn ? ' is-on' : ''}`}
+            style={ledOn && ledGlow < 1 ? { opacity: 0.35 + 0.65 * ledGlow } : undefined}
+            aria-hidden="true"
+          />
+          {ledFading
+            ? 'Look, the LED is fading'
+            : ledBlinking
+              ? 'Look, the LED is blinking'
+              : ledOn
+                ? 'The LED is on'
+                : 'The LED is off'}
         </p>
       )}
       {/* Zoom controls — FADED until the user hovers the mini board (keeps it
