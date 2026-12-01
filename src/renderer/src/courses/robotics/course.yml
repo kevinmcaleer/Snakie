@@ -4,11 +4,11 @@ emoji: "🤖"
 accent: "#e6ab30"
 track: robotics
 lessons:
-  - title: Meet the simulator
+  - title: Meet the virtual board
     file: 01-simulator.md
     code: |
       print("Board is alive!")
-    tip: "Connect the **Simulated device (offline)** — no real hardware needed."
+    tip: "Press Run and choose **Use the virtual board**. No real hardware needed."
   - title: See your board
     file: 02-board-view.md
     view: board

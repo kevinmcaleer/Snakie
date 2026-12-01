@@ -132,6 +132,7 @@ import { openCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 import { LessonSeeder } from './LessonSeeder'
 import { LessonSheetNav, LessonView } from './LessonView'
 import { useTutorials } from '../store/tutorials'
+import { BoardDialogHost } from './BoardDialog'
 import './AppShell.css'
 
 /**
@@ -2228,6 +2229,8 @@ export function AppShell(): JSX.Element {
         )}
       </div>
 
+      {/* Which board to run on, when there is none (#1397). */}
+      <BoardDialogHost />
       <StatusBar
         instrumentsLive={instrumentsLive}
         instrumentCount={openInstruments.length}

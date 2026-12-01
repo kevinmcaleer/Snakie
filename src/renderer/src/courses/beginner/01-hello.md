@@ -13,7 +13,7 @@ panel at the bottom of the screen.
 
 ### Try it
 
-1. Make sure the device says **connected** (the simulator connects on its own).
+1. Make sure the device says **connected** (press Run; with no board, choose **Use the virtual board**).
 2. Press the green **Run ▶** button.
 3. Look at the console — you should see `Hello from Snakie!`
 

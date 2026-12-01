@@ -11,7 +11,7 @@ The starter code, one line at a time:
 
 ### Try it
 
-1. Make sure your simulated board is connected (Snakie auto-connects it).
+1. Press Run ▶ when you're ready. No board? Choose **Use the virtual board**.
 2. Press **Run ▶**.
 3. Read the console — it should say `LED value: 1`.
 4. Open the **Board View** to see pin 25 light up on the drawing.

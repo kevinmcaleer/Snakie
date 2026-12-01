@@ -46,7 +46,7 @@ export interface StopTitleState {
 export function runTitle(s: RunTitleState): string {
   if (!s.activeFileName) return 'Open a file to run'
   if (s.connecting) return 'Connecting…'
-  if (!s.connected) return 'Run on the simulator'
+  if (!s.connected) return 'Run: connects your board, or asks which board to use'
   if (s.dialect === 'circuitpython') {
     return `Run ${s.activeFileName} on the board. It takes over from code.py, and the board stays at the REPL afterwards rather than going back to it — press Reset to run code.py again.`
   }

@@ -13,7 +13,7 @@ Why the "pull-up"? Without it, an unpressed pin floats and reads random junk. Th
 
 ### Try it
 
-1. Let the simulated device **Connect** (it does this on its own).
+1. Press Run ▶. No board? Choose **Use the virtual board**.
 2. Press **Run ▶**.
 3. Open the **Board View** and find your button on pin **14**.
 4. Click the button in the Board View and watch the **console** fill with `Pressed!`.

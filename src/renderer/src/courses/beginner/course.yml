@@ -1,5 +1,5 @@
 title: First Steps with MicroPython
-description: Write your very first programs — no board needed. Runs on the simulator.
+description: Write your very first programs — no board needed. Runs on the virtual board.
 emoji: "🐣"
 accent: "#34ad4f"
 track: beginner
@@ -7,7 +7,7 @@ lessons:
   - title: Hello, Snakie
     file: 01-hello.md
     code: |
-      # Press Run ▶ to send this to the board (or the simulator).
+      # Press Run ▶ to send this to the board (or the virtual board).
       print("Hello from Snakie!")
     tip: "`print()` shows text in the console at the bottom of the screen."
   - title: Variables

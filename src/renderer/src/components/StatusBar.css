@@ -268,16 +268,17 @@ button.statusbar__runtime.is-mismatch {
   color: var(--text);
 }
 
-/* Simulated / offline device (#135): an amber "hollow" LED + accented text so
-   it reads as "alive but not real hardware" — clearly distinct from a green
-   connected board and a grey disconnected one. */
+/* The virtual board (#1398): a dashed blue ring, the same colour and edge as
+   the Virtual badge. Amber is for warnings only. */
 .statusbar__conn--sim .statusbar__dot {
-  background: var(--warn);
-  box-shadow: inset 0 0 0 2px var(--bg-elevated);
+  background: transparent;
+  border: 1.5px dashed var(--vb-ink);
+  box-shadow: none;
 }
 
 .statusbar__conn--sim {
-  color: var(--text);
+  color: var(--vb-ink);
+  font-weight: 600;
 }
 
 /* Clickable items (plugin links, update restart). */

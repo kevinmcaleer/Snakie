@@ -1,5 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { SHEET_DRAG_SLOP, sheetBarPx, sheetSizeAt, sheetSnaps, sheetSnapTarget } from './sheet-snap'
+import { VirtualBadgeWhenVirtual } from './VirtualBadge'
 import './CompactSheet.css'
 
 /** The pull-up sheet's tabs on small screens. `lesson` (#1416) is there only
@@ -136,6 +137,8 @@ export function CompactSheet({
             </button>
           ))}
         </div>
+        {/* Always in view on a phone while on the virtual board (#1398). */}
+        {tab !== 'lesson' && <VirtualBadgeWhenVirtual />}
         {tab === 'lesson' && lesson ? lessonNav : null}
       </div>
       {tab !== 'console' && (

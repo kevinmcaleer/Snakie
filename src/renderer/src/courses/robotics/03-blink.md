@@ -8,13 +8,13 @@ By the end, I can:
 - change how fast it blinks
 - explain what `while True` does
 
-You'll need a Raspberry Pi Pico and a USB cable, or the simulator.
+You'll need a Raspberry Pi Pico and a USB cable, or the virtual board.
 
 **Starter:** think of three things at home with a light that blinks. Why do they blink instead of staying on?
 
 ```teacher
 - **Time:** 50 minutes. Starter 5, main 30, challenges 10, plenary 5.
-- **Kit:** a Pico per pair, or the simulator.
+- **Kit:** a Pico per pair, or the virtual board.
 - **Watch for:** indentation errors after `while True:`.
 ```
 

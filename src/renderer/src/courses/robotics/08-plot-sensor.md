@@ -11,7 +11,7 @@ Here's what the starter code does:
 
 ### Try it
 
-1. The simulated device auto-connects — press **Run ▶**.
+1. Press **Run ▶**. No board? Choose **Use the virtual board**.
 2. Numbers race down the **console**. Now open the **Plotter** instrument.
 3. Watch a wiggly line draw itself in real time.
 4. Wave your hand over the sensor (or drag the light slider in **Board View**) and watch the line dip and climb.

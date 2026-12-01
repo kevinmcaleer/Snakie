@@ -17,6 +17,8 @@ import { onDeviceAction } from './device-bus'
 import { RUN_SOURCE_EVENT } from './lesson-editor'
 import { dispatchProgramRunState } from './editorBridge'
 import { isVirtualPort } from '../../../shared/virtual-device'
+import { pickRunTarget, virtualChosen } from '../lib/board-choice'
+import { requestBoard } from './board-dialog-bus'
 import { runTitle, stopTitle } from './run-controls'
 import { recordRun } from '../lib/first-minute'
 import { useFirstMinute } from '../hooks/useFirstMinute'
@@ -160,8 +162,8 @@ export function Toolbar(): JSX.Element {
   useEffect(() => dispatchProgramRunState(running), [running])
 
   // Remember the last device the user was actually connected to: a REAL board's
-  // port, or null when it was the simulator. Drives Run's auto-connect so a
-  // dropped board doesn't silently switch to the sim (below).
+  // port, or null when it was the virtual board. A dropped board is then
+  // reported on the next Run rather than swapped for the virtual one (#1397).
   const lastRealPortRef = useRef<string | null>(null)
   useEffect(() => {
     if (status.state !== 'connected' || !status.path) return
@@ -177,30 +179,24 @@ export function Toolbar(): JSX.Element {
     // servo current spike brown-out) should reconnect to the Pico, not silently
     // switch to the offline simulator — that's the unexpected/annoying bit.
     if (!connected) {
+      // Never a silent switch to the virtual board (#1396): a real board wins,
+      // a board that went away is reported, and the virtual board is used only
+      // when the user chose it this session (or a link asked for it). Anything
+      // else opens the board dialog, and the run goes ahead once it connects.
       try {
         setConnecting(true)
         const ports = await window.api.device.listPorts()
-        // Prefer the board we were last on, then any real board, over the sim.
-        const realBoard =
-          ports.find((p) => p.path === lastRealPortRef.current) ??
-          ports.find((p) => !isVirtualPort(p.path))
-        if (realBoard) {
-          await window.api.device.connect(realBoard.path)
-        } else if (lastRealPortRef.current) {
-          // A real board was in use and is now GONE — don't boot the sim behind
-          // the user's back. Tell them; they can reconnect, or pick the Simulator
-          // from the port menu to run without hardware on purpose.
-          reporter('run', {
-            notify:
-              'The board disconnected — reconnect it, or pick the Simulator from the port menu to run without hardware.'
-          })(new Error('board disconnected'))
-          return
+        const target = pickRunTarget({
+          ports,
+          lastRealPort: lastRealPortRef.current,
+          virtualChosen: virtualChosen(),
+          web: !!import.meta.env.VITE_SNAKIE_WEB
+        })
+        if (target.kind === 'connect') {
+          await window.api.device.connect(target.path)
         } else {
-          // No real board has been used this session — boot the simulator so Run
-          // isn't a silent no-op for a first-time / no-hardware user.
-          const sim = ports.find((p) => isVirtualPort(p.path)) ?? ports[0]
-          if (!sim) throw new Error('No device is available to run on.')
-          await window.api.device.connect(sim.path)
+          setConnecting(false)
+          if (!(await requestBoard(target.reason, lastRealPortRef.current))) return
         }
       } catch (err) {
         reporter('connect', { notify: "Couldn't connect a device to run your program." })(err)

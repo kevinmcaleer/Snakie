@@ -26,7 +26,7 @@ export const STARTER_CODE = `# Welcome to Snakie!
 #
 # This blinks the board's LED.
 # Press Run to try it. No board?
-# It runs on the simulated one.
+# Pick the virtual one.
 #
 # Change 0.5 to set the speed.
 
