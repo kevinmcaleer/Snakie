@@ -66,6 +66,7 @@ function deps(): {
     syncNow: () => rec.fired.push('syncNow'),
     showHelp: () => rec.fired.push('showHelp'),
     showWhatsNew: () => rec.fired.push('showWhatsNew'),
+    showWelcome: () => rec.fired.push('showWelcome'),
     openFlasher: () => rec.fired.push('openFlasher'),
     openBoardFinder: () => rec.fired.push('openBoardFinder'),
     openPartsCatalog: () => rec.fired.push('openPartsCatalog'),
@@ -128,6 +129,12 @@ describe('menu command union ↔ renderer dispatcher (#914)', () => {
     const rec = deps()
     menuCommandHandlers(rec.d)['help.whatsNew']()
     expect(rec.fired).toEqual(['showWhatsNew'])
+  })
+
+  it('help.welcome brings back the Welcome tab (#1391)', () => {
+    const rec = deps()
+    menuCommandHandlers(rec.d)['help.welcome']()
+    expect(rec.fired).toEqual(['showWelcome'])
   })
 
   it('runMenuCommand dispatches a known id and drops anything else', () => {

@@ -91,6 +91,7 @@ export type RendererMenuCommand =
   | 'help.shortcuts'
   | 'help.snakieHelp'
   | 'help.whatsNew'
+  | 'help.welcome'
   | WorkspaceMenuCommand
   | RecentFolderMenuCommand
 
@@ -122,6 +123,7 @@ export const RENDERER_MENU_COMMANDS: readonly RendererMenuCommand[] = [
   'tools.find',
   'tools.settings',
   ...WORKSPACE_IDS.map(workspaceMenuCommand),
+  'help.welcome',
   'help.snakieHelp',
   'help.whatsNew',
   'help.shortcuts'

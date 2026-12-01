@@ -458,6 +458,25 @@ export function defaultLayoutState(): LayoutState {
   return { version: 6, active: 'code', workspaces }
 }
 
+/**
+ * THE QUIET FIRST OPEN (#1391, #1361): a brand-new user's first screen holds
+ * the Welcome tab and main.py, and nothing else asking for attention. The Code
+ * workspace starts with the Files panel, the console and the instrument panel
+ * folded away. Nothing is disabled: the console opens itself on the first Run,
+ * and Files and the instruments are one click away in the activity bar and the
+ * instrument rail. Applied only in the first session, over the defaults. (pure)
+ */
+export function quietFirstOpen(state: LayoutState): LayoutState {
+  const code = state.workspaces.code
+  return {
+    ...state,
+    workspaces: {
+      ...state.workspaces,
+      code: { ...code, filesCollapsed: true, shellCollapsed: true, dockOpen: false }
+    }
+  }
+}
+
 /** Storage surface the loader reads (injectable for tests). */
 export type StorageLike = Pick<Storage, 'getItem'>
 
@@ -676,9 +695,12 @@ const SAVE_DEBOUNCE_MS = 300
 
 export function LayoutProvider({
   children,
-  chatPane = true
+  chatPane = true,
+  quietStart = false
 }: {
   children: ReactNode
+  /** The user's first session (#1391): start with the quiet first open. */
+  quietStart?: boolean
   /** Whether the chat right-pane exists in this build (false on web, #528) —
    *  recordSizes needs it to slot onLayout reports back into the 4-slot store. */
   chatPane?: boolean
@@ -687,7 +709,10 @@ export function LayoutProvider({
   // pieces React must re-render on (active id + the active workspace's
   // non-size fields) are mirrored into state.
   const stateRef = useRef<LayoutState | null>(null)
-  if (stateRef.current === null) stateRef.current = loadLayoutState(window.localStorage)
+  if (stateRef.current === null) {
+    const loaded = loadLayoutState(window.localStorage)
+    stateRef.current = quietStart ? quietFirstOpen(loaded) : loaded
+  }
   const [active, setActive] = useState<WorkspaceId>(stateRef.current.active)
   const [workspace, setWorkspace] = useState<WorkspaceLayout>(
     stateRef.current.workspaces[stateRef.current.active]

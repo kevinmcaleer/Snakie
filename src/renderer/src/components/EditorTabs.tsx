@@ -2,6 +2,7 @@ import { CLOSE_TAB_EVENT } from './editorBridge'
 import { useEffect } from 'react'
 import { BlocksIcon } from './ui-icons'
 import { useWorkspace } from '../store/workspace'
+import { closeWelcome, activateWelcome, deactivateWelcome, useWelcome } from '../welcome/welcome-store'
 import './EditorTabs.css'
 
 /**
@@ -19,6 +20,10 @@ import './EditorTabs.css'
  */
 export function EditorTabs(): JSX.Element | null {
   const { openFiles, activeId, setActive, closeFile, newFile } = useWorkspace()
+  // The Welcome tab (#1391) sits first in the strip. It is not a file, so it has
+  // its own small store; while it is in front the workspace keeps its active
+  // file, which is what the toolbar's Run runs.
+  const welcome = useWelcome()
 
   // Close a tab, confirming first if it has unsaved edits.
   function requestClose(id: string): void {
@@ -37,6 +42,11 @@ export function EditorTabs(): JSX.Element | null {
 
       // Ctrl/Cmd+W -> close the active tab.
       if ((e.key === 'w' || e.key === 'W') && !e.shiftKey) {
+        if (welcome.active) {
+          e.preventDefault()
+          closeWelcome()
+          return
+        }
         if (!activeId) return
         e.preventDefault()
         requestClose(activeId)
@@ -51,6 +61,7 @@ export function EditorTabs(): JSX.Element | null {
         const base = idx === -1 ? 0 : idx
         const len = openFiles.length
         const nextIdx = e.shiftKey ? (base - 1 + len) % len : (base + 1) % len
+        deactivateWelcome()
         setActive(openFiles[nextIdx].id)
       }
     }
@@ -60,7 +71,8 @@ export function EditorTabs(): JSX.Element | null {
     // path that runs: ⌘W is a menu accelerator now, and Electron takes the key
     // before `keydown` ever reaches here.
     function onCloseTab(): void {
-      if (activeId) requestClose(activeId)
+      if (welcome.active) closeWelcome()
+      else if (activeId) requestClose(activeId)
     }
 
     window.addEventListener('keydown', onKeyDown)
@@ -70,9 +82,9 @@ export function EditorTabs(): JSX.Element | null {
       window.removeEventListener(CLOSE_TAB_EVENT, onCloseTab)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openFiles, activeId, setActive, closeFile])
+  }, [openFiles, activeId, setActive, closeFile, welcome.active])
 
-  if (openFiles.length === 0) {
+  if (openFiles.length === 0 && !welcome.open) {
     // Thin empty-state bar keeps the layout stable and still offers a `+`.
     return (
       <div className="editor-tabs editor-tabs--empty" role="tablist" aria-label="Open files">
@@ -91,15 +103,53 @@ export function EditorTabs(): JSX.Element | null {
 
   return (
     <div className="editor-tabs" role="tablist" aria-label="Open files">
+      {welcome.open && (
+        <div
+          role="tab"
+          aria-selected={welcome.active}
+          className={`editor-tab editor-tab--welcome${welcome.active ? ' editor-tab--active' : ''}`}
+          onClick={activateWelcome}
+          onMouseDown={(e) => {
+            if (e.button === 1) {
+              e.preventDefault()
+              closeWelcome()
+            }
+          }}
+          title="Welcome"
+        >
+          <span className="editor-tab__label">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2.5 7.5L8 3l5.5 4.5V13a1 1 0 01-1 1h-9a1 1 0 01-1-1z" />
+              <path d="M6.5 14V10h3v4" />
+            </svg>
+            Welcome
+          </span>
+          <button
+            type="button"
+            className="editor-tab__close"
+            title="Close"
+            aria-label="Close Welcome"
+            onClick={(e) => {
+              e.stopPropagation()
+              closeWelcome()
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
       {openFiles.map((file) => {
-        const active = file.id === activeId
+        const active = !welcome.active && file.id === activeId
         return (
           <div
             key={file.id}
             role="tab"
             aria-selected={active}
             className={`editor-tab${active ? ' editor-tab--active' : ''}`}
-            onClick={() => setActive(file.id)}
+            onClick={() => {
+              deactivateWelcome()
+              setActive(file.id)
+            }}
             onMouseDown={(e) => {
               // Middle-click closes, matching common editor behaviour.
               if (e.button === 1) {

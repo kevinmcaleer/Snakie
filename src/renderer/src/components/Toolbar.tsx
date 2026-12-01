@@ -391,7 +391,9 @@ export function Toolbar(): JSX.Element {
       {/* Balances the left side so the switcher stays centred, and holds the
           kevsrobots account button at the far right. */}
       <div className="toolbar__side toolbar__side--end">
-        <SuiteAccount />
+        {/* No account control before a new user's first Run (#1391, #1395):
+            sign-in is only for sharing, and the first minute is for Run. */}
+        {!inviteRun && <SuiteAccount />}
       </div>
 
       {/* Fixed-position, so it floats over the shell rather than sitting in the

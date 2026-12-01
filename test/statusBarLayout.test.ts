@@ -69,8 +69,9 @@ describe('status bar in the Build workspace', () => {
     expect(tsx).toMatch(/\{!build && \(\s*<button\s+type="button"\s+className=\{`statusbar__item statusbar__runtime/)
     expect(tsx).toMatch(/\{lines != null && !build && \(/)
     expect(tsx).toMatch(/tipSlotFree &&\s+!build &&/)
-    // …while sync and the coffee link are unconditional.
+    // …while sync is unconditional, and the coffee link stays in Build too
+    // (held back only before a new user's first Run, #1391).
     expect(tsx).toMatch(/\n\s*<SyncIndicator \/>/)
-    expect(tsx).toMatch(/\n\s*<CoffeeLink \/>/)
+    expect(tsx).toMatch(/\{!quiet && <CoffeeLink \/>\}/)
   })
 })

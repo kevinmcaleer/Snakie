@@ -48,6 +48,7 @@ import {
 } from './runtime-switcher'
 import { pushSimDialect, setSimDialect, useSimDialect } from '../store/sim-dialect'
 import { SESSION } from '../lib/first-minute'
+import { useFirstMinute } from '../hooks/useFirstMinute'
 import './StatusBar.css'
 
 /** A brand-new user's first session draws only from the beginner tips (#1361):
@@ -114,6 +115,10 @@ export function StatusBar({
   build = false
 }: StatusBarProps = {}): JSX.Element {
   const status = useDeviceStatus()
+  // The quiet first open (#1391): before a new user's first Run the status bar
+  // holds no tip and no coffee cup; both arrive once something has run.
+  const firstMinute = useFirstMinute()
+  const quiet = firstMinute.firstSession && !firstMinute.ranThisSession
   const { openFiles, activeId, currentFolder } = useWorkspace()
   const consoleStore = useConsole()
   const settings = useEditorSettings()
@@ -576,6 +581,7 @@ export function StatusBar({
             Tips with an href open the docs article in the external browser. */}
         {tipSlotFree &&
           !build &&
+          !quiet &&
           tip &&
           (tip.href ? (
             <button
@@ -667,7 +673,7 @@ export function StatusBar({
               {updateView.label}
             </button>
           ))}
-        <CoffeeLink />
+        {!quiet && <CoffeeLink />}
         {!build && (
           <div className="statusbar__flash-wrap">
             {/* Newer-firmware prompt, anchored above the flash button (#173, #757).

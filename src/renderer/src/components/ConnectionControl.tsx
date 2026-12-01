@@ -8,7 +8,6 @@ import { onDeviceAction } from './device-bus'
 import { SimMemoryDialog } from './SimMemoryDialog'
 import { SimulatedDeviceNotice } from './SimulatedDeviceNotice'
 import { SIM_NOTICE_KEY, shouldShowSimNotice } from './sim-notice'
-import { holdForFirstRun } from '../lib/first-minute'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { pushSimHeapBytes, readSimHeapBytes, writeSimHeapBytes } from '../store/sim-memory'
@@ -89,9 +88,12 @@ export function ConnectionControl({
   // while something is connected, which is the state it explains a way out of.
   // The quiet first minute (#1361): on a brand-new user's first open the starter
   // code is the only thing on screen, so the callout waits for their first Run.
+  // With the Welcome tab (#1391) it waits for the next session instead: the
+  // Welcome card already says the program runs on the virtual board, and on the
+  // first Run the callout would cover the board just as the LED starts to blink.
   const firstMinute = useFirstMinute()
   const showSimNotice =
-    !holdForFirstRun(firstMinute.firstSession, firstMinute.ranThisSession) &&
+    !firstMinute.firstSession &&
     shouldShowSimNotice({
       state: status.state,
       path: status.path,
