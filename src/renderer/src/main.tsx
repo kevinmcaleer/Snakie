@@ -1,6 +1,9 @@
 // Install the preload-bridge fallback BEFORE anything renders, so the app
 // degrades gracefully if `window.api` is missing (e.g. outside Electron).
 import './lib/preloadFallback'
+// Decide whether this is the user's first session (#1361) BEFORE any other
+// module stores a `snakie.*` key — that is how a brand-new user is told apart.
+import './lib/first-minute'
 import { applyIOSViewportFix } from './lib/ios-viewport'
 import React from 'react'
 import ReactDOM from 'react-dom/client'

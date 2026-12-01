@@ -35,3 +35,30 @@
   font-size: 0.95rem;
   line-height: 1;
 }
+
+/*
+ * The quiet first minute (#1361): on a brand-new user's first open, Run is the
+ * one thing to press, so it breathes a soft ring until it has been pressed once.
+ * Motion-sensitive users get a still ring instead of the pulse.
+ */
+.toolbar__run--invite {
+  position: relative;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green, #26a269) 35%, transparent);
+  animation: run-invite 1.8s ease-in-out infinite;
+}
+
+@keyframes run-invite {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--green, #26a269) 30%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--green, #26a269) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar__run--invite {
+    animation: none;
+  }
+}

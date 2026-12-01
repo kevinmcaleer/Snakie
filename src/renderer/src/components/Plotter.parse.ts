@@ -31,3 +31,21 @@ export function parseLine(line: string): Array<{ label: string | null; value: nu
   }
   return out
 }
+
+/**
+ * Is this console line a PROGRAM printing numbers to plot (#1361)? Used to
+ * unfold the Plotter for a new user the moment their code has something for it.
+ *
+ * Stricter than {@link parseLine}: EVERY token must be a number or a
+ * `label:number` pair, so "Blinked 5 times" is prose rather than data. The
+ * instrument telemetry (`SNK …`, which the simulator also emits on its own),
+ * live-pin probes (`<<SNKV>>…`) and REPL prompts are never counted.
+ */
+export function isPlotPrint(rawLine: string): boolean {
+  const line = rawLine.trim()
+  if (!line || line.startsWith('SNK') || line.startsWith('<<') || line.startsWith('>>>')) {
+    return false
+  }
+  const tokens = line.split(/[,\t]|\s+/).filter((t) => t.length > 0)
+  return tokens.length > 0 && parseLine(line).length === tokens.length
+}

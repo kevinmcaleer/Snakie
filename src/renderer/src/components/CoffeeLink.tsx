@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { COFFEE_URL } from '../../../shared/links'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { useFirstMinute } from '../hooks/useFirstMinute'
+import { dayStamp, shouldNudgeCoffee } from '../lib/first-minute'
 import './CoffeeLink.css'
 
 /**
@@ -8,10 +10,14 @@ import './CoffeeLink.css'
  * ============================
  *
  * A SUBTLE, always-present `☕` link in the status bar that opens the author's
- * Buy Me a Coffee page in the browser. On the user's FIRST launch only, a small
- * encouraging nudge pops up next to it after a couple of seconds — shown once
- * ever (persisted in localStorage), dismissible, and auto-hiding so it never
- * nags. After that it's just the quiet coffee cup.
+ * Buy Me a Coffee page in the browser. A small encouraging nudge pops up next
+ * to it once ever (persisted in localStorage), dismissible, and auto-hiding so
+ * it never nags. After that it's just the quiet coffee cup.
+ *
+ * WHEN (#1361, the quiet first minute): never in the first session — a new
+ * user's first minute is about pressing Run, not about us. It waits for a later
+ * day and a few runs that reached a board ({@link shouldNudgeCoffee}), then
+ * appears shortly after one of them: a thank-you for something that worked.
  */
 
 const NUDGE_KEY = 'snakie.coffee.nudged'
@@ -28,16 +34,24 @@ export function CoffeeLink(): JSX.Element {
     void window.api.openExternal(COFFEE_URL)
   }
 
-  // First launch only: reveal the nudge after a beat, and mark it shown so it
-  // never reappears on a later launch (encouraging, not nagging).
+  // Once eligible (a later day, a few runs in), reveal the nudge after a beat
+  // and mark it shown so it never reappears (encouraging, not nagging).
+  const { firstSession, firstSeen, runs } = useFirstMinute()
+  const eligible = shouldNudgeCoffee({
+    nudged,
+    firstSession,
+    firstSeen,
+    today: dayStamp(new Date()),
+    runs
+  })
   useEffect(() => {
-    if (nudged) return
+    if (!eligible) return
     const id = window.setTimeout(() => {
       setShowNudge(true)
       setNudged(true)
     }, NUDGE_DELAY_MS)
     return () => window.clearTimeout(id)
-  }, [nudged, setNudged])
+  }, [eligible, setNudged])
 
   // Let the nudge linger briefly, then fade out on its own.
   useEffect(() => {
