@@ -15,17 +15,10 @@ can change without a code change. `default.md` is shown until a role is chosen.
 
 ## Action links
 
-Links with a `snakie:` address do something inside Snakie. The list lives in
-`src/renderer/src/lib/action-link.ts`; anything not on it is shown as plain text.
-
-| Link | What it does |
-| --- | --- |
-| `snakie:run-starter` | Brings main.py to the front and runs it |
-| `snakie:open-starter` | Brings main.py to the front |
-| `snakie:connect` | Starts the Connect flow |
-| `snakie:learn` / `snakie:learn/<course>` / `snakie:learn/<course>/<lesson>` | Opens the Learn panel (lesson numbers start at 1) |
-| `snakie:workspace/<blocks\|code\|board\|robot>` | Switches workspace |
-| `snakie:view/<files\|packages\|learn\|help>` | Opens a side panel |
+Links with a `snakie:` address do something inside Snakie: run the starter,
+open an example, connect a board, open a lesson. The full list, and what a
+course from outside Snakie may use, is in
+[`docs/action-links.md`](../../../../docs/action-links.md).
 
 Give a link the title `"button"` to draw it as the green button:
 `[Run the blink program](snakie:run-starter "button")`.

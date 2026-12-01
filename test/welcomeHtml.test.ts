@@ -7,9 +7,9 @@ describe('Welcome markdown rendering (#1391, #1392)', () => {
     const html = renderWelcomeHtml('[Run](snakie:run-starter "button") [Connect](snakie:connect)')
     const doc = document.createElement('div')
     doc.innerHTML = html
-    const links = doc.querySelectorAll('a.welcome-action')
+    const links = doc.querySelectorAll('a.action-link')
     expect(links).toHaveLength(2)
-    expect(links[0].classList.contains('welcome-action--button')).toBe(true)
+    expect(links[0].classList.contains('action-link--button')).toBe(true)
     expect(links[0].getAttribute('data-action')).toBe('snakie:run-starter')
     expect(links[0].hasAttribute('title')).toBe(false)
     expect(links[1].getAttribute('href')).toBe('#')

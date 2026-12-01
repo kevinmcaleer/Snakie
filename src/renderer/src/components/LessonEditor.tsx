@@ -327,7 +327,7 @@ export function LessonEditor(): JSX.Element | null {
                 onClick={() => setEditing(i)}
                 onKeyDown={(e) => e.key === 'Enter' && setEditing(i)}
               >
-                {blk.text.trim() ? <Markdown source={blk.text} /> : <p>Type here…</p>}
+                {blk.text.trim() ? <Markdown source={blk.text} actions="remote" /> : <p>Type here…</p>}
               </div>
             )}
           </div>
@@ -411,7 +411,7 @@ export function LessonEditor(): JSX.Element | null {
                 />
               ) : (
                 <div className="cb-teach-view" role="button" tabIndex={0} aria-label="Edit the teacher notes" onClick={() => setEditing(i)} onKeyDown={(e) => e.key === 'Enter' && setEditing(i)}>
-                  {blk.text.trim() ? <Markdown source={blk.text} /> : <p className="cb-doc__empty">Kit, timings, common mistakes, answers…</p>}
+                  {blk.text.trim() ? <Markdown source={blk.text} actions="remote" /> : <p className="cb-doc__empty">Kit, timings, common mistakes, answers…</p>}
                 </div>
               )}
             </div>

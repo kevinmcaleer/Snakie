@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { actionIcon, isActionHref, parseActionLink } from '../src/renderer/src/lib/action-link'
+import {
+  actionIcon,
+  isActionHref,
+  LINKABLE_COMMANDS,
+  parseActionLink,
+  REMOTE_COMMANDS
+} from '../src/renderer/src/lib/action-link'
+import { EXAMPLES, findExample } from '../src/renderer/src/examples'
+import { RENDERER_MENU_COMMANDS } from '../src/shared/menu-commands'
 
 describe('action links (#1392)', () => {
   it('parses the simple actions', () => {
@@ -63,5 +71,78 @@ describe('action links (#1392)', () => {
     expect(actionIcon({ kind: 'connect' })).toBe('connect')
     expect(actionIcon({ kind: 'view', view: 'packages' })).toBe('library')
     expect(actionIcon({ kind: 'workspace', workspace: 'board' })).toBe('wire')
+  })
+
+  it('opens a bundled example, and only a bundled one', () => {
+    expect(parseActionLink('snakie:open-example/fade')).toEqual({ kind: 'open-example', example: 'fade' })
+    expect(parseActionLink('snakie:open-example/Blink/')).toEqual({ kind: 'open-example', example: 'blink' })
+    expect(parseActionLink('snakie:open-example/nope')).toBeNull()
+    expect(parseActionLink('snakie:open-example')).toBeNull()
+    expect(parseActionLink('snakie:open-example/fade/2')).toBeNull()
+  })
+
+  it('opens the instrument catalogue', () => {
+    expect(parseActionLink('snakie:instruments')).toEqual({ kind: 'instruments' })
+    expect(parseActionLink('snakie:instruments/plotter')).toBeNull()
+  })
+
+  it('runs menu commands from the one shared list, matched without case', () => {
+    expect(parseActionLink('snakie:command/tools.settings')).toEqual({ kind: 'command', command: 'tools.settings' })
+    expect(parseActionLink('snakie:command/tools.boardfinder')).toEqual({
+      kind: 'command',
+      command: 'tools.boardFinder'
+    })
+    expect(parseActionLink('snakie:command/workspace.show.board')).toEqual({
+      kind: 'command',
+      command: 'workspace.show.board'
+    })
+    // Every linkable command is a real menu command.
+    for (const c of LINKABLE_COMMANDS) expect(RENDERER_MENU_COMMANDS).toContain(c)
+  })
+
+  it('never links a command that saves, closes, stops, resets or runs', () => {
+    for (const id of [
+      'device.run',
+      'device.stop',
+      'device.softReset',
+      'device.syncNow',
+      'device.disconnect',
+      'file.save',
+      'file.saveAs',
+      'file.closeTab',
+      'file.closeProject',
+      'file.openRecent.0',
+      'app.checkForUpdates',
+      'made.up'
+    ]) {
+      expect(parseActionLink(`snakie:command/${id}`)).toBeNull()
+    }
+  })
+
+  it('gives markdown from outside Snakie a shorter list', () => {
+    // Opening things is fine…
+    expect(parseActionLink('snakie:connect', 'remote')).toEqual({ kind: 'connect' })
+    expect(parseActionLink('snakie:open-example/blink', 'remote')).toMatchObject({ kind: 'open-example' })
+    expect(parseActionLink('snakie:learn/beginner/2', 'remote')).toMatchObject({ kind: 'learn' })
+    expect(parseActionLink('snakie:instruments', 'remote')).toEqual({ kind: 'instruments' })
+    expect(parseActionLink('snakie:command/tools.find', 'remote')).toMatchObject({ kind: 'command' })
+    // …running code or changing a setting is not.
+    expect(parseActionLink('snakie:run-starter', 'remote')).toBeNull()
+    expect(parseActionLink('snakie:command/view.density.compact', 'remote')).toBeNull()
+    expect(parseActionLink('snakie:command/view.density.compact', 'bundled')).toMatchObject({ kind: 'command' })
+    expect(REMOTE_COMMANDS.some((c) => c.startsWith('view.density.'))).toBe(false)
+  })
+})
+
+describe('bundled examples (#1392)', () => {
+  it('ships the examples the docs and content name', () => {
+    expect(EXAMPLES.map((e) => e.id)).toEqual(['blink', 'button', 'fade', 'temperature'])
+    for (const e of EXAMPLES) {
+      expect(e.name).toBe(`${e.id}.py`)
+      expect(e.code).toMatch(/^# /)
+      expect(e.code.trim().length).toBeGreaterThan(40)
+    }
+    expect(findExample('fade')?.code).toContain('PWM')
+    expect(findExample('nope')).toBeUndefined()
   })
 })

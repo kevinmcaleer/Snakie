@@ -1,0 +1,59 @@
+/* Action links (#1392): `snakie:` links in Snakie's own markdown (Welcome,
+   lessons) that do something inside Snakie. Green, because pressing them does
+   something. See lib/action-link.ts. */
+
+.action-link {
+  color: var(--greentext, var(--green));
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+}
+
+.action-link:not(.action-link--button)::after {
+  content: '›';
+  font-size: 17px;
+  line-height: 1;
+}
+
+.action-link:hover {
+  text-decoration: underline;
+}
+
+.action-link:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.action-link--button {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 9px;
+  background: var(--green);
+  color: var(--fl-on-primary, #fff);
+  font-size: 15px;
+  gap: 8px;
+}
+
+.action-link--button:hover {
+  text-decoration: none;
+  filter: brightness(1.07);
+}
+
+.action-link--button svg {
+  flex: none;
+}
+
+/* Inside lesson markdown, beat `.md a` (the course's accent colour): an action
+   is green like every other thing you can press. */
+.md a.action-link {
+  color: var(--greentext, var(--green));
+}
+.md a.action-link--button {
+  color: var(--fl-on-primary, #fff);
+}
+.md a.action-link--button:hover {
+  text-decoration: none;
+}

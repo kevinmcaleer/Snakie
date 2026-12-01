@@ -21,6 +21,8 @@ import { Markdown, type CodeAction } from './Markdown'
 import { QuizBlock } from './QuizBlock'
 import { splitSegments } from '../../../shared/lesson-steps'
 import { formatCourseLink } from '../lib/course-link'
+import { loadCourses } from '../lib/courses'
+import type { ActionTrust } from '../lib/action-link'
 import { lessonFileName } from '../lib/lesson-seed'
 import { dispatchRunSource, putInEditor, undoInEditor } from './lesson-editor'
 import { LESSON_LEVEL_RAISED_EVENT } from './LessonSeeder'
@@ -136,6 +138,9 @@ export function LessonView({ variant = 'panel' }: { variant?: 'panel' | 'sheet' 
   )
 
   if (!course || !lesson || !step) return null
+  // Action links (#1392): a course that ships inside Snakie may run the starter
+  // like Welcome does; one that came from anywhere else gets the shorter list.
+  const actions: ActionTrust = loadCourses().includes(course) ? 'bundled' : 'remote'
 
   const lastLesson = course.lessons.length - 1
   const lastStep = stepIndex >= steps.length - 1
@@ -295,15 +300,15 @@ export function LessonView({ variant = 'panel' }: { variant?: 'panel' | 'sheet' 
                 <div className="lsn-teach__head">
                   {I.hat}Teacher notes<small>Pupils don&apos;t see this</small>
                 </div>
-                <Markdown source={seg.text} className="lsn-teach__body" />
+                <Markdown source={seg.text} className="lsn-teach__body" actions={actions} />
               </div>
             ) : null
-          return <Markdown key={i} source={seg.text} className="lsn__md" onCodeAction={onCodeAction} />
+          return <Markdown key={i} source={seg.text} className="lsn__md" onCodeAction={onCodeAction} actions={actions} />
         })}
         {stepIndex === 0 && lesson.tip && (
           <div className="lsn-tip" role="note">
             <b>Tip</b>
-            <Markdown source={lesson.tip} className="lsn-tip__md" />
+            <Markdown source={lesson.tip} className="lsn-tip__md" actions={actions} />
           </div>
         )}
       </div>
