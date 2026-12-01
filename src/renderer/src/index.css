@@ -863,8 +863,7 @@ body {
   justify-content: center;
 }
 
-.btn-seg .btn,
-:root[data-theme='skeuomorph'] .btn-seg .btn {
+.btn-seg .btn {
   border: none;
   border-radius: 0;
   background: transparent;
@@ -873,18 +872,15 @@ body {
 
 /* Hairline between segments. On the button's own left edge rather than a
    pseudo-element, so it goes when the button does. */
-.btn-seg .btn + .btn,
-:root[data-theme='skeuomorph'] .btn-seg .btn + .btn {
+.btn-seg .btn + .btn {
   border-left: var(--border-w) solid var(--shellbd, var(--border));
 }
 
-.btn-seg .btn:hover:not(:disabled),
-:root[data-theme='skeuomorph'] .btn-seg .btn:hover:not(:disabled) {
+.btn-seg .btn:hover:not(:disabled) {
   background: var(--bg-elevated);
 }
 
-.btn-seg .btn:active:not(:disabled),
-:root[data-theme='skeuomorph'] .btn-seg .btn:active:not(:disabled) {
+.btn-seg .btn:active:not(:disabled) {
   transform: none;
   box-shadow: var(--pixel-shadow-active, inset 0 2px 4px rgba(0, 0, 0, 0.3));
 }
@@ -897,8 +893,7 @@ body {
  * red cross for the sync outcome using a doubled class (0,2,0). Setting `color`
  * here would be (0,3,0) and silently win, so a completed sync would stop being
  * green the moment auto-sync was on — which is most of the time. */
-.btn-seg .btn.is-active,
-:root[data-theme='skeuomorph'] .btn-seg .btn.is-active {
+.btn-seg .btn.is-active {
   background: var(--bg-sunken);
 }
 
@@ -1496,8 +1491,8 @@ body {
    gap (a warm --stitch thread — a darker parchment tone, NOT grey). The handle is
    a transparent grabbable track; a centred dashed pseudo-element draws the stitch.
    Theme-scoped so it out-specifies the skins' grey `.resize-handle` fill. */
-:root[data-theme] .shell__panels > .resize-handle,
-:root[data-theme] .shell__vgroup > .resize-handle {
+:root .shell__panels > .resize-handle,
+:root .shell__vgroup > .resize-handle {
   background: transparent;
   position: relative;
 }
@@ -1506,25 +1501,25 @@ body {
    transparent gap; a WIDER transparent `::before` keeps it easy to grab. Its
    thin footprint (2px) + the workspace padding below make the gap BETWEEN panels
    match the margin AROUND them (consistent spacing). */
-:root[data-theme] .shell__panels > .resize-handle {
+:root .shell__panels > .resize-handle {
   width: 2px;
 }
-:root[data-theme] .shell__vgroup > .resize-handle {
+:root .shell__vgroup > .resize-handle {
   height: 2px;
 }
-:root[data-theme] .shell__panels > .resize-handle::before,
-:root[data-theme] .shell__vgroup > .resize-handle::before {
+:root .shell__panels > .resize-handle::before,
+:root .shell__vgroup > .resize-handle::before {
   content: '';
   position: absolute;
 }
-:root[data-theme] .shell__panels > .resize-handle::before {
+:root .shell__panels > .resize-handle::before {
   top: 0;
   bottom: 0;
   left: 50%;
   width: 10px;
   transform: translateX(-50%);
 }
-:root[data-theme] .shell__vgroup > .resize-handle::before {
+:root .shell__vgroup > .resize-handle::before {
   left: 0;
   right: 0;
   top: 50%;
@@ -1789,7 +1784,6 @@ body {
   gap: 0.2rem;
   width: 44px;
   height: 44px;
-  font-family: var(--font-pixel);
   font-size: 1rem;
   color: var(--text-muted);
   background: var(--bg-sunken);

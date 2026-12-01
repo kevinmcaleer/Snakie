@@ -267,17 +267,17 @@
 }
 /* Room for the chip in a 375px top bar: a little less gap and padding around
  * the controls that were already there. */
-:root:not(#flat) .shell[data-size='phone'] .toolbar,
-:root:not(#flat) .shell[data-size='phone'] .toolbar__side {
+:root .shell[data-size='phone'] .toolbar,
+:root .shell[data-size='phone'] .toolbar__side {
   gap: 0.25rem;
 }
-:root:not(#flat) .shell[data-size='phone'] .toolbar__group > .btn--primary,
-:root:not(#flat) .shell[data-size='phone'] .toolbar__group > .btn--danger {
+:root .shell[data-size='phone'] .toolbar__group > .btn--primary,
+:root .shell[data-size='phone'] .toolbar__group > .btn--danger {
   min-width: 40px;
   padding-left: 0;
   padding-right: 0;
 }
-:root:not(#flat) .shell[data-size='phone'] .ws-switcher__select {
+:root .shell[data-size='phone'] .ws-switcher__select {
   padding: 0 0.4rem;
 }
 .shell[data-size='phone'] .projsw__tag {
