@@ -1,0 +1,105 @@
+# Snakie design system
+
+The charter for epic #1377 (Flat design pass), which supersedes the
+skeuomorphic parts of Soft Shell (#573). The tokens and rules live in
+`src/renderer/src/flat.css`, which loads last. `design_handoff_snakie_soft_shell/`
+is historical.
+
+## Charter
+
+Snakie is a tool people learn with: beginners writing their first loop, and
+makers wiring a robot. The design system exists so that every screen:
+
+- **reads the same in both skins.** Light (warm parchment, `data-theme='skeuomorph'`)
+  and dark (warm charcoal, `data-theme='dark'`) are two renderings of one design,
+  never two designs.
+- **meets WCAG AA**: 4.5:1 for text, 3:1 for large text, icons and control
+  borders. This is measured, not assumed.
+- **uses colour only to mean something**, so a learner can trust it.
+- **is built from a small set of components** with stories, instead of a
+  bespoke button per panel.
+
+## Guiding principles (Snakie 2.0)
+
+1. **No simple/advanced toggle.** There is one app. Advanced features appear in
+   context, where the work calls for them, and through the command palette.
+   They are not unlocked by a mode switch. (The command palette does not exist
+   yet; it is the home for anything that would otherwise need a toggle.)
+2. **Never grey out options. Guide the user to the next step instead.** A
+   disabled control says "no" without saying why. Show the control live, and
+   when it cannot work yet, say what to do: "Connect a board to flash
+   firmware", "Save the file to run it". The empty state is where this
+   guidance lives.
+3. **One primary green action per view.** Green means "press this". If two
+   things are green, neither is the next step.
+
+## Visual rules (Flat)
+
+- Solid fills. No gradients, gloss, bevels or inset shadows. A shadow is only
+  for things that float (menus, popovers, dialogs): `--fl-float-shadow`.
+- 1px hairlines (`--shellbd`) separate surfaces. Control borders need their own
+  token at 3:1 or more (`--border-control`, pass 2).
+- 32px controls, 16px icons (20 on the rail), 6px control radius, 8px for
+  cards. Toolbar 48px, status bar 24px.
+- Labels use sentence case in the UI font (`--font-ui`, Plus Jakarta Sans), not
+  spaced-out mono capitals. `--font-mono` (IBM Plex Mono) is for code, the
+  console and telemetry.
+- **Fixed surfaces** keep their own palette in both skins: the console, the
+  instrument dock, the instruments and the mini board view stay dark; the
+  Electronics mat stays blueprint blue (`--blueprint`, `--bptext`,
+  `--bpsurface`). Each fixed surface has its own inks. Chrome ink never goes
+  on a fixed surface (see the Problems list in the parity audit).
+
+## Colour roles
+
+| Role | Means | Tokens | Light | Dark |
+|---|---|---|---|---|
+| Desk / shell | App background | `--shell`, `--desk`, `--bg` | #efeadf | #141611 |
+| Panel | Sidebars, toolbar, side views | `--panel`, `--bg-elevated` | #f7f3ea | #1b1e18 |
+| Sunken | Headers, tracks, rows | `--panel2`, `--bg-sunken` | #ebe5d8 | #23271f |
+| Card / editor | The one card; dialogs | `--card`, `--editor` | #fbf8f1 | #23271f / #171a14 |
+| Hairline | Decorative separation | `--shellbd`, `--line` | #e2dccd | #2c3027 |
+| Ink | Headings, body | `--head`, `--text` | #24261f | #e4e7df |
+| Ink 2 / 3 | Secondary, tertiary | `--txt2`, `--txt3` | #5b5a4f / #6b6858 | #a6ab9e / #9aa093 |
+| Ink 4 / 5 | Captions, placeholders (**fail today**) | `--txt4`, `--txt5` | #9a9686 / #a5a08e | #73766a |
+| **Green = pressable** | Primary buttons, Run, Add, links | `--green` fill + `--fl-on-primary`; `--greentext` for text actions; `--greenpill` | #1d8150 / #fff | #3fb97a / #0f2a1b |
+| **Red = stop, reset, errors** | Reset, destructive actions, error text | `--danger` (fill, with white) | #c2412d | #c2412d (text needs a lighter ink) |
+| **Amber = warnings only** | The simulated-device dot, unsaved changes, warnings | `--warn`, `--gold`, `--goldbg` / `--goldink` | #9a6b1e | #d6a23f |
+| **Selected** | Current tab, segment, mode | `--sel` fill, `--sel-ink`, `--sel-ring` | #fffdf8 / #24261f | #31362c / #fff |
+| Rail | Activity rail (dark in both skins) | `--fl-rail`, `--fl-rail-ink`, `--fl-rail-on` | #2b2e29 | #10120e |
+| Blueprint (fixed) | Electronics mat | `--blueprint`, `--bptext`, `--bpsurface` | #1f4e6b | #16324a |
+| Console (fixed) | Console, instruments | `--con`, `--conbd` | #14160f | #0c0e08 |
+| Blocks (fixed) | Block categories, same in both skins | `--block-*` | luminance 0.15 | same |
+| *Legacy* | Soft Shell brass accent: **retire** | `--accent`, `--accent-ink`, `--accent-contrast` | #b07d1e | #d6a23f |
+
+`--accent` (brass) is still used 592 times as the active, selected or link
+colour. Under Flat, a selected or active state is `--sel`, an action is green,
+and amber is only a warning. See `theme-parity-audit.md`.
+
+## Measuring
+
+| Command | Use it when |
+|---|---|
+| `npm run design:contrast` | You change a token. It exits 1 if any graded pairing fails |
+| `npm run design:rendered` | You change a screen. It renders 16 screens in both skins and scores every run of text against the pixels behind it |
+| `npm run design:audit` | You want the raw-value, fallback, sprawl and Soft Shell residue counts, or want to know whether `flat.css` still needs its `:root:not(#flat)` prefix |
+
+## The three passes
+
+1. **Measure** (#1273, this pass). Scripts, the parity audit
+   (`theme-parity-audit.md`), the inventory (`ui-inventory.md`) and this
+   charter. No UI change.
+2. **Decide and build** (#1274). One token family: the Flat tokens, with the
+   legacy chrome tokens aliased to them and then removed. Semantic roles
+   (surfaces, ink ramp, green / red / amber / selected, `--border-control`,
+   focus ring), fixed surfaces with their own inks, and scales for type,
+   4px-based spacing, radius, elevation, z-index and motion. Fix the ramps until
+   `design:contrast` passes in both skins. Tokens go to Penpot, and canonical
+   components to Storybook in the order given in `ui-inventory.md`.
+3. **Migrate** (#1275). A `lint:design` baseline that can only go down,
+   `design:contrast` in CI, and `design:rendered` per migrated screen until it
+   finds zero AA failures. Screens move worst parity first (Help, Flash
+   firmware, notices, Settings, Electronics, Part editor, instruments …). Each
+   PR deletes the old CSS rather than converting its values. Then the TS/TSX
+   colours, the 970 literal `var()` fallbacks and the legacy tokens go, and
+   `flat.css`'s `:root:not(#flat)` prefix is dropped.
