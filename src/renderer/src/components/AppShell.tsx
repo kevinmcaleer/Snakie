@@ -1901,11 +1901,12 @@ export function AppShell(): JSX.Element {
                       />
                     </div>
                     {/* Small screens: the same floating board card (#1403), over the
-                        editor. A brand-new user's waits for their first Run (#1361);
+                        editor (not over an open side drawer, #1406). A brand-new user's waits for their first Run (#1361);
                         a running program brings it back even if it was closed (#1362). */}
                     {compact &&
                       dockWorkspace &&
                       !focus &&
+                      filesCollapsed &&
                       (!pipHeld || pipPeek) &&
                       sheetTab !== 'board' && (
                         <FloatingBoard
@@ -1959,7 +1960,7 @@ export function AppShell(): JSX.Element {
                         onSize={setSheetSize}
                         board={
                           dockWorkspace ? (
-                            <MiniViewer source={boardSource} isPython={boardIsPython} />
+                            <MiniViewer source={boardSource} isPython={boardIsPython} large />
                           ) : null
                         }
                         instruments={

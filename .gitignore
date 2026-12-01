@@ -24,3 +24,7 @@ __pycache__/
 dist-web/
 dist-embed/
 .mp-node-worker.built.mjs
+
+# Playwright screenshot tests (#1406)
+test-results/
+playwright-report/
