@@ -11,7 +11,7 @@ tags:
 package: SMD
 pinSpacing: 2.54
 voltage: 3.3V
-version: 0.1.4
+version: 0.1.5
 footprint: xiao
 mcu: RP2040
 pcbColor: "#177a48"
@@ -269,3 +269,18 @@ layerVisibility:
   holes: true
   pins: true
   components: true
+# The user RGB LED by the USB socket (R 17, G 16, B 25, active low) and the
+# NeoPixel between the buttons (data 12, power 11) (#1399).
+onboardLeds:
+  - kind: rgb
+    label: RGB
+    rgb: { r: 17, g: 16, b: 25 }
+    x: 0.807
+    y: 0.277
+    sizeMm: 1.6
+  - kind: neopixel
+    gpio: 12
+    power: 11
+    x: 0.496
+    y: 0.904
+    sizeMm: 2

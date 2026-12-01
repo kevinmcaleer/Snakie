@@ -1,0 +1,1 @@
+- **Web connect no longer sticks at connecting or starts two simulators (#509).** 

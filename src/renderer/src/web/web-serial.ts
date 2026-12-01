@@ -31,7 +31,9 @@ interface WebSerialPort {
   setSignals?(s: { dataTerminalReady?: boolean; requestToSend?: boolean }): Promise<void>
 }
 interface WebSerial {
-  requestPort(opts?: { filters?: { usbVendorId?: number; usbProductId?: number }[] }): Promise<WebSerialPort>
+  requestPort(opts?: {
+    filters?: { usbVendorId?: number; usbProductId?: number }[]
+  }): Promise<WebSerialPort>
   getPorts(): Promise<WebSerialPort[]>
 }
 
@@ -183,7 +185,16 @@ export function createWebSerialBackend(): Record<string, unknown> {
     activePort = port
     transport = new WebSerialTransport(port)
     transport.onClose(handleLost) // stream ended without our close() → unplug
-    await transport.open(115200)
+    try {
+      await transport.open(115200)
+    } catch (err) {
+      // Port held by another tab, or an OS error: go back to `disconnected` so
+      // the Connect control works again, instead of sticking at `connecting` (#509).
+      transport = null
+      activePort = null
+      setState('disconnected', '')
+      throw err
+    }
     client = new RawReplClient(transport, emitData)
     setState('connected', p)
     // Greet + identify: one probe reads the DIALECT off `sys.implementation` and
@@ -227,8 +238,12 @@ export function createWebSerialBackend(): Record<string, unknown> {
       if (p === WEBSERIAL_PICK) {
         // MUST run inside the user gesture (the Connect click) — do it first.
         port = await serial.requestPort({ filters: SERIAL_USB_FILTERS })
-        const idx = known.size
-        p = `${WEBSERIAL_PREFIX}${idx}`
+        // Use the port's index in `getPorts()`, the same order `listPorts` keys
+        // by, so re-picking a granted port reuses its path instead of minting a
+        // second alias that vanishes on the next refresh (#509).
+        const granted = await serial.getPorts()
+        const idx = granted.indexOf(port)
+        p = `${WEBSERIAL_PREFIX}${idx >= 0 ? idx : granted.length}`
         known.set(p, port)
       } else {
         port = known.get(p) ?? (await serial.getPorts())[Number(p.slice(WEBSERIAL_PREFIX.length))]
@@ -251,7 +266,8 @@ export function createWebSerialBackend(): Record<string, unknown> {
     eval: async (code: string) => need().eval(code),
     sendData: async (data: string) => need().sendData(data),
     runProgram: async (code: string) => need().runProgram(code),
-    sendControl: async (target: string, payload?: string) => need().sendControl(target, payload ?? ''),
+    sendControl: async (target: string, payload?: string) =>
+      need().sendControl(target, payload ?? ''),
     interrupt: async () => need().interrupt(),
     softReset: async () => need().softReset(),
 
