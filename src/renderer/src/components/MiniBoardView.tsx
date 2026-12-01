@@ -209,6 +209,14 @@ export function isTouchTap(dx: number, dy: number): boolean {
 const MIN_MINI_SCROLL_H = 90
 const MAX_MINI_SCROLL_H = 640
 
+/** What the floating board's chip shows about the board (#1403). */
+export interface BoardSummary {
+  name: string
+  simulated: boolean
+  /** The board LED right now; null when nothing is driving it. */
+  ledOn: boolean | null
+}
+
 /**
  * MINI BOARD VIEW (#168) — a compact node-graph board atop the instruments panel.
  *
@@ -221,10 +229,14 @@ const MAX_MINI_SCROLL_H = 640
 export function MiniBoardView({
   source,
   isPython,
-  onPopOut
+  onPopOut,
+  onSummary
 }: {
   source: string
   isPython: boolean
+  /** Reports the board's name, whether it is simulated and its live LED, for
+   *  the floating board's chip (#1403), which shows them without the board. */
+  onSummary?: (summary: BoardSummary) => void
   /** When set, the pop-out button switches to the Electronics workspace instead of
    *  opening the standalone Board View window (used inside the MiniViewer). */
   onPopOut?: () => void
@@ -485,6 +497,12 @@ export function MiniBoardView({
     ledFlips.current.last = ledOn
   }
   const ledBlinking = ledFlips.current.count >= 2
+
+  const summaryRef = useRef(onSummary)
+  summaryRef.current = onSummary
+  useEffect(() => {
+    summaryRef.current?.({ name: def.name, simulated, ledOn })
+  }, [def.name, simulated, ledOn])
 
   // Code ↔ board link: the pins whose variable the editor's mouse or cursor is on.
   const codeFocus = useCodeFocus()

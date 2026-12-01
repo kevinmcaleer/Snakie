@@ -128,7 +128,8 @@
   bottom: auto;
   width: 196px;
   height: 176px;
-  border-color: var(--gold, var(--accent));
+  /* No coloured border while running: the LED's own glow is the signal
+     (amber is for warnings only, epic #1402). */
   animation: csheet-pip-peek 0.32s ease-out;
 }
 .csheet-pip--peek .csheet-pip__view {

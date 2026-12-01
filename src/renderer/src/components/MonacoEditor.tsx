@@ -36,6 +36,7 @@ import {
 import { registerInlineCompletions } from './inline-completions'
 import { setActiveEditor, dispatchOpenFind } from './editorBridge'
 import { setFocusedIdentifier, setHoveredIdentifier } from './code-focus'
+import { CARET_MOVED_EVENT, type CaretMovedDetail } from '../lib/float-board'
 import { installEditorActions } from './editor-actions'
 import { setCompletionDialect } from './micropython-completions'
 import { useHelpDialect } from '../hooks/useHelpDialect'
@@ -381,7 +382,28 @@ export function MonacoEditor(): JSX.Element {
       if (!model || !pos || model.getLanguageId() !== 'python') return setFocusedIdentifier(null)
       setFocusedIdentifier(model.getWordAtPosition(pos)?.word ?? null)
     }
-    const cursorDisposable = editor.onDidChangeCursorPosition(publishFocus)
+    // Where the caret is on screen, for the floating board (#1403): it moves to
+    // the other corner rather than cover the line being typed. Only while the
+    // editor has focus, so a programmatic jump never shoves the card about.
+    const publishCaret = (): void => {
+      const pos = editor.getPosition()
+      const dom = editor.getDomNode()
+      if (!pos || !dom || !editor.hasTextFocus()) return
+      const at = editor.getScrolledVisiblePosition(pos)
+      if (!at) return
+      const box = dom.getBoundingClientRect()
+      const detail: CaretMovedDetail = {
+        left: box.left + at.left,
+        right: box.left + at.left + 2,
+        top: box.top + at.top,
+        bottom: box.top + at.top + at.height
+      }
+      window.dispatchEvent(new CustomEvent<CaretMovedDetail>(CARET_MOVED_EVENT, { detail }))
+    }
+    const cursorDisposable = editor.onDidChangeCursorPosition(() => {
+      publishFocus()
+      publishCaret()
+    })
     const modelFocusDisposable = editor.onDidChangeModel(() => {
       setHoveredIdentifier(null)
       publishFocus()

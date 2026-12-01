@@ -28,6 +28,8 @@ const RobotDockPanel = lazy(() => import('./RobotDockPanel'))
 // key) — lazy so the canvas editor + codecs load only when opened.
 const SpriteEditor = lazy(() => import('./SpriteEditor').then((m) => ({ default: m.SpriteEditor })))
 import { MiniViewer } from './MiniViewer'
+import { FloatingBoard } from './FloatingBoard'
+import { InstrumentRail } from './InstrumentRail'
 import { MiniBoardView } from './MiniBoardView'
 import { useTheme } from '../hooks/useTheme'
 import { Toolbar } from './Toolbar'
@@ -457,6 +459,8 @@ export function AppShell(): JSX.Element {
   const livePins = useLivePins()
   const [peekClosedRun, setPeekClosedRun] = useState(-1)
   const pipPeek = livePins.running && livePins.pins.size > 0 && peekClosedRun !== livePins.run
+  // The instrument the rail last opened (epic #1402), highlighted while open.
+  const [railSelected, setRailSelected] = useState<string | null>(null)
   // Opening an instrument reveals the dock on a wide screen; on a small one the
   // dock lives in the sheet, so show the sheet's Instruments tab instead.
   const revealSheetInstruments = useCallback((): void => {
@@ -1951,6 +1955,11 @@ export function AppShell(): JSX.Element {
                     )}
                   </Panel>
                 </PanelGroup>
+                {/* The wide-screen mini board floats over the code (#1403), the
+                    same card as the phone's floating board. */}
+                {!compact && dockWorkspace && !focus && (
+                  <FloatingBoard source={boardSource} isPython={boardIsPython} held={pipHeld} />
+                )}
                 {/* Reopen rail (#592): when the console is collapsed to nothing, a
                   slim clickable bar is its own reopen affordance (the global
                   toolbar toggle is gone). */}
@@ -2075,33 +2084,8 @@ export function AppShell(): JSX.Element {
             Instruments button or an incoming `instruments:open`. */}
         {instrumentsVisible && dockWorkspace && !compact && (
           <aside className="shell__dock shell__dock--mini" aria-label="Instrument dock">
-            {/* Per-panel collapse (#592) — the dock hides itself; the toolbar
-                Instruments toggle is gone, so the reopen rail below takes over. */}
-            <button
-              type="button"
-              className="shell__dock-collapse"
-              onClick={() => setDockOpen(false)}
-              title="Hide the instrument dock"
-              aria-label="Hide the instrument dock"
-            >
-              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path
-                  d="M6 4l4 4-4 4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            {/* Dock-top slot (#595): the Code workspace gets the MiniViewer card —
-                a Board/3D peek that expands to the matching workspace. (Electronics
-                and Build are self-contained — the Board View / URDF editor fill the
-                area — so the whole dock is gated to Code above.) */}
-            <div className="shell__miniviewer">
-              <MiniViewer source={boardSource} isPython={boardIsPython} />
-            </div>
+            {/* The mini board floats over the code now (#1403); the rail beside
+                this panel opens and closes it (epic #1402). */}
             <InstrumentDockRegion
               host={instruments}
               vis={visibility}
@@ -2111,38 +2095,30 @@ export function AppShell(): JSX.Element {
             />
           </aside>
         )}
-        {/* Reopen rail (#592): when the dock is hidden, a slim clickable rail at
-            the far right is its own reopen affordance. Code only — Electronics and
-            Build have no instrument dock (the Board View / URDF editor fill the area). */}
-        {!dockOpen && !focus && dockWorkspace && !compact && (
-          <button
-            type="button"
-            className="shell__dock-rail"
-            onClick={() => setDockOpen(true)}
-            title="Show the instrument dock"
-            aria-label="Show the instrument dock"
-          >
-            {/* Expand affordance at the top of the collapsed rail (#…) — signals the
-                panel can be opened (it slides back in from the right). */}
-            <svg
-              className="shell__dock-rail-icon"
-              width="13"
-              height="13"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M10 4L6 8l4 4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="shell__dock-rail-label">Instruments</span>
-          </button>
+        {/* Instrument rail (epic #1402): always there on a wide Code/Blocks screen,
+            beside the panel when it is open and on its own when it is closed. */}
+        {!focus && dockWorkspace && !compact && (
+          <InstrumentRail
+            vis={visibility}
+            inUse={inUse}
+            open={dockOpen}
+            selected={railSelected}
+            running={livePins.running}
+            onToggleOpen={() => setDockOpen(!dockOpen)}
+            onPick={(id) => {
+              if (id === null) {
+                setRailSelected(null)
+                setDockOpen(true)
+                return
+              }
+              if (dockOpen && railSelected === id) {
+                setDockOpen(false)
+                return
+              }
+              setRailSelected(id)
+              revealInstrumentRef.current([id])
+            }}
+          />
         )}
       </div>
 

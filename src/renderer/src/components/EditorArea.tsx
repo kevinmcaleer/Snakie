@@ -9,6 +9,9 @@ import { showsBlocksCanvas } from './editor-routing'
 import { DriverInstallBanner, type PartsNotice } from './DriverInstallBanner'
 import type { PartDriverNeed } from './part-editor.util'
 import { useProjectDriverNeeds } from './use-project-driver-needs'
+import { ShowBoardButton } from './FloatingBoard'
+import { useFloatBoard } from '../lib/float-board'
+import { useViewportSize } from '../hooks/useViewportSize'
 
 export interface EditorAreaProps {
   /** Whether the AI chat pane is open (drives the Chat toggle's state). */
@@ -94,6 +97,11 @@ export function EditorArea({
   // nothing in the editor moves.
   const codeWorkspace = layout.active === 'code' || layout.active === 'blocks'
   const chipView = codeWorkspace && (showCode || showBlocks)
+  // The floating board (#1403) was closed: its Board button sits by Find, on a
+  // wide screen (a small screen has the pull-up sheet's Board tab instead).
+  const floatBoard = useFloatBoard()
+  const wide = useViewportSize() === 'wide'
+  const showBoardButton = codeWorkspace && wide && floatBoard.mode === 'closed'
   const projectNeeds = useProjectDriverNeeds(currentFolder ?? undefined, chipView)
   // Parts a blocks program USES (#1017) — reported by the split, which used to
   // show its own banner for them. Merged with the project's placed parts.
@@ -211,8 +219,9 @@ export function EditorArea({
     >
       <div className="editor-header">
         <EditorTabs />
-        {(onToggleChat || showCode || showDriverChip) && (
+        {(onToggleChat || showCode || showDriverChip || showBoardButton) && (
           <div className="editor-header__actions">
+            {showBoardButton && <ShowBoardButton />}
             {showDriverChip && (
               <DriverInstallBanner
                 needs={driverNeeds}

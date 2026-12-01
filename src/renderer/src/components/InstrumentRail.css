@@ -1,0 +1,93 @@
+/* Instrument rail (epic #1402): a dark icon column on the right edge, like the
+   instruments themselves. Selected = light chip (amber is for warnings only). */
+.irail {
+  flex: 0 0 50px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0 8px;
+  min-height: 0;
+  background: #1b1812;
+  color: rgba(239, 230, 210, 0.8);
+  border-left: 1px solid var(--shellbd, var(--border));
+  font-family: var(--font-ui, sans-serif);
+}
+.irail__toggle {
+  width: 34px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(239, 230, 210, 0.6);
+  cursor: pointer;
+}
+.irail__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  scrollbar-width: none;
+}
+.irail__cap {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: rgba(239, 230, 210, 0.5);
+  margin-top: 4px;
+}
+.irail__sep {
+  width: 26px;
+  height: 1px;
+  flex: 0 0 1px;
+  background: rgba(239, 230, 210, 0.14);
+  margin: 4px 0;
+}
+.irail__btn {
+  position: relative;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(239, 230, 210, 0.82);
+  cursor: pointer;
+}
+.irail__toggle:hover,
+.irail__btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.irail__btn.is-sel {
+  background: #fbf6ea;
+  color: #1f1a12;
+}
+.irail__toggle:focus-visible,
+.irail__btn:focus-visible {
+  outline: 2px solid #fbf6ea;
+  outline-offset: -2px;
+}
+.irail__live {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7dff8a;
+  box-shadow: 0 0 6px #7dff8a;
+}
+.irail__all {
+  margin-top: 4px;
+}

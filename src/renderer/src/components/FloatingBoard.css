@@ -1,0 +1,206 @@
+/* Floating board (#1403, epic #1402): the wide-screen mini board as the phone's
+   floating card. Its stage stays dark in both themes, like the instruments. */
+.shell__center-col {
+  position: relative;
+}
+.fboard-layer {
+  position: absolute;
+  inset: 8px;
+  z-index: 20;
+  pointer-events: none;
+}
+.fboard-layer > * {
+  pointer-events: auto;
+}
+
+.fboard {
+  --fb-bg: #16130d;
+  --fb-bar: #211c14;
+  --fb-ink: #efe6d2;
+  --fb-line: rgba(255, 244, 220, 0.14);
+  position: absolute;
+  width: 340px;
+  max-width: calc(100% - 24px);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--fb-bg);
+  color: var(--fb-ink);
+  border: 1px solid var(--fb-line);
+  box-shadow: 0 14px 34px rgba(30, 25, 10, 0.32), 0 2px 6px rgba(30, 25, 10, 0.18);
+  font-family: var(--font-ui, sans-serif);
+  transition: top 0.18s ease, bottom 0.18s ease, left 0.18s ease, right 0.18s ease;
+}
+/* Top corners clear the editor's tab strip; bottom corners sit over the console. */
+.fboard--tr,
+.fboard-chip.fboard--tr {
+  top: 40px;
+  right: 12px;
+}
+.fboard--tl,
+.fboard-chip.fboard--tl {
+  top: 40px;
+  left: 64px;
+}
+.fboard--br,
+.fboard-chip.fboard--br {
+  bottom: 12px;
+  right: 12px;
+}
+.fboard--bl,
+.fboard-chip.fboard--bl {
+  bottom: 12px;
+  left: 12px;
+}
+.fboard.is-dragging {
+  transition: none;
+  box-shadow: 0 24px 50px rgba(30, 25, 10, 0.42);
+  opacity: 0.96;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fboard {
+    transition: none;
+  }
+}
+
+.fboard__bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 6px 0 2px;
+  background: var(--fb-bar);
+  border-bottom: 1px solid rgba(255, 244, 220, 0.08);
+}
+.fboard__grip,
+.fboard__btn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(239, 230, 210, 0.8);
+  cursor: pointer;
+}
+.fboard__grip {
+  width: 24px;
+  height: 28px;
+  color: rgba(239, 230, 210, 0.5);
+  cursor: grab;
+  touch-action: none;
+}
+.fboard.is-dragging .fboard__grip {
+  cursor: grabbing;
+}
+.fboard__btn {
+  width: 28px;
+  height: 28px;
+}
+.fboard__grip:hover,
+.fboard__btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.fboard__grip:focus-visible,
+.fboard__btn:focus-visible,
+.fboard__seg button:focus-visible,
+.fboard-chip:focus-visible {
+  outline: 2px solid #fbf6ea;
+  outline-offset: -2px;
+}
+.fboard__seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.fboard__seg button {
+  font: 600 11.5px/1 var(--font-ui, sans-serif);
+  color: rgba(239, 230, 210, 0.7);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.fboard__seg button:hover {
+  color: #fff;
+}
+/* Selected = light chip + bold (amber is for warnings only). */
+.fboard__seg button.is-on {
+  background: #fbf6ea;
+  color: #1f1a12;
+  font-weight: 700;
+}
+.fboard__spacer {
+  flex: 1;
+}
+
+.fboard__body {
+  position: relative;
+}
+.fboard__body .mini-board {
+  background: transparent;
+}
+/* The card's own "open the full board" button replaces the mini board's. */
+.fboard__body .mini-board__open {
+  display: none;
+}
+.fboard__body--3d {
+  height: 240px;
+}
+.fboard__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 0.7rem var(--font-mono, monospace);
+  color: rgba(239, 230, 210, 0.6);
+}
+
+/* Chip: the card shrunk to the board's name and its LED. */
+.fboard-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 6px 0 12px;
+  border-radius: 999px;
+  background: #16130d;
+  color: #efe6d2;
+  border: 1px solid rgba(255, 244, 220, 0.14);
+  box-shadow: 0 8px 22px rgba(30, 25, 10, 0.3);
+  font: 600 12.5px/1 var(--font-ui, sans-serif);
+  cursor: pointer;
+}
+.fboard-chip:hover {
+  background: #211c14;
+}
+.fboard-chip__led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3a4a3a;
+}
+.fboard-chip__led.is-on {
+  background: #7dff8a;
+  box-shadow: 0 0 0 3px rgba(125, 255, 138, 0.18), 0 0 10px #7dff8a;
+}
+.fboard-chip__sim {
+  font: 700 9.5px/1 var(--font-mono, monospace);
+  letter-spacing: 0.06em;
+  color: #2a1d05;
+  background: #e3a52a;
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+.fboard-chip__grow {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: rgba(239, 230, 210, 0.8);
+}
