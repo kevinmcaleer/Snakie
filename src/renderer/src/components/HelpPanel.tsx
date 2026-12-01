@@ -22,6 +22,7 @@ import { PARTS_CHANGED_EVENT } from './PartsPanel'
 import { useWorkspace } from '../store/workspace'
 import type { PartLibraryWithParts } from '../../../preload/index.d'
 import { openWhatsNew } from '../whatsnew/useWhatsNew'
+import { showWelcome } from '../welcome/welcome-store'
 import './HelpPanel.css'
 
 /** The full online documentation, opened in the browser from the Help panel. */
@@ -381,6 +382,9 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
       </div>
       <button type="button" className="help__docs" onClick={openDocs} title={DOCS_URL}>
         <TomeIcon size={13} /> Full documentation at docs.snakie.org ↗
+      </button>
+      <button type="button" className="help__docs" onClick={showWelcome}>
+        Welcome to Snakie
       </button>
       <button type="button" className="help__docs help__whatsnew" onClick={openWhatsNew}>
         ★ What&rsquo;s new in Snakie

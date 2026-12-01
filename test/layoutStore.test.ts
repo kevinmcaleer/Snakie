@@ -7,6 +7,7 @@ import {
   coerceWorkspaceId,
   defaultBlocksViewMode,
   defaultLayoutState,
+  quietFirstOpen,
   loadLayoutState,
   pressingActiveSegment,
   ratioShowsOnePane,
@@ -547,5 +548,21 @@ describe('what each segment lands on (#1060)', () => {
     expect(defaultBlocksViewMode('blocks', true)).toBe('split')
     expect(defaultBlocksViewMode('code', true)).toBe('split')
     expect(defaultBlocksViewMode('code', false)).toBe('python')
+  })
+})
+
+describe('quiet first open (#1391)', () => {
+  it('folds Files, the console and the instrument panel in Code, and only there', () => {
+    const base = defaultLayoutState()
+    const quiet = quietFirstOpen(base)
+    expect(quiet.workspaces.code).toMatchObject({
+      filesCollapsed: true,
+      shellCollapsed: true,
+      dockOpen: false
+    })
+    expect(quiet.workspaces.blocks).toEqual(base.workspaces.blocks)
+    expect(quiet.workspaces.code.horizontal).toEqual(base.workspaces.code.horizontal)
+    // Pure: the input is untouched.
+    expect(base.workspaces.code.filesCollapsed).toBe(false)
   })
 })

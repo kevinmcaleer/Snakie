@@ -1,0 +1,243 @@
+/* The Welcome tab (#1391). Flat: one card, green only on things you can press,
+   no shadows. Fills the editor area while its tab is in front. */
+
+.welcome {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--editor, var(--bg));
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+
+.welcome__col {
+  position: relative;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 34px 40px 40px;
+}
+
+.welcome__logo {
+  position: absolute;
+  top: 34px;
+  left: 40px;
+}
+
+.welcome__md h1 {
+  font-size: 26px;
+  line-height: 40px;
+  margin: 0 0 6px;
+  padding-left: 52px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--head, var(--text));
+}
+
+.welcome__md h1 + p {
+  margin: 0 0 22px;
+  font-size: 15px;
+  color: var(--txt2, var(--text-muted));
+}
+
+.welcome__md h2 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 26px 0 8px;
+  color: var(--head, var(--text));
+}
+
+.welcome__md p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  margin: 0 0 10px;
+}
+
+.welcome__md code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-sunken, rgba(0, 0, 0, 0.05));
+}
+
+/* A blockquote is the start card. */
+.welcome__md blockquote {
+  margin: 0;
+  padding: 18px 20px 8px;
+  border: 1px solid var(--line, var(--border));
+  border-radius: 12px;
+  background: var(--card, var(--panel));
+}
+
+.welcome__md blockquote h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--head, var(--text));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.welcome__md blockquote p {
+  color: var(--txt2, var(--text));
+}
+
+.welcome__md blockquote p:has(.welcome-action) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: 14px 0;
+}
+
+.welcome__md blockquote p:last-child:not(:has(.welcome-action)) {
+  font-size: 13px;
+  color: var(--txt3, var(--text-muted));
+}
+
+/* After the first win the card's heading carries a tick. */
+.welcome--won .welcome__md blockquote h3::before {
+  content: '';
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--green) no-repeat center / 15px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Action links: green, because pressing them does something. */
+.welcome-action {
+  color: var(--greentext, var(--green));
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+}
+
+.welcome-action:not(.welcome-action--button)::after {
+  content: '›';
+  font-size: 17px;
+  line-height: 1;
+}
+
+.welcome-action:hover {
+  text-decoration: underline;
+}
+
+.welcome-action:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.welcome-action--button {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 9px;
+  background: var(--green);
+  color: var(--fl-on-primary, #fff);
+  font-size: 15px;
+  gap: 8px;
+}
+
+.welcome-action--button:hover {
+  text-decoration: none;
+  filter: brightness(1.07);
+}
+
+/* "Next step" list items: icon, link, description. */
+.welcome__md ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.welcome__md li.welcome-step {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+  padding: 9px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--txt3, var(--text-muted));
+  border-bottom: 1px solid var(--line, var(--border));
+}
+
+.welcome__md li.welcome-step:last-child {
+  border-bottom: 0;
+}
+
+.welcome-step__icon {
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--txt2, var(--text));
+  background: var(--bg-sunken, rgba(0, 0, 0, 0.05));
+}
+
+.welcome-step > .welcome-action {
+  font-size: 14.5px;
+  justify-self: start;
+}
+
+.welcome-step > br {
+  display: none;
+}
+
+.welcome__foot {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line, var(--border));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 13px;
+  color: var(--txt3, var(--text-muted));
+}
+
+.welcome__foot label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--txt2, var(--text));
+  cursor: pointer;
+}
+
+.welcome__foot input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--green);
+}
+
+@media (max-width: 600px) {
+  .welcome__col {
+    padding: 20px 18px 30px;
+  }
+  .welcome__logo {
+    top: 20px;
+    left: 18px;
+  }
+  .welcome__md h1 {
+    font-size: 23px;
+  }
+  .welcome__md blockquote {
+    padding: 16px 16px 6px;
+  }
+}
+
+.region__body--editor {
+  position: relative;
+}
+
+.welcome {
+  z-index: 20;
+}
