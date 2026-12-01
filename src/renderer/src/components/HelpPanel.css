@@ -275,7 +275,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--success);
 }
 /* "Under the cursor": a calm chip, not amber (amber is for warnings). */
 .help-tree__atcursor {

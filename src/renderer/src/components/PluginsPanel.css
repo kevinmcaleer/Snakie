@@ -86,7 +86,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--success);
 }
 
 /* Busy (reloading) is not a warning, so it is a muted dot rather than amber. */
@@ -286,7 +286,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--success);
 }
 
 /* --- AVAILABLE: Get button (a secondary button; it reloads the host) ------- */
