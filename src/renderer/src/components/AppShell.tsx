@@ -7,7 +7,7 @@ import {
   PanelResizeHandle
 } from 'react-resizable-panels'
 import { useLocalStorage } from '../hooks/useLocalStorage'
-import { LEGACY_FIRST_SEEN, SESSION, holdForFirstRun } from '../lib/first-minute'
+import { LEGACY_FIRST_SEEN, RUN_RECORDED_EVENT, SESSION, holdForFirstRun } from '../lib/first-minute'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import { isPlotPrint } from './Plotter.parse'
 import {
@@ -70,6 +70,7 @@ import { readRecentFolders } from '../store/workspace'
 import { menuStateFrom } from '../../../shared/menu-commands'
 import { ShortcutSheet } from './ShortcutSheet'
 import { openWhatsNew } from '../whatsnew/useWhatsNew'
+import { showWelcome } from '../welcome/welcome-store'
 import { IS_WEB } from '../lib/env'
 import { StatusBar } from './StatusBar'
 import { SettingsDialog, type SettingsTab } from './SettingsDialog'
@@ -80,6 +81,8 @@ import {
   dispatchOpenFind,
   dispatchOpenHelp,
   HELP_EVENT,
+  OPEN_VIEW_EVENT,
+  type OpenViewDetail,
   NEED_LIBRARY_EVENT,
   REVEAL_INSTRUMENT_EVENT,
   type HelpEventDetail,
@@ -445,6 +448,20 @@ export function AppShell(): JSX.Element {
     if (panel && panel.isCollapsed()) panel.expand()
   }, [])
 
+  // The quiet first open (#1391) starts a new user with the console folded; their
+  // first Run opens it, so the program's output is there as the LED blinks.
+  useEffect(() => {
+    if (!SESSION.firstSession) return
+    let done = false
+    const onRun = (): void => {
+      if (done) return
+      done = true
+      openPanel(shellRef)
+    }
+    window.addEventListener(RUN_RECORDED_EVENT, onRun)
+    return () => window.removeEventListener(RUN_RECORDED_EVENT, onRun)
+  }, [openPanel])
+
   // --- Small screens (layout C: editor first + pull-up sheet) ----------------
   // Below COMPACT_MAX_WIDTH the editor fills the width: Files slides over it as a
   // drawer, and the console, board and instruments share one pull-up sheet (the
@@ -660,6 +677,18 @@ export function AppShell(): JSX.Element {
   }, [layout.workspace, layout.active, focus])
   const applyGeomRef = useRef(applyWorkspaceGeometry)
   applyGeomRef.current = applyWorkspaceGeometry
+
+  // The quiet first open (#1391): the panels mount at their default sizes (and
+  // report themselves open), so fold Files and the console once the groups
+  // exist. Collapsing keeps their sizes, so they reopen at a normal size.
+  useEffect(() => {
+    if (!SESSION.firstSession) return
+    const raf = requestAnimationFrame(() => {
+      filesRef.current?.collapse()
+      shellRef.current?.collapse()
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [])
 
   // Apply the active workspace's geometry whenever it changes (switch / reset).
   // Deferred one frame: switching INTO Electronics mounts the board Panel in this
@@ -1632,6 +1661,19 @@ export function AppShell(): JSX.Element {
     return () => window.removeEventListener(HELP_EVENT, handler)
   }, [setActivityView, setLeftCollapsed])
 
+  // A Welcome action link (#1392) opens a side panel: the same reveal as Help's.
+  useEffect(() => {
+    const handler = (e: Event): void => {
+      const view = (e as CustomEvent<OpenViewDetail>).detail?.view
+      if (!view) return
+      setActivityView(view)
+      setLeftCollapsed('files', false)
+      filesRef.current?.expand()
+    }
+    window.addEventListener(OPEN_VIEW_EVENT, handler)
+    return () => window.removeEventListener(OPEN_VIEW_EVENT, handler)
+  }, [setActivityView, setLeftCollapsed])
+
   // THE APP MENU'S COMMANDS (#914) — one subscription for the whole menu.
   //
   // File ▸ Open Folder… (#882): the main toolbar's folder icon was a duplicate of
@@ -1781,6 +1823,7 @@ export function AppShell(): JSX.Element {
             .catch(reporter('sync now', { notify: "Couldn't sync to the board." })),
         showHelp: () => dispatchOpenHelp(''),
         showWhatsNew: openWhatsNew,
+        showWelcome,
         // --- Tools (#917) ---------------------------------------------------
         // The first two are the status bar's; the rest already answer to an
         // event, which is the one-line case this dispatcher was built for.

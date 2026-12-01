@@ -50,6 +50,19 @@ export function dispatchOpenHelp(articleId: string): void {
   window.dispatchEvent(new CustomEvent<HelpEventDetail>(HELP_EVENT, { detail: { articleId } }))
 }
 
+/** Cross-panel "open this side panel" event (#1392): the Welcome tab's action
+ *  links open Learn, Packages, Files or Help this way. */
+export const OPEN_VIEW_EVENT = 'snakie:open-view'
+
+export interface OpenViewDetail {
+  view: 'files' | 'packages' | 'learn' | 'help'
+}
+
+/** Reveal the left sidebar at `view`. */
+export function dispatchOpenView(view: OpenViewDetail['view']): void {
+  window.dispatchEvent(new CustomEvent<OpenViewDetail>(OPEN_VIEW_EVENT, { detail: { view } }))
+}
+
 /**
  * "Reveal this instrument in the dock" (#1013, epic #1007).
  *

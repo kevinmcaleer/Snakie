@@ -5,11 +5,15 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 
-/** A returning user, so the first-minute quiet rules (#1361) stay out of the way. */
+/**
+ * A returning user, so the first-minute quiet rules (#1361) stay out of the way,
+ * who chose the virtual board this session, so Run does not ask which board (#1396).
+ */
 async function returning(page: Page): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem('snakie.firstSeen', String(Date.now() - 3 * 864e5))
     localStorage.setItem('snakie.runs.count', '5')
+    sessionStorage.setItem('snakie.board.virtualChosen', '1')
   })
 }
 
