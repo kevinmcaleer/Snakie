@@ -92,6 +92,9 @@ test.describe('main flows fit every size', () => {
     await returning(page)
     await open(page)
     await page.getByRole('button', { name: 'Run active file on device' }).click()
+    // With no board plugged in, Run asks before using the virtual board (#1396).
+    const virtual = page.getByRole('button', { name: /Use the virtual board/ })
+    if (await virtual.waitFor({ timeout: 5000 }).then(() => true, () => false)) await virtual.click()
     await page.waitForTimeout(1500)
     if (compact(page)) await page.locator('.csheet__tab', { hasText: 'Board' }).click()
     else await page.getByRole('button', { name: 'Open the full board' }).click()
