@@ -63,7 +63,8 @@ interface TutorialsApi {
   steps: LessonStep[]
   /** This course's remembered progress (fresh when there is none). */
   progress: CourseProgress
-  openCourse: (course: Course) => void
+  /** Open a course at its splash, or straight at a lesson (`at`). */
+  openCourse: (course: Course, at?: number) => void
   /** Leave the splash: back to where you were, or lesson 1. */
   start: () => void
   /** Next step; on a lesson's last step, the next lesson (marking it done). */
@@ -142,9 +143,10 @@ export function TutorialsProvider({ children }: { children: ReactNode }): JSX.El
     [course, patch]
   )
 
-  const openCourse = useCallback((c: Course) => {
+  const openCourse = useCallback((c: Course, at?: number) => {
     setCourse(c)
-    setLessonIndex(-1) // splash first
+    // Splash first, unless the caller names a lesson (a preview, a class link).
+    setLessonIndex(at != null && at >= 0 && at < c.lessons.length ? at : -1)
     setStepIndex(0)
   }, [])
   const start = useCallback(() => {

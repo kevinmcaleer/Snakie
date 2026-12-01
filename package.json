@@ -59,6 +59,7 @@
     "marked": "^18.0.5",
     "monaco-editor": "^0.52.2",
     "mp4-muxer": "^5.2.2",
+    "qrcode-generator": "^1.4.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-resizable-panels": "^2.1.9",

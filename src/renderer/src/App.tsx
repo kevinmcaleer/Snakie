@@ -17,6 +17,8 @@ import { IS_WEB } from './lib/env'
 import { SESSION } from './lib/first-minute'
 import { StarterFile } from './components/StarterFile'
 import { OpenFromUrl } from './code-embed/OpenFromUrl'
+import { CourseBuilderProvider } from './store/course-builder'
+import { CourseFromUrl } from './components/CourseFromUrl'
 
 function App(): JSX.Element {
   return (
@@ -35,6 +37,7 @@ function App(): JSX.Element {
                 <DiagnosticsProvider>
                   <ConsoleProvider>
                     <TutorialsProvider>
+                    <CourseBuilderProvider>
                       <AppShell />
                       <UpdateNotifier />
                       {/* What's new: a card naming the new features once after
@@ -61,6 +64,8 @@ function App(): JSX.Element {
                         OpenFromUrl so it reads the address bar first. */}
                       <StarterFile />
                       <OpenFromUrl />
+                      <CourseFromUrl />
+                    </CourseBuilderProvider>
                     </TutorialsProvider>
                   </ConsoleProvider>
                 </DiagnosticsProvider>

@@ -19,6 +19,9 @@ import { BuildChecklist } from './BuildChecklist'
 import { DemoProjectCard } from './DemoProjectCard'
 import { BlocksStarterCard } from './BlocksStarterCard'
 import { LessonView } from './LessonView'
+import { CourseBuilderPanel } from './CourseBuilderPanel'
+import { OpenCourseZipButton, TeacherCoursesCard } from './TeacherCoursesCard'
+import { useCourseBuilder } from '../store/course-builder'
 import type { CourseTrack } from '../lib/courses'
 import { CourseIcon } from './ui-icons'
 import './Tutorials.css'
@@ -31,6 +34,7 @@ const TRACK_LABEL: Record<CourseTrack, string> = {
 
 export function TutorialPanel(): JSX.Element {
   const { courses, course, lessonIndex, progress, openCourse, start, goto, close } = useTutorials()
+  const builder = useCourseBuilder()
 
   // Keep the URL in step with where the user is, so the address bar is always a
   // shareable entry point (#483). `replaceState` — a lesson step is not a
@@ -63,6 +67,9 @@ export function TutorialPanel(): JSX.Element {
     // yank the user back to the URL's lesson after they clicked Next.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courses])
+
+  // ── The course builder (#1422), unless previewing as a pupil ─────────────
+  if (builder.open && !builder.previewing) return <CourseBuilderPanel />
 
   // ── Gallery: pick a course ────────────────────────────────────────────────
   if (!course) {
@@ -109,6 +116,9 @@ export function TutorialPanel(): JSX.Element {
             </section>
           )
         })}
+        {/* A course a teacher shared as a zip (#1428), then the builder (#1422). */}
+        <OpenCourseZipButton />
+        <TeacherCoursesCard />
       </div>
     )
   }
