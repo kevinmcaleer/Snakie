@@ -27,7 +27,7 @@ const ACTION_GREEN = /(^|[;{\s])(color|background(-color)?)\s*:\s*var\(--green\b
 
 /** Selectors that name something the user presses. */
 const PRESSABLE =
-  /btn|button|__key\b|cta|primary|__save\b|__open\b|__next\b|act--|__seg\b|switch:checked|__handle|(^|[\s>+~])a([\s:.[]|$)|link/
+  /btn|button|__key\b|cta|primary|__save\b|__open\b|__next\b|act--|__seg\b|editor-tab|switch:checked|__handle|(^|[\s>+~])a([\s:.[]|$)|link/
 
 /**
  * Reviewed exceptions: green here is content, not chrome.
