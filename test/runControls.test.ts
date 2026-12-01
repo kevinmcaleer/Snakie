@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { BOOT_FILE_ORDER, bootFile, bootRoleFor, runTitle, stopTitle } from '../src/renderer/src/components/run-controls'
+import {
+  BOOT_FILE_ORDER,
+  bootFile,
+  bootRoleFor,
+  runTitle,
+  stopTitle
+} from '../src/renderer/src/components/run-controls'
 
 /**
  * RUN / STOP / RESET SEMANTICS (#755, epic #209).
@@ -20,9 +26,14 @@ import { BOOT_FILE_ORDER, bootFile, bootRoleFor, runTitle, stopTitle } from '../
 
 describe('runTitle', () => {
   it('is unchanged for MicroPython — this issue changes explanation, not behaviour', () => {
-    expect(runTitle({ activeFileName: 'blink.py', connected: true, connecting: false, dialect: 'micropython' })).toBe(
-      'Run blink.py on the device'
-    )
+    expect(
+      runTitle({
+        activeFileName: 'blink.py',
+        connected: true,
+        connecting: false,
+        dialect: 'micropython'
+      })
+    ).toBe('Run blink.py on the device')
   })
 
   it('warns a CircuitPython user that running stops code.py and does not resume it', () => {
@@ -45,8 +56,12 @@ describe('runTitle', () => {
 
   it('keeps the states that come before the runtime matters', () => {
     expect(runTitle({ connected: true, connecting: false })).toBe('Open a file to run')
-    expect(runTitle({ activeFileName: 'a.py', connected: false, connecting: true })).toBe('Connecting…')
-    expect(runTitle({ activeFileName: 'a.py', connected: false, connecting: false })).toBe('Run on the simulator')
+    expect(runTitle({ activeFileName: 'a.py', connected: false, connecting: true })).toBe(
+      'Connecting…'
+    )
+    expect(runTitle({ activeFileName: 'a.py', connected: false, connecting: false })).toBe(
+      'Run: connects your board, or asks which board to use'
+    )
   })
 
   it('does not promise CircuitPython behaviour while disconnected', () => {
@@ -56,7 +71,7 @@ describe('runTitle', () => {
       connecting: false,
       dialect: 'circuitpython'
     })
-    expect(title).toBe('Run on the simulator')
+    expect(title).toBe('Run: connects your board, or asks which board to use')
   })
 })
 
@@ -174,7 +189,9 @@ describe('bootRoleFor', () => {
 
   it('does not call code.py a boot file on MicroPython', () => {
     expect(bootRoleFor('code.py', ['code.py', 'main.py'], 'micropython')).toBeNull()
-    expect(bootRoleFor('main.py', ['code.py', 'main.py'], 'micropython')?.label).toBe('runs at boot')
+    expect(bootRoleFor('main.py', ['code.py', 'main.py'], 'micropython')?.label).toBe(
+      'runs at boot'
+    )
   })
 
   it('labels boot.py on MicroPython as the setup pass that runs at every reset', () => {

@@ -99,8 +99,8 @@ export const BUILD_STEPS: readonly BuildStepDef[] = [
   {
     id: 'simulate',
     title: 'Run it on the simulator',
-    hint: 'Connect the Simulated device and press Run — no hardware needed!',
-    where: 'Port menu · Simulated device',
+    hint: 'Press Run and choose Use the virtual board — no hardware needed!',
+    where: 'Run · Use the virtual board',
     mode: 'observed'
   }
 ]

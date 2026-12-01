@@ -11,7 +11,7 @@ Here's what the starter code does:
 
 ### Try it
 
-1. The simulated device auto-connects — press Run ▶.
+1. Press Run ▶. No board? Choose **Use the virtual board**.
 2. Watch the console count 5, 4, 3, 2, 1, then "Go!".
 3. Open the **Board View** to see pin 25 blink as the light toggles.
 

@@ -22,6 +22,8 @@ import {
 import { PartBody, padPinNumber, partBodyBox } from './part-body'
 import { boardPartFor } from './part-editor.util'
 import { useBoards } from './use-boards'
+import { setActiveBoardName } from '../store/active-board'
+import { VirtualBadge } from './VirtualBadge'
 import { remapConnectionsForBoard } from '../../../shared/netlist'
 import type { RobotDefinition } from '../../../shared/robot'
 import { useWorkspace } from '../store/workspace'
@@ -503,6 +505,8 @@ export function MiniBoardView({
   useEffect(() => {
     summaryRef.current?.({ name: def.name, simulated, ledOn })
   }, [def.name, simulated, ledOn])
+  // The virtual board acts like the board shown here (#1396).
+  useEffect(() => setActiveBoardName(def.name), [def.name])
 
   // Code ↔ board link: the pins whose variable the editor's mouse or cursor is on.
   const codeFocus = useCodeFocus()
@@ -772,14 +776,7 @@ export function MiniBoardView({
             </option>
           ))}
         </select>
-        {simulated && (
-          <span
-            className="mini-board__sim"
-            title="Connected to the simulated device — no hardware connected (offline mode)"
-          >
-            Simulation
-          </span>
-        )}
+        {simulated && <VirtualBadge small />}
         {/* The full board lives in the Electronics workspace. Without an
             `onPopOut` (the plain instrument-dock mount) this used to open the
             deprecated pop-out window; it now asks the main window to switch, the

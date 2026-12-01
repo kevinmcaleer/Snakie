@@ -20,6 +20,7 @@ import {
   type RuntimeInfo
 } from '../../../shared/dialect'
 import { SERIAL_USB_FILTERS, describeUsb } from '../../../shared/serial-filters'
+import { WEBSERIAL_PICK_PATH } from '../../../shared/virtual-device'
 
 /** Structural Web Serial types (not in every TS DOM lib). */
 interface WebSerialPort {
@@ -120,7 +121,7 @@ interface DeviceStatus {
 
 /** Path scheme for Web Serial ports in the port dropdown. */
 export const WEBSERIAL_PREFIX = 'webserial://'
-export const WEBSERIAL_PICK = 'webserial://pick'
+export const WEBSERIAL_PICK = WEBSERIAL_PICK_PATH
 
 const enc = new TextEncoder()
 

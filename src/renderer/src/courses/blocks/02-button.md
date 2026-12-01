@@ -23,5 +23,5 @@ if not pin_14.value():
 
 ## Try it
 
-Press **Run**, then press your button. If you have no board, the simulator's pin
+Press **Run**, then press your button. If you have no board, the virtual board's pin
 reads high, so nothing prints — that is the pull-up doing its job.

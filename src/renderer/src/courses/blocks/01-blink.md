@@ -12,8 +12,8 @@ pause each time round, and you have a blink.
 
 ## Try it
 
-Press **Run**. With no board plugged in, Snakie runs your program on the
-simulator, so this works on any computer.
+Press **Run**. With no board plugged in, choose **Use the virtual board** and
+your program runs on screen, so this works on any computer.
 
 Now look at the **Python** on the right. It says exactly what the blocks say:
 

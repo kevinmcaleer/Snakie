@@ -10,7 +10,7 @@ Your starter code:
 
 ### Try it
 
-1. Make sure the simulated device is **Connected** (it usually auto-connects — check the status bar).
+1. Press Run ▶. No board? Choose **Use the virtual board** (the status bar then says **Virtual board**).
 2. Press **Run ▶**.
 3. Open the **Pose bench** and watch the servo arm swing to each angle and hold.
 4. Peek at the **Board View** to see the wire from pin 0 to your servo.
