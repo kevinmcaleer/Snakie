@@ -23,6 +23,13 @@
  * progress bar drawn with `end=''`). The timer stays for the tail of a line a
  * program leaves behind (`print('x', end='')` right before a sleep).
  *
+ * It posts on a BEL (0x07) too, because that is how a live pin message ends
+ * (sim-pins.ts: `ESC ] 7373 ; kind ; pin ; value BEL`, printed with `end=''`).
+ * Without it, `led.toggle(); time.sleep(0.5)` produced no newline at all, so
+ * the pin changes piled up until {@link FLUSH_BYTES} (about 15 of them, over
+ * seven seconds) and reached the board view in one burst: the LED in the
+ * floating board changed every few seconds instead of every half second.
+ *
  * Capture mode is for the filesystem/probe snippets the app runs behind the
  * scenes: their output is an answer to the app, not text for the terminal, so
  * while a capture is open nothing is posted and everything collects into it.
@@ -30,6 +37,10 @@
 
 /** Post a partial line once it reaches this many bytes without a newline. */
 export const FLUSH_BYTES = 256
+
+const NEWLINE = 10
+/** Ends a live pin message (sim-pins.ts), so the board view hears it at once. */
+const BEL = 7
 
 export class SimOutputPump {
   private pending: number[] = []
@@ -43,12 +54,13 @@ export class SimOutputPump {
       for (const b of bytes) this.capturing.push(b)
       return
     }
-    let sawNewline = false
+    let lineEnd = false
     for (const b of bytes) {
       this.pending.push(b)
-      if (b === 10) sawNewline = true
+      // A newline ends a line; a BEL ends a live pin message (see above).
+      if (b === NEWLINE || b === BEL) lineEnd = true
     }
-    if (sawNewline || this.pending.length >= FLUSH_BYTES) this.flush()
+    if (lineEnd || this.pending.length >= FLUSH_BYTES) this.flush()
   }
 
   /** Post whatever has collected for the terminal. A no-op during a capture. */

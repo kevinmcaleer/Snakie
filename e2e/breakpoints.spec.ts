@@ -5,11 +5,15 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 
-/** A returning user, so the first-minute quiet rules (#1361) stay out of the way. */
+/**
+ * A returning user, so the first-minute quiet rules (#1361) stay out of the way,
+ * who chose the virtual board this session, so Run does not ask which board (#1396).
+ */
 async function returning(page: Page): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem('snakie.firstSeen', String(Date.now() - 3 * 864e5))
     localStorage.setItem('snakie.runs.count', '5')
+    sessionStorage.setItem('snakie.board.virtualChosen', '1')
   })
 }
 
@@ -92,9 +96,12 @@ test.describe('main flows fit every size', () => {
     await returning(page)
     await open(page)
     await page.getByRole('button', { name: 'Run active file on device' }).click()
-    // With no board plugged in, Run asks before using the virtual board (#1396).
-    const virtual = page.getByRole('button', { name: /Use the virtual board/ })
-    if (await virtual.waitFor({ timeout: 5000 }).then(() => true, () => false)) await virtual.click()
+    // With no board plugged in, Run offers the virtual board first.
+    const virtual = page.getByText('Use the virtual board')
+    if (await virtual.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+      await virtual.click()
+      await page.waitForTimeout(1200)
+    }
     await page.waitForTimeout(1500)
     if (compact(page)) await page.locator('.csheet__tab', { hasText: 'Board' }).click()
     else await page.getByRole('button', { name: 'Open the full board' }).click()

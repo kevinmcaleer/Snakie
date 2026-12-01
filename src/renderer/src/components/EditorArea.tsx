@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EditorTabs } from './EditorTabs'
 import { BLOCKS_VIEW_EVENT, FIND_EVENT, type BlocksViewDetail } from './editorBridge'
 import { ChatIcon } from './ui-icons'
@@ -14,6 +14,7 @@ import { useFloatBoard } from '../lib/float-board'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { useCourseBuilder } from '../store/course-builder'
 import { IClose, IHat } from './course-icons'
+import { deactivateWelcome, useWelcome } from '../welcome/welcome-store'
 import { blurCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 
 export interface EditorAreaProps {
@@ -51,6 +52,8 @@ const BlocksSplit = lazy(() => import('./BlocksSplit'))
 // than a dead end. Small and not code-split — it is what the workspace shows
 // first, and it must not wait on a chunk.
 const LessonEditor = lazy(() => import('./LessonEditor').then((m) => ({ default: m.LessonEditor })))
+// The Welcome tab's page (#1391): markdown in reading mode, over the editor.
+const WelcomePage = lazy(() => import('../welcome/WelcomePage'))
 const BlocksStart = lazy(() => import('./BlocksStart'))
 const InstrumentCatalog = lazy(() => import('./InstrumentCatalog'))
 
@@ -91,6 +94,10 @@ export function EditorArea({
   useEffect(() => {
     blurCatalog()
   }, [activeId])
+  // …and the catalogue coming to the front takes it from the Welcome tab.
+  useEffect(() => {
+    if (catalogTab.focused) deactivateWelcome()
+  }, [catalogTab.focused])
   const layout = useWorkspaceLayout()
   const { setBlocksBoth } = layout
   // The course builder's lesson tab (#1423) sits first in the tab strip; picking
@@ -132,6 +139,21 @@ export function EditorArea({
   const chipView = codeWorkspace && (showCode || showBlocks)
   // The floating board (#1403) was closed: its Board button sits by Find, on a
   // wide screen (a small screen has the pull-up sheet's Board tab instead).
+  // A file coming to the front (opened, created, picked in the tree) takes the
+  // front from the Welcome tab. Welcome sits OVER the editor rather than
+  // replacing it, so Monaco keeps its undo history and scroll position.
+  const welcome = useWelcome()
+  const lastActive = useRef(activeId)
+  useEffect(() => {
+    if (lastActive.current === activeId) return
+    lastActive.current = activeId
+    deactivateWelcome()
+  }, [activeId])
+  // The Welcome tab and the lesson take turns at the front too.
+  useEffect(() => {
+    if (welcome.active) setTabFocused(false)
+  }, [welcome.active, setTabFocused])
+
   const floatBoard = useFloatBoard()
   const wide = useViewportSize() === 'wide'
   const showBoardButton = codeWorkspace && wide && floatBoard.mode === 'closed'
@@ -258,6 +280,7 @@ export function EditorArea({
             className={`lesson-tab-chip${showLesson ? ' is-on' : ''}`}
             onClick={() => {
               blurCatalog()
+              deactivateWelcome()
               builder.setTabFocused(true)
             }}
             title={`Lesson ${builder.lessonIndex + 1}: ${lessonTab.title}`}
@@ -315,7 +338,7 @@ export function EditorArea({
                 <span>Chat</span>
               </button>
             )}
-            {showCode && (
+            {showCode && !welcome.active && (
               <button
                 type="button"
                 className="btn btn--sm btn--ghost"
@@ -329,6 +352,11 @@ export function EditorArea({
         )}
       </div>
       <div className="region__body region__body--editor" style={{ position: 'relative' }}>
+        {welcome.active && (
+          <Suspense fallback={null}>
+            <WelcomePage />
+          </Suspense>
+        )}
         {catalogTab.focused && (
           <Suspense fallback={null}>
             <InstrumentCatalog

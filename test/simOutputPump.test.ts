@@ -52,6 +52,18 @@ describe('SimOutputPump', () => {
     expect(posts).toEqual(['tail', 'back\n'])
   })
 
+  it('posts each live pin message the moment it ends, with no newline or flush()', () => {
+    // led.toggle(); time.sleep(0.5): the pin report is printed with end='' and
+    // the busy-wait sleep never lets the flush timer run. Each change has to
+    // reach the board view on its own, not in a burst once 256 bytes pile up.
+    const { pump, posts } = make()
+    const msg = (v: number): string => `\x1b]7373;p;LED;${v}\x07`
+    for (const b of enc.encode(msg(1))) pump.collect(Uint8Array.of(b))
+    expect(posts).toEqual([msg(1)])
+    for (const b of enc.encode(msg(0))) pump.collect(Uint8Array.of(b))
+    expect(posts).toEqual([msg(1), msg(0)])
+  })
+
   it('flush() is a no-op when there is nothing pending', () => {
     const { pump, posts } = make()
     pump.flush()

@@ -14,6 +14,7 @@ import { FileSelectionProvider } from './store/file-selection'
 import { LayoutProvider } from './store/layout'
 import { TutorialsProvider } from './store/tutorials'
 import { IS_WEB } from './lib/env'
+import { SESSION } from './lib/first-minute'
 import { StarterFile } from './components/StarterFile'
 import { OpenFromUrl } from './code-embed/OpenFromUrl'
 import { CourseBuilderProvider } from './store/course-builder'
@@ -25,7 +26,8 @@ function App(): JSX.Element {
       <SettingsProvider>
         {/* No chat right-pane on the web build — the layout store must know so
             panel sizes map to the right slots (#528). */}
-        <LayoutProvider chatPane={!IS_WEB}>
+        {/* A brand-new user starts with the quiet first open (#1391). */}
+        <LayoutProvider chatPane={!IS_WEB} quietStart={SESSION.firstSession}>
           <WorkspaceProvider>
             {/* What is highlighted in each half of the Files panel (#848).
                 Above SyncProvider because folder sync needs the device
