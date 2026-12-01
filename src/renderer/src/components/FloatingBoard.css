@@ -28,9 +28,15 @@
   border: 1px solid var(--fb-line);
   box-shadow: 0 14px 34px rgba(30, 25, 10, 0.32), 0 2px 6px rgba(30, 25, 10, 0.18);
   font-family: var(--font-ui, sans-serif);
+  /* Never taller than the editor: on a short screen the board gets less room
+     (and scrolls) instead of the card running over the console (#1406). */
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 52px);
   transition: top 0.18s ease, bottom 0.18s ease, left 0.18s ease, right 0.18s ease;
 }
-/* Top corners clear the editor's tab strip; bottom corners sit over the console. */
+/* The layer is the editor's panel, so the card stays above the console. Top
+   corners clear the editor's tab strip; bottom corners sit just above the console. */
 .fboard--tr,
 .fboard-chip.fboard--tr {
   top: 40px;
@@ -137,8 +143,28 @@
   flex: 1;
 }
 
+.fboard__bar {
+  flex: none;
+}
 .fboard__body {
   position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Down the chain to the board's viewport, which gives way when the card is
+   capped (its own height is the starting size). */
+.fboard-layer:not(.fboard-layer--compact) .fboard__body > .mini-board,
+.fboard-layer:not(.fboard-layer--compact) .fboard__body .mini-board__stage {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.fboard-layer:not(.fboard-layer--compact) .fboard__body .mini-board__scroll {
+  flex: 0 1 auto;
+  min-height: 72px;
 }
 .fboard__body .mini-board {
   background: transparent;

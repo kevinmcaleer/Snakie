@@ -394,3 +394,18 @@
   background: #fbf6ea;
   color: #1f1a12;
 }
+
+/* The console header reads from the left (Console, Problems, Board, then its
+   controls), so the floating board over the code's right side never hides a
+   tab; the collapse chevron stays at the far right. */
+.region--shell > .panel-header > .panel-header__actions {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
+.region--shell > .panel-header .shell-actions {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
+.region--shell > .panel-header .shell-actions > .panel-collapse-btn {
+  margin-left: auto;
+}

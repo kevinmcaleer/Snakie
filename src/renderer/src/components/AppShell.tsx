@@ -2005,6 +2005,21 @@ export function AppShell(): JSX.Element {
                         }
                       />
                     </div>
+                    {/* The wide-screen mini board floats over the code (#1403), the
+                        same card as the phone's floating board. It lives in the
+                        editor's panel so it never reaches over the console. */}
+                    {!compact &&
+                      dockWorkspace &&
+                      !focus &&
+                      !catalogTab.focused &&
+                      !(boardSheet && !shellCollapsed) && (
+                        <FloatingBoard
+                          source={boardSource}
+                          isPython={boardIsPython}
+                          held={pipHeld}
+                          onOpenFull={openBoardSheet}
+                        />
+                      )}
                     {/* Small screens: the same floating board card (#1403), over the
                         editor (not over an open side drawer, #1406). A brand-new user's waits for their first Run (#1361);
                         a running program brings it back even if it was closed (#1362). */}
@@ -2085,20 +2100,6 @@ export function AppShell(): JSX.Element {
                     )}
                   </Panel>
                 </PanelGroup>
-                {/* The wide-screen mini board floats over the code (#1403), the
-                    same card as the phone's floating board. */}
-                {!compact &&
-                  dockWorkspace &&
-                  !focus &&
-                  !catalogTab.focused &&
-                  !(boardSheet && !shellCollapsed) && (
-                    <FloatingBoard
-                      source={boardSource}
-                      isPython={boardIsPython}
-                      held={pipHeld}
-                      onOpenFull={openBoardSheet}
-                    />
-                  )}
                 {/* Reopen rail (#592): when the console is collapsed to nothing, a
                   slim clickable bar is its own reopen affordance (the global
                   toolbar toggle is gone). */}
