@@ -117,6 +117,36 @@
   zoom: 0.6;
   pointer-events: none;
 }
+/* A running program drives the board (#1362): the floating board peeks in,
+   larger, at the TOP of the editor so the notices and popovers that sit over
+   the bottom of the code (the simulated-device card) can't cover the blink. */
+.csheet-pip--peek {
+  z-index: 30;
+  top: 48px;
+  bottom: auto;
+  width: 196px;
+  height: 176px;
+  border-color: var(--gold, var(--accent));
+  animation: csheet-pip-peek 0.32s ease-out;
+}
+.csheet-pip--peek .csheet-pip__view {
+  zoom: 0.7;
+}
+@keyframes csheet-pip-peek {
+  from {
+    transform: translateY(12px) scale(0.92);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .csheet-pip--peek {
+    animation: none;
+  }
+}
 /* The whole card is the "open board" target. */
 .csheet-pip__open {
   position: absolute;

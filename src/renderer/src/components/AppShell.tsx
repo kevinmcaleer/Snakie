@@ -124,6 +124,7 @@ import { isUrdfPath } from './urdf-target'
 import { useEditorSettings } from '../store/settings'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { BoardPip, CompactSheet, type SheetTab } from './CompactSheet'
+import { useLivePins } from '../store/sim-pins-live'
 import { isSheetMin, nextSheetSnap, sheetSnaps } from './sheet-snap'
 import './AppShell.css'
 
@@ -449,6 +450,13 @@ export function AppShell(): JSX.Element {
   // and then appears just as the LED starts blinking.
   const firstMinute = useFirstMinute()
   const pipHeld = holdForFirstRun(firstMinute.firstSession, firstMinute.ranThisSession)
+  // While a running program drives the simulated board's pins, the floating
+  // board peeks in (#1362), larger and even if it was hidden, so a phone shows
+  // the LED blink without opening the sheet. It goes back when the run ends.
+  // Closing it while it peeks keeps it closed for the rest of that run.
+  const livePins = useLivePins()
+  const [peekClosedRun, setPeekClosedRun] = useState(-1)
+  const pipPeek = livePins.running && livePins.pins.size > 0 && peekClosedRun !== livePins.run
   // Opening an instrument reveals the dock on a wide screen; on a small one the
   // dock lives in the sheet, so show the sheet's Instruments tab instead.
   const revealSheetInstruments = useCallback((): void => {
@@ -1877,12 +1885,15 @@ export function AppShell(): JSX.Element {
                     {compact &&
                       dockWorkspace &&
                       !focus &&
-                      !pipHidden &&
-                      !pipHeld &&
+                      ((!pipHidden && !pipHeld) || pipPeek) &&
                       sheetTab !== 'board' && (
                         <BoardPip
+                          peek={pipPeek}
                           onOpen={() => showSheetTab('board')}
-                          onHide={() => setPipHidden(true)}
+                          onHide={() => {
+                            setPipHidden(true)
+                            setPeekClosedRun(livePins.run)
+                          }}
                         >
                           <MiniBoardView source={boardSource} isPython={boardIsPython} />
                         </BoardPip>

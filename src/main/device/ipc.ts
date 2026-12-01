@@ -16,7 +16,9 @@ import type { ConnectOptions, DeviceStatus, IpcResult, PortInfo, SnakieDevice } 
  */
 export const DEVICE_CHANNELS = {
   data: 'device:data',
-  status: 'device:status'
+  status: 'device:status',
+  /** The simulator's live pin states (#1362) — only the simulator sends these. */
+  pin: 'device:pin'
 } as const
 
 /**
@@ -102,6 +104,7 @@ export function registerDeviceIpc(getWebContents: () => WebContents | undefined)
   }
   forward(realDev)
   forward(simDev)
+  simDev.on('pin', (event) => broadcast(DEVICE_CHANNELS.pin, event))
 
   // Real serial ports, plus the built-in simulated device so users can work
   // offline (#135). The virtual port is appended so real hardware lists first.

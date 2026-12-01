@@ -25,6 +25,7 @@ import type {
   StatResult
 } from '../main/device/types'
 import type { SimDialect } from '../shared/sim-dialect'
+import type { PinEvent as SimPinEvent } from '../shared/sim-pins'
 import type { FsEntry, FsStat } from '../main/fs/types'
 import type {
   BoardCandidate,
@@ -311,6 +312,16 @@ const device = {
     const listener = (_e: IpcRendererEvent, status: DeviceStatus): void => cb(status)
     ipcRenderer.on('device:status', listener)
     return () => ipcRenderer.removeListener('device:status', listener)
+  },
+  /**
+   * Subscribe to the simulator's live pin states (#1362): `{ kind, pin, value }`
+   * each time a running program sets a pin. Real boards send none. Returns an
+   * unsubscribe function.
+   */
+  onPin: (cb: (event: SimPinEvent) => void): (() => void) => {
+    const listener = (_e: IpcRendererEvent, event: SimPinEvent): void => cb(event)
+    ipcRenderer.on('device:pin', listener)
+    return () => ipcRenderer.removeListener('device:pin', listener)
   }
 }
 

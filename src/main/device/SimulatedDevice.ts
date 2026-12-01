@@ -9,6 +9,7 @@ import {
   simulatedTelemetryFrame
 } from '../../shared/simulation'
 import { clampSimHeapBytes, SIM_HEAP_DEFAULT_BYTES } from '../../shared/sim-memory'
+import { PIN_WATCH_PY, PinEventStream, type PinEvent } from '../../shared/sim-pins'
 import {
   normalizeSimDialect,
   simDialectNotice,
@@ -57,6 +58,8 @@ export class SimulatedDevice extends EventEmitter implements SnakieDevice {
   /** The running program's own telemetry replaces the demo's (see the gate). */
   private readonly demoGate = new DemoTelemetryGate()
   private readonly outDecoder = new TextDecoder()
+  /** Takes the simulator's pin-state messages back out of its output (#1362). */
+  private pinStream = new PinEventStream()
   private readonly runtime: ReplRuntime
   /** Latest control payload per target (for inspection / future feedback). */
   private readonly control = new Map<string, string>()
@@ -78,6 +81,7 @@ export class SimulatedDevice extends EventEmitter implements SnakieDevice {
 
   on(event: 'data', listener: (chunk: Buffer) => void): this
   on(event: 'status', listener: (status: DeviceStatus) => void): this
+  on(event: 'pin', listener: (event: PinEvent) => void): this
   on(event: string, listener: (...args: never[]) => void): this {
     return super.on(event, listener as (...args: unknown[]) => void)
   }
@@ -141,10 +145,8 @@ export class SimulatedDevice extends EventEmitter implements SnakieDevice {
     this.setState('connecting')
     try {
       // Boot the interpreter; its banner + prompt stream out via `data`.
-      await this.runtime.init((chunk) => {
-        this.demoGate.note(this.outDecoder.decode(chunk, { stream: true }))
-        this.emit('data', chunk)
-      }, this.heapBytes)
+      this.pinStream = new PinEventStream()
+      await this.runtime.init((chunk) => this.onOutput(chunk), this.heapBytes)
       this.bootedHeapBytes = this.heapBytes
     } catch (err) {
       // The REPL couldn't start — still connect so the instruments + Board
@@ -175,6 +177,18 @@ export class SimulatedDevice extends EventEmitter implements SnakieDevice {
     this.bootedHeapBytes = null
     this.runtime.dispose()
     if (this.state !== 'disconnected') this.setState('disconnected')
+  }
+
+  /**
+   * Interpreter output → `data`, with the pin-state messages (#1362) lifted out
+   * and sent as `pin` events instead, so the console never shows them.
+   */
+  private onOutput(chunk: Buffer): void {
+    const decoded = this.outDecoder.decode(chunk, { stream: true })
+    const { text, events } = this.pinStream.push(decoded)
+    this.demoGate.note(text)
+    for (const event of events) this.emit('pin', event)
+    if (text) this.emit('data', Buffer.from(text, 'utf8'))
   }
 
   private setState(state: ConnectionState): void {
@@ -258,6 +272,10 @@ export class SimulatedDevice extends EventEmitter implements SnakieDevice {
     if (this.state !== 'connected') return
     this.demoGate.begin(code)
     try {
+      // Ask the simulated `machine` module to report its pins (#1362), so the
+      // board view can light the LED the program drives. Before every run, not
+      // once at boot: Stop restarts the interpreter, which forgets it.
+      await this.runtime.runCaptured(PIN_WATCH_PY).catch(() => undefined)
       await this.runtime.runStream(code)
     } finally {
       this.demoGate.end()

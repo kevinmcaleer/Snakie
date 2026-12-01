@@ -141,16 +141,19 @@ export function CompactSheet({
  * A peek only: tapping it opens the sheet's Board tab, × hides it.
  */
 export function BoardPip({
+  peek = false,
   onOpen,
   onHide,
   children
 }: {
+  /** A running program is driving the board (#1362): show it larger. */
+  peek?: boolean
   onOpen: () => void
   onHide: () => void
   children: ReactNode
 }): JSX.Element {
   return (
-    <div className="csheet-pip">
+    <div className={`csheet-pip${peek ? ' csheet-pip--peek' : ''}`}>
       <div className="csheet-pip__view" aria-hidden="true">
         {children}
       </div>

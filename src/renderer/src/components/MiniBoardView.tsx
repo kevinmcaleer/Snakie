@@ -34,6 +34,8 @@ import { isVirtualPort } from '../../../shared/virtual-device'
 import { pickFocusedName, useCodeFocus } from './code-focus'
 import { getActiveEditor } from './editorBridge'
 import { definitionOf } from './python-definitions'
+import { useLivePins } from '../store/sim-pins-live'
+import { boardLedSpot, liveLedOn, LED_FRAME_ZOOM, scrollToCentre } from './board-led-live'
 import './MiniBoardView.css'
 
 /** Shared with BoardView/BoardGraph so the full viewer adopts the same board. */
@@ -469,6 +471,21 @@ export function MiniBoardView({
     return m
   }, [pads, usedByKey])
 
+  // The board's own LED, live (#1362): lit while the running program has it on,
+  // and framed for the first part of the run so the blink is the first thing a
+  // learner sees. Only the simulator reports pins, so a real board is unchanged.
+  const live = useLivePins()
+  const ledOn = useMemo(() => liveLedOn(live.pins.values(), def, boardPart), [live.pins, def, boardPart])
+  const ledSpot = useMemo(() => boardLedSpot(def, boardPart, box), [def, boardPart, box])
+  // How many times the LED has changed this run, so the note can say "blinking".
+  const ledFlips = useRef({ run: -1, last: null as boolean | null, count: 0 })
+  if (ledFlips.current.run !== live.run) ledFlips.current = { run: live.run, last: null, count: 0 }
+  if (ledOn !== null && ledOn !== ledFlips.current.last) {
+    if (ledFlips.current.last !== null) ledFlips.current.count += 1
+    ledFlips.current.last = ledOn
+  }
+  const ledBlinking = ledFlips.current.count >= 2
+
   // Code ↔ board link: the pins whose variable the editor's mouse or cursor is on.
   const codeFocus = useCodeFocus()
   const focusedName = useMemo(
@@ -635,6 +652,66 @@ export function MiniBoardView({
   const svgH = Math.max(1, svgW * aspect)
   const setZoomClamped = (z: number): void => setZoom(Math.min(5, Math.max(0.5, z)))
 
+  // Frame the LED (#1362). When a run first drives the LED, zoom in on it and
+  // keep it centred; the view goes back to how it was as soon as the user moves
+  // it (or the run ends), and that run is not framed again.
+  const [spotlit, setSpotlit] = useState(false)
+  const doneRun = useRef(-1)
+  const before = useRef<{ zoom: number; left: number; top: number } | null>(null)
+  const restoreScroll = useRef<{ left: number; top: number } | null>(null)
+  const canFrame = live.running && ledOn !== null && !!ledSpot
+  useEffect(() => {
+    if (!canFrame || spotlit || doneRun.current === live.run) return
+    const el = scrollRef.current
+    before.current = { zoom, left: el?.scrollLeft ?? 0, top: el?.scrollTop ?? 0 }
+    if (zoom < LED_FRAME_ZOOM) setZoom(LED_FRAME_ZOOM)
+    setSpotlit(true)
+  }, [canFrame, spotlit, live.run, zoom])
+  const endSpotlight = useCallback(
+    (restore: boolean): void => {
+      doneRun.current = live.run
+      setSpotlit(false)
+      const prev = before.current
+      before.current = null
+      if (restore && prev) {
+        restoreScroll.current = { left: prev.left, top: prev.top }
+        setZoom(prev.zoom)
+      }
+    },
+    [live.run]
+  )
+  // The run ended (Stop, or the board went away): back to the normal view.
+  useEffect(() => {
+    if (spotlit && !live.running) endSpotlight(true)
+  }, [spotlit, live.running, endSpotlight])
+  // While framed, keep the LED in the middle as the zoom eases in.
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    if (spotlit && ledSpot) {
+      const to = scrollToCentre(
+        ledSpot,
+        { x: frame.x - M, y: frame.y - M, w: viewBox.w, h: viewBox.h },
+        { w: svgW, h: svgH },
+        { w: el.clientWidth, h: el.clientHeight }
+      )
+      el.scrollLeft = to.left
+      el.scrollTop = to.top
+      return
+    }
+    // Unframed: once the zoom has eased back, put the scroll back too.
+    const back = restoreScroll.current
+    if (back && Math.abs(shownZoom - zoom) < 1e-3) {
+      el.scrollLeft = back.left
+      el.scrollTop = back.top
+      restoreScroll.current = null
+    }
+  }, [spotlit, ledSpot, frame, viewBox.w, viewBox.h, svgW, svgH, shownZoom, zoom])
+  /** The user took hold of the view: stop framing the LED. */
+  const userMoved = (): void => {
+    if (spotlit) endSpotlight(true)
+  }
+
   // Resizable split between the mini board and the instrument deck below it. The
   // handle drags the board viewport's height; kept in component state only (never
   // persisted) so every launch opens at DEFAULT_MINI_SCROLL_H — the current size.
@@ -719,7 +796,11 @@ export function MiniBoardView({
         style={{ height: scrollH }}
         onPointerEnter={(e) => e.pointerType !== 'touch' && setPinoutHover(true)}
         onPointerLeave={(e) => e.pointerType !== 'touch' && setPinoutHover(false)}
-        onPointerDown={onBoardPointerDown}
+        onPointerDown={(e) => {
+          userMoved()
+          onBoardPointerDown(e)
+        }}
+        onWheel={userMoved}
         onPointerMove={onBoardPointerMove}
         onPointerUp={onBoardPointerUp}
         onPointerCancel={endTouch}
@@ -774,7 +855,17 @@ export function MiniBoardView({
               <text x={box.x + box.w / 2} y={box.y + box.h / 2 + 4} textAnchor="middle" className="mini-board__mcu">
                 {def.mcu}
               </text>
-              {ledLit && <circle cx={led.x} cy={led.y} r="5" fill="#46e06a" stroke="rgba(0,0,0,.5)" strokeWidth="1" />}
+              {(ledLit || ledOn !== null) && (
+                <circle
+                  cx={led.x}
+                  cy={led.y}
+                  r="5"
+                  fill="#46e06a"
+                  opacity={ledOn === false ? 0.25 : 1}
+                  stroke="rgba(0,0,0,.5)"
+                  strokeWidth="1"
+                />
+              )}
               {pads.map((p, i) => {
                 const u = usedByKey.get(padKey(p))
                 if (!u) {
@@ -792,8 +883,34 @@ export function MiniBoardView({
             </>
           )}
         </g>
+        {/* The live LED (#1362), over the board and outside the measured
+            content so lighting it never re-frames the view. */}
+        {ledSpot && ledOn !== null && (
+          <g
+            className={`mini-board__led${ledOn ? ' is-on' : ''}${spotlit ? ' is-framed' : ''}`}
+            aria-hidden="true"
+            style={{ pointerEvents: 'none' }}
+          >
+            {ledOn ? (
+              <>
+                <circle cx={ledSpot.x} cy={ledSpot.y} r={14} className="mini-board__led-halo" />
+                <circle cx={ledSpot.x} cy={ledSpot.y} r={7} className="mini-board__led-glow" />
+                <circle cx={ledSpot.x} cy={ledSpot.y} r={3} className="mini-board__led-core" />
+              </>
+            ) : (
+              ledSpot.drawn && <circle cx={ledSpot.x} cy={ledSpot.y} r={5.5} className="mini-board__led-off" />
+            )}
+            {spotlit && <circle cx={ledSpot.x} cy={ledSpot.y} r={18} className="mini-board__led-ring" />}
+          </g>
+        )}
       </svg>
       </div>
+      {spotlit && (
+        <p className="mini-board__led-note" role="status">
+          <span className={`mini-board__led-dot${ledOn ? ' is-on' : ''}`} aria-hidden="true" />
+          {ledBlinking ? 'Look, the LED is blinking' : ledOn ? 'The LED is on' : 'The LED is off'}
+        </p>
+      )}
       {/* Zoom controls — FADED until the user hovers the mini board (keeps it
           clean), but always hit-testable: gating `pointer-events` on a hover made
           the hit area depend on the reveal, and a control you can only click
@@ -825,7 +942,10 @@ export function MiniBoardView({
           className="mini-board__zoom-btn"
           title="Zoom out"
           aria-label="Zoom out"
-          onClick={() => setZoomClamped(zoom / 1.25)}
+          onClick={() => {
+            if (spotlit) endSpotlight(false)
+            setZoomClamped(zoom / 1.25)
+          }}
         >
           −
         </button>
@@ -834,7 +954,10 @@ export function MiniBoardView({
           className="mini-board__zoom-btn"
           title="Fit width"
           aria-label="Fit width"
-          onClick={() => setZoom(1)}
+          onClick={() => {
+            if (spotlit) endSpotlight(false)
+            setZoom(1)
+          }}
         >
           ⤢
         </button>
@@ -843,7 +966,10 @@ export function MiniBoardView({
           className="mini-board__zoom-btn"
           title="Zoom in"
           aria-label="Zoom in"
-          onClick={() => setZoomClamped(zoom * 1.25)}
+          onClick={() => {
+            if (spotlit) endSpotlight(false)
+            setZoomClamped(zoom * 1.25)
+          }}
         >
           +
         </button>
