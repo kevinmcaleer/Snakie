@@ -127,7 +127,10 @@ import { useEditorSettings } from '../store/settings'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { BoardPip, CompactSheet, type SheetTab } from './CompactSheet'
 import { useLivePins } from '../store/sim-pins-live'
-import { isSheetMin, nextSheetSnap, sheetSnaps } from './sheet-snap'
+import { isSheetMin, nextSheetSnap, sheetBarPx, sheetSnaps } from './sheet-snap'
+import { LessonSeeder } from './LessonSeeder'
+import { LessonSheetNav, LessonView } from './LessonView'
+import { useTutorials } from '../store/tutorials'
 import './AppShell.css'
 
 /**
@@ -499,21 +502,81 @@ export function AppShell(): JSX.Element {
     const group = vGroupRef.current
     if (!group) return
     const [, sheet = 0] = group.getLayout()
-    setSheetSize(nextSheetSnap(sheet, sheetSnaps(columnHeight())), true)
+    setSheetSize(nextSheetSnap(sheet, sheetSnaps(columnHeight(), sheetBarPx())), true)
   }, [setSheetSize])
   // Choosing a tab on a minimised sheet opens it — the tab names are all you
   // can see there, so tapping one must show that tab.
   const raiseSheetIfMin = useCallback((): void => {
     const group = vGroupRef.current
     if (!group) return
-    const snaps = sheetSnaps(columnHeight())
+    const snaps = sheetSnaps(columnHeight(), sheetBarPx())
     const [, sheet = 0] = group.getLayout()
     if (isSheetMin(sheet, snaps)) setSheetSize(snaps[1], true)
   }, [setSheetSize])
+  // --- Lessons (#1416, epic #1412) ------------------------------------------
+  // A lesson reads at about a third of the window on a wide screen (the width
+  // Kev approved), and the learner's own drag is remembered. Leaving Learn puts
+  // the side panel back to the width it had before.
+  const tutorials = useTutorials()
+  const lessonOpen = !!tutorials.course && tutorials.lessonIndex >= 0
+  const lessonKey = lessonOpen ? `${tutorials.course?.id}#${tutorials.lessonIndex}` : ''
+  const beforeLearnSize = useRef<number | null>(null)
+  // Only the learner's own drag of the divider counts as "their width".
+  const learnDragging = useRef(false)
+  useEffect(() => {
+    if (compact || soloWorkspace) return
+    const panel = filesRef.current
+    if (!panel) return
+    if (activityView === 'learn') {
+      if (panel.isCollapsed()) return
+      const size = panel.getSize()
+      // A third of the WINDOW, but never more than 40% of the panel group, so
+      // the editor keeps room when the instrument dock is open beside it.
+      const groupPx = document.querySelector('.shell__panels')?.getBoundingClientRect().width ?? 0
+      let want = groupPx > 0 ? Math.min(40, ((window.innerWidth / 3) / groupPx) * 100) : 33
+      try {
+        const mine = Number(window.localStorage.getItem('snakie.lessons.width'))
+        if (mine) want = mine
+      } catch {
+        // default
+      }
+      if (beforeLearnSize.current === null) beforeLearnSize.current = size
+      if (Math.abs(size - want) > 0.5) panel.resize(want)
+    } else if (beforeLearnSize.current !== null) {
+      if (!panel.isCollapsed()) panel.resize(beforeLearnSize.current)
+      beforeLearnSize.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activityView, compact, soloWorkspace, filesCollapsed])
+  // On a small screen a lesson reads in the sheet's Lesson tab: opening one
+  // closes the Learn drawer and lifts the sheet to its middle stop.
+  useEffect(() => {
+    if (!compact || !lessonKey) return
+    setSheetTab('lesson')
+    filesRef.current?.collapse()
+    setMenuOpenRef.current?.(false)
+    window.setTimeout(() => {
+      const group = vGroupRef.current
+      if (!group) return
+      const [, sheet = 0] = group.getLayout()
+      const snaps = sheetSnaps(columnHeight(), sheetBarPx())
+      if (sheet < snaps[1] - 1) {
+        openPanel(shellRef)
+        setSheetSize(snaps[1], true)
+      }
+    }, 0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact, lessonKey])
+  useEffect(() => {
+    if (!lessonOpen && sheetTab === 'lesson') setSheetTab('console')
+  }, [lessonOpen, sheetTab])
+  const setMenuOpenRef = useRef<((open: boolean) => void) | null>(null)
+
   // Phones: the activity bar is folded into a drawer the toolbar's ☰ opens,
   // together with the side panel.
   const phone = viewport === 'phone'
   const [menuOpen, setMenuOpen] = useState(false)
+  setMenuOpenRef.current = setMenuOpen
   useEffect(() => {
     if (!phone) setMenuOpen(false)
   }, [phone])
@@ -1771,6 +1834,7 @@ export function AppShell(): JSX.Element {
             EditorArea): as a row here it pushed the whole app down. */}
       </NoticeStack>
       <Toolbar />
+      <LessonSeeder />
 
       <div className="shell__body shell__main">
         <ActivityBar
@@ -1828,7 +1892,17 @@ export function AppShell(): JSX.Element {
           <PanelGroup
             direction="horizontal"
             ref={hGroupRef}
-            onLayout={(sizes) => layout.recordSizes('horizontal', sizes)}
+            onLayout={(sizes) => {
+              layout.recordSizes('horizontal', sizes)
+              // The learner's own Learn width is remembered (#1416).
+              if (learnDragging.current && activityView === 'learn' && !compact && sizes[0] > 5) {
+                try {
+                  window.localStorage.setItem('snakie.lessons.width', String(Math.round(sizes[0])))
+                } catch {
+                  // not remembered
+                }
+              }
+            }}
             className="shell__panels"
           >
             <Panel
@@ -1848,6 +1922,9 @@ export function AppShell(): JSX.Element {
               dragging this divider (any activity-bar button opens it for a purpose),
               so a visible resize thread there would be misleading (#…). */}
             <PanelResizeHandle
+              onDragging={(d) => {
+                learnDragging.current = d
+              }}
               className={`resize-handle resize-handle--vertical resize-handle--files${filesCollapsed ? ' is-collapsed' : ''}`}
             />
 
@@ -1927,7 +2004,9 @@ export function AppShell(): JSX.Element {
                     />
                     {compact && (
                       <CompactSheet
-                        tab={dockWorkspace ? sheetTab : 'console'}
+                        tab={dockWorkspace || sheetTab === 'lesson' ? sheetTab : 'console'}
+                        lesson={lessonOpen ? <LessonView variant="sheet" /> : undefined}
+                        lessonNav={lessonOpen ? <LessonSheetNav /> : undefined}
                         onTab={(tab) => {
                           setSheetTab(tab)
                           if (tab === 'board') setPipHidden(false)
