@@ -1260,7 +1260,7 @@ export function BoardGraph({
               }
             >
               <span className="boardgraph__led" aria-hidden="true" />
-              LIVE
+              Live
             </button>
           )}
           {wiringEnabled && effectiveView !== 'graph' && (

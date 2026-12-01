@@ -1,5 +1,5 @@
 /*
- * Instrument window — shared skeuomorphic chrome for the Oscilloscope (#101) and
+ * Instrument window — shared flat chrome for the Oscilloscope (#101) and
  * Multimeter (#102). Values copied from the design handoff
  * (`Board View (clean).dc.html`): the 404px window, the 34px dark title bar, the
  * green source pill, the dock/close keys, the green-phosphor screen treatment,
@@ -9,18 +9,26 @@
  * every theme, like the Board View it lives in. Fonts: JetBrains Mono.
  */
 
-/* --- The 404px instrument window (silver brushed body) --- */
+/* --- The 404px instrument window: flat warm charcoal, a 1px hairline --- */
 .instr {
   width: 404px;
   box-sizing: border-box;
-  border-radius: 13px;
+  border-radius: 8px;
   overflow: hidden;
-  background: linear-gradient(180deg, #c6c9ce, #9ea2a9);
-  box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  background: #1b1e18;
+  border: 1px solid #2c3027;
+  font-family: var(--font-ui);
   flex: none;
+  /* The window is a dark island in both skins, so themed text inside it
+     (footers, readout labels) reads light. */
+  --head: #e4e7df;
+  --txt2: #a6ab9e;
+  --txt3: #8f9488;
+  --card: #1b1e18;
+  --panel: #1b1e18;
+  --panel2: #14160f;
+  --shellbd: #2c3027;
+  --bg-sunken: #14160f;
 }
 
 /* --- 34px dark title bar --- */
@@ -28,10 +36,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 11px;
-  background: linear-gradient(180deg, #3a3d42, #25272b);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  height: 36px;
+  padding: 0 8px 0 11px;
+  background: #1b1e18;
+  border-bottom: 1px solid #2c3027;
 }
 
 /* 3-line drag grip. */
@@ -48,19 +56,18 @@
 }
 
 .instr__name {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #dfe3e8;
+  color: #e4e7df;
 }
 
-/* Green source pill. */
+/* Source chip: neutral (green is only for things you can press). */
 .instr__source {
-  font-size: 10px;
-  color: #86ffb6;
-  background: rgba(82, 224, 138, 0.12);
-  border: 1px solid rgba(82, 224, 138, 0.3);
-  border-radius: 5px;
+  font-size: 11px;
+  color: #a6ab9e;
+  background: #14160f;
+  border: 1px solid #3a3f35;
+  border-radius: 6px;
   padding: 1px 6px;
   white-space: nowrap;
   overflow: hidden;
@@ -72,26 +79,26 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: #9aa0a8;
+  gap: 2px;
+  color: #a6ab9e;
 }
 
 .instr__key {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #2a2c30;
+  background: transparent;
   border: none;
   color: inherit;
   cursor: pointer;
   padding: 0;
 }
 .instr__key:hover {
-  background: #34373c;
-  color: #d6dade;
+  background: #23271f;
+  color: #e4e7df;
 }
 
 /* --- LIVE toggle (gates the global instrument poll) --- */
@@ -121,7 +128,6 @@
 .instr__live--on {
   background: rgba(82, 224, 138, 0.14);
   color: #86ffb6;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .instr__live--on .instr__live-dot {
   background: #52e08a;
@@ -138,51 +144,26 @@
   flex-direction: column;
 }
 
-/* --- CRT bezel + green-phosphor screen (shared treatment) --- */
+/* --- Readout: a flat dark screen (content, so it stays dark in every skin) --- */
 .instr__bezel {
-  border-radius: 11px;
-  padding: 10px;
-  background: linear-gradient(180deg, #2a2c2f, #0d0e0f);
-  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.8);
+  border-radius: 6px;
+  padding: 0;
+  background: #0b0d09;
+  border: 1px solid #2c3027;
 }
 
 .instr__screen {
   position: relative;
   width: 100%;
   height: 172px;
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 44%, #0e2c15, #06160b 72%, #020a05);
+  background: #071209;
 }
 
-/* Blue-phosphor variant of the shared CRT screen (Plotter #103). Same bezel,
- * scanline, vignette and gloss treatment as the green scope/meter — only the
- * phosphor colour of the screen base changes (handoff "Plotter" frame). */
+/* Blue variant of the shared screen (Plotter #103). */
 .instr__screen--blue {
-  background: radial-gradient(ellipse at 50% 44%, #0e2330, #06141d 72%, #020a10);
-}
-
-/* The scanline / vignette / gloss overlays sit ABOVE the trace. */
-.instr__scanlines {
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
-  pointer-events: none;
-}
-.instr__vignette {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 44%, transparent 52%, rgba(0, 0, 0, 0.6));
-  pointer-events: none;
-}
-.instr__gloss {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 40%;
-  height: 46%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent 72%);
-  pointer-events: none;
+  background: #07111a;
 }
 
 /* --- Recessed green "source selector" slot (scope + meter share it) --- */
@@ -291,13 +272,12 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.14em;
   /* Lightened from #5a5f67 — the dock is a fixed near-black island in every
      theme, so the old dark grey was low-contrast (hard to read) in both. */
-  color: #a7adb6;
-  text-transform: uppercase;
+  color: #e4e7df;
 }
 .instr-dock__stack {
   display: flex;
@@ -316,55 +296,50 @@
   flex-direction: column;
   gap: 5px;
 }
-/* Small engraved group caption. */
+/* Small group caption, sentence case. */
 .instr-dock__group-label {
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  /* Lightened from #4a4f57 for contrast on the dark dock (see __title). */
-  color: #868c96;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  color: #a6ab9e;
 }
 /* The icon-only toggles wrap so 13+ instruments stay readable in the narrow dock. */
 .instr-dock__group-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 2px;
 }
 
-/* Icon-only 16×21 toggle (handoff): radius 6, sunken inactive, accent active. */
+/* Icon-only 28px toggle: a ghost icon; the shown ones get the calm selected chip
+   (flat design pass #1377: selection is neutral, never an accent colour). */
 .instr-dock__toggle {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 21px;
-  height: 21px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border-radius: 6px;
   cursor: pointer;
   user-select: none;
   transition: all 0.12s ease;
-  background: #15171a;
-  border: 1px solid #26282b;
-  /* Lightened from #4a4f57 so the inactive toggle icons read on the dark dock. */
-  color: #868c96;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #a6ab9e;
 }
 .instr-dock__toggle svg {
   flex: none;
 }
 .instr-dock__toggle:hover {
-  border-color: #34373c;
-  color: #c7cbd1;
+  background: #23271f;
+  color: #e4e7df;
 }
-.instr-dock__toggle--active {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--toggle-accent-border);
-  color: var(--toggle-accent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
+.instr-dock__toggle--active,
 .instr-dock__toggle--active:hover {
-  border-color: var(--toggle-accent-border);
-  color: var(--toggle-accent);
+  background: #31362c;
+  border-color: #3a3f35;
+  color: #ffffff;
 }
 /* In-use marker: a small accent dot on a toggle whose peripheral the code uses. */
 .instr-dock__toggle-dot {
@@ -374,8 +349,8 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--toggle-accent);
-  box-shadow: 0 0 4px var(--toggle-accent);
+  background: #e4e7df;
+  box-shadow: 0 0 0 2px #1b1e18;
 }
 
 /* The `+ Add` palette trigger — sits with the toggle rows. */
@@ -384,24 +359,22 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  height: 21px;
-  padding: 0 9px;
+  height: 28px;
+  padding: 0 10px;
   border-radius: 6px;
-  font-family: 'Space Grotesk', var(--font-mono), sans-serif;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.12s ease;
-  background: #15171a;
-  border: 1px dashed #34373c;
-  color: #6b7079;
+  background: transparent;
+  border: 1px solid #3a3f35;
+  color: #3fb97a;
 }
 .instr-dock__add:hover,
 .instr-dock__add--open {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: #4a4f57;
-  color: #aeb4bd;
+  background: #23271f;
+  color: #8fe6b6;
 }
 
 /* --- The Add-instrument palette (grouped catalogue) --- */
@@ -441,10 +414,9 @@
 .instr-palette__group-label {
   display: block;
   margin-bottom: 4px;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: #4a4f57;
+  font-size: 11px;
+  font-weight: 600;
+  color: #a6ab9e;
 }
 .instr-palette__list {
   list-style: none;

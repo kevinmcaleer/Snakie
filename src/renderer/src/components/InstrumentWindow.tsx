@@ -247,9 +247,10 @@ export function useFloatPlacement(
 }
 
 /**
- * A reusable green-phosphor screen wrapper: the CRT bezel + the green screen
- * base treatment (radial vignette base, scanline overlay, vignette, top specular
- * gloss). The instrument drops its own SVG / readouts inside as `children`.
+ * A reusable instrument readout: a flat dark screen inside a thin dark frame.
+ * The flat design pass (#1377) dropped the CRT scanlines, vignette and gloss;
+ * the screen stays dark because it is content, like the console. The
+ * instrument drops its own SVG / readouts inside as `children`.
  */
 export function PhosphorScreen({
   children,
@@ -262,9 +263,6 @@ export function PhosphorScreen({
     <div className="instr__bezel">
       <div className={`instr__screen ${className ?? ''}`}>
         {children}
-        <div className="instr__scanlines" aria-hidden="true" />
-        <div className="instr__vignette" aria-hidden="true" />
-        <div className="instr__gloss" aria-hidden="true" />
       </div>
     </div>
   )
@@ -407,7 +405,7 @@ export function InstrumentDock({
             <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
             <line x1="14" y1="4" x2="14" y2="20" stroke="currentColor" strokeWidth="1.8" />
           </svg>
-          INSTRUMENT DOCK
+          Instrument dock
         </span>
         {header}
       </div>

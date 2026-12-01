@@ -146,7 +146,7 @@ export function Oscilloscope({
   if (isPlaceholder && sources.length === 0 && !onTelemetry && liveDuty === undefined) {
     return (
       <InstrumentWindow
-        name="OSCILLOSCOPE"
+        name="Oscilloscope"
         helpId="inst-scope"
         source="no source"
         live={live}
@@ -171,7 +171,7 @@ export function Oscilloscope({
 
   return (
     <InstrumentWindow
-      name="OSCILLOSCOPE"
+      name="Oscilloscope"
       helpId="inst-scope"
       source={`${gp} ${conn.variable || 'pwm'}`}
       live={live}

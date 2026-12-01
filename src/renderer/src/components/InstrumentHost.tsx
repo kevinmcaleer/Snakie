@@ -716,8 +716,8 @@ function DockHeader({
   )
   return (
     <div className="instr-dock__header">
-      <InstrumentToggleGroup label="INPUTS">{input.map(renderToggle)}</InstrumentToggleGroup>
-      <InstrumentToggleGroup label="OUTPUTS">{output.map(renderToggle)}</InstrumentToggleGroup>
+      <InstrumentToggleGroup label="Inputs">{input.map(renderToggle)}</InstrumentToggleGroup>
+      <InstrumentToggleGroup label="Outputs">{output.map(renderToggle)}</InstrumentToggleGroup>
       <AddInstrumentButton open={paletteOpen} onClick={onTogglePalette} />
     </div>
   )
@@ -795,13 +795,13 @@ function AddInstrumentPalette({
       <div className="instr-palette__groups">
         {input.length > 0 && (
           <div className="instr-palette__group">
-            <span className="instr-palette__group-label">INPUTS</span>
+            <span className="instr-palette__group-label">Inputs</span>
             <ul className="instr-palette__list">{input.map(renderRow)}</ul>
           </div>
         )}
         {output.length > 0 && (
           <div className="instr-palette__group">
-            <span className="instr-palette__group-label">OUTPUTS</span>
+            <span className="instr-palette__group-label">Outputs</span>
             <ul className="instr-palette__list">{output.map(renderRow)}</ul>
           </div>
         )}
@@ -925,7 +925,7 @@ export function InstrumentDockRegion({
       {isVisible(vis, 'plotter') && host.singletonDocked['plotter'] !== false && (
         <DockItem>
           <InstrumentWindow
-            name="PLOTTER"
+            name="Plotter"
             helpId="inst-plotter"
             source="serial · live"
             docked

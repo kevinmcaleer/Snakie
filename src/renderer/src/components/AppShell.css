@@ -169,10 +169,10 @@
   font-family: var(--font-ui, sans-serif);
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--ongold, var(--text));
-  background: var(--grad-gold, var(--bg-elevated));
-  border: 1px solid var(--gold, var(--border));
-  border-radius: 10px;
+  color: var(--sel-ink, var(--text));
+  background-color: var(--panel2, var(--bg-elevated));
+  border: 1px solid var(--fl-border-strong, var(--border));
+  border-radius: 6px;
   cursor: pointer;
 }
 /* Off wide screens the end side gives up its balancing share and only holds

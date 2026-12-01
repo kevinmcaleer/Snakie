@@ -390,7 +390,7 @@ export function Plotter(): JSX.Element {
               strokeLinejoin="round"
             />
           </svg>
-          CLEAR
+          Clear
         </button>
       </div>
     </div>

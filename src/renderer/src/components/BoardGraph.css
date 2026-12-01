@@ -100,10 +100,10 @@
 }
 
 .boardgraph__viewtab.is-active {
-  color: var(--ongold);
+  color: var(--sel-ink);
   font-weight: 700;
-  background: var(--grad-gold, #2f5f8c);
-  box-shadow: inset 0 1px 0 var(--pillinset, rgba(255, 255, 255, 0.4));
+  background: var(--sel);
+  box-shadow: 0 0 0 1px var(--sel-ring);
 }
 
 /* 6-dot drag grip (2 columns × 3 rows). */
@@ -312,10 +312,9 @@
   border: none;
   background: none;
   font: inherit;
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.12em;
   cursor: pointer;
   color: var(--green, #43c46a);
 }
@@ -376,11 +375,10 @@
   font-family: var(--font-ui), inherit;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--ongold);
-  background: var(--grad-gold, #e6ab30);
-  border: none;
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
   border-radius: 999px;
-  box-shadow: inset 0 1px 0 var(--pillinset, rgba(255, 255, 255, 0.5));
   cursor: pointer;
 }
 
@@ -497,8 +495,6 @@
   font-family: var(--font-ui), sans-serif;
   font-size: 0.7rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
   color: var(--txt3, #9aa0a8);
   border-bottom: 1px solid var(--shellbd, #2c2e33);
 }
@@ -540,8 +536,6 @@
   font-family: var(--font-ui), sans-serif;
   font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--txt3, #9aa0a8);
   background: var(--panel2, #1f2024);
   border: none;

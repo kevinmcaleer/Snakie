@@ -92,9 +92,10 @@
   background: rgba(128, 128, 128, 0.16);
 }
 .robottool__mode.is-on {
-  font-weight: 600;
-  color: var(--goldink, #6b4e17);
-  background: var(--goldbg, #f2e2b3);
+  font-weight: 700;
+  color: var(--sel-ink, #24261f);
+  background: var(--sel, #fffdf8);
+  box-shadow: 0 0 0 1px var(--sel-ring, #cfc7b3);
 }
 .robottool__text {
   color: var(--head, var(--text, #e4e7df));

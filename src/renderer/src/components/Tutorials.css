@@ -397,11 +397,10 @@
   font-family: var(--font-ui), sans-serif;
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--ongold);
-  background: var(--grad-gold, #2f6b2a);
+  color: var(--fl-on-primary);
+  background: var(--green);
   border: none;
   border-radius: var(--radius);
-  box-shadow: inset 0 1px 0 var(--pillinset, rgba(255, 255, 255, 0.5));
   cursor: pointer;
 }
 

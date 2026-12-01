@@ -742,11 +742,14 @@
   background-position: 0 calc(var(--editor-rule-spacing) - 1px);
 }
 
+/* Off (the default since the flat design pass, #1377): one plain sheet in the
+ * paper colour, gutter included. */
 :root[data-theme='skeuomorph'][data-editor-paper='off']
   .region--editor
   .monaco-editor
-  .lines-content {
+  :is(.lines-content, .margin) {
   background-image: none;
+  background-color: var(--editor-paper-band);
 }
 
 /* Red margin rule down the right edge of the line-number gutter (inset shadow
@@ -1253,8 +1256,12 @@
   background-position: 0 calc(var(--editor-rule-spacing) - 1px);
 }
 
-:root[data-theme='dark'][data-editor-paper='off'] .region--editor .monaco-editor .lines-content {
+:root[data-theme='dark'][data-editor-paper='off']
+  .region--editor
+  .monaco-editor
+  :is(.lines-content, .margin) {
   background-image: none;
+  background-color: var(--editor-paper-band);
 }
 
 /* Red margin rule down the right edge of the gutter; hidden when paper is off. */
@@ -1680,8 +1687,6 @@ body {
   background: var(--bg-elevated);
   border-bottom: var(--border-w) solid var(--border);
   font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
   flex: 0 0 auto;
   /* Let the header wrap instead of clipping its actions under a neighbouring
@@ -1974,8 +1979,6 @@ body {
   gap: 0.4rem;
   font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
@@ -2041,8 +2044,6 @@ body {
   gap: 0.4rem;
   font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
