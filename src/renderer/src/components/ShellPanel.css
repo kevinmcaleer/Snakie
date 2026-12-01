@@ -8,174 +8,19 @@
  * toggle. (The live Plotter moved to the instrument dock, right of chat.)
  */
 
-/* Soft Shell (#578, epic #573): the Console / Problems segmented toggle reads as
-   a recessed `--panel2` track whose active segment lifts onto a `--card`
-   surface. Fallbacks preserve the look on themes without the Soft Shell palette;
-   the skeuomorph light theme's warmer treatment is scoped below the base rules. */
+/* The Console / Problems segmented toggle. Its look (flat, the current segment
+   on the calm --panel2 chip) and the console frame and header live in flat.css. */
 .shell-toggle {
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid var(--shellbd, var(--border));
-  border-radius: var(--radius);
   overflow: hidden;
 }
 
 .shell-toggle__btn {
   appearance: none;
-  border: none;
-  background: var(--panel2, var(--bg-sunken));
-  color: var(--txt3, var(--text-muted));
   font-size: 0.8rem;
-  padding: 0.2rem 0.6rem;
   cursor: pointer;
   line-height: 1.4;
-}
-
-.shell-toggle__btn + .shell-toggle__btn {
-  border-left: 1px solid var(--shellbd, var(--border));
-}
-
-.shell-toggle__btn:hover {
-  background: var(--card, var(--bg));
-  color: var(--head, var(--text));
-}
-
-.shell-toggle__btn--active {
-  background: var(--card, var(--accent));
-  color: var(--head, var(--accent-contrast));
-  box-shadow: inset 0 0 0 1px var(--shellbd, transparent);
-}
-
-/* --- Soft Shell shell frame ------------------------------------------------
- * The shell region is a parchment `--panel` card cradling the near-black
- * console screen (the terminal keeps its own recessed dark-glass treatment).
- * The base rule carries the dark theme; the higher-specificity skeuomorph rule
- * supersedes the legacy brushed-metal grey frame defined in index.css. */
-.region--shell {
-  background: var(--panel, var(--bg));
-}
-
-:root[data-theme='skeuomorph'] .region.region--shell {
-  background: var(--panel);
-}
-
-/* ── Console green treatment (#…) ────────────────────────────────────────────
-   The console reads as the app's green REPL: a light pastel-green card frame with
-   a DARKER green header (the terminal body itself stays near-black). */
-.region.region--shell,
-:root[data-theme='skeuomorph'] .region.region--shell {
-  border-color: var(--green, #26a269);
-  background: #e7f2e4;
-}
-:root[data-theme='dark'] .region.region--shell {
-  background: #18231a;
-}
-.region--shell > .panel-header,
-:root[data-theme='skeuomorph'] .region.region--shell > .panel-header,
-:root[data-theme='dark'] .region.region--shell > .panel-header {
-  background: linear-gradient(180deg, #2f7d54, #235f40);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.3);
-  color: #eafff2;
-}
-.region--shell > .panel-header .panel-collapse-btn,
-.region--shell > .panel-header .shell-actions {
-  color: #eafff2;
-}
-.region--shell > .panel-header .panel-collapse-btn:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.25);
-}
-
-/* Console / Problems — a segmented control in the workspace-switcher style, but
-   green: a soft translucent track with a light-green active pill. */
-.region--shell .shell-actions .shell-toggle,
-:root[data-theme='skeuomorph'] .region--shell .shell-actions .shell-toggle {
-  border-color: rgba(255, 255, 255, 0.28);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.16);
-  padding: 2px;
-  gap: 2px;
-}
-.region--shell .shell-actions .shell-toggle__btn,
-:root[data-theme='skeuomorph'] .region--shell .shell-actions .shell-toggle__btn {
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  color: #dff2e6;
-  font-weight: 650;
-}
-.region--shell .shell-actions .shell-toggle__btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-.region--shell .shell-actions .shell-toggle__btn--active,
-:root[data-theme='skeuomorph'] .region--shell .shell-actions .shell-toggle__btn--active {
-  background: linear-gradient(180deg, #eafff1, #c9e8d4);
-  color: #1f5b3c;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
-}
-
-/* Clear + the connect/disconnect + device dropdown — subtle green chips on the
-   green header (no alarming red).
-
-   DIRECT CHILDREN ONLY (`>`), deliberately. These colours are chosen for the
-   dark green header bar: near-white text on a translucent white fill. But
-   `.conn-control` also hosts the Simulated-device memory dialog
-   (ConnectionControl.tsx renders <SimMemoryDialog> as a sibling of the header
-   controls, not through a portal), and a modal's buttons are plain
-   `.btn--ghost` / `.btn--primary` too. With a descendant combinator these rules
-   reached into that dialog and painted its Cancel button #eafff2 — then #fff on
-   hover — over the dialog's parchment card, i.e. invisible (#969). Every real
-   header control is a direct child of `.conn-control`, so `>` keeps the header
-   identical and stops the bleed. */
-.region--shell .shell-actions__clear,
-.region--shell .conn-control > .btn--ghost,
-.region--shell .conn-control__select {
-  color: #eafff2;
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.24);
-}
-.region--shell .shell-actions__clear:hover,
-.region--shell .conn-control > .btn--ghost:hover {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
-}
-.region--shell .conn-control > .btn--danger,
-.region--shell .conn-control > .btn--primary {
-  background: linear-gradient(180deg, #3fa06a, #2c7d4e);
-  border-color: rgba(0, 0, 0, 0.22);
-  color: #fff;
-}
-.region--shell .conn-control > .btn--danger:hover,
-.region--shell .conn-control > .btn--primary:hover {
-  background: linear-gradient(180deg, #46ac73, #327f52);
-}
-
-/* Warm the segmented toggle to parchment on the skeuomorph light theme, so it
-   sits on the parchment frame instead of the legacy grey metal (index.css).
-   Scoped under `.shell-actions` to out-specify the legacy rules. */
-:root[data-theme='skeuomorph'] .shell-actions .shell-toggle {
-  border-color: var(--shellbd);
-  box-shadow:
-    inset 0 1px 0 var(--pillinset),
-    0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-:root[data-theme='skeuomorph'] .shell-actions .shell-toggle__btn {
-  background: var(--panel2);
-  color: var(--txt3);
-}
-
-:root[data-theme='skeuomorph'] .shell-actions .shell-toggle__btn:hover {
-  background: var(--card);
-  color: var(--head);
-}
-
-:root[data-theme='skeuomorph'] .shell-actions .shell-toggle__btn--active {
-  background: var(--card);
-  color: var(--head);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 /* The shell body. A single full-body view fills it (Console or Problems); the

@@ -58,8 +58,8 @@ function rulesReachingAButton(): { descendant: Rule[]; child: Rule[] } {
         const prefix = selector.slice(0, btnAt).trim()
         if (!prefix) continue
         // The skins legitimately theme every button: `:root[data-theme='x'] .btn`,
-        // and so does Snakie Flat, scoped `:root:not(#flat)` (flat.css).
-        if (/^:root(\[data-theme=|:not\(#flat\))/.test(prefix)) continue
+        // and so does Snakie Flat, scoped `:root .btn` (flat.css).
+        if (/^:root(\[data-theme=|\s|$)/.test(prefix)) continue
         const combinator = selector.slice(btnAt, btnAt + 1)
         ;(combinator === '>' || / > $/.test(selector.slice(0, btnAt + 1))
           ? child
@@ -73,6 +73,7 @@ function rulesReachingAButton(): { descendant: Rule[]; child: Rule[] } {
 
 describe('the shell header does not paint the dialog inside it (#969)', () => {
   const shellCss = 'src/renderer/src/components/ShellPanel.css'
+  const flatCss = 'src/renderer/src/flat.css'
 
   it('scopes every .conn-control button rule to direct children', () => {
     const { descendant } = rulesReachingAButton()
@@ -84,8 +85,9 @@ describe('the shell header does not paint the dialog inside it (#969)', () => {
   })
 
   it('still styles the header chips it is there to style', () => {
-    // The fix must not have deleted the green-bar treatment along the way.
-    const css = readFileSync(shellCss, 'utf8')
+    // The fix must not have deleted the header treatment along the way. Since
+    // the Flat pass (#1379) the console header's look lives in flat.css.
+    const css = readFileSync(shellCss, 'utf8') + readFileSync(flatCss, 'utf8')
     for (const sel of [
       '.region--shell .conn-control > .btn--ghost',
       '.region--shell .conn-control > .btn--danger',

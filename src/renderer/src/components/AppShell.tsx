@@ -266,7 +266,10 @@ export function AppShell(): JSX.Element {
   const { theme, setTheme } = useTheme()
   // Breadboard background choice (#…) — streamed to the Board View window alongside
   // the theme so its wiring canvas repaints live when the setting changes.
-  const { breadboardBg } = useEditorSettings()
+  const { breadboardBg, density, setDensity } = useEditorSettings()
+  // The menu subscription is set up once, so it reaches the CURRENT setter.
+  const setDensityRef = useRef(setDensity)
+  setDensityRef.current = setDensity
 
   // The active file feeds the floating Board View window. Reading it here lets
   // us stream every edit / theme change to that window over IPC so it updates
@@ -889,10 +892,12 @@ export function AppShell(): JSX.Element {
         recentFolders,
         // Connect/Disconnect, Stop, Soft Reset and Sync follow the board (#918).
         connected: menuConnected,
-        hasSyncedFiles: menuSync.syncedPaths.length > 0
+        hasSyncedFiles: menuSync.syncedPaths.length > 0,
+        // View ▸ Density follows the Settings choice (#1381).
+        density
       })
     )
-  }, [layout.active, activeId, recentFolders, menuConnected, menuSync.syncedPaths.length])
+  }, [layout.active, activeId, recentFolders, menuConnected, menuSync.syncedPaths.length, density])
   useEffect(() => {
     const off = window.api.board.onClosed(() => {
       if (poppedFromBoardRef.current) {
@@ -1708,6 +1713,7 @@ export function AppShell(): JSX.Element {
     const off = window.api.menu.onCommand((id) => {
       runMenuCommand(id, {
         switchWorkspace: (target) => switchWorkspaceRef.current(target),
+        setDensity: (d) => setDensityRef.current(d),
         showShortcuts: () => setShortcutsOpen(true),
         openFolder: () => {
           revealFiles()

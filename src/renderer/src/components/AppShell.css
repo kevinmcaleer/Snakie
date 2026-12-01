@@ -144,10 +144,10 @@
   cursor: pointer;
 }
 
-/* The console panel becomes the pull-up sheet: its card moves down under the
-   sheet's tab bar (CompactSheet.css) and joins it as one rounded shape. */
+/* The console panel becomes the pull-up sheet: the sheet's tab bar
+   (CompactSheet.css) sits over the card's own header and joins it as one
+   rounded shape. */
 .shell:not([data-size='wide']) .shell__vgroup .region--shell {
-  top: 59px;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
@@ -197,8 +197,6 @@
 }
 .shell[data-size='phone'] .toolbar {
   gap: 0.35rem;
-  padding-left: 0.4rem;
-  padding-right: 0.4rem;
 }
 .shell[data-size='phone'] .toolbar__side {
   gap: 0.35rem;

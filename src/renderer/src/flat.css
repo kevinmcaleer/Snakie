@@ -9,7 +9,9 @@
  *     in the layout. A shadow is only for things that float (menus, popovers).
  *   - 1px hairlines (`--shellbd`) separate surfaces.
  *   - 32px controls, 16px icons (20 on the rail), 6px control radius, 8px for
- *     the one card. Toolbar 48px, status bar 24px.
+ *     the one card. Toolbar 48px, status bar 24px. Those are the COMPACT
+ *     density; `data-density='comfortable'` swaps in bigger values (#1381,
+ *     see "Density" below). Sizes that change with density are `--d-*` tokens.
  *   - Colour carries meaning only (flat design pass, epic #1377):
  *       green  = something you can press (Run, primary buttons, links, Add);
  *       red    = stop / reset / errors;
@@ -24,13 +26,11 @@
  *
  * Spec and mockups: the "Snakie Flat design system" design canvas.
  *
- * HOW THIS FILE WINS. index.css and the component sheets style the chrome at up
- * to five classes of specificity, skin by skin. Rather than editing ~270 skin
- * rules in place, every chrome rule here is prefixed `:root:not(#flat)`: the
- * `:not(#id)` adds one id's worth of specificity, so these out-rank any
- * class-only rule regardless of load order, in both skins. `main.tsx` imports
- * this file last. Theme-specific chrome uses
- * `:root[data-theme='dark']:not(#flat)`.
+ * HOW THIS FILE WINS. The old Soft Shell skin rules are gone (#1379), so these
+ * are plain rules: `:root .x` adds one class of specificity over a component's
+ * `.x`, and `main.tsx` imports this file last so ties go to Flat. Theme-specific
+ * chrome uses `:root[data-theme='dark']`. When a component rule beats a rule
+ * here, change or delete the component rule; don't add specificity.
  * ========================================================================= */
 
 /* --- Tokens ------------------------------------------------------------- */
@@ -143,25 +143,91 @@
   --fl-float-shadow: 0 8px 24px rgba(36, 38, 31, 0.16);
 }
 
+/* --- Density (#1381) ------------------------------------------------------
+ *
+ * Two value sets, picked by `data-density` on <html> (set by the settings
+ * store, next to `data-theme`). COMPACT is the default and is exactly the Flat
+ * chrome as it was before densities existed, pixel for pixel. COMFORTABLE is
+ * for Chromebooks, tablets and classrooms: a 56px toolbar, 40px controls, 44px
+ * touch targets on the rail, tabs and Run/Stop, 14px labels. Spacing only:
+ * nothing is hidden, greyed out or moved between densities.
+ */
+:root {
+  /* `--toolbar-h` (48px) is set per skin in the token blocks above. */
+  --d-toolbar-gap: 8px;
+  --d-toolbar-pad-x: 12px;
+  /* Icon buttons, knobs, the workspace dropdown. */
+  --d-control-h: 32px;
+  /* Text buttons: 18px line + padding + 1px borders = control height. */
+  --d-btn-font: 13px;
+  --d-btn-pad-y: 6px;
+  --d-btn-pad-x: 12px;
+  --d-btn-sm-font: 12px;
+  --d-btn-sm-pad-y: 3px;
+  --d-btn-sm-pad-x: 8px;
+  --d-btn-icon-pad: 6px;
+  /* Workspace switcher + console Shell/Plotter segments. */
+  --d-seg-h: 28px;
+  --d-seg-font: 13px;
+  /* Activity rail. */
+  --d-rail-w: 48px;
+  --d-rail-item: 36px;
+  /* Panel headers, editor tabs, status bar. */
+  --d-header-h: 36px;
+  --d-header-font: 12px;
+  --d-tab-font: 12px;
+  --d-status-h: 24px;
+  --d-status-font: 11px;
+}
+/* Beats the per-skin `--toolbar-h` in the token blocks above and in index.css. */
+:root[data-density='comfortable'] {
+  --toolbar-h: 56px;
+  --d-toolbar-gap: 10px;
+  --d-toolbar-pad-x: 16px;
+  --d-control-h: 40px;
+  --d-btn-font: 14px;
+  --d-btn-pad-y: 10px;
+  --d-btn-pad-x: 16px;
+  --d-btn-sm-font: 13px;
+  --d-btn-sm-pad-y: 6px;
+  --d-btn-sm-pad-x: 10px;
+  --d-btn-icon-pad: 11px;
+  --d-seg-h: 36px;
+  --d-seg-font: 14px;
+  --d-rail-w: 56px;
+  --d-rail-item: 44px;
+  --d-header-h: 44px;
+  --d-header-font: 14px;
+  --d-tab-font: 14px;
+  --d-status-h: 28px;
+  --d-status-font: 12px;
+  /* Not used by compact rules (their sizes live in component sheets), so they
+     only exist in comfortable. */
+  --d-tab-h: 44px;
+  --d-row-h: 36px;
+  --d-row-font: 14px;
+  --d-instr-toggle: 36px;
+}
+
 /* --- Shell + toolbar ----------------------------------------------------- */
 
-:root:not(#flat) .shell,
-:root:not(#flat) .shell__main {
+:root .shell,
+:root .shell__main {
   background: var(--shell);
 }
 
-:root:not(#flat) .toolbar {
-  height: 48px;
-  gap: 8px;
-  padding: 0 12px;
+:root .toolbar {
+  height: var(--toolbar-h);
+  gap: var(--d-toolbar-gap);
+  padding: 0 var(--d-toolbar-pad-x);
   background: var(--panel);
   border-bottom: 1px solid var(--shellbd);
   box-shadow: none;
 }
-:root:not(#flat) .toolbar__side {
-  gap: 8px;
+:root .toolbar__side {
+  gap: var(--d-toolbar-gap);
 }
-:root:not(#flat) .toolbar__divider {
+:root .toolbar__divider {
   align-self: center;
   width: 1px;
   height: 20px;
@@ -169,23 +235,23 @@
   background: var(--shellbd);
   box-shadow: none;
 }
-:root:not(#flat) .toolbar__wordmark {
+:root .toolbar__wordmark {
   font-family: var(--font-ui);
   font-size: 16px;
   color: var(--head);
 }
 
 /* New / Open / Save: loose ghost icon buttons, no fused metal strip. */
-:root:not(#flat) .toolbar__seg {
+:root .toolbar__seg {
   gap: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
-:root:not(#flat) .toolbar__seg .btn {
-  width: 32px;
-  height: 32px;
+:root .toolbar__seg .btn {
+  width: var(--d-control-h);
+  height: var(--d-control-h);
   padding: 0;
   justify-content: center;
   border: 1px solid transparent;
@@ -194,85 +260,85 @@
   box-shadow: none;
   color: var(--txt2);
 }
-:root:not(#flat) .toolbar__seg .btn:hover {
+:root .toolbar__seg .btn:hover {
   border-color: transparent;
   background: var(--panel2);
   color: var(--head);
 }
-:root:not(#flat) .toolbar__seg .btn:active:not(:disabled) {
+:root .toolbar__seg .btn:active:not(:disabled) {
   box-shadow: none;
 }
 
 /* --- Buttons -------------------------------------------------------------- */
 
-:root:not(#flat) .btn {
+:root .btn {
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--d-btn-font);
   font-weight: 600;
   line-height: 18px;
-  padding: 6px 12px;
+  padding: var(--d-btn-pad-y) var(--d-btn-pad-x);
   border-radius: 6px;
   border: 1px solid var(--fl-border-strong);
   background: var(--card);
   color: var(--head);
   box-shadow: none;
 }
-:root:not(#flat) .btn:hover {
+:root .btn:hover {
   border-color: var(--txt3);
 }
-:root:not(#flat) .btn:active:not(:disabled) {
+:root .btn:active:not(:disabled) {
   transform: none;
   box-shadow: none;
   background: var(--panel2);
 }
-:root:not(#flat) .btn--sm {
-  font-size: 12px;
-  padding: 3px 8px;
+:root .btn--sm {
+  font-size: var(--d-btn-sm-font);
+  padding: var(--d-btn-sm-pad-y) var(--d-btn-sm-pad-x);
 }
-:root:not(#flat) .btn--icon {
-  padding: 6px;
+:root .btn--icon {
+  padding: var(--d-btn-icon-pad);
   line-height: 0;
 }
 
-:root:not(#flat) .btn--primary,
-:root:not(#flat) .toolbar .btn--primary {
-  padding: 6px 12px;
+:root .btn--primary,
+:root .toolbar .btn--primary {
+  padding: var(--d-btn-pad-y) var(--d-btn-pad-x);
   border-radius: 6px;
   border-color: var(--green);
   background: var(--green);
   color: var(--fl-on-primary);
 }
-:root:not(#flat) .btn--danger,
-:root:not(#flat) .toolbar .btn--danger {
-  padding: 6px 12px;
+:root .btn--danger,
+:root .toolbar .btn--danger {
+  padding: var(--d-btn-pad-y) var(--d-btn-pad-x);
   border-radius: 6px;
   border-color: var(--danger);
   background: var(--danger);
   color: #fff;
 }
-:root:not(#flat) .btn--primary:hover:not(:disabled),
-:root:not(#flat) .btn--danger:hover:not(:disabled) {
+:root .btn--primary:hover:not(:disabled),
+:root .btn--danger:hover:not(:disabled) {
   filter: brightness(1.07);
 }
-:root:not(#flat) .btn--primary:active:not(:disabled),
-:root:not(#flat) .btn--danger:active:not(:disabled) {
+:root .btn--primary:active:not(:disabled),
+:root .btn--danger:active:not(:disabled) {
   filter: brightness(0.94);
 }
 
-:root:not(#flat) .btn--ghost {
+:root .btn--ghost {
   background: transparent;
   border-color: transparent;
   color: var(--txt2);
 }
-:root:not(#flat) .btn--ghost:hover:not(:disabled) {
+:root .btn--ghost:hover:not(:disabled) {
   background: var(--panel2);
   border-color: transparent;
   color: var(--head);
 }
-:root:not(#flat) .btn--ghost.btn--danger {
+:root .btn--ghost.btn--danger {
   color: var(--danger);
 }
-:root:not(#flat) .btn--ghost.is-active {
+:root .btn--ghost.is-active {
   background: var(--panel2);
   border-color: transparent;
   color: var(--head);
@@ -280,9 +346,9 @@
 }
 
 /* The theme toggle / panel knobs: a 32px ghost icon button. */
-:root:not(#flat) .btn--knob {
-  width: 32px;
-  height: 32px;
+:root .btn--knob {
+  width: var(--d-control-h);
+  height: var(--d-control-h);
   padding: 0;
   justify-content: center;
   border-radius: 6px;
@@ -291,51 +357,51 @@
   color: var(--txt2);
   box-shadow: none;
 }
-:root:not(#flat) .btn--knob:hover {
+:root .btn--knob:hover {
   border-color: transparent;
   background: var(--panel2);
   color: var(--head);
 }
-:root:not(#flat) .btn--knob:active:not(:disabled) {
+:root .btn--knob:active:not(:disabled) {
   box-shadow: none;
 }
-:root:not(#flat) .btn--knob.is-active {
+:root .btn--knob.is-active {
   background: var(--sel);
   color: var(--sel-ink);
   box-shadow: 0 0 0 1px var(--sel-ring);
 }
 
 /* Segmented icon groups in panel headers: loose ghost icons. */
-:root:not(#flat) .btn-seg {
+:root .btn-seg {
   border: 0;
   background: transparent;
   gap: 2px;
 }
-:root:not(#flat) .btn-seg .btn {
-  padding: 6px;
+:root .btn-seg .btn {
+  padding: var(--d-btn-icon-pad);
   border: 0;
   border-radius: 6px;
   background: transparent;
   box-shadow: none;
   color: var(--txt2);
 }
-:root:not(#flat) .btn-seg .btn + .btn {
+:root .btn-seg .btn + .btn {
   border-left: 0;
 }
-:root:not(#flat) .btn-seg .btn:hover:not(:disabled) {
+:root .btn-seg .btn:hover:not(:disabled) {
   background: var(--panel2);
   color: var(--head);
 }
-:root:not(#flat) .btn-seg .btn:active:not(:disabled) {
+:root .btn-seg .btn:active:not(:disabled) {
   box-shadow: none;
 }
-:root:not(#flat) .btn-seg .btn.is-active {
+:root .btn-seg .btn.is-active {
   background: var(--panel2);
 }
 
 /* --- Workspace switcher (and THE DOT, #1053) ----------------------------- */
 
-:root:not(#flat) .ws-switcher__seg {
+:root .ws-switcher__seg {
   border: 0;
   border-radius: 8px;
   background: var(--panel2);
@@ -343,57 +409,57 @@
   gap: 2px;
   box-shadow: none;
 }
-:root:not(#flat) .ws-switcher__btn {
-  height: 28px;
+:root .ws-switcher__btn {
+  height: var(--d-seg-h);
   padding: 0 12px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--d-seg-font);
   font-weight: 600;
   color: var(--txt2);
 }
-:root:not(#flat) .ws-switcher__btn:hover {
+:root .ws-switcher__btn:hover {
   background: var(--card);
   color: var(--head);
 }
-:root:not(#flat) .ws-switcher__btn.is-active,
-:root:not(#flat) .ws-switcher__btn.is-active:hover {
+:root .ws-switcher__btn.is-active,
+:root .ws-switcher__btn.is-active:hover {
   background: var(--sel);
   color: var(--sel-ink);
   font-weight: 700;
   box-shadow: 0 0 0 1px var(--sel-ring);
 }
-:root:not(#flat) .ws-switcher__dot {
+:root .ws-switcher__dot {
   width: 14px;
   margin: 0 -2px;
 }
-:root:not(#flat) .ws-switcher__dot-mark {
+:root .ws-switcher__dot-mark {
   width: 5px;
   height: 5px;
   background: var(--txt3);
 }
-:root:not(#flat) .is-both .ws-switcher__dot,
-:root:not(#flat) .ws-switcher__dot.is-active {
+:root .is-both .ws-switcher__dot,
+:root .ws-switcher__dot.is-active {
   background: var(--sel);
   box-shadow: 0 1px 0 var(--sel-ring), 0 -1px 0 var(--sel-ring);
 }
-:root:not(#flat) .is-both .ws-switcher__dot-mark,
-:root:not(#flat) .ws-switcher__dot.is-active .ws-switcher__dot-mark {
+:root .is-both .ws-switcher__dot-mark,
+:root .ws-switcher__dot.is-active .ws-switcher__dot-mark {
   background: var(--sel-ink);
 }
 
-:root:not(#flat) .is-both .ws-switcher__btn[data-ws='blocks'] {
+:root .is-both .ws-switcher__btn[data-ws='blocks'] {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
-:root:not(#flat) .is-both .ws-switcher__btn[data-ws='code'] {
+:root .is-both .ws-switcher__btn[data-ws='code'] {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
 
 /* Compact sizes swap the segments for a dropdown (AppShell.css). */
-:root:not(#flat) .shell:not([data-size='wide']) .ws-switcher__select {
-  min-height: 32px;
-  height: 32px;
+:root .shell:not([data-size='wide']) .ws-switcher__select {
+  min-height: var(--d-control-h);
+  height: var(--d-control-h);
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
   background-color: var(--panel2);
@@ -406,21 +472,21 @@
 
 /* --- Activity bar: an icon rail, labels in the tooltip ------------------- */
 
-:root:not(#flat) .activitybar {
-  width: 48px;
+:root .activitybar {
+  width: var(--d-rail-w);
   padding: 8px 0;
   gap: 4px;
   background: var(--fl-rail);
   border-right: 0;
   box-shadow: none;
 }
-:root:not(#flat) .activitybar__group {
+:root .activitybar__group {
   gap: 4px;
 }
-:root:not(#flat) .activitybar__item {
+:root .activitybar__item {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: var(--d-rail-item);
+  height: var(--d-rail-item);
   gap: 0;
   border: 0;
   border-radius: 6px;
@@ -428,21 +494,21 @@
   color: var(--fl-rail-ink);
   box-shadow: none;
 }
-:root:not(#flat) .activitybar__item:hover {
+:root .activitybar__item:hover {
   background: var(--fl-rail-hover);
   color: #fff;
 }
-:root:not(#flat) .activitybar__item:active {
+:root .activitybar__item:active {
   transform: none;
   box-shadow: none;
 }
-:root:not(#flat) .activitybar__item.is-active {
+:root .activitybar__item.is-active {
   background: var(--fl-rail-on);
   color: #ffffff;
   box-shadow: none;
 }
 /* The open view is marked by a bar on the rail edge, not a gold icon. */
-:root:not(#flat) .activitybar__item.is-active::before {
+:root .activitybar__item.is-active::before {
   content: '';
   position: absolute;
   left: -6px;
@@ -454,7 +520,7 @@
 }
 /* Visually hidden — the button's `title` shows the label on hover, and the
    text stays in the accessible name. */
-:root:not(#flat) .activitybar__item-label {
+:root .activitybar__item-label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -462,51 +528,51 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-:root:not(#flat) .activitybar__item-icon svg {
+:root .activitybar__item-icon svg {
   width: 20px;
   height: 20px;
 }
 
 /* --- Panel headers --------------------------------------------------------- */
 
-:root:not(#flat) .panel-header {
-  min-height: 36px;
+:root .panel-header {
+  min-height: var(--d-header-h);
   padding: 0 6px 0 12px;
   background: transparent;
   border-bottom: 1px solid var(--shellbd);
   box-shadow: none;
   color: var(--txt2);
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--d-header-font);
   font-weight: 700;
 }
 
 /* --- Layout C: flat sidebars, one card for the editor + console ---------- */
 
-:root:not(#flat) .shell__main .shell__panels {
+:root .shell__main .shell__panels {
   padding: 0;
 }
 
 /* Side panels (Files, and any right-hand panel) fill their slot as flat chrome. */
-:root:not(#flat) .shell__panels > [data-panel-id] > .region {
+:root .shell__panels > [data-panel-id] > .region {
   inset: 0;
   border: 0;
   border-radius: 0;
   box-shadow: none;
   background: var(--panel);
 }
-:root:not(#flat) .shell__panels > [data-panel-id] > .region:not(.region--right) {
+:root .shell__panels > [data-panel-id] > .region:not(.region--right) {
   border-right: 1px solid var(--shellbd);
 }
-:root:not(#flat) .shell__panels > [data-panel-id] > .region--right {
+:root .shell__panels > [data-panel-id] > .region--right {
   border-left: 1px solid var(--shellbd);
 }
 
 /* The centre column: an 8px margin of ground around the card. */
-:root:not(#flat) .shell__center-col {
+:root .shell__center-col {
   padding: 8px;
 }
-:root:not(#flat) .shell__editor-region {
+:root .shell__editor-region {
   inset: 0;
   border: 1px solid var(--shellbd);
   border-bottom: 0;
@@ -514,7 +580,7 @@
   box-shadow: none;
   background: var(--editor);
 }
-:root:not(#flat) .region.region--shell {
+:root .region.region--shell {
   inset: 0;
   border: 1px solid var(--shellbd);
   border-radius: 0 0 8px 8px;
@@ -523,18 +589,18 @@
 }
 /* The divider between the two halves of the card is the console's top border;
    the handle itself stays an invisible, generous grab strip. */
-:root:not(#flat) .shell__vgroup > .resize-handle {
+:root .shell__vgroup > .resize-handle {
   height: 0;
 }
 /* Console collapsed: the reopen bar closes the bottom of the card. */
-:root:not(#flat) .shell__reopen--bottom {
+:root .shell__reopen--bottom {
   border: 1px solid var(--shellbd);
   border-radius: 0 0 8px 8px;
   background: var(--panel);
 }
 
 /* The instrument dock: flat chrome on the right. */
-:root:not(#flat) .shell__main .shell__dock {
+:root .shell__main .shell__dock {
   margin: 0;
   border: 0;
   border-left: 1px solid var(--shellbd);
@@ -542,63 +608,63 @@
   box-shadow: none;
   background: var(--panel);
 }
-:root:not(#flat) .shell__dock-rail {
+:root .shell__dock-rail {
   background: var(--panel);
   border-left: 1px solid var(--shellbd);
 }
 
-:root:not(#flat) .resize-handle {
+:root .resize-handle {
   background: transparent;
 }
-:root:not(#flat) .resize-handle:hover,
-:root:not(#flat) .resize-handle[data-resize-handle-active] {
+:root .resize-handle:hover,
+:root .resize-handle[data-resize-handle-active] {
   background: var(--fl-border-strong);
 }
 
 /* --- Editor tabs ------------------------------------------------------------ */
 
-:root:not(#flat) .editor-header {
+:root .editor-header {
   background: var(--panel);
   border-bottom: 1px solid var(--shellbd);
 }
-:root:not(#flat) .editor-tabs {
+:root .editor-tabs {
   background: transparent;
   border-bottom: 0;
 }
-:root:not(#flat) .editor-tab {
+:root .editor-tab {
   background: transparent;
   color: var(--txt3);
   border-right: 0;
   border-radius: 0;
   box-shadow: none;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--d-tab-font);
 }
-:root:not(#flat) .editor-tab:hover {
+:root .editor-tab:hover {
   background: var(--panel2);
 }
-:root:not(#flat) .editor-tab--active,
-:root:not(#flat) .editor-tab--active:hover {
+:root .editor-tab--active,
+:root .editor-tab--active:hover {
   background: transparent;
   color: var(--head);
   border-radius: 0;
   box-shadow: inset 0 -2px 0 var(--head);
 }
-:root:not(#flat) .editor-tab__dirty {
+:root .editor-tab__dirty {
   background: var(--gold);
 }
-:root:not(#flat) .editor-header__actions .btn {
+:root .editor-header__actions .btn {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   color: var(--txt2);
 }
-:root:not(#flat) .editor-header__actions .btn:hover {
+:root .editor-header__actions .btn:hover {
   background: var(--panel2);
   border-color: transparent;
   color: var(--head);
 }
-:root:not(#flat) .editor-header__actions .btn[aria-pressed='true'] {
+:root .editor-header__actions .btn[aria-pressed='true'] {
   background: var(--panel2);
   border-color: transparent;
   color: var(--head);
@@ -606,22 +672,22 @@
 
 /* --- Console ---------------------------------------------------------------- */
 
-:root:not(#flat) .region--shell > .panel-header {
+:root .region--shell > .panel-header {
   background: var(--panel);
   border-bottom: 1px solid var(--shellbd);
   color: var(--txt2);
 }
-:root:not(#flat) .region--shell > .panel-header .panel-collapse-btn,
-:root:not(#flat) .region--shell > .panel-header .shell-actions {
+:root .region--shell > .panel-header .panel-collapse-btn,
+:root .region--shell > .panel-header .shell-actions {
   color: var(--txt2);
 }
-:root:not(#flat) .region--shell > .panel-header .panel-collapse-btn:hover {
+:root .region--shell > .panel-header .panel-collapse-btn:hover {
   color: var(--head);
   background: var(--panel2);
   border-color: transparent;
 }
-:root:not(#flat) .shell-toggle,
-:root:not(#flat) .region--shell .shell-actions .shell-toggle {
+:root .shell-toggle,
+:root .region--shell .shell-actions .shell-toggle {
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -629,9 +695,9 @@
   gap: 2px;
   box-shadow: none;
 }
-:root:not(#flat) .shell-toggle__btn,
-:root:not(#flat) .region--shell .shell-actions .shell-toggle__btn {
-  height: 28px;
+:root .shell-toggle__btn,
+:root .region--shell .shell-actions .shell-toggle__btn {
+  height: var(--d-seg-h);
   padding: 0 10px;
   border: 0;
   border-radius: 6px;
@@ -640,82 +706,83 @@
   font-family: var(--font-ui);
   font-weight: 600;
 }
-:root:not(#flat) .shell-toggle__btn + .shell-toggle__btn {
+:root .shell-toggle__btn + .shell-toggle__btn {
   border-left: 0;
 }
-:root:not(#flat) .shell-toggle__btn:hover,
-:root:not(#flat) .region--shell .shell-actions .shell-toggle__btn:hover {
+:root .shell-toggle__btn:hover,
+:root .region--shell .shell-actions .shell-toggle__btn:hover {
   background: var(--panel2);
   color: var(--head);
 }
-:root:not(#flat) .shell-toggle__btn--active,
-:root:not(#flat) .region--shell .shell-actions .shell-toggle__btn--active {
+:root .shell-toggle__btn--active,
+:root .region--shell .shell-actions .shell-toggle__btn--active {
   background: var(--panel2);
   color: var(--head);
   box-shadow: none;
 }
 
-:root:not(#flat) .region--shell .shell-actions__clear,
-:root:not(#flat) .region--shell .conn-control > .btn--ghost {
+:root .region--shell .shell-actions__clear,
+:root .region--shell .conn-control > .btn--ghost {
   background: transparent;
   border-color: transparent;
   color: var(--txt2);
 }
-:root:not(#flat) .region--shell .shell-actions__clear:hover,
-:root:not(#flat) .region--shell .conn-control > .btn--ghost:hover {
+:root .region--shell .shell-actions__clear:hover,
+:root .region--shell .conn-control > .btn--ghost:hover {
   background: var(--panel2);
   color: var(--head);
 }
-:root:not(#flat) .conn-control__select,
-:root:not(#flat) .region--shell .conn-control__select {
+:root .conn-control__select,
+:root .region--shell .conn-control__select {
   border-radius: 6px;
   border: 1px solid var(--fl-border-strong);
   background: var(--card);
   color: var(--head);
   box-shadow: none;
 }
-:root:not(#flat) .region--shell .conn-control > .btn--primary {
+:root .region--shell .conn-control > .btn--primary {
   background: var(--green);
   border-color: var(--green);
   color: var(--fl-on-primary);
 }
 /* Disconnect is not an emergency: a plain secondary button. */
-:root:not(#flat) .region--shell .conn-control > .btn--danger {
+:root .region--shell .conn-control > .btn--danger {
   background: var(--card);
   border-color: var(--fl-border-strong);
   color: var(--head);
 }
 
-:root:not(#flat) .region--shell .region__body--terminal {
+:root .region--shell .region__body--terminal {
   padding: 0;
   background: var(--con);
 }
-:root:not(#flat) .terminal {
+:root .terminal {
+  background: #080a07;
   border: 0;
   border-radius: 0;
   box-shadow: none;
 }
-:root:not(#flat) .terminal::after {
+:root .terminal::after {
   content: none;
 }
 
 /* --- Status bar --------------------------------------------------------------- */
 
-:root:not(#flat) .statusbar {
-  height: 24px;
+:root .statusbar {
+  height: var(--d-status-h);
   background: var(--panel);
   border-top: 1px solid var(--shellbd);
   box-shadow: none;
   color: var(--txt2);
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--d-status-font);
   font-weight: 500;
 }
-:root:not(#flat) .statusbar__conn--connected .statusbar__dot {
+:root .statusbar__conn--connected .statusbar__dot {
   background: var(--green);
   box-shadow: none;
 }
-:root:not(#flat) .statusbar__flash {
+:root .statusbar__flash {
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -724,7 +791,75 @@
   font-weight: 600;
   line-height: 18px;
 }
-:root:not(#flat) .statusbar__update-btn {
+:root .statusbar__update-btn {
   border-radius: 6px;
   box-shadow: none;
+}
+
+/* --- Comfortable density: surfaces sized outside this file (#1381) -------
+ *
+ * These elements take their compact sizes from their component sheets, which
+ * stay untouched, so compact is unchanged by construction. Comfortable alone
+ * resizes them here.
+ */
+
+/* Phones and narrow windows already have their own touch toolbar (40px
+   buttons, a workspace dropdown) and no room to spare, so the toolbar keeps the
+   compact gaps there; the controls still grow. */
+:root[data-density='comfortable'] .shell:not([data-size='wide']) {
+  --d-toolbar-gap: 8px;
+  --d-toolbar-pad-x: 12px;
+}
+
+/* Run / Stop: the toolbar's main actions get a full 44px touch target. */
+:root[data-density='comfortable'] .toolbar .btn--primary,
+:root[data-density='comfortable'] .toolbar .btn--danger {
+  padding: 12px 18px;
+  font-size: 15px;
+}
+
+/* Editor tabs: 44px targets with 14px names. */
+:root[data-density='comfortable'] .editor-tabs {
+  min-height: var(--d-tab-h);
+}
+:root[data-density='comfortable'] .editor-tab {
+  padding: 0 10px 0 14px;
+}
+
+/* The console's port picker sits beside 40px buttons. */
+:root[data-density='comfortable'] .conn-control__select {
+  min-height: 36px;
+  font-size: 12px;
+}
+
+/* Settings tabs and segmented controls. */
+:root[data-density='comfortable'] .settings-tab {
+  min-height: 44px;
+  font-size: 14px;
+}
+:root[data-density='comfortable'] .settings-segment__btn {
+  min-height: var(--d-control-h);
+  font-size: 14px;
+  padding: 0 16px;
+}
+
+/* File trees and other list rows. */
+:root[data-density='comfortable'] .tree-row {
+  min-height: var(--d-row-h);
+  font-size: var(--d-row-font);
+}
+
+/* Instrument dock toggles (the dock itself stays dark in both skins). */
+:root[data-density='comfortable'] .instr-dock__toggle {
+  width: var(--d-instr-toggle);
+  height: var(--d-instr-toggle);
+}
+:root[data-density='comfortable'] .instr-dock__group-label {
+  font-size: 13px;
+}
+
+/* The collapsed instrument-dock rail is a tap target too. */
+:root[data-density='comfortable'] .shell__dock-rail {
+  width: 36px;
+  font-size: 12px;
 }
