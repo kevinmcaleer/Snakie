@@ -139,6 +139,7 @@ import { useLivePins } from '../store/sim-pins-live'
 import { isSheetMin, nextSheetSnap, sheetBarPx, sheetSnaps } from './sheet-snap'
 import { openCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 import { LessonSeeder } from './LessonSeeder'
+import { readSidePanelPx, SoloPanelResizer, writeSidePanelPx } from './side-panel-width'
 import { LessonSheetNav, LessonView } from './LessonView'
 import { useTutorials } from '../store/tutorials'
 import { useCourseBuilder } from '../store/course-builder'
@@ -597,34 +598,35 @@ export function AppShell(): JSX.Element {
   }, [lessonWriting])
   const lessonOpen = !!tutorials.course && tutorials.lessonIndex >= 0
   const lessonKey = lessonOpen ? `${tutorials.course?.id}#${tutorials.lessonIndex}` : ''
-  const beforeLearnSize = useRef<number | null>(null)
-  // Only the learner's own drag of the divider counts as "their width".
-  const learnDragging = useRef(false)
+  // ONE SIDE-PANEL WIDTH (Kev, 2026-12-01). Files, Libraries, Search, Report
+  // bug, Help and Learn all open at the same width: the one the lessons panel
+  // was given (a third of the window, but no more than 40% of the panel group,
+  // so the editor keeps room beside the instrument dock). Dragging the divider
+  // in any of them sets it for all of them, and it is remembered in pixels so
+  // the Electronics / Build side panel matches too.
+  const sideDragging = useRef(false)
+  // The Code panel group's width when last seen, so Electronics / Build (where
+  // that group is hidden) work the default out from the same number.
+  const lastGroupPx = useRef(0)
+  const [sidePx, setSidePx] = useState<number | null>(() => readSidePanelPx())
+  const sideWidthPx = useCallback((groupPx: number): number => {
+    const mine = sidePx ?? readSidePanelPx()
+    return Math.round(mine ?? Math.min(window.innerWidth / 3, groupPx * 0.4))
+  }, [sidePx])
   useEffect(() => {
     if (compact || soloWorkspace) return
-    const panel = filesRef.current
-    if (!panel) return
-    if (activityView === 'learn') {
-      if (panel.isCollapsed()) return
-      const size = panel.getSize()
-      // A third of the WINDOW, but never more than 40% of the panel group, so
-      // the editor keeps room when the instrument dock is open beside it.
+    const id = window.setTimeout(() => {
+      const panel = filesRef.current
+      if (!panel || panel.isCollapsed()) return
       const groupPx = document.querySelector('.shell__panels')?.getBoundingClientRect().width ?? 0
-      let want = groupPx > 0 ? Math.min(40, (window.innerWidth / 3 / groupPx) * 100) : 33
-      try {
-        const mine = Number(window.localStorage.getItem('snakie.lessons.width'))
-        if (mine) want = mine
-      } catch {
-        // default
-      }
-      if (beforeLearnSize.current === null) beforeLearnSize.current = size
-      if (Math.abs(size - want) > 0.5) panel.resize(want)
-    } else if (beforeLearnSize.current !== null) {
-      if (!panel.isCollapsed()) panel.resize(beforeLearnSize.current)
-      beforeLearnSize.current = null
-    }
+      if (groupPx <= 0) return
+      lastGroupPx.current = groupPx
+      const want = Math.max(16, Math.min(60, (sideWidthPx(groupPx) / groupPx) * 100))
+      if (Math.abs(panel.getSize() - want) > 0.5) panel.resize(want)
+    }, 0)
+    return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activityView, compact, soloWorkspace, filesCollapsed])
+  }, [activityView, compact, soloWorkspace, filesCollapsed, layout.active])
   // On a small screen a lesson reads in the sheet's Lesson tab: opening one
   // closes the Learn drawer and lifts the sheet to its middle stop.
   useEffect(() => {
@@ -2041,12 +2043,14 @@ export function AppShell(): JSX.Element {
             ref={hGroupRef}
             onLayout={(sizes) => {
               layout.recordSizes('horizontal', sizes)
-              // The learner's own Learn width is remembered (#1416).
-              if (learnDragging.current && activityView === 'learn' && !compact && sizes[0] > 5) {
-                try {
-                  window.localStorage.setItem('snakie.lessons.width', String(Math.round(sizes[0])))
-                } catch {
-                  // not remembered
+              // A drag of the side-panel divider sets the one width all side
+              // panels share.
+              if (sideDragging.current && !compact && sizes[0] > 5) {
+                const groupPx = document.querySelector('.shell__panels')?.getBoundingClientRect().width ?? 0
+                if (groupPx > 0) {
+                  const px = Math.round((sizes[0] / 100) * groupPx)
+                  setSidePx(px)
+                  writeSidePanelPx(px)
                 }
               }
             }}
@@ -2070,7 +2074,7 @@ export function AppShell(): JSX.Element {
               so a visible resize thread there would be misleading (#…). */}
             <PanelResizeHandle
               onDragging={(d) => {
-                learnDragging.current = d
+                sideDragging.current = d
               }}
               className={`resize-handle resize-handle--vertical resize-handle--files${filesCollapsed ? ' is-collapsed' : ''}`}
             />
@@ -2298,8 +2302,24 @@ export function AppShell(): JSX.Element {
                 />
               )}
               {soloPanelOpen && (
-                <aside className="shell__solo-lesson" aria-label="Side panel">
+                <aside
+                  className="shell__solo-lesson"
+                  aria-label="Side panel"
+                  style={
+                    compact
+                      ? undefined
+                      : ({ width: `${sideWidthPx(lastGroupPx.current || window.innerWidth)}px` } as React.CSSProperties)
+                  }
+                >
                   <LeftView view={activityView} helpTarget={helpTarget} />
+                  {!compact && (
+                    <SoloPanelResizer
+                      onResize={(px) => {
+                        setSidePx(px)
+                        writeSidePanelPx(px)
+                      }}
+                    />
+                  )}
                 </aside>
               )}
               {robotMain ? (
