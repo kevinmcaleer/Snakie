@@ -89,7 +89,7 @@
   --fl-rail-hover: rgba(255, 255, 255, 0.06);
   --fl-float-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   --txt4: #828678;
-  --txt5: #828678;
+  --txt5: #8a8e81;
   --com: #79856c;
   --danger-ink: #d96c5b;
   --border-control: #697260;
@@ -137,7 +137,7 @@
 
   --sel: #fffdf8;
   --sel-ink: #24261f;
-  --sel-ring: #9b8b62;
+  --sel-ring: #91825c;
 
   --fl-border-strong: #cfc7b3;
   --fl-on-primary: #ffffff;
@@ -297,10 +297,10 @@
   color: var(--head);
   box-shadow: none;
 }
-:root .btn:hover {
+:root .btn:hover:not(.btn--primary):not(.btn--danger) {
   border-color: var(--txt3);
 }
-:root .btn:active:not(:disabled) {
+:root .btn:active:not(:disabled):not(.btn--primary):not(.btn--danger) {
   transform: none;
   box-shadow: none;
   background: var(--panel2);

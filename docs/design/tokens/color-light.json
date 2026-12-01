@@ -270,7 +270,7 @@
       },
       "ring": {
         "$type": "color",
-        "$value": "#9b8b62",
+        "$value": "#91825c",
         "$description": "1px ring around the selected chip (3:1)",
         "$extensions": {
           "com.snakie": {

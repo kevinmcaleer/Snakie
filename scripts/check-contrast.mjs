@@ -34,6 +34,7 @@ const PAIRS = [
   ['--txt3', '--panel2', 'text', 'Tertiary labels on sunken surfaces (tabs, segments)'],
   ['--txt4', '--panel', 'text', 'Quiet captions (counts, meta)'],
   ['--txt5', '--panel', 'text', 'Placeholder / quietest captions'],
+  ['--txt5', '--card', 'text', 'Placeholder text in a box on the card'],
   ['--text', '--bg', 'text', 'Legacy chrome text (pre Soft Shell components)'],
   ['--text-muted', '--bg-elevated', 'text', 'Legacy muted text on legacy elevated chrome'],
   ['--text-muted', '--panel', 'text', 'Legacy muted text on Flat panels (mixed families)'],
@@ -41,6 +42,7 @@ const PAIRS = [
   // The selected chip and the rail
   ['--sel-ink', '--sel', 'text', 'Current tab / segment / mode chip'],
   ['--sel-ring', '--panel', 'ui', 'Edge of the selected chip against its track'],
+  ['--sel-ring', '--panel2', 'ui', 'Edge of the selected chip on a sunken segment track'],
   ['--fl-rail-ink', '--fl-rail', 'text', 'Activity rail icons and labels'],
   ['--fl-rail-ink', '--fl-rail-on', 'large', 'Rail icon on the active rail slot'],
   // Green = pressable

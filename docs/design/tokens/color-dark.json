@@ -105,7 +105,7 @@
       },
       "placeholder": {
         "$type": "color",
-        "$value": "#828678",
+        "$value": "#8a8e81",
         "$description": "Placeholders",
         "$extensions": {
           "com.snakie": {
