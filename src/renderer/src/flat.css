@@ -691,6 +691,7 @@
   background: var(--con);
 }
 :root:not(#flat) .terminal {
+  background: #080a07;
   border: 0;
   border-radius: 0;
   box-shadow: none;
