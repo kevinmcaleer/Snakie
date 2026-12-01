@@ -1,0 +1,1 @@
+- **Old Soft Shell skin styles removed; Flat is the only chrome style (#1379).** 

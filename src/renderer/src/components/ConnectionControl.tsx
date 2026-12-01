@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   isVirtualPort,
   VIRTUAL_PORT_LABEL,
@@ -6,10 +6,9 @@ import {
 } from '../../../shared/virtual-device'
 import { onDeviceAction } from './device-bus'
 import { SimMemoryDialog } from './SimMemoryDialog'
-import { SimulatedDeviceNotice } from './SimulatedDeviceNotice'
-import { SIM_NOTICE_KEY, shouldShowSimNotice } from './sim-notice'
-import { useFirstMinute } from '../hooks/useFirstMinute'
-import { useLocalStorage } from '../hooks/useLocalStorage'
+import { VirtualBadge } from './VirtualBadge'
+import { requestBoard } from './board-dialog-bus'
+import { isUsbBlocked, setVirtualChosen } from '../lib/board-choice'
 import { pushSimHeapBytes, readSimHeapBytes, writeSimHeapBytes } from '../store/sim-memory'
 import { pushSimDialect } from '../store/sim-dialect'
 import type { DeviceStatus, PortCircuitPy, PortInfo } from '../../../preload/index.d'
@@ -65,16 +64,6 @@ export function ConnectionControl({
   const [memOpen, setMemOpen] = useState(false)
   const [heapBytes, setHeapBytes] = useState(readSimHeapBytes)
   const [bootedHeap, setBootedHeap] = useState<number | null>(null)
-  // The "you're on the simulator" callout (#1163). Dismissed for good once the
-  // user has read it — it explains a default, and a default only needs
-  // explaining the first time you meet it.
-  const [simNoticeDismissed, setSimNoticeDismissed] = useLocalStorage<boolean>(
-    SIM_NOTICE_KEY,
-    false
-  )
-  // What the callout sits above. It is positioned from this element's rect
-  // rather than by `position: absolute`, because the console panel clips.
-  const rootRef = useRef<HTMLDivElement>(null)
 
   const connected = status.state === 'connected'
   const connecting = status.state === 'connecting' || busy
@@ -84,21 +73,8 @@ export function ConnectionControl({
   useEffect(() => {
     onSimSelectedChange?.(simSelected)
   }, [simSelected, onSimSelectedChange])
-  // The callout belongs to the CONNECTED port: the dropdown is disabled only
-  // while something is connected, which is the state it explains a way out of.
-  // The quiet first minute (#1361): on a brand-new user's first open the starter
-  // code is the only thing on screen, so the callout waits for their first Run.
-  // With the Welcome tab (#1391) it waits for the next session instead: the
-  // Welcome card already says the program runs on the virtual board, and on the
-  // first Run the callout would cover the board just as the LED starts to blink.
-  const firstMinute = useFirstMinute()
-  const showSimNotice =
-    !firstMinute.firstSession &&
-    shouldShowSimNotice({
-      state: status.state,
-      path: status.path,
-      dismissed: simNoticeDismissed
-    })
+  // On the virtual board the dropdown gives way to the Virtual badge (#1398).
+  const onVirtual = connected && isVirtualPort(status.path)
 
   const refreshPorts = useCallback(async (): Promise<void> => {
     try {
@@ -161,9 +137,13 @@ export function ConnectionControl({
       if (connected) {
         await window.api.device.disconnect()
       } else if (selected) {
+        // Picking the virtual board here is a choice, so Run stops asking (#1397).
+        setVirtualChosen(isVirtualPort(selected))
         await window.api.device.connect(selected)
       }
     } catch (err) {
+      // A school computer that blocks USB: explain, and offer the virtual board.
+      if (isUsbBlocked(err)) void requestBoard('blocked')
       setError(err instanceof Error ? err.message : String(err))
     } finally {
       setBusy(false)
@@ -247,20 +227,11 @@ export function ConnectionControl({
   }, [])
 
   return (
-    <div className="conn-control" ref={rootRef} title={error ?? undefined}>
-      {showSimNotice && (
-        <SimulatedDeviceNotice
-          anchor={rootRef}
-          busy={connecting}
-          onDisconnect={() => {
-            setSimNoticeDismissed(true)
-            void handleToggle()
-          }}
-          onDismiss={() => setSimNoticeDismissed(true)}
-        />
-      )}
+    <div className="conn-control" title={error ?? undefined}>
+      {onVirtual && <VirtualBadge withBoard />}
       <select
         className="conn-control__select"
+        hidden={onVirtual}
         value={selected}
         disabled={connected || connecting}
         onChange={(e) => setSelected(e.target.value)}

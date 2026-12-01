@@ -1,8 +1,11 @@
 import {
+  DENSITY_IDS,
+  densityMenuCommand,
   isRendererMenuCommand,
   RECENT_FOLDER_SLOTS,
   recentFolderMenuCommand,
   workspaceMenuCommand,
+  type DensityId,
   type RendererMenuCommand
 } from '../../../shared/menu-commands'
 import { WORKSPACE_IDS, type WorkspaceId } from '../../../shared/workspaces'
@@ -124,6 +127,12 @@ export interface MenuCommandDeps {
   openFind: () => void
   /** The settings dialog, via the event it already answers to. */
   openSettings: () => void
+
+  // --- View (#1381) --------------------------------------------------------
+
+  /** Switch the chrome density — the settings store's `setDensity`, the same
+   *  call the Settings segmented control makes, so the choice is remembered. */
+  setDensity: (density: DensityId) => void
 }
 
 /** Every renderer menu command and what it does. */
@@ -168,6 +177,9 @@ export function menuCommandHandlers(
   // its menu item AND its handler with no edit here.
   for (const id of WORKSPACE_IDS) {
     handlers[workspaceMenuCommand(id)] = () => deps.switchWorkspace(id)
+  }
+  for (const id of DENSITY_IDS) {
+    handlers[densityMenuCommand(id)] = () => deps.setDensity(id)
   }
   return handlers
 }

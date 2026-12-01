@@ -5,6 +5,7 @@ import './lib/preloadFallback'
 // module stores a `snakie.*` key — that is how a brand-new user is told apart.
 import './lib/first-minute'
 import { applyIOSViewportFix } from './lib/ios-viewport'
+import { linkWantsVirtual, setVirtualChosen, virtualChosen } from './lib/board-choice'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
@@ -27,6 +28,7 @@ import '@fontsource/nunito-sans/800.css'
 import './index.css'
 // Snakie Flat (the design system after Soft Shell) — must load after index.css.
 import './flat.css'
+import './touch.css'
 
 // iPhone / iPad: stop Safari's focus auto-zoom leaving the page wider than the
 // screen (see ios-viewport.ts).
@@ -42,14 +44,17 @@ const render = (): void =>
 // In the WEB build (epic #267), swap the fallback's inert `device` stub for the
 // real MicroPython WASM simulator before rendering. Dynamic import so the Electron
 // bundle never pulls in the WASM; a failure still renders the (device-inert) shell.
-// After render, auto-connect the sim — it's the only port on the web, and Run
-// stays greyed out until connected, which reads as "the app can't run programs".
+// Nothing connects by itself any more (#1397): Run asks which board to use.
+// The exceptions are a link that asks for the virtual board (`?board=virtual`,
+// a class bookmark or lesson link, #1400) and a reload in a tab where the user
+// already chose it.
 if (import.meta.env.VITE_SNAKIE_WEB) {
   import('./web/install-web-api')
     .then((m) => {
       m.installWebApi()
       render()
-      m.autoConnectSimulator()
+      if (linkWantsVirtual(window.location.search)) setVirtualChosen(true)
+      if (virtualChosen()) m.autoConnectSimulator()
     })
     .catch((err) => {
       console.error('[Snakie] web backend install failed', err)

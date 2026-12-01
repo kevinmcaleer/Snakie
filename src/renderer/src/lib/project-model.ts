@@ -154,7 +154,7 @@ export function starterCode(name: string): string {
   return [
     `# ${name}`,
     '#',
-    '# Press Run to try it. No board? It runs on the simulated one.',
+    '# Press Run to try it. No board? Pick the virtual one.',
     '',
     'from machine import Pin',
     'from time import sleep',

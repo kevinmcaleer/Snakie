@@ -71,36 +71,33 @@ describe('the group itself', () => {
   })
 })
 
-describe('the skin-scoped twin of every child rule', () => {
-  // `:root[data-theme='skeuomorph'] .btn` outranks `.btn-seg .btn`, so each
-  // child rule has to be written twice. Losing one of the twins is a silent
-  // break in exactly one skin, which is why this is asserted rather than
-  // trusted.
+describe('the child rules of the fused group', () => {
+  // The Soft Shell skins are gone (#1379), so nothing out-ranks `.btn-seg .btn`
+  // in one skin only, and each child rule is written once.
   const childRules = [
-    '.btn-seg .btn,',
-    '.btn-seg .btn + .btn,',
-    '.btn-seg .btn:hover:not(:disabled),',
-    '.btn-seg .btn:active:not(:disabled),',
-    '.btn-seg .btn.is-active,'
+    '.btn-seg .btn',
+    '.btn-seg .btn + .btn',
+    '.btn-seg .btn:hover:not(:disabled)',
+    '.btn-seg .btn:active:not(:disabled)',
+    '.btn-seg .btn.is-active'
   ]
 
   for (const rule of childRules) {
-    const scoped = `:root[data-theme='skeuomorph'] ${rule.replace(/,$/, '')} {`
-    it(`pairs \`${rule.replace(/,$/, '')}\` with its skeuomorph twin`, () => {
-      expect(INDEX).toContain(rule)
-      expect(INDEX).toContain(scoped)
+    it(`declares \`${rule}\` once, with no skin twin`, () => {
+      expect(INDEX).toContain(`\n${rule} {`)
+      expect(INDEX).not.toContain(`:root[data-theme='skeuomorph'] ${rule} {`)
     })
   }
 
   it('strips the pill off the children so they read as one control', () => {
-    const rule = block(INDEX, '\n.btn-seg .btn,')
+    const rule = block(INDEX, '\n.btn-seg .btn {')
     expect(rule).toContain('border: none')
     expect(rule).toContain('border-radius: 0')
     expect(rule).toContain('background: transparent')
   })
 
   it('draws a seam between adjacent segments', () => {
-    expect(block(INDEX, '\n.btn-seg .btn + .btn,')).toContain('border-left:')
+    expect(block(INDEX, '\n.btn-seg .btn + .btn {')).toContain('border-left:')
   })
 })
 
@@ -109,7 +106,7 @@ describe('the active toggle inside the group', () => {
     // The device tree colours its sync button green on success / red on failure
     // with a doubled class (0,2,0). A `color` here would be (0,3,0) and win, so
     // a completed sync would stop reading as green whenever auto-sync was on.
-    const rule = block(INDEX, '\n.btn-seg .btn.is-active,')
+    const rule = block(INDEX, '\n.btn-seg .btn.is-active {')
     expect(rule).toContain('background:')
     expect(rule).not.toMatch(/(^|[;\s])color:/)
   })

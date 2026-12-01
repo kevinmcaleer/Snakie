@@ -10,7 +10,7 @@ The starter code turns pin **26** into an ADC (that's an *analog-to-digital conv
 
 ### Try it
 
-1. Make sure the simulated device is **Connected** (it auto-connects — look for the green dot).
+1. Press Run ▶. No board? Choose **Use the virtual board**.
 2. Press **Run ▶**.
 3. Open the **Multimeter** instrument. Watch the needle settle on a voltage.
 4. In the **Board View**, find pin 26 — that's the pin you're measuring.

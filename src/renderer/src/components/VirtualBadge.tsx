@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useDeviceStatus } from '../hooks/useDeviceStatus'
+import { setVirtualChosen, shortBoardName } from '../lib/board-choice'
+import { useActiveBoardName } from '../store/active-board'
+import { isVirtualPort } from '../../../shared/virtual-device'
+import { requestBoard } from './board-dialog-bus'
+import { VirtualIcon } from './VirtualIcon'
+import './VirtualBadge.css'
+
+/**
+ * THE VIRTUAL BADGE (#1398). Shown wherever the connection is visible while the
+ * virtual board is the active device, so a screenshot says plainly whether the
+ * board is real. Click it to learn what the virtual board is, and to swap to a
+ * real board in one step. Replaces the popover notice that covered the code.
+ */
+export function VirtualBadge({
+  small = false,
+  withBoard = false
+}: {
+  small?: boolean
+  /** Say which board it acts like ("Virtual board · Pico 2 W"). */
+  withBoard?: boolean
+}): JSX.Element {
+  const board = shortBoardName(useActiveBoardName())
+  const [open, setOpen] = useState(false)
+  const btn = useRef<HTMLButtonElement>(null)
+  const label = withBoard ? `Virtual board${board ? ` · ${board}` : ''}` : 'Virtual'
+  return (
+    <>
+      <button
+        ref={btn}
+        type="button"
+        className={`vbadge${small ? ' vbadge--sm' : ''}`}
+        onClick={() => setOpen(!open)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title="You’re on the virtual board. Click for what it can do, or to use a real board."
+      >
+        <VirtualIcon />
+        <span>{label}</span>
+        {withBoard && (
+          <span className="vbadge__caret" aria-hidden="true">
+            ▾
+          </span>
+        )}
+      </button>
+      {open && <VirtualPopover anchor={btn} board={board} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+/** The badge, only while the virtual board is connected (for the phone sheet). */
+export function VirtualBadgeWhenVirtual({ small = true }: { small?: boolean }): JSX.Element | null {
+  const status = useDeviceStatus()
+  return status.state === 'connected' && isVirtualPort(status.path) ? (
+    <VirtualBadge small={small} />
+  ) : null
+}
+
+function VirtualPopover({
+  anchor,
+  board,
+  onClose
+}: {
+  anchor: React.RefObject<HTMLElement>
+  board: string | null
+  onClose: () => void
+}): JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<React.CSSProperties>({ visibility: 'hidden' })
+  // Above the badge when there is room (the console header sits low), else below.
+  useLayoutEffect(() => {
+    const a = anchor.current?.getBoundingClientRect()
+    const el = ref.current
+    if (!a || !el) return
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    const left = Math.max(12, Math.min(window.innerWidth - w - 12, a.left + a.width / 2 - w / 2))
+    const top = a.top - h - 8 >= 8 ? a.top - h - 8 : a.bottom + 8
+    setPos({ left, top })
+  }, [anchor])
+  useEffect(() => {
+    const away = (e: PointerEvent): void => {
+      const t = e.target as Node
+      if (ref.current?.contains(t) || anchor.current?.contains(t)) return
+      onClose()
+    }
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('pointerdown', away)
+    window.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('pointerdown', away)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [anchor, onClose])
+  const realBoard = useCallback(async (): Promise<void> => {
+    onClose()
+    setVirtualChosen(false)
+    try {
+      await window.api.device.disconnect()
+    } catch {
+      /* already gone */
+    }
+    await requestBoard('notfound')
+  }, [onClose])
+  return (
+    <div className="vpop" ref={ref} style={pos} role="dialog" aria-label="The virtual board">
+      <p className="vpop__title">
+        <span className="vbadge vbadge--sm" aria-hidden="true">
+          <VirtualIcon />
+          <span>Virtual</span>
+        </span>
+        You’re on the virtual board
+      </p>
+      <p>
+        It acts like a <strong>{board ?? 'Raspberry Pi Pico'}</strong>, right here in Snakie. Your
+        code runs, the LED lights up on the board picture and <code>print()</code> shows in the
+        console. Pick another board in the board card to change what it acts like.
+      </p>
+      <p style={{ marginBottom: 4 }}>What it can’t do:</p>
+      <ul>
+        <li>Wi-Fi, Bluetooth or real sensors. Instruments show made-up practice values.</li>
+        <li>Exact timing, so fast loops run at the computer’s pace.</li>
+      </ul>
+      <div className="vpop__row">
+        <button type="button" className="btn btn--primary btn--sm" onClick={() => void realBoard()}>
+          Connect a real board
+        </button>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
+          Got it
+        </button>
+      </div>
+    </div>
+  )
+}

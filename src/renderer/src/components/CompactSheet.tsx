@@ -1,5 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { SHEET_DRAG_SLOP, sheetBarPx, sheetSizeAt, sheetSnaps, sheetSnapTarget } from './sheet-snap'
+import { VirtualBadgeWhenVirtual } from './VirtualBadge'
 import './CompactSheet.css'
 
 /** The pull-up sheet's tabs on small screens. `lesson` (#1416) is there only
@@ -136,6 +137,8 @@ export function CompactSheet({
             </button>
           ))}
         </div>
+        {/* Always in view on a phone while on the virtual board (#1398). */}
+        {tab !== 'lesson' && <VirtualBadgeWhenVirtual />}
         {tab === 'lesson' && lesson ? lessonNav : null}
       </div>
       {tab !== 'console' && (
@@ -144,53 +147,5 @@ export function CompactSheet({
         </div>
       )}
     </>
-  )
-}
-
-/**
- * The floating mini board (picture-in-picture) over the editor on small screens.
- * A peek only: tapping it opens the sheet's Board tab, × hides it.
- */
-export function BoardPip({
-  peek = false,
-  onOpen,
-  onHide,
-  children
-}: {
-  /** A running program is driving the board (#1362): show it larger. */
-  peek?: boolean
-  onOpen: () => void
-  onHide: () => void
-  children: ReactNode
-}): JSX.Element {
-  return (
-    <div className={`csheet-pip${peek ? ' csheet-pip--peek' : ''}`}>
-      <div className="csheet-pip__view" aria-hidden="true">
-        {children}
-      </div>
-      <button
-        type="button"
-        className="csheet-pip__open"
-        onClick={onOpen}
-        title="Show the board"
-        aria-label="Show the board"
-      />
-      <button
-        type="button"
-        className="csheet-pip__hide"
-        onClick={onHide}
-        title="Hide the floating board"
-        aria-label="Hide the floating board"
-      >
-        <svg width="10" height="10" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-          <path
-            d="M3 3l10 10M13 3L3 13"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-      </button>
-    </div>
   )
 }

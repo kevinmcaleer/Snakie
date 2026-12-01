@@ -1,9 +1,12 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import {
+  DENSITY_IDS,
+  densityMenuCommand,
   EMPTY_MENU_STATE,
   RECENT_FOLDER_SLOTS,
   recentFolderMenuCommand,
   workspaceMenuCommand,
+  type DensityId,
   type MenuCommand,
   type MenuState
 } from './menu-commands'
@@ -90,6 +93,22 @@ export function workspaceSubmenu(o: MenuTemplateOptions): MenuItemConstructorOpt
       type: 'radio',
       ...(i < 9 ? { accelerator: `CmdOrCtrl+${i + 1}` } : {})
     })
+  )
+}
+
+const DENSITY_LABELS: Record<DensityId, string> = {
+  comfortable: 'Comfortable',
+  compact: 'Compact'
+}
+
+/**
+ * View ▸ Density (#1381): comfortable or compact chrome, a radio pair ticked
+ * from {@link MenuState} so a switch in Settings moves the tick too. No
+ * accelerators: it is a once-in-a-while choice, not a keyboard habit.
+ */
+export function densitySubmenu(o: MenuTemplateOptions): MenuItemConstructorOptions[] {
+  return DENSITY_IDS.map((id) =>
+    commandItem(densityMenuCommand(id), DENSITY_LABELS[id], o, { type: 'radio' })
   )
 }
 
@@ -276,6 +295,7 @@ export function appMenuTemplate(o: MenuTemplateOptions): MenuItemConstructorOpti
         { role: 'toggleDevTools' },
         { type: 'separator' },
         { label: 'Workspace', submenu: workspaceSubmenu(o) },
+        { label: 'Density', submenu: densitySubmenu(o) },
         boardViewItem,
         { type: 'separator' },
         { role: 'resetZoom' },

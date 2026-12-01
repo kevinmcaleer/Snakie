@@ -7,6 +7,7 @@ import { dispatchOpenView } from '../components/editorBridge'
 import { useWorkspace } from '../store/workspace'
 import { useWorkspaceLayout } from '../store/layout'
 import { STARTER_CODE, STARTER_NAME } from '../store/starter-file'
+import { setVirtualChosen } from '../lib/board-choice'
 import { selectSections, splitAtRoles, welcomeMarkdown } from './welcome-content'
 import { deactivateWelcome, setShowOnStartup, useWelcome } from './welcome-store'
 import { showsOnStartup } from './welcome-state'
@@ -43,6 +44,10 @@ export function WelcomePage(): JSX.Element {
     switch (action.kind) {
       case 'run-starter':
         bringStarter()
+        // The card says this runs on the virtual board when no board is plugged
+        // in, so pressing it is that choice (#1396 still asks everywhere else).
+        // A real board that is plugged in still comes first.
+        setVirtualChosen(true)
         // Let the starter become the active file before the toolbar's Run
         // (which runs the active file) picks it up.
         requestAnimationFrame(() => window.setTimeout(() => dispatchDeviceAction('run'), 0))

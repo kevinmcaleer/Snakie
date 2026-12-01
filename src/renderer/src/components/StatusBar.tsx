@@ -27,6 +27,8 @@ import {
   type StatusTip
 } from './status-tips'
 import { isVirtualPort, VIRTUAL_PORT_PATH, VIRTUAL_PORT_SHORT } from '../../../shared/virtual-device'
+import { shortBoardName } from '../lib/board-choice'
+import { useActiveBoardName } from '../store/active-board'
 import { runtimeLabel } from '../../../shared/dialect'
 import {
   FIRMWARE_RUNTIME_LABEL,
@@ -50,6 +52,7 @@ import { pushSimDialect, setSimDialect, useSimDialect } from '../store/sim-diale
 import { SESSION } from '../lib/first-minute'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import './StatusBar.css'
+import './VirtualBadge.css'
 
 /** A brand-new user's first session draws only from the beginner tips (#1361):
  *  Run, Stop, Learn — not the Part Editor. Fixed for the page load. */
@@ -229,6 +232,7 @@ export function StatusBar({
   // hardware — surfaced with a distinct label + badge so it's never mistaken
   // for a physical board.
   const simulated = connected && isVirtualPort(status.path)
+  const activeBoard = shortBoardName(useActiveBoardName())
   // The runtime item is the language switcher (see runtime-switcher.ts): on the
   // simulator it switches the simulator itself (#764); on a real board it
   // switches the help/completions, the same setting as the Help panel's pills.
@@ -298,7 +302,7 @@ export function StatusBar({
     status.state === 'connecting'
       ? 'Connecting…'
       : simulated
-        ? `${VIRTUAL_PORT_SHORT} · offline`
+        ? `${VIRTUAL_PORT_SHORT}${activeBoard ? ` · ${activeBoard}` : ''}`
         : connected
           ? `Connected${status.path ? ` · ${status.path}` : ''}`
           : status.state === 'error'
@@ -486,7 +490,7 @@ export function StatusBar({
               status.error
                 ? `Connection error: ${status.error}`
                 : simulated
-                  ? 'Simulated device — no hardware connected (offline mode)'
+                  ? 'The virtual board: your code runs here in Snakie, with no hardware'
                   : 'Device connection status'
             }
           >

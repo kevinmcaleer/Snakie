@@ -189,10 +189,11 @@
   box-shadow: 0 0 0 3px rgba(125, 255, 138, 0.18), 0 0 10px #7dff8a;
 }
 .fboard-chip__sim {
-  font: 700 9.5px/1 var(--font-mono, monospace);
-  letter-spacing: 0.06em;
-  color: #2a1d05;
-  background: #e3a52a;
+  /* A calm status chip, like the mini board's: amber is for warnings only. */
+  font: 600 10.5px/1 var(--font-ui, sans-serif);
+  color: #a6ab9e;
+  background: #14160f;
+  border: 1px solid #3a3f35;
   border-radius: 4px;
   padding: 3px 5px;
 }
@@ -203,4 +204,65 @@
   place-items: center;
   border-radius: 50%;
   color: rgba(239, 230, 210, 0.8);
+}
+
+/* Small screens: the same card, smaller, with thumb-sized buttons, over the
+   editor (the pull-up sheet holds the console below it). The board inside is
+   drawn at a desktop-ish width and scaled down, as the old phone card was. */
+.fboard-layer--compact {
+  inset: 0;
+}
+.fboard-layer--compact .fboard {
+  width: 220px;
+  border-radius: 14px;
+}
+.fboard-layer--compact .fboard--tr,
+.fboard-layer--compact .fboard-chip.fboard--tr {
+  top: 48px;
+  right: 10px;
+}
+.fboard-layer--compact .fboard--tl,
+.fboard-layer--compact .fboard-chip.fboard--tl {
+  top: 48px;
+  left: 10px;
+}
+.fboard-layer--compact .fboard--br,
+.fboard-layer--compact .fboard-chip.fboard--br,
+.fboard-layer--compact .fboard--bl,
+.fboard-layer--compact .fboard-chip.fboard--bl {
+  bottom: 10px;
+}
+.fboard-layer--compact .fboard--br,
+.fboard-layer--compact .fboard-chip.fboard--br {
+  right: 10px;
+}
+.fboard-layer--compact .fboard--bl,
+.fboard-layer--compact .fboard-chip.fboard--bl {
+  left: 10px;
+}
+.fboard-layer--compact .fboard__bar {
+  height: 40px;
+  gap: 2px;
+}
+.fboard-layer--compact .fboard__grip,
+.fboard-layer--compact .fboard__btn {
+  width: 32px;
+  height: 32px;
+}
+.fboard-layer--compact .fboard__seg button {
+  padding: 7px 8px;
+}
+.fboard-layer--compact .fboard__body--board {
+  height: 168px;
+  overflow: hidden;
+}
+.fboard-layer--compact .fboard__body--board > .mini-board {
+  width: 314px;
+  zoom: 0.7;
+}
+.fboard-layer--compact .fboard__body--3d {
+  height: 168px;
+}
+.fboard-layer--compact .fboard-chip {
+  height: 40px;
 }

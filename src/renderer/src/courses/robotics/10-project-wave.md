@@ -11,7 +11,7 @@ Here's how the starter code works:
 
 ### Try it
 
-1. Make sure the simulated device is connected (it usually connects on its own).
+1. Press Run ▶. No board? Choose **Use the virtual board**.
 2. Press **Run ▶**.
 3. Open the **Board View** to see pin 0 lighting up as the arm moves.
 4. Open the **Pose bench** and watch the servo swing to 60, then 120, three times, then settle at 90.
