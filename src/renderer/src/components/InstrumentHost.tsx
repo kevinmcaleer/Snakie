@@ -711,7 +711,8 @@ export function InstrumentDockRegion({
   host,
   vis,
   onToggleVisible,
-  hideMiniBoard = false
+  hideMiniBoard = false,
+  row = false
 }: {
   host: UseInstrumentsResult
   vis: InstrumentVisibility
@@ -722,6 +723,8 @@ export function InstrumentDockRegion({
   /** Hide the mini board pinned above the toggles — Board MODE shows the real
    *  embedded Board View beside the dock, so the mini twin is redundant. */
   hideMiniBoard?: boolean
+  /** Inside the console sheet: instruments side by side, no heading. */
+  row?: boolean
 }): JSX.Element {
   const feed = useTelemetryFeed()
   const scopeDocked = host.dockedItems.filter((r) => r.it.kind === 'scope')
@@ -768,6 +771,7 @@ export function InstrumentDockRegion({
         hideMiniBoard ? undefined : <MiniBoardView source={host.source} isPython={host.isPython} />
       }
       header={<BrowseInstrumentsButton />}
+      row={row}
     >
       {isVisible(vis, 'scope') &&
         (scopeDocked.length > 0

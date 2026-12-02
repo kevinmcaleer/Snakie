@@ -112,10 +112,23 @@ test.describe('main flows fit every size', () => {
   test('instrument catalogue', async ({ page }, info) => {
     await returning(page)
     await open(page)
-    if (compact(page)) await page.locator('.csheet__tab', { hasText: 'Instruments' }).click()
-    else await page.getByRole('button', { name: 'Show all instruments' }).click()
+    // The + chip in the console bar; on a phone it sits in the sheet's
+    // instruments pane, behind the cluster of live symbols.
+    if (phone(page)) await page.locator('.ichips-cluster').click()
+    await page.locator('.ichip--add').first().click()
     await page.waitForTimeout(500)
     await checkLayout(page, info, 'instruments')
+  })
+
+  test('instrument chip opens its instrument in the sheet', async ({ page }, info) => {
+    await returning(page)
+    await open(page)
+    if (phone(page)) await page.locator('.ichips-cluster').click()
+    const chip = page.locator('.ichip[data-instrument=led]').first()
+    await chip.click()
+    await expect(page.locator('.instr-dock--row section.instr[aria-label="LED instrument"]')).toBeVisible()
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    await checkLayout(page, info, 'instrument-open')
   })
 
   test('libraries catalogue', async ({ page }, info) => {

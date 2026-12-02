@@ -31,6 +31,10 @@ interface ShellPanelProps {
   /** Whether the Board tab is showing (owned by the shell so the floating card can open it). */
   boardShown?: boolean
   onShowBoard?: (shown: boolean) => void
+  /** Live instrument chips for the bar (wide screens). */
+  chips?: ReactNode
+  /** The open instruments, shown beside the console's text (wide screens). */
+  instruments?: ReactNode
 }
 
 /**
@@ -54,7 +58,9 @@ export function ShellPanel({
   onCollapse,
   board,
   boardShown = false,
-  onShowBoard
+  onShowBoard,
+  chips,
+  instruments
 }: ShellPanelProps): JSX.Element {
   const status = useDeviceStatus()
   const terminalRef = useRef<TerminalHandle>(null)
@@ -258,6 +264,7 @@ export function ShellPanel({
                 </svg>
               </button>
             )}
+            {chips}
             {onCollapse && (
               <button
                 type="button"
@@ -282,7 +289,10 @@ export function ShellPanel({
           </div>
         }
       />
-      <div className="region__body region__body--terminal shell-split">
+      <div
+        className={`region__body region__body--terminal shell-split${instruments && !boardActive ? ' shell-split--instruments' : ''}`}
+      >
+        <div className="shell-split__main">
         <div
           className={`shell-view${view === 'console' ? '' : ' shell-view--hidden'}`}
           role="tabpanel"
@@ -336,6 +346,8 @@ export function ShellPanel({
             {board}
           </div>
         )}
+        </div>
+        {instruments && !boardActive && <div className="shell-split__instruments">{instruments}</div>}
       </div>
       {menuAt && (
         <ContextMenu position={menuAt} items={menuItems} onClose={() => setMenuAt(null)} />

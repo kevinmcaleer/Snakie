@@ -8,7 +8,6 @@ import {
 } from 'react-resizable-panels'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import {
-  LEGACY_FIRST_SEEN,
   SESSION,
   hasRunThisSession,
   holdForFirstRun
@@ -36,7 +35,7 @@ const SpriteEditor = lazy(() => import('./SpriteEditor').then((m) => ({ default:
 import { MiniViewer } from './MiniViewer'
 import { FloatingBoard } from './FloatingBoard'
 import { WideSheet } from './WideSheet'
-import { InstrumentRail } from './InstrumentRail'
+import { InstrumentChips } from './InstrumentChips'
 import { useTheme } from '../hooks/useTheme'
 import { Toolbar } from './Toolbar'
 import { ActivityBar, ActivityView, DESKTOP_ONLY_VIEWS } from './ActivityBar'
@@ -58,9 +57,11 @@ import {
   type OpenInstrument
 } from './InstrumentHost'
 import {
+  INSTRUMENTS,
   defaultVisibility,
   deriveInUse,
   instrumentById,
+  isShipped,
   moduleCoveredByInstrument
 } from './instruments-registry'
 import { type UsedPins } from './parse-pins'
@@ -423,7 +424,6 @@ export function AppShell(): JSX.Element {
   const [soloSide, setSoloSide] = useState<ActivityView | null>(null)
   useEffect(() => setSoloSide(null), [layout.active])
   const soloPanelOpen = soloLessonOpen || (soloWorkspace && soloSide === activityView)
-  const dockOpen = layout.workspace.dockOpen
   // Transient editor focus (Robot pop-out): hide the board, instruments + console
   // around the URDF without touching the workspace (#320 follow-up).
   const focus = layout.focus
@@ -496,13 +496,12 @@ export function AppShell(): JSX.Element {
       if (bottom < 50) group.setLayout([45, 55])
     })
   }, [openPanel])
-  // The instrument the rail last opened (epic #1402), highlighted while open.
-  const [railSelected, setRailSelected] = useState<string | null>(null)
   // Opening an instrument reveals the dock on a wide screen; on a small one the
   // dock lives in the sheet, so show the sheet's Instruments tab instead.
   const revealSheetInstruments = useCallback((): void => {
-    if (!compactRef.current) return
-    setSheetTab('instruments')
+    // Instruments live in the console sheet on every screen now (direction A):
+    // beside the console on a wide one, as the sheet's own pane on a small one.
+    if (compactRef.current) setSheetTab('instruments')
     openPanel(shellRef)
   }, [openPanel])
   // Show a sheet tab, opening the sheet if it was collapsed.
@@ -824,9 +823,9 @@ export function AppShell(): JSX.Element {
   if (initialDefaultsRef.current === null) {
     // A user new since #1361 gets the Plotter folded until their program
     // prints something to plot (below); everyone else keeps it on by default.
-    initialDefaultsRef.current = defaultVisibility(inUse, {
-      plotter: SESSION.firstSeen === LEGACY_FIRST_SEEN
-    })
+    // An instrument the file uses gets a live chip in the console bar; it opens
+    // when its chip is pressed, so nothing starts open by default (direction A).
+    initialDefaultsRef.current = defaultVisibility(new Set(), { plotter: false })
   }
   const visibility = useMemo(
     () => normaliseVisibility(visibilityRaw, initialDefaultsRef.current as Record<string, boolean>),
@@ -951,7 +950,47 @@ export function AppShell(): JSX.Element {
   // other's freed space, which made toggling one reveal the other). Its flag is
   // part of the workspace layout (the Board/Data Lab workspaces open it).
   const setDockOpen = layout.setDockOpen
-  const instrumentsVisible = dockOpen && !focus
+  const instrumentsVisible = !focus
+  // The live chips in the console bar (direction A). Pressing one opens its
+  // instrument in the sheet, or closes it; on a small screen whose sheet is on
+  // another tab, it brings the instruments back into view first.
+  const openInstrumentCount = useMemo(
+    () => INSTRUMENTS.filter((d) => isShipped(d) && visibility[d.id] === true).length,
+    [visibility]
+  )
+  const pickChip = (id: string): void => {
+    const open = visibility[id] === true
+    if (open && compact && sheetTab !== 'instruments') {
+      revealSheetInstruments()
+      raiseSheetIfMin()
+      return
+    }
+    toggleVisible(id)
+    if (!open) {
+      revealSheetInstruments()
+      raiseSheetIfMin()
+    } else if (compact && openInstrumentCount <= 1) {
+      setSheetTab('console')
+    }
+  }
+  const instrumentChips = (opts: { cluster?: boolean; pane?: boolean } = {}): JSX.Element => (
+    <InstrumentChips
+      vis={visibility}
+      inUse={inUse}
+      showing={compact ? sheetTab === 'instruments' : true}
+      cluster={opts.cluster}
+      pane={opts.pane}
+      onPick={pickChip}
+      onBrowse={openCatalog}
+      onCluster={() => {
+        if (sheetTab === 'instruments') setSheetTab('console')
+        else {
+          revealSheetInstruments()
+          raiseSheetIfMin()
+        }
+      }}
+    />
+  )
 
   // --- Board pop-out (modes review): the floating window and the Board MODE are
   // the same board in two homes, never both. Mirrors instrument undocking:
@@ -1593,7 +1632,7 @@ export function AppShell(): JSX.Element {
     revealSheetInstruments()
     // A sheet folded down to its bar (e.g. by the instrument catalogue) comes
     // back up, or the instrument would open where nobody can see it.
-    if (compactRef.current) raiseSheetIfMin()
+    raiseSheetIfMin()
     // And SCROLL IT INTO VIEW. The dock is a column with the mini board and the
     // always-on Plotter above, so a newly shown instrument lands below the fold
     // on a laptop screen — "opened" in the sense that it exists somewhere, which
@@ -1611,7 +1650,7 @@ export function AppShell(): JSX.Element {
     const label = `${name} instrument`.toLowerCase()
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const panel = [...document.querySelectorAll('.shell__dock section.instr')].find(
+        const panel = [...document.querySelectorAll('.instr-dock section.instr')].find(
           (el) => (el.getAttribute('aria-label') ?? '').toLowerCase() === label
         )
         panel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -2243,6 +2282,19 @@ export function AppShell(): JSX.Element {
                           onCollapse={() => {
                             if (!exitFocus()) toggle(shellRef)
                           }}
+                          chips={dockWorkspace ? instrumentChips() : undefined}
+                          instruments={
+                            dockWorkspace && openInstrumentCount > 0 ? (
+                              <InstrumentDockRegion
+                                host={instruments}
+                                vis={visibility}
+                                inUse={inUse}
+                                onToggleVisible={toggleVisible}
+                                hideMiniBoard
+                                row
+                              />
+                            ) : undefined
+                          }
                         />
                       </WideSheet>
                     )}
@@ -2263,15 +2315,20 @@ export function AppShell(): JSX.Element {
                             <MiniViewer source={boardSource} isPython={boardIsPython} large />
                           ) : null
                         }
+                        chips={dockWorkspace ? instrumentChips({ cluster: phone }) : undefined}
                         instruments={
                           dockWorkspace ? (
-                            <InstrumentDockRegion
-                              host={instruments}
-                              vis={visibility}
-                              inUse={inUse}
-                              onToggleVisible={toggleVisible}
-                              hideMiniBoard
-                            />
+                            <>
+                              {phone && instrumentChips({ pane: true })}
+                              <InstrumentDockRegion
+                                host={instruments}
+                                vis={visibility}
+                                inUse={inUse}
+                                onToggleVisible={toggleVisible}
+                                hideMiniBoard
+                                row
+                              />
+                            </>
                           ) : null
                         }
                       />
@@ -2395,49 +2452,6 @@ export function AppShell(): JSX.Element {
           )}
         </div>
 
-        {/* The INSTRUMENT DOCK lives OUTSIDE the PanelGroup — a fixed-width region
-            to the right of the chat. Kept out of the group so toggling it (or the
-            chat) never resizes the other (two collapsible panels in one group
-            redistribute each other's freed space). Shown by the toolbar
-            Instruments button or an incoming `instruments:open`. */}
-        {instrumentsVisible && dockWorkspace && !compact && (
-          <aside className="shell__dock shell__dock--mini" aria-label="Instrument dock">
-            {/* The mini board floats over the code now (#1403); the rail beside
-                this panel opens and closes it (epic #1402). */}
-            <InstrumentDockRegion
-              host={instruments}
-              vis={visibility}
-              inUse={inUse}
-              onToggleVisible={toggleVisible}
-              hideMiniBoard
-            />
-          </aside>
-        )}
-        {/* Instrument rail (epic #1402): always there on a wide Code/Blocks screen,
-            beside the panel when it is open and on its own when it is closed. */}
-        {!focus && dockWorkspace && !compact && (
-          <InstrumentRail
-            vis={visibility}
-            inUse={inUse}
-            open={dockOpen}
-            selected={railSelected}
-            running={livePins.running}
-            onToggleOpen={() => setDockOpen(!dockOpen)}
-            onPick={(id) => {
-              if (id === null) {
-                // All instruments opens the full-page catalogue (#1387).
-                openCatalog()
-                return
-              }
-              if (dockOpen && railSelected === id) {
-                setDockOpen(false)
-                return
-              }
-              setRailSelected(id)
-              revealInstrumentRef.current([id])
-            }}
-          />
-        )}
       </div>
 
       {/* Which board to run on, when there is none (#1397). */}
