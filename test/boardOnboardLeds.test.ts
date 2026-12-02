@@ -3,9 +3,12 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { partFromYaml } from '../src/shared/part-yaml'
 import { BUILTIN_BOARDS } from '../src/renderer/src/components/board-defs'
+import { partToBoardDefinition } from '../src/renderer/src/components/part-editor.util'
 import {
   boardLedSpot,
   isBoardLedPin,
+  liveLedLevel,
+  liveRgbLeds,
   PHOTO_LED_SPOTS
 } from '../src/renderer/src/components/board-led-live'
 
@@ -66,5 +69,56 @@ describe('onboard LEDs on the standard boards (#1399)', () => {
       g: 19,
       b: 20
     })
+  })
+})
+
+describe('Pin("LED") and Pin(25) on the virtual Pico (#1399)', () => {
+  it('both light the Pico LED, and Pin("LED") lights the Pico W and Pico 2 W', () => {
+    // The board card's board when the Pico part backs it.
+    const pico = partToBoardDefinition(part('pico'))
+    expect(liveLedLevel([{ kind: 'p', pin: 'LED', value: 1 }], pico, part('pico'))).toBe(1)
+    expect(liveLedLevel([{ kind: 'p', pin: '25', value: 1 }], pico, part('pico'))).toBe(1)
+    expect(liveLedLevel([{ kind: 'p', pin: 'GP25', value: 0 }], pico, part('pico'))).toBe(0)
+    expect(boardLedSpot(pico, part('pico'), box)).not.toBeNull()
+    for (const id of ['pico-w', 'pico2w']) {
+      const def = partToBoardDefinition(part(id))
+      expect(liveLedLevel([{ kind: 'p', pin: 'LED', value: 1 }], def, part(id)), id).toBe(1)
+    }
+  })
+})
+
+describe('onboard RGB LEDs light live (#1399)', () => {
+  it('reads the XIAO RP2040 and Tiny 2350 RGB LEDs as active low', () => {
+    expect(part('seeed-xiao-rp2040').onboardLeds?.find((l) => l.kind === 'rgb')?.activeLow).toBe(true)
+    expect(part('tiny2350').onboardLeds?.find((l) => l.kind === 'rgb')?.activeLow).toBe(true)
+  })
+
+  it('stays dark until the program touches a channel', () => {
+    expect(liveRgbLeds([], part('seeed-xiao-rp2040'), box)).toEqual([])
+    expect(liveRgbLeds([{ kind: 'p', pin: '2', value: 1 }], part('seeed-xiao-rp2040'), box)).toEqual([])
+  })
+
+  it('driving the red pin low lights the XIAO RP2040 LED red', () => {
+    const [led] = liveRgbLeds([{ kind: 'p', pin: '17', value: 0 }], part('seeed-xiao-rp2040'), box)
+    expect(led).toMatchObject({ r: 1, g: 0, b: 0, level: 1, color: 'rgb(255, 0, 0)' })
+  })
+
+  it('mixes channels and follows the latest event per pin', () => {
+    const [led] = liveRgbLeds(
+      [
+        { kind: 'p', pin: 'GP18', value: 0 },
+        { kind: 'p', pin: 'GP20', value: 0 },
+        { kind: 'p', pin: 'GP18', value: 1 }
+      ],
+      part('tiny2350'),
+      box
+    )
+    expect(led).toMatchObject({ r: 0, g: 0, b: 1, color: 'rgb(0, 0, 255)' })
+  })
+
+  it('a PWM duty dims a channel (active low: duty 0 is full on)', () => {
+    const [led] = liveRgbLeds([{ kind: 'w', pin: '16', value: 49151 }], part('seeed-xiao-rp2040'), box)
+    expect(led.g).toBeCloseTo(0.25, 2)
+    expect(led.color).toBe('rgb(0, 255, 0)')
   })
 })

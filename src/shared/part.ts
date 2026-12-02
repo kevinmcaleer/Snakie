@@ -546,6 +546,9 @@ export interface OnboardLed {
   power?: number
   /** R/G/B channel GPIOs for an `rgb` LED. */
   rgb?: { r?: number; g?: number; b?: number }
+  /** The LED lights when its GPIO is driven LOW (a common-anode RGB LED, as on
+   *  the XIAO RP2040 and Tiny 2350). Absent ⇒ lights when driven high. */
+  activeLow?: boolean
   /** Body colour for a `single` LED (any CSS colour; default green). */
   color?: string
   /** Normalised 0..1 position within the board outline. */

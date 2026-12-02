@@ -182,6 +182,7 @@ export const HELP_SECTIONS: HelpNode[] = [
     accent: A.gettingStarted,
     children: [
       { id: 'gs-connect', kind: 'article', title: 'Connect your board', accent: '#3f74ad' },
+      { id: 'gs-virtual-board', kind: 'article', title: 'The virtual board', accent: '#3f74ad' },
       // "Write & run code" means something different on each runtime: MicroPython
       // runs what Snakie sends, CircuitPython boots code.py and re-runs it on
       // every save. Two pages rather than one hedged page.
@@ -422,6 +423,7 @@ export const DOCS_PAGES: Record<string, string> = {
  */
 export const RELATED_LESSONS: Record<string, { course: string; lesson: string }> = {
   'gs-connect': { course: 'robotics', lesson: 'Meet the virtual board' },
+  'gs-virtual-board': { course: 'robotics', lesson: 'Meet the virtual board' },
   'gs-run': { course: 'beginner', lesson: 'Hello, Snakie' },
   'gs-board-view': { course: 'robotics', lesson: 'See your board' },
   'ref-print': { course: 'beginner', lesson: 'Hello, Snakie' },

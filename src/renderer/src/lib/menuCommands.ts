@@ -84,6 +84,8 @@ export interface MenuCommandDeps {
   /** Disconnect, freeing the serial port (#845 — this is how the flasher gets
    *  at the board, and the documented escape from an install that looks stuck). */
   disconnect: () => void
+  /** Switch to the virtual board (#1400), leaving a real board if need be. */
+  useVirtualBoard: () => void
   /**
    * Run the active file.
    *
@@ -154,6 +156,7 @@ export function menuCommandHandlers(
     'file.closeTab': () => deps.closeTab(),
     'device.connect': () => deps.connect(),
     'device.disconnect': () => deps.disconnect(),
+    'device.useVirtual': () => deps.useVirtualBoard(),
     'device.run': () => deps.run(),
     'device.stop': () => deps.stop(),
     'device.softReset': () => deps.softReset(),

@@ -813,6 +813,7 @@ export function partFromYaml(text: string): PartDefinition {
         readItemFlags(r, led as unknown as Record<string, unknown>)
         const label = str(r.label)
         if (label) led.label = label
+        if (r.activeLow === true) led.activeLow = true
         if (kind === 'rgb') {
           if (r.rgb && typeof r.rgb === 'object') {
             const rc = r.rgb as Record<string, unknown>

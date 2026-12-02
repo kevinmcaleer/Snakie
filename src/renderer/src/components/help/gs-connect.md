@@ -8,6 +8,8 @@ Get Snakie talking to your MicroPython board over USB.
 
 Once connected, the toolbar shows the port and the terminal wakes up.
 
+No board to hand? Press **Run** anyway and choose **Use the virtual board**. See *The virtual board* for what it can and can't do.
+
 ## The REPL
 
 The terminal at the bottom is a live MicroPython **REPL** - Read-Eval-Print Loop. 

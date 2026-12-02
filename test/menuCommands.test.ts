@@ -60,6 +60,7 @@ function deps(): {
     closeTab: () => rec.fired.push('closeTab'),
     connect: () => rec.fired.push('connect'),
     disconnect: () => rec.fired.push('disconnect'),
+    useVirtualBoard: () => rec.fired.push('useVirtualBoard'),
     run: () => rec.fired.push('run'),
     stop: () => rec.fired.push('stop'),
     softReset: () => rec.fired.push('softReset'),

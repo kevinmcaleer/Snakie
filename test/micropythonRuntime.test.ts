@@ -65,3 +65,15 @@ describe('MicroPythonRuntime (real WebAssembly)', () => {
     rt.dispose()
   }, 30000)
 })
+
+describe('MicroPythonRuntime.dispose settles in-flight work (#502)', () => {
+  it('rejects a pending exec and ends a running program instead of hanging', async () => {
+    const rt = new MicroPythonRuntime()
+    await rt.init(() => undefined)
+    // A program that never ends: its feed only settles on Stop or dispose.
+    const feed = rt.feed('\x05import time\r\nwhile True:\r\n    time.sleep_ms(20)\r\n\x04')
+    await new Promise((r) => setTimeout(r, 300))
+    rt.dispose()
+    await expect(feed).resolves.toBeUndefined()
+  }, 30000)
+})

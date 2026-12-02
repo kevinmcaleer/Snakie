@@ -49,6 +49,12 @@ export interface CourseDoc {
   current: number
   pupilsSee: PupilsSee
   lessons: CourseLessonDoc[]
+  /**
+   * The board the course is written for (#1400): `virtual` for a class with
+   * no kit, so Run goes to the virtual board with no question. Kept as the
+   * manifest wrote it; the lessons panel reads it through `coerceBoard`.
+   */
+  board?: string
   /** Where it was last published, if anywhere. */
   published?: { host: 'link'; url: string; at: number }
   /** Changes since the last publish (for "2 changes since"). */
@@ -156,6 +162,7 @@ export function courseToFiles(doc: CourseDoc, opts: { pupil?: boolean } = {}): C
     accent: doc.accent || '#34ad4f',
     track: 'robotics'
   }
+  if (doc.board) manifest.board = doc.board
   if (!opts.pupil) {
     manifest.pupils_see = doc.pupilsSee === 'all' ? 'all' : 'up-to-current'
     manifest.current = doc.current
@@ -273,6 +280,7 @@ export function courseFromFiles(files: CourseFiles, id = newId()): CourseDoc {
     current: clampCurrent(Number(raw.current ?? lessons.length), lessons.length),
     pupilsSee,
     lessons,
+    ...(typeof raw.board === 'string' && raw.board.trim() ? { board: raw.board.trim() } : {}),
     changes: 0,
     updatedAt: Date.now()
   }

@@ -63,7 +63,17 @@ export interface Lesson {
    * declares nothing never turns advanced blocks on.
    */
   level?: BlockLevel
+  /**
+   * Which board the lesson is written for (#1400): `virtual` runs it on the
+   * virtual board with no "No board found" question (a school without kit, or
+   * a lesson about the virtual board itself), `any` leaves the choice to the
+   * learner. Absent ⇒ the course's, else `any`.
+   */
+  board?: LessonBoard
 }
+
+/** What board a lesson asks for (#1400). */
+export type LessonBoard = 'virtual' | 'any'
 
 export type CourseTrack = 'beginner' | 'robotics' | 'urdf'
 
@@ -79,6 +89,8 @@ export interface Course {
    * lesson that doesn't declare its own. Absent ⇒ `simple`, i.e. nothing.
    */
   level?: BlockLevel
+  /** The board every lesson asks for unless it says otherwise (#1400). */
+  board?: LessonBoard
   lessons: Lesson[]
 }
 
@@ -91,6 +103,7 @@ interface RawLesson {
   blocks?: unknown
   viewMode?: string
   level?: string
+  board?: string
 }
 interface RawCourse {
   title: string
@@ -99,6 +112,7 @@ interface RawCourse {
   accent?: string
   track?: CourseTrack
   level?: string
+  board?: string
   lessons: RawLesson[]
 }
 
@@ -199,6 +213,30 @@ export function coerceLevel(raw: unknown): BlockLevel | undefined {
 }
 
 /**
+ * A declared board, or `undefined` when absent/unknown (#1400). Forgiving about
+ * the words a teacher might use; a typo degrades to "declares nothing", which
+ * is the same as `any`.
+ */
+export function coerceBoard(raw: unknown): LessonBoard | undefined {
+  const v = String(raw ?? '').trim().toLowerCase().replace(/[\s_]+/g, '-')
+  const boards: Record<string, LessonBoard> = {
+    virtual: 'virtual',
+    'virtual-board': 'virtual',
+    simulator: 'virtual',
+    simulated: 'virtual',
+    sim: 'virtual',
+    any: 'any',
+    'any-board': 'any'
+  }
+  return boards[v]
+}
+
+/** The board a lesson effectively asks for: its own, else its course's (#1400). */
+export function lessonBoard(course: Course, lesson: Lesson): LessonBoard {
+  return lesson.board ?? course.board ?? 'any'
+}
+
+/**
  * The level a lesson effectively asks for: its own, else its course's (#1214).
  */
 export function lessonLevel(course: Course, lesson: Lesson): BlockLevel | undefined {
@@ -251,7 +289,8 @@ export function loadCourses(): Course[] {
           view: coerceView(l.view),
           level: coerceLevel(l.level),
           blocks: coerceBlocks(l.blocks),
-          viewMode: coerceViewMode(l.viewMode)
+          viewMode: coerceViewMode(l.viewMode),
+          board: coerceBoard(l.board)
         }
       })
       .filter((l): l is Lesson => l !== null)
@@ -264,6 +303,7 @@ export function loadCourses(): Course[] {
       accent: raw.accent ?? '#34ad4f',
       track: raw.track ?? 'beginner',
       level: coerceLevel(raw.level),
+      board: coerceBoard(raw.board),
       lessons
     })
   }

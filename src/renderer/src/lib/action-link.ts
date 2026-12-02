@@ -9,6 +9,7 @@
  *
  *   [Run the blink program](snakie:run-starter "button")
  *   [Connect a board](snakie:connect)
+ *   [Use the virtual board](snakie:virtual-board)
  *   [Fade the LED](snakie:open-example/fade)
  *   [Start the Getting started lesson](snakie:learn/beginner)
  *   [Open the instrument catalogue](snakie:instruments)
@@ -59,6 +60,7 @@ export type ActionView = (typeof ACTION_VIEWS)[number]
 export const LINKABLE_COMMANDS: readonly RendererMenuCommand[] = [
   'file.new',
   'device.connect',
+  'device.useVirtual',
   'tools.flasher',
   'tools.boardFinder',
   'tools.partsCatalog',
@@ -88,6 +90,8 @@ export type SnakieAction =
   | { kind: 'open-example'; example: string }
   /** Start the same Connect flow as the console's Connect button. */
   | { kind: 'connect' }
+  /** Switch to the virtual board, on purpose (#1400). */
+  | { kind: 'virtual-board' }
   /** Open the Learn panel, optionally at a course (and 0-based lesson). */
   | { kind: 'learn'; courseId: string | null; lessonIndex: number | null }
   /** Switch to a workspace (Blocks, Code, Electronics, Build). */
@@ -109,6 +113,7 @@ export const REMOTE_KINDS: readonly ActionKind[] = [
   'open-starter',
   'open-example',
   'connect',
+  'virtual-board',
   'learn',
   'workspace',
   'view',
@@ -158,6 +163,8 @@ function parseAny(href: string | null | undefined): SnakieAction | null {
       return tail.length === 0 ? { kind: 'open-starter' } : null
     case 'connect':
       return tail.length === 0 ? { kind: 'connect' } : null
+    case 'virtual-board':
+      return tail.length === 0 ? { kind: 'virtual-board' } : null
     case 'instruments':
       return tail.length === 0 ? { kind: 'instruments' } : null
     case 'open-example': {
@@ -211,13 +218,14 @@ export function actionIcon(action: SnakieAction): string {
     case 'open-example':
       return 'code'
     case 'connect':
+    case 'virtual-board':
       return 'connect'
     case 'learn':
       return 'learn'
     case 'instruments':
       return 'gauge'
     case 'command':
-      return action.command === 'device.connect' ? 'connect' : action.command.startsWith('help.') ? 'help' : 'code'
+      return action.command === 'device.connect' || action.command === 'device.useVirtual' ? 'connect' : action.command.startsWith('help.') ? 'help' : 'code'
     case 'workspace':
       return action.workspace === 'board' ? 'wire' : action.workspace === 'robot' ? 'robot' : 'code'
     case 'view':

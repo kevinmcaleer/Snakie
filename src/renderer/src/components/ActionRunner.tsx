@@ -4,6 +4,7 @@ import { pickRunTarget, setVirtualChosen } from '../lib/board-choice'
 import { isVirtualPort } from '../../../shared/virtual-device'
 import { requestBoard } from './board-dialog-bus'
 import { reporter } from '../lib/report-error'
+import { switchToVirtualBoard } from '../lib/virtual-board-action'
 import { blurCatalog, openCatalog } from '../lib/instrument-catalog'
 import { findExample } from '../examples'
 import { useWorkspace } from '../store/workspace'
@@ -102,6 +103,11 @@ export function ActionRunner(): null {
         }
         case 'connect':
           void connectBoard()
+          return
+        case 'virtual-board':
+          void switchToVirtualBoard().catch(
+            reporter('use the virtual board', { notify: "Couldn't start the virtual board." })
+          )
           return
         case 'learn': {
           // Open the course in the lessons store itself, the way a course link

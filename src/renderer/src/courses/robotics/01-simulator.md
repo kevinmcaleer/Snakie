@@ -14,10 +14,9 @@ print("Board is alive!")
 
 ### Try it
 
-1. Press **Run** ▶. With no board plugged in, Snakie asks what to do: choose **Use the virtual board**. A dashed blue **Virtual** badge shows you're on it.
-2. Press **Run ▶**.
-3. Watch the **console** at the bottom. Your message `Board is alive!` appears — that came from the robot's brain!
-4. Open the **Board View** to see the empty board waiting for parts.
+1. Press **Run ▶**. This lesson uses the virtual board, so Snakie starts it for you. A dashed blue **Virtual** badge shows you're on it. (If a real board is plugged in, your code runs there instead.)
+2. Watch the **console** at the bottom. Your message `Board is alive!` appears — that came from the robot's brain!
+3. Open the **Board View** to see the empty board waiting for parts.
 
 ### Now you
 

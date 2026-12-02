@@ -38,7 +38,14 @@ import { pickFocusedName, useCodeFocus } from './code-focus'
 import { getActiveEditor } from './editorBridge'
 import { definitionOf } from './python-definitions'
 import { useLivePins } from '../store/sim-pins-live'
-import { boardLedSpot, ledGlowOpacity, liveLedLevel, LED_FRAME_ZOOM, scrollToCentre } from './board-led-live'
+import {
+  boardLedSpot,
+  ledGlowOpacity,
+  liveLedLevel,
+  liveRgbLeds,
+  LED_FRAME_ZOOM,
+  scrollToCentre
+} from './board-led-live'
 import './MiniBoardView.css'
 
 /** Shared with BoardView/BoardGraph so the full viewer adopts the same board. */
@@ -502,6 +509,8 @@ export function MiniBoardView({
   const ledOn = ledLevel === null ? null : ledLevel > 0
   const ledGlow = ledLevel === null ? 0 : ledGlowOpacity(ledLevel)
   const ledSpot = useMemo(() => boardLedSpot(def, boardPart, box), [def, boardPart, box])
+  // Onboard RGB LEDs (XIAO RP2040, Tiny 2350) light in the colour the program mixes.
+  const rgbLeds = useMemo(() => liveRgbLeds(live.pins.values(), boardPart, box), [live.pins, boardPart, box])
   // How many times the LED has changed this run, so the note can say "blinking".
   const ledFlips = useRef({ run: -1, last: null as boolean | null, count: 0 })
   if (ledFlips.current.run !== live.run) ledFlips.current = { run: live.run, last: null, count: 0 }
@@ -945,6 +954,20 @@ export function MiniBoardView({
             {spotlit && <circle cx={ledSpot.x} cy={ledSpot.y} r={18} className="mini-board__led-ring" />}
           </g>
         )}
+        {rgbLeds.map((l, i) => (
+          <g
+            key={`rgb-${i}`}
+            className="mini-board__led mini-board__led--rgb"
+            aria-hidden="true"
+            style={{ pointerEvents: 'none' }}
+            opacity={ledGlowOpacity(l.level)}
+            data-rgb={`${l.r.toFixed(2)},${l.g.toFixed(2)},${l.b.toFixed(2)}`}
+          >
+            <circle cx={l.x} cy={l.y} r={14} className="mini-board__led-halo" style={{ fill: l.color }} />
+            <circle cx={l.x} cy={l.y} r={7} className="mini-board__led-glow" style={{ fill: l.color }} />
+            <circle cx={l.x} cy={l.y} r={3} className="mini-board__led-core" />
+          </g>
+        ))}
       </svg>
       </div>
       {spotlit && (
