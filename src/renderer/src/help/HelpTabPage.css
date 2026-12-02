@@ -1,0 +1,44 @@
+/* The Help tab (#1511): a Help article over the editor, like the Welcome tab.
+   Flat: the page sits on the editor background, links are green. */
+.help-tab {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  background: var(--editor, var(--bg));
+  color: var(--head, var(--text));
+  font-family: var(--font-ui);
+}
+.help-tab__col {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 28px 40px 48px;
+  font-size: var(--help-fs-body);
+  line-height: 1.6;
+}
+.help-tab__crumb {
+  margin: 0 0 4px;
+  font-size: var(--help-fs-sm);
+  color: var(--txt3, var(--text-muted));
+}
+.help-tab__title {
+  margin: 0 0 16px;
+  font-size: var(--help-fs-display);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.help-tab .md a {
+  color: var(--greentext, var(--accent));
+}
+.help-tab .md code,
+.help-tab .md pre {
+  background: var(--panel2, var(--bg-elevated));
+  border-color: var(--shellbd, var(--border));
+  color: var(--head, var(--text));
+}
+@media (max-width: 640px) {
+  .help-tab__col {
+    padding: 20px 16px 40px;
+  }
+}

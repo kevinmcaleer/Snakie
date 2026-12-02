@@ -9,10 +9,11 @@ import {
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import {
   LEGACY_FIRST_SEEN,
-  RUN_RECORDED_EVENT,
   SESSION,
+  hasRunThisSession,
   holdForFirstRun
 } from '../lib/first-minute'
+import { CONSOLE_TEXT_EVENT, shouldRevealConsole } from '../lib/console-reveal'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import { isPlotPrint } from './Plotter.parse'
 import {
@@ -94,7 +95,8 @@ import {
   REVEAL_INSTRUMENT_EVENT,
   type HelpEventDetail,
   type NeedLibraryDetail,
-  type RevealInstrumentDetail
+  type RevealInstrumentDetail,
+  SHORTCUTS_EVENT
 } from './editorBridge'
 import { InstrumentLibBanner } from './InstrumentLibBanner'
 import { NoticeStack } from './Notice'
@@ -140,6 +142,7 @@ import { useLivePins } from '../store/sim-pins-live'
 import { isSheetMin, nextSheetSnap, sheetBarPx, sheetSnaps } from './sheet-snap'
 import { openCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 import { LessonSeeder } from './LessonSeeder'
+import { readSidePanelPx, SoloPanelResizer, writeSidePanelPx } from './side-panel-width'
 import { LessonSheetNav, LessonView } from './LessonView'
 import { useTutorials } from '../store/tutorials'
 import { useCourseBuilder } from '../store/course-builder'
@@ -458,20 +461,6 @@ export function AppShell(): JSX.Element {
     if (panel && panel.isCollapsed()) panel.expand()
   }, [])
 
-  // The quiet first open (#1391) starts a new user with the console folded; their
-  // first Run opens it, so the program's output is there as the LED blinks.
-  useEffect(() => {
-    if (!SESSION.firstSession) return
-    let done = false
-    const onRun = (): void => {
-      if (done) return
-      done = true
-      openPanel(shellRef)
-    }
-    window.addEventListener(RUN_RECORDED_EVENT, onRun)
-    return () => window.removeEventListener(RUN_RECORDED_EVENT, onRun)
-  }, [openPanel])
-
   // --- Small screens (layout C: editor first + pull-up sheet) ----------------
   // Below COMPACT_MAX_WIDTH the editor fills the width: Files slides over it as a
   // drawer, and the console, board and instruments share one pull-up sheet (the
@@ -559,6 +548,59 @@ export function AppShell(): JSX.Element {
     const [, sheet = 0] = group.getLayout()
     if (isSheetMin(sheet, snaps)) setSheetSize(snaps[1], true)
   }, [setSheetSize])
+  // The console starts folded (#1361, Kev 2026-12-02): every session opens with
+  // the sheet down at its bar, so the code has the screen. The first time a Run
+  // makes the program print something, the sheet slides open (animated, so it
+  // reads as something you can pull down again) to the height you last left it
+  // at, or the middle stop. Once a session: fold it again and it stays folded.
+  // Instrument data and REPL prompts don't count (lib/console-reveal.ts).
+  const openTo = useRef<number | null>(null)
+  const revealedRef = useRef(false)
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const group = vGroupRef.current
+      const shell = shellRef.current
+      if (!group || !shell || shell.isCollapsed()) return
+      const snaps = sheetSnaps(columnHeight(), sheetBarPx())
+      const [, sheet = 0] = group.getLayout()
+      openTo.current = isSheetMin(sheet, snaps) ? null : sheet
+      setSheetSize(snaps[0], false)
+    })
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, [])
+  useEffect(() => {
+    const onText = (): void => {
+      const group = vGroupRef.current
+      const shell = shellRef.current
+      if (!group || !shell) return
+      const snaps = sheetSnaps(columnHeight(), sheetBarPx())
+      const [, sheet = 0] = group.getLayout()
+      const folded = shell.isCollapsed() || isSheetMin(sheet, snaps)
+      if (
+        !shouldRevealConsole({
+          ranThisSession: hasRunThisSession(),
+          revealedThisSession: revealedRef.current,
+          sheetFolded: folded
+        })
+      )
+        return
+      revealedRef.current = true
+      // Show the console itself, not the board or instruments tab.
+      setBoardSheet(false)
+      if (compactRef.current) setSheetTab('console')
+      openPanel(shellRef)
+      const target = Math.min(
+        Math.max(openTo.current ?? snaps[1], snaps[1]),
+        snaps[snaps.length - 1]
+      )
+      // Next frame, so an expand from fully collapsed has registered first.
+      requestAnimationFrame(() => setSheetSize(target, true))
+    }
+    window.addEventListener(CONSOLE_TEXT_EVENT, onText)
+    return () => window.removeEventListener(CONSOLE_TEXT_EVENT, onText)
+  }, [openPanel, setSheetSize])
+
   // Phones: opening the instrument catalogue (#1387) from the sheet folds the
   // sheet down to its bar, so the catalogue gets the screen. Open on a card
   // brings the sheet back up with that instrument showing.
@@ -598,34 +640,35 @@ export function AppShell(): JSX.Element {
   }, [lessonWriting])
   const lessonOpen = !!tutorials.course && tutorials.lessonIndex >= 0
   const lessonKey = lessonOpen ? `${tutorials.course?.id}#${tutorials.lessonIndex}` : ''
-  const beforeLearnSize = useRef<number | null>(null)
-  // Only the learner's own drag of the divider counts as "their width".
-  const learnDragging = useRef(false)
+  // ONE SIDE-PANEL WIDTH (Kev, 2026-12-01). Files, Libraries, Search, Report
+  // bug, Help and Learn all open at the same width: the one the lessons panel
+  // was given (a third of the window, but no more than 40% of the panel group,
+  // so the editor keeps room beside the instrument dock). Dragging the divider
+  // in any of them sets it for all of them, and it is remembered in pixels so
+  // the Electronics / Build side panel matches too.
+  const sideDragging = useRef(false)
+  // The Code panel group's width when last seen, so Electronics / Build (where
+  // that group is hidden) work the default out from the same number.
+  const lastGroupPx = useRef(0)
+  const [sidePx, setSidePx] = useState<number | null>(() => readSidePanelPx())
+  const sideWidthPx = useCallback((groupPx: number): number => {
+    const mine = sidePx ?? readSidePanelPx()
+    return Math.round(mine ?? Math.min(window.innerWidth / 3, groupPx * 0.4))
+  }, [sidePx])
   useEffect(() => {
     if (compact || soloWorkspace) return
-    const panel = filesRef.current
-    if (!panel) return
-    if (activityView === 'learn') {
-      if (panel.isCollapsed()) return
-      const size = panel.getSize()
-      // A third of the WINDOW, but never more than 40% of the panel group, so
-      // the editor keeps room when the instrument dock is open beside it.
+    const id = window.setTimeout(() => {
+      const panel = filesRef.current
+      if (!panel || panel.isCollapsed()) return
       const groupPx = document.querySelector('.shell__panels')?.getBoundingClientRect().width ?? 0
-      let want = groupPx > 0 ? Math.min(40, (window.innerWidth / 3 / groupPx) * 100) : 33
-      try {
-        const mine = Number(window.localStorage.getItem('snakie.lessons.width'))
-        if (mine) want = mine
-      } catch {
-        // default
-      }
-      if (beforeLearnSize.current === null) beforeLearnSize.current = size
-      if (Math.abs(size - want) > 0.5) panel.resize(want)
-    } else if (beforeLearnSize.current !== null) {
-      if (!panel.isCollapsed()) panel.resize(beforeLearnSize.current)
-      beforeLearnSize.current = null
-    }
+      if (groupPx <= 0) return
+      lastGroupPx.current = groupPx
+      const want = Math.max(16, Math.min(60, (sideWidthPx(groupPx) / groupPx) * 100))
+      if (Math.abs(panel.getSize() - want) > 0.5) panel.resize(want)
+    }, 0)
+    return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activityView, compact, soloWorkspace, filesCollapsed])
+  }, [activityView, compact, soloWorkspace, filesCollapsed, layout.active])
   // On a small screen a lesson reads in the sheet's Lesson tab: opening one
   // closes the Learn drawer and lifts the sheet to its middle stop.
   useEffect(() => {
@@ -717,7 +760,6 @@ export function AppShell(): JSX.Element {
     if (!SESSION.firstSession) return
     const raf = requestAnimationFrame(() => {
       filesRef.current?.collapse()
-      shellRef.current?.collapse()
     })
     return () => cancelAnimationFrame(raf)
   }, [])
@@ -1746,6 +1788,11 @@ export function AppShell(): JSX.Element {
   // accelerator, so Electron catches it before Monaco does; this only holds
   // whether the sheet is showing.
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  useEffect(() => {
+    const show = (): void => setShortcutsOpen(true)
+    window.addEventListener(SHORTCUTS_EVENT, show)
+    return () => window.removeEventListener(SHORTCUTS_EVENT, show)
+  }, [])
 
   /**
    * The Board Finder on its own (#917).
@@ -2042,12 +2089,14 @@ export function AppShell(): JSX.Element {
             ref={hGroupRef}
             onLayout={(sizes) => {
               layout.recordSizes('horizontal', sizes)
-              // The learner's own Learn width is remembered (#1416).
-              if (learnDragging.current && activityView === 'learn' && !compact && sizes[0] > 5) {
-                try {
-                  window.localStorage.setItem('snakie.lessons.width', String(Math.round(sizes[0])))
-                } catch {
-                  // not remembered
+              // A drag of the side-panel divider sets the one width all side
+              // panels share.
+              if (sideDragging.current && !compact && sizes[0] > 5) {
+                const groupPx = document.querySelector('.shell__panels')?.getBoundingClientRect().width ?? 0
+                if (groupPx > 0) {
+                  const px = Math.round((sizes[0] / 100) * groupPx)
+                  setSidePx(px)
+                  writeSidePanelPx(px)
                 }
               }
             }}
@@ -2071,7 +2120,7 @@ export function AppShell(): JSX.Element {
               so a visible resize thread there would be misleading (#…). */}
             <PanelResizeHandle
               onDragging={(d) => {
-                learnDragging.current = d
+                sideDragging.current = d
               }}
               className={`resize-handle resize-handle--vertical resize-handle--files${filesCollapsed ? ' is-collapsed' : ''}`}
             />
@@ -2323,8 +2372,24 @@ export function AppShell(): JSX.Element {
                 />
               )}
               {soloPanelOpen && (
-                <aside className="shell__solo-lesson" aria-label="Side panel">
+                <aside
+                  className="shell__solo-lesson"
+                  aria-label="Side panel"
+                  style={
+                    compact
+                      ? undefined
+                      : ({ width: `${sideWidthPx(lastGroupPx.current || window.innerWidth)}px` } as React.CSSProperties)
+                  }
+                >
                   <LeftView view={activityView} helpTarget={helpTarget} />
+                  {!compact && (
+                    <SoloPanelResizer
+                      onResize={(px) => {
+                        setSidePx(px)
+                        writeSidePanelPx(px)
+                      }}
+                    />
+                  )}
                 </aside>
               )}
               {robotMain ? (

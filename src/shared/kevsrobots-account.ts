@@ -124,28 +124,7 @@ export interface KrRobotSent {
 }
 
 /** Every call resolves; nothing throws across the IPC bridge. */
-export type KrResult<T> = { ok: true; value: T } | { ok: false; error: string; signedOut?: boolean; status?: number }
-
-/** A course for kevsrobots to host (#1427): the PUPIL zip only. */
-export interface KrPublishCourse {
-  /** The short code from an earlier publish, so the link stays the same. */
-  code?: string | null
-  title: string
-  zip: Uint8Array
-}
-
-export interface KrCoursePublished {
-  code: string
-  /** The short link pupils open, e.g. https://www.kevsrobots.com/c/7KX2Q */
-  url: string
-}
-
-/** Said when kevsrobots.com doesn't host courses yet (the API answers 404). */
-export const COURSE_HOSTING_NOT_READY = 'kevsrobots.com can\'t host courses yet.'
-
-/** Where a pupil's Snakie fetches a published course from (no sign-in). */
-export const krCourseZipUrl = (code: string): string =>
-  `${KR_PROJECTS_API}/api/courses/${encodeURIComponent(code)}/course.zip`
+export type KrResult<T> = { ok: true; value: T } | { ok: false; error: string; signedOut?: boolean }
 
 /** What the renderer sees as `window.api.kevsrobots`, on both platforms. */
 export interface KevsrobotsApi {
@@ -158,8 +137,6 @@ export interface KevsrobotsApi {
   createProject?(payload: KrNewProject): Promise<KrResult<KrCreated>>
   /** Send the robot model and a cover picture to a project (Share sheet). */
   sendRobot?(payload: KrSendRobot): Promise<KrResult<KrRobotSent>>
-  /** Publish a course and get its short link (course builder). Optional: older hosts lack it. */
-  publishCourse?(payload: KrPublishCourse): Promise<KrResult<KrCoursePublished>>
 }
 
 export interface TokenStore {
@@ -419,22 +396,6 @@ export class KevsrobotsClient {
     }
   }
 
-  async publishCourse(payload: KrPublishCourse): Promise<KrResult<KrCoursePublished>> {
-    const form = new FormData()
-    form.append('zip', new Blob([payload.zip as Uint8Array<ArrayBuffer>], { type: 'application/zip' }), 'course.zip')
-    form.append('title', payload.title)
-    if (payload.code) form.append('code', payload.code)
-    const res = await this.call<{ code: string; url: string }>(`${KR_PROJECTS_API}/api/courses/publish`, {
-      method: 'PUT',
-      body: form
-    })
-    if (!res.ok) {
-      if (res.status === 404 || res.status === 405) return { ok: false, error: COURSE_HOSTING_NOT_READY, status: res.status }
-      return res
-    }
-    return { ok: true, value: { code: res.value.code, url: res.value.url } }
-  }
-
   /** A valid access token, refreshing first if it has (nearly) run out. */
   private async accessToken(forceRefresh = false): Promise<string | null> {
     const tokens = await this.store.load()
@@ -477,7 +438,7 @@ export class KevsrobotsClient {
           await this.store.save(null)
           return { ok: false, error: SIGNED_OUT, signedOut: true }
         }
-        return { ok: false, error: describeError(res.status, body), status: res.status }
+        return { ok: false, error: describeError(res.status, body) }
       }
       return { ok: false, error: SIGNED_OUT, signedOut: true }
     } catch {

@@ -53,21 +53,47 @@ export function isBoardLedPin(
 }
 
 /**
- * Whether the LED is on, from the pin events seen since the run began: the
- * latest event for the LED decides. A PWM duty above zero counts as on. Null
- * when the program has not touched the LED.
+ * How bright the LED is, 0 to 1, from the pin events seen since the run began:
+ * the latest event for the LED decides. A digital level is full on or off; a
+ * PWM duty (`duty_u16`, 0 to 65535) is that share of full brightness, so a
+ * fade loop fades. Null when the program has not touched the LED.
+ */
+export function liveLedLevel(
+  pins: Iterable<PinEvent>,
+  def: BoardDefinition,
+  part?: PartDefinition | null
+): number | null {
+  let level: number | null = null
+  for (const e of pins) {
+    if (!isBoardLedPin(e.pin, def, part)) continue
+    level = e.kind === 'w' ? Math.max(0, Math.min(1, e.value / 65535)) : e.value > 0 ? 1 : 0
+  }
+  return level
+}
+
+/**
+ * Whether the LED is on: any brightness above zero, so a dim PWM duty counts.
+ * Null when the program has not touched the LED.
  */
 export function liveLedOn(
   pins: Iterable<PinEvent>,
   def: BoardDefinition,
   part?: PartDefinition | null
 ): boolean | null {
-  let on: boolean | null = null
-  for (const e of pins) {
-    if (!isBoardLedPin(e.pin, def, part)) continue
-    on = e.value > 0
-  }
-  return on
+  const level = liveLedLevel(pins, def, part)
+  return level === null ? null : level > 0
+}
+
+/**
+ * How opaque to draw the lit LED for a brightness. Our eyes do not see PWM
+ * duty linearly (a 25% duty looks about half as bright as full), so the glow
+ * follows a perceptual curve rather than the raw duty, and the fade reads the
+ * way it does on a real board. Full on stays fully opaque.
+ */
+export function ledGlowOpacity(level: number): number {
+  if (level <= 0) return 0
+  if (level >= 1) return 1
+  return Math.pow(level, 1 / 2.2)
 }
 
 /** Where to draw and frame the LED, in the board view's SVG units. */

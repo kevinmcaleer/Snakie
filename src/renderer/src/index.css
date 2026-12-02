@@ -1581,8 +1581,10 @@ body {
 }
 .shell__solo-lesson {
   flex: 0 0 auto;
+  /* AppShell sets the shared side-panel width inline on wide screens. */
   width: 320px;
-  max-width: 42%;
+  max-width: 60%;
+  position: relative;
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -1905,4 +1907,19 @@ body {
   color: var(--txt3, #8a8a80);
   font-style: italic;
   opacity: 0.85;
+}
+
+/* The Electronics / Build side panel's drag edge (one side-panel width). */
+.shell__solo-resize {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 5;
+  touch-action: none;
+}
+.shell__solo-resize:hover {
+  background: var(--sel-ring, var(--border));
 }

@@ -73,15 +73,16 @@ def __snakie_install_machine():
             self._freq=f
         def duty_u16(self, d=None):
             if d is None: return self._duty
-            self._duty=d
+            self._duty=max(0, min(65535, int(d)))
             _tell('w', self._id, self._duty)
         def duty_ns(self, d=None):
             if d is None: return (self._duty*1000000000)//(65535*self._freq) if self._freq else 0
             if self._freq: self._duty=min(65535, (d*self._freq*65535)//1000000000)
             _tell('w', self._id, self._duty)
         def duty(self, d=None):
-            if d is None: return self._duty>>10
-            self._duty=d<<10
+            # 10-bit duty (0..1023), as on the ESP8266 and older ports.
+            if d is None: return (self._duty*1023+32767)//65535
+            self._duty=max(0, min(65535, (int(d)*65535+511)//1023))
             _tell('w', self._id, self._duty)
         def init(self, *a, **k): pass
         def deinit(self):
