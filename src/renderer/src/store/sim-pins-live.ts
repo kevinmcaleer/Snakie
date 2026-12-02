@@ -87,7 +87,7 @@ export function livePins(): LivePins {
 
 /** The simulated board's live pins. */
 export function useLivePins(): LivePins {
-  return useSyncExternalStore(subscribe, livePins)
+  return useSyncExternalStore(subscribe, livePins, livePins)
 }
 
 /** Reset to the empty state. Tests only. */

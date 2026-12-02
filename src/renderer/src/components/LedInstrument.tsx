@@ -1,7 +1,18 @@
 import { useCallback, useState, type CSSProperties } from 'react'
 import { reporter } from '../lib/report-error'
-import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
+import { InstrumentWindow, type FloatProps } from './InstrumentWindow'
 import { type InstrumentDef } from './instruments-registry'
+import { useDeviceStatus } from '../hooks/useDeviceStatus'
+import { useLivePins } from '../store/sim-pins-live'
+import { isVirtualPort } from '../../../shared/virtual-device'
+import { ledGlowOpacity } from './board-led-live'
+import { MoreToggle, SourceSwitch } from './InstrumentFollow'
+import {
+  followLedLevel,
+  ledCaption,
+  ledLevelText,
+  type InstrumentSource
+} from './instrument-follow'
 import {
   LED_TARGET,
   digitalPayload,
@@ -27,16 +38,17 @@ import './LedInstrument.css'
  * receiver grammar (`on`/`off`, `pwm <0..1>`, `rgb <r> <g> <b>`), with a
  * forward-compatible `strip …` / `anim …` extension for a NeoPixel/WS2812 strip.
  *
- * Four modes (the `MODE` readout): a **digital** on/off rocker, a **PWM**
- * brightness slider, an **RGB** colour picker, and a **NeoPixel strip** of
- * per-pixel swatches with a couple of simple animations. Output state is
- * reflected locally (optimistic) — the screen glows the current colour/level —
- * since the board doesn't echo its LED state back.
+ * The card opens on **Follow code**: the bulb mirrors what the running program
+ * does with the board's LED (the simulator reports its pins; a real board does
+ * not, and the card says so). **On** and **Off** take over, and Follow code
+ * hands the LED back. Dimming, colour and a NeoPixel strip sit behind
+ * "Brightness and colour", as most programs never need them. What you set by
+ * hand is reflected locally (optimistic), since the board doesn't echo its LED
+ * state back.
  *
- * Renders through the shared {@link InstrumentWindow} chrome + a
- * {@link PhosphorScreen}, themed to the registry's `led` accent (`#ff6b5e`) via
- * the `--accent` / `--accent-border` custom properties, and closes with the same
- * close→hide model. Bottom strip: **MODE / VALUE / PIXELS**.
+ * Renders through the shared {@link InstrumentWindow} chrome, themed to the
+ * registry's `led` accent via the `--accent` / `--accent-border` custom
+ * properties, and closes with the same close→hide model.
  *
  * Sends are fire-and-forget (a control write never enters the raw REPL, so it
  * doesn't interrupt a running program); a rejected send is swallowed (the board
@@ -67,7 +79,17 @@ export function LedInstrument({
   onToggleDock,
   float
 }: LedInstrumentProps): JSX.Element {
+  // Who drives the LED: the program (the default), or the person.
+  const [source, setSource] = useState<InstrumentSource>('follow')
+  const [more, setMore] = useState(false)
+  /** The tab showing under "Brightness and colour". */
+  const [extra, setExtra] = useState<Exclude<LedMode, 'digital'>>('pwm')
+  /** What was last set by hand. */
   const [mode, setMode] = useState<LedMode>('digital')
+  const live = useLivePins()
+  const status = useDeviceStatus()
+  const realBoard = status.state === 'connected' && !isVirtualPort(status.path)
+  const liveLevel = followLedLevel(live.pins.values())
   // Optimistic output state, one slice per mode.
   const [on, setOn] = useState(false)
   const [level, setLevel] = useState(0.5)
@@ -85,16 +107,22 @@ export function LedInstrument({
 
   // --- Mode actions (each updates optimistic state AND writes the payload) ---
 
-  const toggleDigital = useCallback((): void => {
-    setOn((prev) => {
-      const next = !prev
+  /** On or Off pressed: take over from the program. */
+  const switchTo = useCallback(
+    (next: boolean): void => {
+      setSource('hand')
+      setMode('digital')
+      setOn(next)
+      setAnim(null)
       send(digitalPayload(next))
-      return next
-    })
-  }, [send])
+    },
+    [send]
+  )
 
   const onLevel = useCallback(
     (v: number): void => {
+      setSource('hand')
+      setMode('pwm')
       setLevel(v)
       send(pwmPayload(v))
     },
@@ -103,6 +131,8 @@ export function LedInstrument({
 
   const onColor = useCallback(
     (hex: string): void => {
+      setSource('hand')
+      setMode('rgb')
       setColor(hex)
       send(rgbPayload(hexToRgb(hex)))
     },
@@ -111,6 +141,8 @@ export function LedInstrument({
 
   const paintPixel = useCallback(
     (idx: number, hex: string): void => {
+      setSource('hand')
+      setMode('strip')
       setPixels((prev) => {
         const next = prev.slice()
         next[idx] = hex
@@ -124,6 +156,8 @@ export function LedInstrument({
 
   const runAnim = useCallback(
     (name: string): void => {
+      setSource('hand')
+      setMode('strip')
       setAnim(name)
       send(animPayload(name))
     },
@@ -132,8 +166,13 @@ export function LedInstrument({
 
   // --- Derived readout + screen glow ----------------------------------------
 
-  const glow =
-    mode === 'rgb'
+  const OFF = '#15171a'
+  const following = source === 'follow'
+  const glow = following
+    ? liveLevel
+      ? `color-mix(in srgb, ${def.accent} ${Math.round(ledGlowOpacity(liveLevel) * 100)}%, ${OFF})`
+      : OFF
+    : mode === 'rgb'
       ? color
       : mode === 'strip'
         ? (pixels[selPixel] ?? STRIP_DEFAULT)
@@ -145,28 +184,32 @@ export function LedInstrument({
             })
           : on
             ? def.accent
-            : '#15171a'
+            : OFF
 
-  const valueText =
-    mode === 'digital'
+  const valueText = following
+    ? liveLevel === null
+      ? 'Waiting'
+      : ledLevelText(liveLevel)
+    : mode === 'digital'
       ? on
-        ? 'ON'
-        : 'OFF'
+        ? 'On'
+        : 'Off'
       : mode === 'pwm'
         ? `${Math.round(level * 100)}%`
         : mode === 'rgb'
           ? color.toUpperCase()
           : anim
-            ? anim.toUpperCase()
-            : 'custom'
+            ? anim[0].toUpperCase() + anim.slice(1)
+            : 'Strip'
 
-  const pixelsText = mode === 'strip' ? `${STRIP_LEN}` : '——'
+  const lit = following ? !!liveLevel : mode === 'digital' ? on : mode === 'pwm' ? level > 0 : true
+  const choice = following ? 'follow' : mode === 'digital' ? (on ? 'on' : 'off') : null
 
   return (
     <InstrumentWindow
       name={def.name.toUpperCase()}
       helpId={`inst-${def.id}`}
-      source="DIGITAL · PWM · RGB"
+      source={following ? 'Follows code' : 'By hand'}
       docked={docked}
       onClose={onClose}
       onToggleDock={onToggleDock}
@@ -182,143 +225,128 @@ export function LedInstrument({
           } as CSSProperties
         }
       >
-        {/* Mode tabs. */}
-        <div className="ledpanel__modes" role="tablist" aria-label="LED output mode">
-          {(['digital', 'pwm', 'rgb', 'strip'] as LedMode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={mode === m}
-              className={`ledpanel__mode ${mode === m ? 'ledpanel__mode--active' : ''}`}
-              onClick={() => setMode(m)}
-            >
-              {m === 'pwm' ? 'PWM' : m === 'rgb' ? 'RGB' : m.toUpperCase()}
-            </button>
-          ))}
+        <SourceSwitch
+          label="LED control"
+          options={[
+            { id: 'follow', label: 'Follow code' },
+            { id: 'on', label: 'On' },
+            { id: 'off', label: 'Off' }
+          ]}
+          value={choice}
+          onPick={(id) => (id === 'follow' ? setSource('follow') : switchTo(id === 'on'))}
+        />
+
+        {/* The bulb, its state in words, and what is driving it. */}
+        <div className="istate" aria-live="polite">
+          <span className={`ledpanel__bulb${lit ? ' is-lit' : ''}`} aria-hidden="true" />
+          <div className="istate__text">
+            <span className="istate__value">{valueText}</span>
+            <span className="istate__caption">
+              {ledCaption({ source, level: liveLevel, running: live.running, realBoard })}
+            </span>
+          </div>
         </div>
 
-        {/* The glowing "bulb" screen reflects the current optimistic output. */}
-        <PhosphorScreen className="ledpanel__screen">
-          <div className="ledpanel__bulb-wrap">
-            <span className="ledpanel__bulb" aria-hidden="true" />
-            <span className="ledpanel__bulb-label">{valueText}</span>
+        <MoreToggle open={more} onToggle={() => setMore((m) => !m)}>
+          Brightness and colour
+        </MoreToggle>
+
+        {more && (
+          <div className="ledpanel__modes" role="tablist" aria-label="LED output">
+            {(['pwm', 'rgb', 'strip'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={extra === m}
+                className={`ledpanel__mode ${extra === m ? 'ledpanel__mode--active' : ''}`}
+                onClick={() => setExtra(m)}
+              >
+                {m === 'pwm' ? 'Brightness' : m === 'rgb' ? 'Colour' : 'Strip'}
+              </button>
+            ))}
           </div>
-        </PhosphorScreen>
+        )}
 
-        {/* Per-mode controls. */}
-        <div className="ledpanel__controls">
-          {mode === 'digital' && (
-            <button
-              type="button"
-              className={`ledpanel__rocker ${on ? 'ledpanel__rocker--on' : ''}`}
-              aria-pressed={on}
-              onClick={toggleDigital}
-            >
-              <span className="ledpanel__rocker-track" aria-hidden="true">
-                <span className="ledpanel__rocker-knob" />
-              </span>
-              <span className="ledpanel__rocker-lbl">{on ? 'ON' : 'OFF'}</span>
-            </button>
-          )}
+        {/* The rarely needed controls. Using one takes over from the program. */}
+        {more && (
+          <div className="ledpanel__controls">
+            {extra === 'pwm' && (
+              <label className="ledpanel__slider">
+                <span className="ledpanel__slider-lbl">Brightness</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={level}
+                  onChange={(e) => onLevel(Number(e.currentTarget.value))}
+                  aria-label="PWM brightness"
+                />
+                <span className="ledpanel__slider-val">{formatLevel(level)}</span>
+              </label>
+            )}
 
-          {mode === 'pwm' && (
-            <label className="ledpanel__slider">
-              <span className="ledpanel__slider-lbl">BRIGHTNESS</span>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={level}
-                onChange={(e) => onLevel(Number(e.currentTarget.value))}
-                aria-label="PWM brightness"
-              />
-              <span className="ledpanel__slider-val">{formatLevel(level)}</span>
-            </label>
-          )}
+            {extra === 'rgb' && (
+              <label className="ledpanel__color">
+                <span className="ledpanel__color-lbl">Colour</span>
+                <input
+                  type="color"
+                  value={color}
+                  onChange={(e) => onColor(e.currentTarget.value)}
+                  aria-label="RGB colour"
+                />
+                <span className="ledpanel__color-val">{color.toUpperCase()}</span>
+              </label>
+            )}
 
-          {mode === 'rgb' && (
-            <label className="ledpanel__color">
-              <span className="ledpanel__color-lbl">COLOUR</span>
-              <input
-                type="color"
-                value={color}
-                onChange={(e) => onColor(e.currentTarget.value)}
-                aria-label="RGB colour"
-              />
-              <span className="ledpanel__color-val">{color.toUpperCase()}</span>
-            </label>
-          )}
-
-          {mode === 'strip' && (
-            <div className="ledpanel__strip">
-              <div className="ledpanel__pixels" role="group" aria-label="NeoPixel strip">
-                {pixels.map((px, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className={`ledpanel__px ${i === selPixel ? 'ledpanel__px--sel' : ''}`}
-                    style={{ '--px': px } as CSSProperties}
-                    aria-label={`Pixel ${i + 1}`}
-                    aria-pressed={i === selPixel}
-                    onClick={() => setSelPixel(i)}
-                  />
-                ))}
-              </div>
-              <div className="ledpanel__strip-row">
-                <label className="ledpanel__color ledpanel__color--inline">
-                  <span className="ledpanel__color-lbl">PIXEL {selPixel + 1}</span>
-                  <input
-                    type="color"
-                    value={pixels[selPixel] ?? STRIP_DEFAULT}
-                    onChange={(e) => paintPixel(selPixel, e.currentTarget.value)}
-                    aria-label={`Pixel ${selPixel + 1} colour`}
-                  />
-                </label>
-                <div className="ledpanel__anims" role="group" aria-label="Strip animations">
-                  <button
-                    type="button"
-                    className={`ledpanel__anim ${anim === 'rainbow' ? 'ledpanel__anim--on' : ''}`}
-                    onClick={() => runAnim('rainbow')}
-                  >
-                    rainbow
-                  </button>
-                  <button
-                    type="button"
-                    className={`ledpanel__anim ${anim === 'chase' ? 'ledpanel__anim--on' : ''}`}
-                    onClick={() => runAnim('chase')}
-                  >
-                    chase
-                  </button>
+            {extra === 'strip' && (
+              <div className="ledpanel__strip">
+                <div className="ledpanel__pixels" role="group" aria-label="NeoPixel strip">
+                  {pixels.map((px, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className={`ledpanel__px ${i === selPixel ? 'ledpanel__px--sel' : ''}`}
+                      style={{ '--px': px } as CSSProperties}
+                      aria-label={`Pixel ${i + 1}`}
+                      aria-pressed={i === selPixel}
+                      onClick={() => setSelPixel(i)}
+                    />
+                  ))}
+                </div>
+                <div className="ledpanel__strip-row">
+                  <label className="ledpanel__color ledpanel__color--inline">
+                    <span className="ledpanel__color-lbl">Pixel {selPixel + 1}</span>
+                    <input
+                      type="color"
+                      value={pixels[selPixel] ?? STRIP_DEFAULT}
+                      onChange={(e) => paintPixel(selPixel, e.currentTarget.value)}
+                      aria-label={`Pixel ${selPixel + 1} colour`}
+                    />
+                  </label>
+                  <div className="ledpanel__anims" role="group" aria-label="Strip animations">
+                    <button
+                      type="button"
+                      className={`ledpanel__anim ${anim === 'rainbow' ? 'ledpanel__anim--on' : ''}`}
+                      onClick={() => runAnim('rainbow')}
+                    >
+                      Rainbow
+                    </button>
+                    <button
+                      type="button"
+                      className={`ledpanel__anim ${anim === 'chase' ? 'ledpanel__anim--on' : ''}`}
+                      onClick={() => runAnim('chase')}
+                    >
+                      Chase
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
-
-        {/* Standard bottom 3-column readout strip: MODE / VALUE / PIXELS. */}
-        <div className="ledpanel__readout">
-          <Cell
-            label="MODE"
-            value={mode === 'pwm' ? 'PWM' : mode === 'rgb' ? 'RGB' : mode.toUpperCase()}
-          />
-          <span className="ledpanel__div" aria-hidden="true" />
-          <Cell label="VALUE" value={valueText} />
-          <span className="ledpanel__div" aria-hidden="true" />
-          <Cell label="PIXELS" value={pixelsText} />
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </InstrumentWindow>
-  )
-}
-
-/** One labelled readout cell, mirroring the scope/meter readout strips. */
-function Cell({ label, value }: { label: string; value: string }): JSX.Element {
-  return (
-    <div className="ledpanel__cell">
-      <span className="ledpanel__cell-lbl">{label}</span>
-      <span className="ledpanel__cell-val">{value}</span>
-    </div>
   )
 }

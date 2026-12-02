@@ -242,18 +242,16 @@
   flex: 1 1 auto;
 }
 
+/* The servo's dial is already small. */
+.instr-dock--row .instr__screen.servopanel__screen {
+  height: auto;
+}
 /* Until each instrument has its own small card, the ones in the sheet lose
    their repeat-the-value footer and get a shorter screen, so the common ones
    fit beside the console at its middle stop. Taller ones scroll. */
 .instr-dock--row .instr__screen {
   height: 120px;
 }
-.instr-dock--row .ledpanel__screen {
-  min-height: 96px;
-  height: 96px;
-}
-.instr-dock--row .ledpanel__readout,
-.instr-dock--row .servopanel__readout,
 .instr-dock--row .potmeter__readout,
 .instr-dock--row .enc__readout,
 .instr-dock--row .btnpanel__readout {
