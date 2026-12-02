@@ -45,21 +45,24 @@ describe('programTelemetryKinds', () => {
 
 describe('DemoTelemetryGate', () => {
   const kinds = (lines: string[]): string[] => lines.map((l) => telemetryKind(l) ?? '?')
+  // What a board that sent readings of its own would send.
+  const DEMO = ['SNK SCOPE ch1 0.5', 'SNK METER adc0 1.6 V', 'SNK PLOT 1', 'SNK ENV env 21 1009 50']
 
-  it('passes the whole demo frame when no program runs', () => {
+  it('passes the whole frame when no program runs', () => {
     const gate = new DemoTelemetryGate()
+    expect(gate.filter(DEMO)).toEqual(DEMO)
     const frame = simulatedTelemetryFrame(0)
     expect(gate.filter(frame)).toEqual(frame)
   })
 
-  it('sends no demo plot, during a plotting program or after it', () => {
+  it('drops the kinds a program streams, and only while it runs', () => {
     const gate = new DemoTelemetryGate()
     gate.begin(WAVE)
-    const during = gate.filter(simulatedTelemetryFrame(0))
+    const during = gate.filter(DEMO)
     expect(kinds(during)).not.toContain('PLOT')
     expect(kinds(during)).toContain('SCOPE')
     gate.end()
-    expect(kinds(gate.filter(simulatedTelemetryFrame(0)))).not.toContain('PLOT')
+    expect(kinds(gate.filter(DEMO))).toContain('PLOT')
   })
 
   it('learns kinds from the program output, across chunk boundaries', () => {
@@ -67,7 +70,7 @@ describe('DemoTelemetryGate', () => {
     gate.begin('print("hi")')
     gate.note('SNK ME')
     gate.note('TER v 1.2 V\r\nSNK PWM pwm 50 0.5\r\n')
-    const k = kinds(gate.filter(simulatedTelemetryFrame(0)))
+    const k = kinds(gate.filter(DEMO))
     expect(k).not.toContain('METER')
     // PWM is drawn on the scope, so it silences the demo scope too.
     expect(k).not.toContain('SCOPE')

@@ -454,9 +454,20 @@ export function useInstruments({
   const keyOf = (it: OpenInstrument): string => instrumentKey(it.kind, it.conn.variable)
   // Toggle against the resolved value (default true) so the very first click
   // flips docked→floating instead of no-opping (`!undefined === true`).
-  const toggleDock = useCallback((it: OpenInstrument): void => {
-    setDocked((d) => ({ ...d, [keyOf(it)]: !(d[keyOf(it)] ?? true) }))
-  }, [])
+  //
+  // A scope or meter opened from its chip, with no pin picked on the board, is
+  // drawn straight from the file and is not in the open list yet. Undocking
+  // only acts on that list, so the button did nothing: add it first.
+  const toggleDock = useCallback(
+    (it: OpenInstrument): void => {
+      const open = instrumentsRef.current
+      if (!open.some((o) => o.kind === it.kind && o.conn.variable === it.conn.variable)) {
+        onChange([...open, it])
+      }
+      setDocked((d) => ({ ...d, [keyOf(it)]: !(d[keyOf(it)] ?? true) }))
+    },
+    [onChange]
+  )
 
   // Re-dock every open instrument of one kind — AppShell calls this when a
   // SCOPE/METER dock button turns that kind's visibility ON, so a
@@ -748,6 +759,8 @@ export function InstrumentDockRegion({
   const feed = useTelemetryFeed()
   const scopeDocked = host.dockedItems.filter((r) => r.it.kind === 'scope')
   const meterDocked = host.dockedItems.filter((r) => r.it.kind === 'meter')
+  // One that is out in its own window is not drawn here as well.
+  const floating = (kind: 'scope' | 'meter'): boolean => host.floatItems.some((r) => r.it.kind === kind)
 
   // A scope/meter can be toggled on with NO board-view open. Render it from the
   // file's first PWM/ADC conn when present, else a PLACEHOLDER (empty pins) so the
@@ -797,7 +810,7 @@ export function InstrumentDockRegion({
           ? scopeDocked.map((r) => (
               <DockItem key={`scope:${r.it.conn.variable}`}>{renderResolved(r, host)}</DockItem>
             ))
-          : (
+          : !floating('scope') && (
               <DockItem key="scope:__fallback__">{renderResolved(mkFallback('scope'), host)}</DockItem>
             ))}
       {isVisible(vis, 'meter') &&
@@ -805,7 +818,7 @@ export function InstrumentDockRegion({
           ? meterDocked.map((r) => (
               <DockItem key={`meter:${r.it.conn.variable}`}>{renderResolved(r, host)}</DockItem>
             ))
-          : (
+          : !floating('meter') && (
               <DockItem key="meter:__fallback__">{renderResolved(mkFallback('meter'), host)}</DockItem>
             ))}
       {isVisible(vis, 'plotter') && host.singletonDocked['plotter'] !== false && (

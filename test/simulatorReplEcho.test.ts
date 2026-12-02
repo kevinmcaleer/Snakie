@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { MicroPythonRuntime } from '../src/main/device/MicroPythonRuntime'
-import { simulatedTelemetryFrame } from '../src/shared/simulation'
 import { makeTelemetryFilter } from '../src/renderer/src/components/terminal-telemetry'
 
 /**
- * Regression for the offline REPL "swallowed space" bug (#135): the simulated
- * device streams `SNK …` telemetry continuously, and the Terminal's telemetry
+ * Regression for the offline REPL "swallowed space" bug (#135): a running
+ * program streams `SNK …` telemetry continuously, and the Terminal's telemetry
  * filter used to HOLD a lone echoed space — which then got concatenated onto the
  * next telemetry line and dropped, so typing a space in the REPL appeared to do
  * nothing. This drives the REAL interpreter through the REAL filter with
@@ -29,7 +28,7 @@ describe('simulated REPL echo survives interleaved telemetry', () => {
     let tick = 0
     for (const ch of 'print("a b")\r') {
       await rt.feed(ch)
-      onChunk(Buffer.from(simulatedTelemetryFrame(tick++).join('\r\n') + '\r\n', 'utf8'))
+      onChunk(Buffer.from(`SNK METER adc0 ${1 + tick++ / 10} V\r\nSNK ENC enc ${tick}\r\n`, 'utf8'))
     }
     await new Promise((r) => setTimeout(r, 50))
 
