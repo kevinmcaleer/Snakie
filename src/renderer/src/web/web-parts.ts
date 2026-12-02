@@ -15,6 +15,7 @@
  */
 import standardLibraries, { driverSources, meshUrls } from 'virtual:snakie-standard-parts'
 import type { PartLibraryWithParts } from '../../../shared/part'
+import { fetchProductPage } from '../../../shared/product-page-fetch'
 
 interface DriverSourceResult {
   ok: boolean
@@ -44,6 +45,9 @@ export function createWebPartsApi(): Record<string, unknown> {
   const libraries = standardLibraries as PartLibraryWithParts[]
   return {
     listLibraries: async (): Promise<PartLibraryWithParts[]> => libraries,
+    // The browser can only read shops that allow it (CORS); the editor says so
+    // and offers the photo route when one refuses.
+    fetchProductPage: (url: string) => fetchProductPage(url, (u, init) => fetch(u, init)),
     // Serve a bundled part's driver file (e.g. sg90 → servo.py) so the
     // "install driver" banner works on the web (#475/#476 follow-up). The
     // desktop reads it off disk past the CSP; here it's inlined at build time.

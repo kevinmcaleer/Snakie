@@ -178,6 +178,25 @@ import type {
 import type { PartsWriteResult } from '../../../preload/index.d'
 import { Markdown } from './Markdown'
 import { LockIcon, UnlockIcon, TrashIcon } from './ui-icons'
+import {
+  CoachHint,
+  GuidePanel,
+  PartStartSheet,
+  PinCard,
+  PinNamesPanel,
+  type GuideItem,
+  type StartPart
+} from './PartGuide'
+import { isPlaceholderPinName, partCompleteness } from '../../../shared/part-completeness'
+import {
+  applyPinRole,
+  boardSizeForPins,
+  headersFromPins,
+  renamePinWithGuess,
+  type PinRowPlacement
+} from '../../../shared/pin-guess'
+import type { ProductPageResult } from '../../../shared/product-page-fetch'
+import { registerPaletteSource } from '../lib/command-palette'
 import './PartEditor.css'
 
 /** The 3-D view (#741) — lazy, so three.js and the STL/DAE parsers only load for
@@ -1382,6 +1401,7 @@ export function PartEditor({
   // --- persistence ----------------------------------------------------------
   const newPart = (): void => {
     const seed = withShapesFromFeatures(withPinPositions(blankPart()))
+    setRoleChosen(new Set())
     resetHistory(seed) // a new part starts a fresh undo history
     setPropRows([])
     setOpenedId(null)
@@ -1527,47 +1547,425 @@ export function PartEditor({
     }
   }
 
+  // --- Guided editor (Part editor redesign) ---------------------------------
+  // The right panel opens on "Make it better" (a checklist from the completeness
+  // score); the old Details / Layers / Inspector / Board stack is still there,
+  // behind "Shape and layers". Pins are named on the canvas with a pin card.
+  const [panelMode, setPanelMode] = useState<'guide' | 'advanced' | 'pins'>('guide')
+  // A new part opens on "how would you like to start?".
+  const [startOpen, setStartOpen] = useState<boolean>(isNew || !initial)
+  const [coach, setCoach] = useState<{ step?: string; text: string; action?: { label: string; run: () => void } } | null>(
+    null
+  )
+  // Pins whose role the author picked by hand: renaming them keeps the chip.
+  const [roleChosen, setRoleChosen] = useState<Set<string>>(() => new Set())
+  // Clicking pins onto a photo: each click adds a pin and opens its card.
+  const [photoPins, setPhotoPins] = useState(false)
+  const [pinsDraft, setPinsDraft] = useState('')
+  const photoInputRef = useRef<HTMLInputElement>(null)
+  const titleRef = useRef<HTMLInputElement>(null)
+  const pinOrder = useMemo(
+    () => part.headers.flatMap((h, hi) => h.pins.map((_, pi) => ({ hi, pi }))),
+    [part.headers]
+  )
+  const selPin = selection?.type === 'pin' ? part.headers[selection.hi]?.pins[selection.pi] : undefined
+  const selPinIndex =
+    selection?.type === 'pin' ? pinOrder.findIndex((p) => p.hi === selection.hi && p.pi === selection.pi) : -1
+  const pinKey = (hi: number, pi: number): string => `${hi}:${pi}`
+  const updatePin = (hi: number, pi: number, fn: (p: PartPin) => PartPin): void =>
+    setPart((d) => ({
+      ...d,
+      headers: d.headers.map((h, i) => (i !== hi ? h : { ...h, pins: h.pins.map((p, j) => (j === pi ? fn(p) : p)) }))
+    }))
+
+  /** Start editing a fresh part: new undo history, no file behind it yet. */
+  const loadSeed = (seed: PartDefinition): void => {
+    resetHistory(seed)
+    setPropRows(Object.entries(seed.properties ?? {}))
+    setOpenedId(null)
+    setSelection(null)
+    setRoleChosen(new Set())
+    lastSavedRef.current = { content: partContentKey(seed), version: seed.version }
+    sourceHashRef.current = undefined
+  }
+  const imageSize = (src: string): Promise<{ w: number; h: number } | null> =>
+    new Promise((resolve) => {
+      const im = new Image()
+      im.onload = () => resolve({ w: im.naturalWidth, h: im.naturalHeight })
+      im.onerror = () => resolve(null)
+      im.src = src
+    })
+  const finishPhotoPins = (): void => {
+    setPhotoPins(false)
+    setTool('select')
+    setSelection(null)
+    setCoach(null)
+    setStatus({ kind: 'info', text: 'Pins placed. The checklist shows what to add next.' })
+  }
+  const beginPhotoPins = (): void => {
+    setPanelMode('guide')
+    setSide('front')
+    setTool('pin')
+    setPhotoPins(true)
+    setCoach({
+      step: '1',
+      text: 'Click each pin on the photo, then type its name.',
+      action: { label: 'That’s all the pins', run: finishPhotoPins }
+    })
+  }
+  /** A new part with `src` as its front photo, filling the board, sized to the
+   *  photo's shape (25 mm wide until the author says otherwise). */
+  const startFromPhoto = async (src: string, base: Partial<PartDefinition> = {}): Promise<void> => {
+    const flat = await flattenImportedImage(src)
+    const size = await imageSize(flat)
+    const width = 25
+    const height = size && size.w > 0 ? Math.round(((width * size.h) / size.w) * 10) / 10 : 25
+    loadSeed(
+      withShapesFromFeatures(
+        withPinPositions({
+          ...blankPart(),
+          name: '',
+          headers: [],
+          dimensions: { width, height },
+          imageData: flat,
+          imageLayer: { x: 0, y: 0, w: 1, h: 1 },
+          layerVisibility: { ...DEFAULT_LAYERS, image: true },
+          ...base
+        })
+      )
+    )
+    setImageOriginal({ side: 'front', data: flat, layer: { x: 0, y: 0, w: 1, h: 1 } })
+    setStartOpen(false)
+    setFitSignal((n) => n + 1)
+    if (base.headers?.length) return
+    beginPhotoPins()
+  }
+  const copyFromPart = (sp: StartPart): void => {
+    const { mesh: _mesh, sourceHash: _hash, ...rest } = sp.part
+    void _mesh
+    void _hash
+    loadSeed(
+      withShapesFromFeatures(
+        withPinPositions({
+          ...rest,
+          id: sanitisePartId(`${sp.part.id}-copy`) || 'my-part',
+          name: `${sp.part.name} (copy)`,
+          version: '0.1.0'
+        })
+      )
+    )
+    setStartOpen(false)
+    setFitSignal((n) => n + 1)
+    setStatus({ kind: 'info', text: `Copied ${sp.part.name}. Change what differs, then Save.` })
+  }
+  const startFromProduct = async (res: ProductPageResult): Promise<void> => {
+    const info = res.info ?? {}
+    const base: Partial<PartDefinition> = {
+      ...(info.name ? { name: info.name, id: sanitisePartId(info.name) || 'my-part' } : {}),
+      ...(info.description ? { description: info.description } : {}),
+      ...(info.manufacturer ? { manufacturer: info.manufacturer } : {})
+    }
+    if (res.imageData) await startFromPhoto(res.imageData, base)
+    else {
+      loadSeed(withShapesFromFeatures(withPinPositions({ ...blankPart(), name: '', headers: [], ...base })))
+      setStartOpen(false)
+    }
+    if (info.pinNames?.length) {
+      // Found a pin list: show it to check before it lands on the board.
+      setPhotoPins(false)
+      setTool('select')
+      setCoach(null)
+      setPinsDraft(info.pinNames.join(', '))
+      setPanelMode('pins')
+    } else if (!res.imageData) {
+      setPinsDraft('')
+      setPanelMode('pins')
+    }
+    setStatus({
+      kind: 'info',
+      text: `Read ${info.name ?? 'the page'}${res.imageData ? ' and its photo' : ''}${info.pinNames ? ` and ${info.pinNames.length} pin names` : ''}.`
+    })
+  }
+  const applyTypedPins = (pins: PartPin[], placement: PinRowPlacement): void => {
+    setPart((d) =>
+      withPinPositions({
+        ...d,
+        headers: headersFromPins(pins, placement),
+        dimensions: boardSizeForPins(pins.length, placement, {
+          width: d.dimensions?.width || 20,
+          height: d.dimensions?.height || 20
+        })
+      })
+    )
+    setRoleChosen(new Set())
+    setSelection(null)
+    setPanelMode('guide')
+    setPhotoPins(false)
+    setTool('select')
+    setCoach(null)
+    setFitSignal((n) => n + 1)
+    setStatus({ kind: 'ok', text: `Added ${pins.length} pin${pins.length === 1 ? '' : 's'}. Tap one to change it.` })
+  }
+  const pickFacePhoto = (face: PartSide): void => {
+    const go = (): void => photoInputRef.current?.click()
+    if (face !== side) {
+      flipBoard()
+      setTimeout(go, 50)
+    } else go()
+  }
+  const onGuidePhoto = (e: React.ChangeEvent<HTMLInputElement>): void => {
+    setPanelMode('guide')
+    onPickImage(e)
+  }
+  const stepPin = (dir: 1 | -1): void => {
+    if (selPinIndex < 0) return
+    if (photoPins && dir === 1) {
+      // Back to clicking: the next click on the photo adds the next pin.
+      setSelection(null)
+      setTool('pin')
+      setCoach({
+        step: String(pinOrder.length + 1),
+        text: 'Click the next pin on the photo.',
+        action: { label: 'That’s all the pins', run: finishPhotoPins }
+      })
+      return
+    }
+    const next = selPinIndex + dir
+    if (next < 0) return
+    if (next >= pinOrder.length) {
+      setSelection(null)
+      setStatus({ kind: 'ok', text: 'That was the last pin.' })
+      return
+    }
+    setSelection({ type: 'pin', ...pinOrder[next] })
+  }
+  const firstUnnamedPin = (): { hi: number; pi: number } | undefined =>
+    pinOrder.find(({ hi, pi }) => isPlaceholderPinName(part.headers[hi]?.pins[pi]?.name))
+
+  const completeness = partCompleteness(part)
+  const pinCount = pinOrder.length
+  const named = pinOrder.filter(({ hi, pi }) => !isPlaceholderPinName(part.headers[hi]?.pins[pi]?.name)).length
+  const has = (id: string): boolean => completeness.items.find((i) => i.id === id)?.done ?? false
+  const applies = (id: string): boolean => completeness.items.some((i) => i.id === id)
+  const guideItems: GuideItem[] = [
+    {
+      id: 'name',
+      label: 'Name',
+      sub: part.name.trim() || 'What is printed on it, or what the shop calls it',
+      done: !!part.name.trim(),
+      action: part.name.trim() ? undefined : { label: 'Name it', run: () => titleRef.current?.focus() }
+    },
+    {
+      id: 'pins',
+      label: 'Pins',
+      sub: pinCount ? `${pinCount} pin${pinCount === 1 ? '' : 's'}` : 'Click them on the photo, or type their names',
+      done: pinCount > 0,
+      action: {
+        label: pinCount ? 'Retype' : faceImageData ? 'Click them' : 'Add pins',
+        run: () => {
+          if (!pinCount && faceImageData) beginPhotoPins()
+          else {
+            setPinsDraft(pinOrder.map(({ hi, pi }) => part.headers[hi].pins[pi].name).join(', '))
+            setPanelMode('pins')
+          }
+        }
+      }
+    },
+    ...(pinCount
+      ? [
+          {
+            id: 'pin-names',
+            label: 'What each pin does',
+            sub: named === pinCount ? 'Every pin has a name and a job' : `${named} of ${pinCount} named`,
+            done: named === pinCount,
+            action: {
+              label: named === pinCount ? 'Check' : 'Name pins',
+              run: () => {
+                const target = firstUnnamedPin() ?? pinOrder[0]
+                if (target) setSelection({ type: 'pin', ...target })
+              }
+            }
+          }
+        ]
+      : []),
+    {
+      id: 'photo-front',
+      label: 'A photo or drawing',
+      sub: has('photo-front') ? 'Front photo added' : 'So people recognise it on the bench',
+      done: has('photo-front'),
+      action: { label: has('photo-front') ? 'Replace' : 'Add photo', run: () => pickFacePhoto('front') }
+    },
+    {
+      id: 'description',
+      label: 'What it does',
+      sub: part.description?.trim() || 'One sentence, for the parts list',
+      done: has('description'),
+      expand: (
+        <div className="pg-check__field">
+          <textarea
+            className="pg-input"
+            value={part.description ?? ''}
+            placeholder="Measures temperature, pressure and humidity over I2C."
+            onChange={(e) => patch({ description: e.target.value })}
+            aria-label="What it does"
+          />
+        </div>
+      )
+    },
+    ...(applies('driver')
+      ? [
+          {
+            id: 'driver',
+            label: 'How to code it',
+            sub: has('driver') ? 'Driver linked' : 'The MicroPython driver or library it uses',
+            done: has('driver'),
+            expand: (
+              <>
+                <I2cSection part={part} patch={patch} existingParts={existingParts} />
+                <DriversSection part={part} patch={patch} libraryId={openedLibId} />
+              </>
+            )
+          }
+        ]
+      : []),
+    {
+      id: 'manufacturer',
+      label: 'Who makes it',
+      sub: part.manufacturer?.trim() || 'Adafruit, Pimoroni, Seeed…',
+      done: has('manufacturer'),
+      expand: (
+        <div className="pg-check__field">
+          <input
+            className="pg-input"
+            value={part.manufacturer ?? ''}
+            placeholder="Who makes it"
+            onChange={(e) => patch({ manufacturer: e.target.value })}
+            aria-label="Who makes it"
+          />
+        </div>
+      )
+    },
+    {
+      id: 'dimensions',
+      label: 'Size',
+      sub:
+        part.dimensions?.width && part.dimensions?.height
+          ? `${part.dimensions.width} × ${part.dimensions.height} mm`
+          : 'Width and height in millimetres',
+      done: has('dimensions'),
+      expand: (
+        <div className="pg-check__field">
+          <input
+            className="pg-input"
+            type="number"
+            min={1}
+            step={0.1}
+            value={part.dimensions?.width ?? ''}
+            onChange={(e) => patch({ dimensions: { width: Number(e.target.value) || 0, height: part.dimensions?.height ?? 0 } })}
+            aria-label="Width in millimetres"
+          />
+          <span>×</span>
+          <input
+            className="pg-input"
+            type="number"
+            min={1}
+            step={0.1}
+            value={part.dimensions?.height ?? ''}
+            onChange={(e) => patch({ dimensions: { width: part.dimensions?.width ?? 0, height: Number(e.target.value) || 0 } })}
+            aria-label="Height in millimetres"
+          />
+          <span className="pg-muted">mm</span>
+        </div>
+      )
+    },
+    {
+      id: 'photo-back',
+      label: 'A photo of the back',
+      sub: has('photo-back') ? 'Back photo added' : 'Handy when the labels are underneath',
+      done: has('photo-back'),
+      optional: true,
+      action: { label: has('photo-back') ? 'Replace' : 'Add', run: () => pickFacePhoto('rear') }
+    },
+    {
+      id: 'help',
+      label: 'How-to notes',
+      sub: has('help') ? 'Notes written' : 'Wiring tips and gotchas',
+      done: has('help'),
+      optional: true,
+      action: {
+        label: has('help') ? 'Edit' : 'Write',
+        run: () => {
+          setDetailsOpen(true)
+          setPanelMode('advanced')
+        }
+      }
+    },
+    {
+      id: 'model-3d',
+      label: '3D model',
+      sub: has('model-3d') ? 'Model linked' : 'For the Build view',
+      done: has('model-3d'),
+      optional: true,
+      action: { label: has('model-3d') ? 'Open' : 'Add', run: () => setView('model') }
+    }
+  ]
+
+  // "Shape and layers" is also in the command palette while the editor is open.
+  useEffect(
+    () =>
+      registerPaletteSource(() => [
+        {
+          id: 'part-editor.shape-and-layers',
+          title: 'Part editor: Shape and layers',
+          category: 'Part editor',
+          keywords: ['layers', 'size', 'corner radius', 'footprint', 'advanced'],
+          hint: 'Layers, board size, corner radius, footprints',
+          run: () => setPanelMode('advanced')
+        },
+        {
+          id: 'part-editor.type-pins',
+          title: 'Part editor: Type the pin names',
+          category: 'Part editor',
+          keywords: ['pins', 'paste', 'pinout'],
+          run: () => setPanelMode('pins')
+        },
+        {
+          id: 'part-editor.checklist',
+          title: 'Part editor: Make it better checklist',
+          category: 'Part editor',
+          run: () => setPanelMode('guide')
+        }
+      ]),
+    []
+  )
+
+  const startParts: StartPart[] = useMemo(
+    () =>
+      partLibs.flatMap((l) => (l.parts ?? []).map((p) => ({ libraryId: l.id, libraryName: l.name, part: p }))),
+    [partLibs]
+  )
+
   return (
     <div className="pe" role="dialog" aria-label="Part Editor" aria-modal="true">
       <header className="pe__bar">
-        <span className="pe__title">PART EDITOR</span>
-        <div className="pe__viewtabs" role="tablist" aria-label="Editor view">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'breadboard'}
-            className={`pe__tab${view === 'breadboard' ? ' is-active' : ''}`}
-            onClick={() => setView('breadboard')}
-          >
-            Breadboard
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'schematic'}
-            className={`pe__tab${view === 'schematic' ? ' is-active' : ''}`}
-            onClick={() => setView('schematic')}
-          >
-            Schematic
-          </button>
-          {/* #741: the 3-D model's home. Always offered — a part with no mesh
-              yet is exactly who needs it, since this is where one is linked. */}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'model'}
-            className={`pe__tab${view === 'model' ? ' is-active' : ''}`}
-            onClick={() => setView('model')}
-          >
-            3-D
-          </button>
-        </div>
+        <button type="button" className="pe__done" onClick={onClose} title="Close the editor">
+          <span aria-hidden="true">←</span> Done
+        </button>
+        <input
+          ref={titleRef}
+          className="pe__name"
+          value={part.name}
+          placeholder="Name this part"
+          aria-label="Part name"
+          size={Math.max(8, Math.min(28, (part.name || 'Name this part').length + 1))}
+          onChange={(e) => patch({ name: e.target.value, id: sanitisePartId(e.target.value) || part.id })}
+        />
         {/* #633: the Standard library is a DEVELOPER save target — writing to it
             edits the seeder-managed copy and strands the part on an old schema
             (#643). With only one target there is nothing to choose, so show where
             the file lands instead of a pointless dropdown. */}
         <div className="pe__libsel" title={saveHint}>
-          <span>Saved to</span>
+          <span>in</span>
           {targets.length > 1 ? (
             <select value={libId} onChange={(e) => setLibId(e.target.value)} aria-label="Library to save into">
               {targets.map((l) => (
@@ -1590,15 +1988,43 @@ export function PartEditor({
             </button>
           )}
         </div>
+        <div className="pe__viewtabs" role="tablist" aria-label="Editor view">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'breadboard'}
+            className={`pe__tab${view === 'breadboard' ? ' is-active' : ''}`}
+            onClick={() => setView('breadboard')}
+          >
+            Picture
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'schematic'}
+            className={`pe__tab${view === 'schematic' ? ' is-active' : ''}`}
+            onClick={() => setView('schematic')}
+          >
+            Schematic
+          </button>
+          {/* #741: the 3-D model's home. Always offered — a part with no mesh
+              yet is exactly who needs it, since this is where one is linked. */}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'model'}
+            className={`pe__tab${view === 'model' ? ' is-active' : ''}`}
+            onClick={() => setView('model')}
+          >
+            3D
+          </button>
+        </div>
         <div className="pe__bar-actions">
-          <button type="button" className="pe__btn" onClick={newPart} title="Start a new blank part">
+          <button type="button" className="pe__btn" onClick={() => setStartOpen(true)} title="Start a new part">
             New
           </button>
           <button type="button" className="pe__btn pe__btn--primary" onClick={save} title="Save this part">
             Save
-          </button>
-          <button type="button" className="pe__btn" onClick={onClose} title="Close the editor">
-            Done
           </button>
         </div>
       </header>
@@ -1703,11 +2129,99 @@ export function PartEditor({
                     <span>{side === 'front' ? 'Flip to back' : 'Flip to front'}</span>
                   </button>
                 )}
+                {coach && (
+                  <CoachHint step={coach.step} text={coach.text} onClose={() => setCoach(null)} action={coach.action} />
+                )}
+                {selPin && selection?.type === 'pin' && panelMode !== 'advanced' && (
+                  <PinCard
+                    pin={selPin}
+                    index={selPinIndex}
+                    total={pinOrder.length}
+                    roleChosen={roleChosen.has(pinKey(selection.hi, selection.pi))}
+                    nextLabel={photoPins ? 'Next pin' : selPinIndex === pinOrder.length - 1 ? 'Finish' : 'Next pin'}
+                    onRename={(name) =>
+                      updatePin(selection.hi, selection.pi, (p) => {
+                        const next = renamePinWithGuess(p, name, roleChosen.has(pinKey(selection.hi, selection.pi)))
+                        if (!photoPins) return next
+                        // A pin clicked onto a photo is numbered by click order, not
+                        // given a made-up GPIO (a sensor's VIN is not GPIO 0).
+                        const { gpio: _gpio, ...rest } = next
+                        void _gpio
+                        return { ...rest, number: selPinIndex + 1 }
+                      })
+                    }
+                    onRole={(role) => {
+                      const key = pinKey(selection.hi, selection.pi)
+                      setRoleChosen((s) => new Set(s).add(key))
+                      updatePin(selection.hi, selection.pi, (p) => applyPinRole(p, role))
+                    }}
+                    onPrev={() => stepPin(-1)}
+                    onNext={() => stepPin(1)}
+                    onClose={() => setSelection(null)}
+                    onMore={() => setPanelMode('advanced')}
+                  />
+                )}
               </div>
             </div>
 
-            {/* Properties on the RIGHT (~1/4 width) — Details at the top. */}
-            <div className="pe__panels pe__panels--right">
+            {/* The right panel: Make it better (default), Type the pin names, or the
+                full Shape and layers stack. */}
+            {panelMode === 'guide' && (
+              <GuidePanel items={guideItems} onShapeAndLayers={() => setPanelMode('advanced')}>
+                {selection && selection.type !== 'pin' && (
+                  <div className="pg-selected">
+                    <div className="pg-panel__back">
+                      <strong>Selected</strong>
+                      <button type="button" className="pg-btn" onClick={() => setSelection(null)}>
+                        Done
+                      </button>
+                    </div>
+                    <div className="pe__panels pe__panels--inline">
+                      <Inspector
+                        part={part}
+                        selection={selection}
+                        names={names}
+                        propRows={propRows}
+                        setProps={setProps}
+                        detailsOpen={detailsOpen}
+                        setDetailsOpen={setDetailsOpen}
+                        fileId={fileId}
+                        fileInputRef={fileInputRef}
+                        onPickImage={onPickImage}
+                        removeImage={removeImage}
+                        setImageLayer={setImageLayer}
+                        lockImageAspect={lockImageAspect}
+                        onToggleLockAspect={toggleLockAspect}
+                        patch={patch}
+                        setPart={setPart}
+                        deleteSelection={deleteSelection}
+                        footprints={footprints}
+                        onSelect={setSelection}
+                        footprintOps={footprintOps}
+                        existingParts={existingParts}
+                        libraryId={openedLibId}
+                      />
+                    </div>
+                  </div>
+                )}
+              </GuidePanel>
+            )}
+            {panelMode === 'pins' && (
+              <PinNamesPanel
+                key={pinsDraft}
+                existingCount={pinCount}
+                initialText={pinsDraft}
+                onApply={(pins, _names, placement) => applyTypedPins(pins, placement)}
+                onCancel={() => setPanelMode('guide')}
+              />
+            )}
+            <div className="pe__panels pe__panels--right" hidden={panelMode !== 'advanced'}>
+              <div className="pg-panel__back">
+                <strong>Shape and layers</strong>
+                <button type="button" className="pg-btn" onClick={() => setPanelMode('guide')}>
+                  ← Checklist
+                </button>
+              </div>
               <DetailsSection
                 part={part}
                 patch={patch}
@@ -1823,6 +2337,34 @@ export function PartEditor({
           />
         )}
       </div>
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+        style={{ display: 'none' }}
+        onChange={onGuidePhoto}
+      />
+      {startOpen && (
+        <PartStartSheet
+          parts={startParts}
+          onPhoto={(src) => void startFromPhoto(src)}
+          onCopy={copyFromPart}
+          onProduct={(res) => void startFromProduct(res)}
+          onTypePins={() => {
+            loadSeed(withShapesFromFeatures(withPinPositions({ ...blankPart(), name: '', headers: [] })))
+            setStartOpen(false)
+            setPinsDraft('')
+            setPanelMode('pins')
+          }}
+          onBlank={() => {
+            newPart()
+            setStartOpen(false)
+            setPanelMode('guide')
+          }}
+          onClose={() => setStartOpen(false)}
+          fetchProductPage={window.api.parts.fetchProductPage}
+        />
+      )}
     </div>
   )
 }

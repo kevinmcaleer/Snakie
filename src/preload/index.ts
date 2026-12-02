@@ -1,3 +1,4 @@
+import type { ProductPageResult } from '../shared/product-page-fetch'
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
@@ -1364,6 +1365,9 @@ const parts = {
    * references — the one file this import is allowed to overwrite (#750).
    * Resolves to {@link PartMeshImportResult}; never rejects.
    */
+  /** Read a shop's product page (name, photo, maker, pin names) to start a new
+   *  part from. Main fetches it, so the shop's CORS rules don't apply. */
+  fetchProductPage: (url: string): Promise<ProductPageResult> => ipcRenderer.invoke('parts:fetchProductPage', url),
   importMesh: (
     libraryId: string,
     partId: string,
