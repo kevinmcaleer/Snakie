@@ -218,3 +218,11 @@
 :root .shell:not([data-size='wide']) .shell-popout {
   display: none;
 }
+
+/* Ask AI tab (#1407). */
+.csheet__spark {
+  color: var(--err-card-ai);
+}
+.csheet__bar .chat-bar__model {
+  display: none;
+}

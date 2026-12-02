@@ -6,7 +6,11 @@ import { ConnectionControl, OPEN_SIM_MEMORY_EVENT } from './ConnectionControl'
 import { ContextMenu, type ContextMenuItem, type ContextMenuPosition } from './ContextMenu'
 import { ErrorCard } from './ErrorCard'
 import { showLastError, useLastError } from '../lib/error-card-store'
-import { useAiAccess } from '../lib/ai-access'
+import { aiHidden, useAiAccess } from '../lib/ai-access'
+import { hideAiTab, showAiTab, useAiTabShown } from '../lib/ai-tab'
+import { ChatPanel } from './ChatPanel'
+import { AiBarSlot } from './AiBarSlot'
+import { ConsoleTabBadge } from './ConsoleTabBadge'
 import { askAiAboutError } from '../lib/ask-ai'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
@@ -71,15 +75,21 @@ export function ShellPanel({
   const terminalRef = useRef<TerminalHandle>(null)
   const [tabView, setTabView] = useState<ShellView>('console')
   const boardActive = !!board && boardShown
-  // While the Board tab shows, Console / Problems are the tabs you leave it for.
-  const view: ShellView | 'board' = boardActive ? 'board' : tabView
+  // Ask AI is a tab here too (#1407), unless AI is hidden (a class switch, or
+  // the student role). Which tab shows is shared with the phone sheet's bar.
+  const aiTabOn = !aiHidden(useAiAccess())
+  const aiShown = useAiTabShown() && aiTabOn
+  // While the Board or Ask AI tab shows, Console / Problems are the tabs you leave it for.
+  const view: ShellView | 'board' | 'ai' = aiShown ? 'ai' : boardActive ? 'board' : tabView
   const setView = useCallback(
     (v: ShellView): void => {
       setTabView(v)
+      hideAiTab()
       onShowBoard?.(false)
     },
     [onShowBoard]
   )
+  const wide = useViewportSize() === 'wide'
   const { diagnostics } = useDiagnostics()
   const { getAll } = useConsole()
   const [lintingEnabled, setLintingEnabled] = useLocalStorage<boolean>(
@@ -179,6 +189,7 @@ export function ShellPanel({
                 }}
               >
                 Console
+                {view !== 'console' && <ConsoleTabBadge />}
               </button>
               <button
                 type="button"
@@ -199,6 +210,7 @@ export function ShellPanel({
                   aria-selected={view === 'board'}
                   className={`shell-toggle__btn${view === 'board' ? ' shell-toggle__btn--active' : ''}`}
                   onClick={() => {
+                    hideAiTab()
                     onShowBoard?.(true)
                     onTabPick?.()
                   }}
@@ -207,7 +219,27 @@ export function ShellPanel({
                   Board
                 </button>
               )}
+              {aiTabOn && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={view === 'ai'}
+                  className={`shell-toggle__btn shell-toggle__btn--ai${view === 'ai' ? ' shell-toggle__btn--active' : ''}`}
+                  onClick={() => {
+                    showAiTab()
+                    onShowBoard?.(false)
+                    onTabPick?.()
+                  }}
+                  title="Ask AI about your code"
+                >
+                  <span className="shell-toggle__spark" aria-hidden="true">
+                    ✦
+                  </span>{' '}
+                  Ask AI
+                </button>
+              )}
             </div>
+            {view === 'ai' && wide && <AiBarSlot />}
             {view === 'problems' && !phone && (
               <label className="shell-lint-toggle" title="Toggle Python linting">
                 <input
@@ -250,14 +282,16 @@ export function ShellPanel({
                 </svg>
               </button>
             )}
+            <div className={view === 'ai' ? 'shell-actions__hidden' : 'shell-actions__conn'}>
             <ConnectionControl
               status={status}
               cogInMenu={phone}
               onSimSelectedChange={setSimSelected}
             />
+            </div>
             {/* Phones: the header's smaller actions fold into one ⋯ menu so the
                 Console / Problems toggle keeps its full labels. */}
-            {phone && (
+            {phone && view !== 'ai' && (
               <button
                 type="button"
                 className="btn btn--ghost btn--sm shell-actions__more"
@@ -277,7 +311,7 @@ export function ShellPanel({
                 </svg>
               </button>
             )}
-            {chips}
+            {view !== 'ai' && chips}
             {onCollapse && (
               <button
                 type="button"
@@ -303,7 +337,7 @@ export function ShellPanel({
         }
       />
       <div
-        className={`region__body region__body--terminal shell-split${instruments && !boardActive ? ' shell-split--instruments' : ''}`}
+        className={`region__body region__body--terminal shell-split${instruments && view !== 'board' && view !== 'ai' ? ' shell-split--instruments' : ''}`}
       >
         <div className="shell-split__main">
         <div
@@ -364,13 +398,26 @@ export function ShellPanel({
         >
           <Problems />
         </div>
-        {boardActive && (
+        {boardActive && view === 'board' && (
           <div className="shell-view shell-view--board shell-board" role="tabpanel">
             {board}
           </div>
         )}
+        {/* Mounted once AI is allowed and kept, so the conversation survives
+            switching tabs. */}
+        {aiTabOn && (
+          <div
+            className={`shell-view shell-view--ai${view === 'ai' ? '' : ' shell-view--hidden'}`}
+            role="tabpanel"
+            aria-label="Ask AI"
+          >
+            <ChatPanel />
+          </div>
+        )}
         </div>
-        {instruments && !boardActive && <div className="shell-split__instruments">{instruments}</div>}
+        {instruments && view !== 'board' && view !== 'ai' && (
+          <div className="shell-split__instruments">{instruments}</div>
+        )}
       </div>
       {menuAt && (
         <ContextMenu position={menuAt} items={menuItems} onClose={() => setMenuAt(null)} />

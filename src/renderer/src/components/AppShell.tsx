@@ -74,7 +74,6 @@ import {
 import { type UsedPins } from './parse-pins'
 import { runFindCommand } from './findController'
 import { ShellPanel } from './ShellPanel'
-import { RightPanel } from './RightPanel'
 import { runMenuCommand } from '../lib/menuCommands'
 import { dispatchDeviceAction } from './device-bus'
 import { switchToVirtualBoard } from '../lib/virtual-board-action'
@@ -105,6 +104,7 @@ import {
   isAskAiShortcut
 } from '../lib/ask-ai'
 import { errorPaletteCommands, watchErrors } from '../lib/error-card-store'
+import { followRuns, hideAiTab, showAiTab, useAiTabShown } from '../lib/ai-tab'
 import { HELP_SECTIONS } from './help-content'
 import { openWhatsNew } from '../whatsnew/useWhatsNew'
 import { showWelcome } from '../welcome/welcome-store'
@@ -308,7 +308,7 @@ function LeftView({
  *   - Top toolbar (Run/Stop placeholders, connection status, theme toggle)
  *   - Left sidebar: FilePanel (collapsible)
  *   - Center: EditorArea + bottom ShellPanel (shell open by default)
- *   - Right pane: RightPanel (collapsed by default)
+ *   - Ask AI: a tab in the console sheet (ChatPanel, #1407)
  *
  * Panel sizes are persisted by react-resizable-panels' `autoSaveId`
  * (localStorage). Collapsed flags are persisted separately so the toolbar
@@ -466,7 +466,6 @@ export function AppShell(): JSX.Element {
   const filesRef = useRef<ImperativePanelHandle>(null)
   const centreRef = useRef<ImperativePanelHandle>(null)
   const shellRef = useRef<ImperativePanelHandle>(null)
-  const rightRef = useRef<ImperativePanelHandle>(null)
   const hGroupRef = useRef<ImperativePanelGroupHandle>(null)
   const vGroupRef = useRef<ImperativePanelGroupHandle>(null)
 
@@ -542,6 +541,7 @@ export function AppShell(): JSX.Element {
   // Show a sheet tab, opening the sheet if it was collapsed.
   const showSheetTab = useCallback(
     (tab: SheetTab): void => {
+      if (tab !== 'ai') hideAiTab()
       setSheetTab(tab)
       openPanel(shellRef)
     },
@@ -783,7 +783,7 @@ export function AppShell(): JSX.Element {
     // the solo overlay), so the group is always [files, centre, chat] — board off.
     void rMain
     const boardOn = false
-    hGroupRef.current?.setLayout(appliedHorizontal(ws.horizontal, boardOn, true))
+    hGroupRef.current?.setLayout(appliedHorizontal(ws.horizontal, boardOn, false))
     vGroupRef.current?.setLayout([...ws.vertical])
     // Then sync each collapsible panel's collapsed state (belt-and-braces over the
     // sizes, so a panel lands collapsed even if the group clamped a 0 size). Order
@@ -800,7 +800,6 @@ export function AppShell(): JSX.Element {
     // fills the main area; the editor stays mounted behind the 0-width panel.
     sync(centreRef, ws.centreCollapsed)
     sync(shellRef, focus || lessonWritingRef.current || ws.shellCollapsed)
-    sync(rightRef, ws.rightCollapsed)
   }, [layout.workspace, layout.active, focus])
   const applyGeomRef = useRef(applyWorkspaceGeometry)
   applyGeomRef.current = applyWorkspaceGeometry
@@ -1999,22 +1998,34 @@ export function AppShell(): JSX.Element {
     }
   }, [])
 
-  // --- Ask AI (#1408): no button, opened when asked for -----------------------
+  // --- Ask AI (#1408, #1407): a tab in the console sheet ----------------------
   // The palette's Ask AI rows, Ctrl/Cmd+I and (#1409) an error raise
-  // ASK_AI_EVENT; the panel on the right opens and ChatPanel attaches what was
-  // asked about. Before AI is set up (the web) or with AI help off, Ctrl/Cmd+I
+  // ASK_AI_EVENT; the sheet opens on its Ask AI tab and ChatPanel attaches what
+  // was asked about. Before AI is set up (the web) or with AI help off, Ctrl/Cmd+I
   // opens the palette on the Ask AI row, which says why and offers the next
   // step. With AI hidden (a class switch, or the student role), the key does
-  // nothing at all and Monaco keeps it. On a small screen the panel takes
-  // most of the width, since a sliver of chat is no use.
+  // nothing at all and Monaco keeps it. A phone opens the sheet to the top,
+  // since a sliver of chat is no use.
   const aiAccess = useAiAccess()
+  const aiTabShown = useAiTabShown()
   // Explain this error (#1409): watch the console stream for tracebacks.
   useEffect(() => watchErrors(), [])
+  // A Run always goes back to the Console tab.
+  useEffect(() => followRuns(), [])
+  const openAiTab = useCallback((): void => {
+    showAiTab()
+    raiseSheetIfMin()
+    if (phoneRef.current) {
+      requestAnimationFrame(() => {
+        const snaps = sheetSnaps(columnHeight(), sheetBarPx())
+        setSheetSize(snaps[snaps.length - 1], true)
+      })
+    }
+  }, [raiseSheetIfMin, setSheetSize])
   useEffect(() => {
     const open = (): void => {
       if (!aiAllowed()) return
-      openPanel(rightRef)
-      if (compactRef.current) rightRef.current?.resize(phoneRef.current ? 100 : 60)
+      openAiTab()
     }
     const onKey = (e: KeyboardEvent): void => {
       if (!isAskAiShortcut(e, platformIsMac())) return
@@ -2031,11 +2042,12 @@ export function AppShell(): JSX.Element {
       window.removeEventListener(ASK_AI_EVENT, open)
       window.removeEventListener('keydown', onKey, true)
     }
-  }, [openPanel])
-  // AI switched off while the panel is open (a course with AI off, or Settings):
-  // it closes, so nothing AI stays on screen.
+  }, [openAiTab])
+  // AI hidden while its tab is open (a course with AI off, or the student
+  // role): back to the console, so nothing AI stays on screen. Switched off in
+  // Settings, the tab stays and offers to switch it on again.
   useEffect(() => {
-    if (aiAccess !== 'on') rightRef.current?.collapse()
+    if (aiHidden(aiAccess)) hideAiTab()
   }, [aiAccess])
 
   /**
@@ -2274,7 +2286,8 @@ export function AppShell(): JSX.Element {
         mac: platformIsMac(),
         fileName: activeFile?.name,
         ask: askAi,
-        openSettings: () => openSettings('chat'),
+        // Setting AI up happens in its tab; once it's on, the keys live in Settings.
+        openSettings: () => (aiAccess === 'on' ? openSettings('chat') : openAiTab()),
         setAiHelp: setAiSetting
       }),
       ...errorPaletteCommands({
@@ -2288,7 +2301,7 @@ export function AppShell(): JSX.Element {
     // One row per id: a source can't list a menu command a second time.
     const seen = new Set<string>()
     return commands.filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)))
-  }, [paletteOpen, menuContext, theme, setTheme, aiAccess, activeFile?.name, openSettings, showSheetTab])
+  }, [paletteOpen, menuContext, theme, setTheme, aiAccess, activeFile?.name, openSettings, showSheetTab, openAiTab])
 
   return (
     <div
@@ -2532,10 +2545,25 @@ export function AppShell(): JSX.Element {
                     )}
                     {compact && (
                       <CompactSheet
-                        tab={dockWorkspace || sheetTab === 'lesson' ? sheetTab : 'console'}
+                        tab={
+                          aiTabShown && !aiHidden(aiAccess)
+                            ? 'ai'
+                            : dockWorkspace || sheetTab === 'lesson'
+                              ? sheetTab === 'ai'
+                                ? 'console'
+                                : sheetTab
+                              : 'console'
+                        }
+                        ai={!aiHidden(aiAccess)}
                         lesson={lessonOpen ? <LessonView variant="sheet" /> : undefined}
                         lessonNav={lessonOpen ? <LessonSheetNav /> : undefined}
                         onTab={(tab) => {
+                          if (tab === 'ai') {
+                            showAiTab()
+                            raiseSheetIfMin()
+                            return
+                          }
+                          hideAiTab()
                           setSheetTab(tab)
                           if (tab === 'board') setFloatBoard({ mode: 'card' }, 'compact')
                           raiseSheetIfMin()
@@ -2603,21 +2631,6 @@ export function AppShell(): JSX.Element {
             {/* (The Board View is NOT a panel here anymore — Electronics renders it in
               the solo overlay below, so the group stays a stable Code layout.) */}
 
-            {/* The Ask AI right-pane: collapsed until someone asks (#1407). */}
-            <PanelResizeHandle className="resize-handle resize-handle--vertical" />
-
-            <Panel
-              ref={rightRef}
-              order={4}
-              collapsible
-              collapsedSize={0}
-              defaultSize={initialSizes.current.h[3]}
-              minSize={14}
-              onCollapse={() => layout.setCollapsed('right', true)}
-              onExpand={() => layout.setCollapsed('right', false)}
-            >
-              <RightPanel onClose={() => rightRef.current?.collapse()} />
-            </Panel>
           </PanelGroup>
           {/* Electronics + Build overlay the Code panel group (which stays mounted
             underneath). A lesson — opened here, deep-linked, or carried in by a

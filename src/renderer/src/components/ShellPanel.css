@@ -447,3 +447,49 @@
 .region--shell > .panel-header .shell-actions > .panel-collapse-btn {
   margin-left: auto;
 }
+
+/* ── Ask AI tab (#1407) ──────────────────────────────────────────────────── */
+.shell-view--ai:not(.shell-view--hidden) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.shell-view--ai > .chat {
+  flex: 1;
+}
+.shell-toggle__spark {
+  color: var(--err-card-ai);
+}
+.shell-actions__conn {
+  display: contents;
+}
+.shell-actions__hidden {
+  display: none;
+}
+
+/* Badge glows: console-dark in both skins. */
+:root {
+  --tab-badge-glow: rgba(63, 185, 122, 0.2);
+  --tab-badge-glow-err: rgba(217, 108, 91, 0.22);
+}
+
+/* The Console tab says when there is output to see on another tab. */
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  font: 600 11px var(--font-ui);
+  color: var(--con-link);
+}
+.tab-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--err-card-go);
+  box-shadow: 0 0 0 3px var(--tab-badge-glow);
+}
+.tab-badge--error i {
+  background: var(--err-card-red);
+  box-shadow: 0 0 0 3px var(--tab-badge-glow-err);
+}

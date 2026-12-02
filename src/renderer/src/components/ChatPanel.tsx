@@ -1,51 +1,88 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { LlmMessage, LlmStreamEvent } from '../../../preload/index.d'
 import { useWorkspace } from '../store/workspace'
 import { useConsole } from '../store/console'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { useChatProviders } from '../hooks/useChatProviders'
 import { openSettings } from './settingsBus'
-import { ASK_AI_EVENT, type AskAiDetail } from '../lib/ask-ai'
-import { errorAskContext, type ErrorAskContext } from '../lib/error-card-store'
+import { AiSettingsTab } from './ChatSettings'
+import { ASK_AI_EVENT, askAiAboutError, type AskAiDetail } from '../lib/ask-ai'
+import { setAiSetting, useAiAccess } from '../lib/ai-access'
+import { hideAiTab, useAiBarSlot, useAiTabShown } from '../lib/ai-tab'
+import { changeLabel, changedLabel, planCodeChange, type CodeChange } from '../lib/ai-apply'
+import { applyCodeChange, type AppliedChange } from '../lib/ai-apply-editor'
+import {
+  errorAskContext,
+  useLastError,
+  type ErrorAskContext
+} from '../lib/error-card-store'
 import './ChatPanel.css'
 
 /**
- * CHAT TAB (issue #18, generalized in #77 + #78; settings moved out in #83)
+ * ASK AI, AS A TAB IN THE CONSOLE SHEET (#18 → #83 → #1407)
  * ========================================================================
  *
- * An in-app multi-provider chat assistant. The message thread, an input box, a
- * subtle footer bar to pick provider / model / effort / speed (plus Clear and a
- * ⚙ that opens the Settings dialog's Chat tab), and toggles to attach the active
- * editor file and recent console output as context.
+ * The multi-provider chat. It used to be a panel on the right; since Kev's
+ * call on 2026-12-02 it is a tab beside Console / Problems / Board, so the
+ * editor keeps its full width and "Ask AI about this" on an error card just
+ * flips the sheet. Like the console, it is dark in both skins.
  *
- * The redundant title bar and the inline key-settings form were removed in
- * issue #83 — the per-provider API keys, the GitHub Copilot sign-in and the
- * autocomplete settings now live in the Settings dialog's Chat tab
- * ({@link ChatSettings}). Provider/model/key state is shared via
- * {@link useChatProviders} so the footer here and that tab stay in sync.
+ *   - Which AI and model sit in the sheet's bar while the tab shows (portalled
+ *     into the bar's slot), with a ＋ for a new chat. Keys, Copilot sign-in and
+ *     autocomplete stay in Settings → AI.
+ *   - Before AI is set up (the web: your own key and "I'm 18 or older"), or
+ *     with AI help off, the tab shows that setup itself, not a dead box.
+ *   - A code answer offers one button that changes only the lines it is for
+ *     ("Change line 11"), with Undo, instead of replacing the whole file.
+ *   - If a program stops with an error while you are here, a strip says so.
  *
- * All provider API calls run in the MAIN process (the renderer CSP blocks
- * external requests), so this panel only talks to `window.api.llm`. Replies are
- * streamed: `sendMessage` resolves with the full text, but we also subscribe to
- * `onStream` deltas so the assistant bubble fills in live.
+ * All provider calls run in the main process (or, on the web, straight from
+ * the browser to the provider); this only talks to `window.api.llm`.
  */
-
 
 interface ChatTurn extends LlmMessage {
   /** Stable key for React lists. */
   id: string
+  /** What was sent with a question, shown above it ("Sent: NameError on line 11 …"). */
+  sent?: string
 }
 
-export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Element {
-  const { openFiles, activeId, updateContent } = useWorkspace()
+/** "NameError on line 11 and lines 6 to 11 of main.py". */
+function describeErrorContext(c: ErrorAskContext, openFile?: string | null): string {
+  // On the web an editor model's name is a number, not the file's.
+  const name = c.fileName && !/^\d+$/.test(c.fileName) ? c.fileName : openFile
+  let s = c.error.split(':')[0]
+  if (c.line) s += ` on line ${c.line}`
+  if (c.snippet) s += ` and lines ${c.from} to ${c.to}${name ? ` of ${name}` : ''}`
+  return s
+}
+
+export function ChatPanel(): JSX.Element {
+  const access = useAiAccess()
+  const { keyStatus } = useChatProviders()
+  const ready = access === 'on' && (keyStatus?.hasKey ?? false)
+  // Mount the conversation once, and keep it (and what was typed) while setup
+  // or another tab shows.
+  return (
+    <div className="chat">
+      {!ready && (
+        <div className="chat__setup">
+          <AiSettingsTab />
+        </div>
+      )}
+      <ChatThread hidden={!ready} />
+    </div>
+  )
+}
+
+function ChatThread({ hidden }: { hidden: boolean }): JSX.Element {
+  const { openFiles, activeId } = useWorkspace()
   const activeFile = openFiles.find((f) => f.id === activeId)
   const { getSinceRun } = useConsole()
+  const tabShown = useAiTabShown()
+  const slot = useAiBarSlot()
 
-  // ── Shared provider registry + selection + key status (issue #83) ─────────
-  // The per-provider keys, Copilot sign-in and autocomplete settings now live in
-  // the Settings dialog's Chat tab; this panel keeps the quick footer selectors,
-  // reading/writing the same persisted values via the shared hook so the two
-  // stay in sync.
   const {
     providers,
     provider,
@@ -56,7 +93,6 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
     setEffort,
     speed,
     setSpeed,
-    keyStatus,
     error: providerError
   } = useChatProviders()
 
@@ -64,8 +100,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
   const [turns, setTurns] = useState<ChatTurn[]>([])
   const [input, setInput] = useState('')
   // AI-first default (issue #82): include the active file ON by default so the
-  // model always sees the up-to-date editor content. Persisted so a user who
-  // turns it off keeps it off.
+  // model always sees the up-to-date editor content.
   const [includeFile, setIncludeFile] = useLocalStorage<boolean>(
     'snakie.chat.includeActiveFile',
     true
@@ -80,9 +115,9 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
   const [streaming, setStreaming] = useState<string | null>(null)
 
   const threadRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const streamingRef = useRef('')
 
-  // Subscribe to streamed deltas for the in-flight request.
   useEffect(() => {
     const unsub = window.api.llm.onStream((event: LlmStreamEvent) => {
       if (event.type === 'start') {
@@ -92,23 +127,34 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
         streamingRef.current += event.text
         setStreaming(streamingRef.current)
       }
-      // `done` / `error` are handled by the sendMessage promise below.
     })
     return unsub
   }, [])
 
-  // Keep the thread scrolled to the bottom as content grows.
   useEffect(() => {
     const el = threadRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [turns, streaming])
+  }, [turns, streaming, tabShown])
 
   const sendText = useCallback(
-    async (text: string, console?: string): Promise<void> => {
-      if (!text || busy || !provider) return
+    async (text: string): Promise<void> => {
+      if (!text) {
+        inputRef.current?.focus()
+        return
+      }
+      if (busy || !provider) return
       setError(null)
 
-      const userTurn: ChatTurn = { id: `u-${Date.now()}`, role: 'user', content: text }
+      const err = errorContext
+      const sent = err
+        ? describeErrorContext(err, activeFile?.name)
+        : [
+            includeFile && activeFile ? activeFile.name : null,
+            includeConsole ? 'the console output since the last Run' : null
+          ]
+            .filter(Boolean)
+            .join(' and ') || undefined
+      const userTurn: ChatTurn = { id: `u-${Date.now()}`, role: 'user', content: text, sent }
       const history = [...turns, userTurn]
       setTurns(history)
       setInput('')
@@ -116,14 +162,15 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
       setStreaming('')
       streamingRef.current = ''
 
-      const err = errorContext
       const consoleOutput = err
         ? `${err.traceback}\n\n${
             err.snippet
               ? `Lines ${err.from} to ${err.to} of ${err.fileName ?? 'the program'}:\n${err.snippet}`
               : ''
           }`
-        : (console ?? (includeConsole ? getSinceRun() || undefined : undefined))
+        : includeConsole
+          ? getSinceRun() || undefined
+          : undefined
       if (err) setErrorContext(null)
 
       try {
@@ -140,8 +187,8 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
           consoleOutput
         })
         setTurns((prev) => [...prev, { id: `a-${Date.now()}`, role: 'assistant', content: reply }])
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err))
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e))
       } finally {
         setBusy(false)
         setStreaming(null)
@@ -159,18 +206,14 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
     [input, sendText]
   )
 
-  // Ask AI (#1408): the command palette, Ctrl/Cmd+I and errors open this panel
-  // with something attached. "About this file" turns the file on; "about the
-  // console output" attaches the output since the last Run and stages a
-  // question (it replaced the console's "Send to chat" button, #78). We stage
-  // rather than auto-submit so the user can say what they want first.
-  const inputRef = useRef<HTMLTextAreaElement>(null)
+  // Ask AI (#1408): the command palette, Ctrl/Cmd+I and errors open this tab
+  // with something attached. We stage the question rather than auto-submit so
+  // the user can say what they want first.
   useEffect(() => {
     const handler = (e: Event): void => {
       const about = (e as CustomEvent<AskAiDetail>).detail?.about ?? 'file'
       if (about === 'error') {
-        // Only the error and the lines above it go (#1409), and the panel says
-        // so; the file and console switches don't apply to this question.
+        setStrippedFor(lastErrorRef.current)
         const ctx = errorAskContext()
         if (!ctx) return
         setErrorContext(ctx)
@@ -185,10 +228,8 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
       } else {
         setIncludeFile(true)
       }
-      const el = threadRef.current
-      if (el) el.scrollTop = el.scrollHeight
-      // After the panel has opened, so focus lands in a visible box.
-      window.setTimeout(() => inputRef.current?.focus(), 60)
+      // After the sheet has opened, so focus lands in a visible box.
+      window.setTimeout(() => inputRef.current?.focus(), 80)
     }
     window.addEventListener(ASK_AI_EVENT, handler)
     return () => window.removeEventListener(ASK_AI_EVENT, handler)
@@ -200,67 +241,119 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
     setStreaming(null)
   }, [])
 
-  /**
-   * Apply an assistant code block to the ACTIVE file (issue #82). Writes the code
-   * through the workspace store; Monaco is bound to the active file and syncs on
-   * drift, so the editor updates live and the change is undoable (Ctrl-Z). We
-   * REPLACE the file's contents with the block — predictable and easy to undo —
-   * rather than trying to merge/splice (the model already sees the whole file
-   * since "Include active file" defaults on, so blocks are usually full files).
-   */
-  const applyToEditor = useCallback(
-    (code: string): void => {
-      if (!activeId) return
-      updateContent(activeId, code)
-    },
-    [activeId, updateContent]
-  )
+  // A program that stops with an error while you're here (#1407).
+  // Only for an error that came after you opened the tab (or asked about it):
+  // the one you came here about needs no reminder.
+  const lastError = useLastError()
+  const [strippedFor, setStrippedFor] = useState<unknown>(null)
+  const lastErrorRef = useRef(lastError)
+  lastErrorRef.current = lastError
+  useEffect(() => {
+    if (tabShown) setStrippedFor(lastErrorRef.current)
+  }, [tabShown])
+  const showStrip =
+    !!lastError &&
+    !lastError.fixed &&
+    !lastError.dismissed &&
+    strippedFor !== lastError &&
+    // A fresh error card waiting by another name for the same run.
+    (strippedFor as { parsed?: unknown } | null)?.parsed !== lastError.parsed
 
-  const ready = keyStatus?.hasKey ?? false
-  const providerLabel = provider?.label ?? 'Loading…'
-  // Surface a provider-load error or an in-flight send error (whichever is set).
+  const providerLabel = provider?.label ?? 'AI'
+  const modelLabel = provider?.models.find((m) => m.id === model)?.label ?? model
   const shownError = error ?? providerError
 
   return (
-    <div className="chat">
-      {/* With no toolbar toggle (#1408), the panel names itself and closes
-          itself, like the other panels. */}
-      <div className="chat__head">
-        <span className="chat__head-title">
-          <span className="chat__spark" aria-hidden="true">
-            ✦
+    <div className={`chat__main${hidden ? ' chat__main--hidden' : ''}`}>
+      {tabShown && !hidden && slot &&
+        createPortal(
+          <BarControls
+            providerLabel={providerLabel}
+            modelLabel={modelLabel}
+            onNewChat={clearThread}
+            menu={
+              provider ? (
+                <>
+                  <MenuSelect
+                    label="AI"
+                    value={provider.id}
+                    onChange={setProviderId}
+                    options={providers.map((p) => ({ value: p.id, label: p.label }))}
+                  />
+                  <MenuSelect
+                    label="Model"
+                    value={model}
+                    onChange={setModel}
+                    options={provider.models.map((m) => ({ value: m.id, label: m.label }))}
+                  />
+                  {provider.efforts && provider.efforts.length > 0 && (
+                    <MenuSelect
+                      label="Effort"
+                      value={effort ?? ''}
+                      onChange={setEffort}
+                      options={[
+                        { value: '', label: 'Auto' },
+                        ...provider.efforts.map((v) => ({ value: v, label: v }))
+                      ]}
+                    />
+                  )}
+                  {provider.speeds && provider.speeds.length > 0 && (
+                    <MenuSelect
+                      label="Speed"
+                      value={speed ?? ''}
+                      onChange={setSpeed}
+                      options={[
+                        { value: '', label: 'Auto' },
+                        ...provider.speeds.map((v) => ({ value: v, label: v }))
+                      ]}
+                    />
+                  )}
+                </>
+              ) : null
+            }
+          />,
+          slot
+        )}
+
+      {showStrip && lastError && (
+        <div className="chat__strip" role="status">
+          <span className="chat__strip-text">
+            <strong>Your program stopped.</strong> {lastError.parsed.error}
+            {lastError.card.line ? ` on line ${lastError.card.line}` : ''}.
           </span>
-          Ask AI
-        </span>
-        {onClose && (
+          <button type="button" className="chat__btn" onClick={hideAiTab}>
+            Show the console
+          </button>
+          <button
+            type="button"
+            className="chat__btn"
+            onClick={() => {
+              setStrippedFor(lastError)
+              askAiAboutError()
+            }}
+          >
+            <span className="chat__spark" aria-hidden="true">
+              ✦
+            </span>{' '}
+            Ask about it
+          </button>
           <button
             type="button"
             className="chat__close"
-            onClick={onClose}
-            title="Close Ask AI (Ctrl/Cmd+I opens it again)"
-            aria-label="Close Ask AI"
+            aria-label="Hide this"
+            title="Hide this"
+            onClick={() => setStrippedFor(lastError)}
           >
             ✕
           </button>
-        )}
-      </div>
+        </div>
+      )}
+
       <div className="chat__thread" ref={threadRef}>
         {turns.length === 0 && !streaming && (
           <p className="chat__empty">
-            {ready ? (
-              'Ask the assistant about your MicroPython code. Use the toggles below to attach the current editor file or recent console output as context.'
-            ) : (
-              <>
-                Ask AI uses your own {providerLabel} key.{' '}
-                <button
-                  type="button"
-                  className="chat__empty-link"
-                  onClick={() => openSettings('chat')}
-                >
-                  Add your key
-                </button>
-              </>
-            )}
+            Ask about your code or an error. Your question goes to {providerLabel} with your own
+            key, along with what the box below says.
           </p>
         )}
         {turns.map((t) => (
@@ -268,12 +361,13 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
             key={t.id}
             role={t.role}
             content={t.content}
+            sent={t.sent}
             assistantLabel={providerLabel}
-            onApply={activeFile ? applyToEditor : undefined}
+            file={activeFile ? { name: activeFile.name, content: activeFile.content } : null}
           />
         ))}
         {streaming !== null && (
-          <Bubble role="assistant" content={streaming} assistantLabel={providerLabel} streaming />
+          <Bubble role="assistant" content={streaming} assistantLabel={providerLabel} streaming file={null} />
         )}
       </div>
 
@@ -283,16 +377,8 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
         {errorContext ? (
           <div className="chat__context">
             <span>
-              Sent with this question: <strong>{errorContext.error.split(':')[0]}</strong>
-              {errorContext.line ? <> on line {errorContext.line}</> : null}
-              {errorContext.snippet ? (
-                <>
-                  {' '}
-                  and lines {errorContext.from} to {errorContext.to}
-                  {errorContext.fileName ? <> of <strong>{errorContext.fileName}</strong></> : null}
-                </>
-              ) : null}
-              . Nothing else.
+              Sends: <strong>{describeErrorContext(errorContext, activeFile?.name)}</strong>. Nothing
+              else.
             </span>
             <button
               type="button"
@@ -305,34 +391,32 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
             </button>
           </div>
         ) : (
-        <div className="chat__includes">
-          <label className="chat__include">
-            <input
-              type="checkbox"
-              checked={includeFile}
-              onChange={(e) => setIncludeFile(e.target.checked)}
-              disabled={!activeFile}
-            />
-            Include active file{activeFile ? ` (${activeFile.name})` : ''}
-          </label>
-          <label className="chat__include">
-            <input
-              type="checkbox"
-              checked={includeConsole}
-              onChange={(e) => setIncludeConsole(e.target.checked)}
-            />
-            Attach console (since last Run)
-          </label>
-        </div>
+          <div className="chat__includes">
+            <label className="chat__include">
+              <input
+                type="checkbox"
+                checked={includeFile}
+                onChange={(e) => setIncludeFile(e.target.checked)}
+              />
+              {activeFile ? `Send ${activeFile.name}` : 'Send the open file'}
+            </label>
+            <label className="chat__include">
+              <input
+                type="checkbox"
+                checked={includeConsole}
+                onChange={(e) => setIncludeConsole(e.target.checked)}
+              />
+              Send the console output
+            </label>
+          </div>
         )}
         <div className="chat__composer-row">
           <textarea
             ref={inputRef}
             className="chat__input"
-            placeholder={ready ? `Message ${providerLabel}…` : 'Set an API key to start'}
+            placeholder={turns.length ? 'Ask a follow-up…' : `Ask ${providerLabel} about your code…`}
             value={input}
             rows={2}
-            disabled={busy || !ready}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -341,83 +425,113 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
               }
             }}
           />
-          <button
-            type="submit"
-            className="chat__btn chat__btn--primary chat__send"
-            disabled={busy || !input.trim() || !ready}
-          >
-            {busy ? '…' : 'Send'}
+          <button type="submit" className="chat__btn chat__btn--primary chat__send" aria-busy={busy}>
+            {busy ? 'Thinking…' : 'Send'}
           </button>
         </div>
       </form>
+    </div>
+  )
+}
 
-      {/* Subtle footer bar: active provider + model with clickable dropdowns. */}
-      {provider && (
-        <div className="chat__footer" aria-label="Model selection">
-          <FooterSelect
-            label="Provider"
-            value={provider.id}
-            onChange={setProviderId}
-            options={providers.map((p) => ({ value: p.id, label: p.label }))}
-          />
-          <FooterSelect
-            label="Model"
-            value={model}
-            onChange={setModel}
-            options={provider.models.map((m) => ({ value: m.id, label: m.label }))}
-          />
-          {provider.efforts && provider.efforts.length > 0 && (
-            <FooterSelect
-              label="Effort"
-              value={effort ?? ''}
-              onChange={setEffort}
-              options={[
-                { value: '', label: 'auto' },
-                ...provider.efforts.map((v) => ({ value: v, label: v }))
-              ]}
-            />
-          )}
-          {provider.speeds && provider.speeds.length > 0 && (
-            <FooterSelect
-              label="Speed"
-              value={speed ?? ''}
-              onChange={setSpeed}
-              options={[
-                { value: '', label: 'auto' },
-                ...provider.speeds.map((v) => ({ value: v, label: v }))
-              ]}
-            />
-          )}
-          {/* Quick actions: clear the thread + open the Settings dialog's Chat
-              tab (keys, Copilot sign-in, autocomplete — moved here in #83). */}
-          <div className="chat__footer-actions">
-            {!ready && <span className="chat__footer-warn">no key</span>}
+/** Which AI and model, in the sheet's bar, opening a small menu; and ＋ new chat. */
+function BarControls({
+  providerLabel,
+  modelLabel,
+  onNewChat,
+  menu
+}: {
+  providerLabel: string
+  modelLabel: string
+  onNewChat: () => void
+  menu: ReactNode
+}): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: PointerEvent): void => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('pointerdown', close, true)
+    window.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('pointerdown', close, true)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  return (
+    <div className="chat-bar" ref={ref}>
+      <button
+        type="button"
+        className="chat-bar__chip"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        title="Which AI and model"
+      >
+        <span className="chat__spark" aria-hidden="true">
+          ✦
+        </span>
+        <span className="chat-bar__provider">{providerLabel}</span>
+        <span className="chat-bar__model">{modelLabel}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+      <button
+        type="button"
+        className="chat-bar__icon"
+        onClick={onNewChat}
+        title="New chat"
+        aria-label="New chat"
+      >
+        ＋
+      </button>
+      {open && (
+        <div className="chat-bar__menu" role="dialog" aria-label="Ask AI settings">
+          {menu}
+          <div className="chat-bar__row">
             <button
               type="button"
               className="chat__btn"
-              onClick={clearThread}
-              disabled={turns.length === 0 || busy}
+              onClick={() => {
+                onNewChat()
+                setOpen(false)
+              }}
             >
-              Clear
+              Clear the chat
             </button>
             <button
               type="button"
               className="chat__btn"
-              onClick={() => openSettings('chat')}
-              title="Open chat settings (API keys, sign-in, autocomplete)"
-              aria-label="Open chat settings"
+              onClick={() => {
+                setOpen(false)
+                openSettings('chat')
+              }}
             >
-              ⚙
+              Keys and settings
             </button>
           </div>
+          <button
+            type="button"
+            className="chat-bar__off"
+            onClick={() => {
+              setOpen(false)
+              setAiSetting(false)
+            }}
+          >
+            Switch AI help off
+          </button>
         </div>
       )}
     </div>
   )
 }
 
-/** A compact labelled `<select>` used in the chat footer bar. */
-function FooterSelect({
+/** A labelled `<select>` in the AI menu. */
+function MenuSelect({
   label,
   value,
   onChange,
@@ -429,8 +543,8 @@ function FooterSelect({
   options: { value: string; label: string }[]
 }): JSX.Element {
   return (
-    <label className="chat__footer-select" title={label}>
-      <span className="chat__footer-label">{label}</span>
+    <label className="chat-bar__field">
+      <span>{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -443,103 +557,142 @@ function FooterSelect({
 }
 
 /**
- * A single chat bubble. Renders text with fenced code blocks broken out into
- * styled `<pre>` blocks (each with a Copy button — and, when `onApply` is given,
- * an Apply button that writes the block into the active editor file, issue #82);
- * a Copy button also covers the whole assistant message. Markdown beyond fenced
- * code is rendered as plain text.
- *
- * `onApply` is only supplied for completed ASSISTANT bubbles when there is an
- * active file, so Apply never appears on user messages, while streaming, or with
- * no file to apply to.
+ * One message. Fenced code blocks break out into a before/after card with one
+ * button that changes just the lines the block is for (#1407), plus Copy.
  */
 function Bubble({
   role,
   content,
+  sent,
   assistantLabel,
   streaming,
-  onApply
+  file
 }: {
   role: 'user' | 'assistant'
   content: string
+  sent?: string
   assistantLabel: string
   streaming?: boolean
-  onApply?: (code: string) => void
+  file: { name: string; content: string } | null
 }): JSX.Element {
   const segments = parseSegments(content)
-  const canApply = role === 'assistant' && !streaming && !!onApply
   return (
-    <div className={`chat__bubble chat__bubble--${role}`}>
-      <div className="chat__bubble-head">
-        <span className="chat__bubble-role">{role === 'user' ? 'You' : assistantLabel}</span>
-        {role === 'assistant' && content && !streaming && <CopyButton text={content} label="Copy" />}
-      </div>
-      <div className="chat__bubble-body">
-        {segments.map((seg, i) =>
-          seg.type === 'code' ? (
-            <div className="chat__code" key={i}>
-              <div className="chat__code-actions">
-                {canApply && <ApplyButton code={seg.text} onApply={onApply!} />}
-                <CopyButton text={seg.text} label="Copy" />
-              </div>
-              <pre className="chat__code-pre">{seg.text}</pre>
-            </div>
-          ) : (
-            <p className="chat__text" key={i}>
-              {seg.text}
-              {streaming && i === segments.length - 1 && <span className="chat__caret">▍</span>}
-            </p>
-          )
+    <>
+      {sent && <span className="chat__sent">Sent: {sent}</span>}
+      <div className={`chat__bubble chat__bubble--${role}`}>
+        {role === 'assistant' && (
+          <div className="chat__bubble-head">
+            <span className="chat__bubble-role">{assistantLabel}</span>
+          </div>
         )}
+        <div className="chat__bubble-body">
+          {segments.map((seg, i) =>
+            seg.type === 'code' ? (
+              <CodeBlock key={i} code={seg.text} file={role === 'assistant' && !streaming ? file : null} />
+            ) : (
+              <p className="chat__text" key={i}>
+                {inlineCode(seg.text)}
+                {streaming && i === segments.length - 1 && <span className="chat__caret">▍</span>}
+              </p>
+            )
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+function CodeBlock({
+  code,
+  file
+}: {
+  code: string
+  file: { name: string; content: string } | null
+}): JSX.Element {
+  // Frozen once applied, so the card keeps saying what it did.
+  const [done, setDone] = useState<{ change: CodeChange; applied: AppliedChange } | null>(null)
+  const [undone, setUndone] = useState(false)
+  const change = done?.change ?? (file ? planCodeChange(file.content, code) : null)
+  const oldLines =
+    change && change.kind === 'lines' && file
+      ? file.content.replace(/\r\n/g, '\n').split('\n').slice(change.from - 1, change.to)
+      : null
+  const shownOld = done ? null : oldLines
+  return (
+    <div className="chat__code">
+      <pre className="chat__code-pre">
+        {shownOld?.map((l, i) => (
+          <span className="chat__code-del" key={`d${i}`}>
+            {l || ' '}
+          </span>
+        ))}
+        {(change && change.kind === 'lines' && !done ? change.text : code).split('\n').map((l, i) => (
+          <span className={shownOld ? 'chat__code-add' : 'chat__code-line'} key={`a${i}`}>
+            {l || ' '}
+          </span>
+        ))}
+      </pre>
+      <div className="chat__code-bar">
+        <span className="chat__code-where">
+          {file && change && change.kind !== 'insert' && change.kind !== 'file'
+            ? `${file.name} · ${change.from === change.to ? `line ${change.from}` : `lines ${change.from}–${change.to}`}`
+            : file?.name ?? ''}
+        </span>
+        {change && file && !done && (
+          <button
+            type="button"
+            className="chat__btn chat__btn--primary"
+            onClick={() => {
+              const applied = applyCodeChange(change, () => setUndone(true))
+              if (applied && change.kind !== 'same') {
+                setDone({ change, applied })
+                setUndone(false)
+              }
+            }}
+          >
+            {changeLabel(change, file.name)}
+          </button>
+        )}
+        {done && !undone && (
+          <>
+            <span className="chat__btn chat__btn--done">✓ {changedLabel(done.change, file?.name)}</span>
+            <button
+              type="button"
+              className="chat__btn"
+              onClick={() => {
+                if (done.applied.undo()) setUndone(true)
+                else setDone(null)
+              }}
+            >
+              Undo
+            </button>
+          </>
+        )}
+        {done && undone && (
+          <button
+            type="button"
+            className="chat__btn chat__btn--primary"
+            onClick={() => {
+              setDone(null)
+              setUndone(false)
+            }}
+          >
+            Undone. Try again?
+          </button>
+        )}
+        <CopyButton text={code} />
       </div>
     </div>
   )
 }
 
-/**
- * Apply a code block to the active editor file (issue #82). Calls `onApply`
- * (which writes the block via the workspace store) and shows a brief "Applied"
- * confirmation, mirroring the Copy button's affordance.
- */
-function ApplyButton({
-  code,
-  onApply
-}: {
-  code: string
-  onApply: (code: string) => void
-}): JSX.Element {
-  const [applied, setApplied] = useState(false)
-  return (
-    <button
-      type="button"
-      className="chat__copy chat__code-apply"
-      title="Replace the active file's contents with this code (undo with Ctrl-Z)"
-      onClick={() => {
-        onApply(code)
-        setApplied(true)
-        setTimeout(() => setApplied(false), 1200)
-      }}
-    >
-      {applied ? 'Applied' : 'Apply'}
-    </button>
-  )
-}
-
-/** A button that copies `text` to the clipboard, with brief confirmation. */
-function CopyButton({
-  text,
-  label,
-  className
-}: {
-  text: string
-  label: string
-  className?: string
-}): JSX.Element {
+/** Copies `text`, with brief confirmation. */
+function CopyButton({ text }: { text: string }): JSX.Element {
   const [copied, setCopied] = useState(false)
   return (
     <button
       type="button"
-      className={`chat__copy${className ? ` ${className}` : ''}`}
+      className="chat__btn"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text)
@@ -550,8 +703,19 @@ function CopyButton({
         }
       }}
     >
-      {copied ? 'Copied' : label}
+      {copied ? 'Copied' : 'Copy'}
     </button>
+  )
+}
+
+/** `name` in a reply shows as code. */
+function inlineCode(text: string): ReactNode[] {
+  return text.split(/(`[^`\n]+`)/g).map((part, i) =>
+    part.length > 2 && part.startsWith('`') && part.endsWith('`') ? (
+      <code key={i}>{part.slice(1, -1)}</code>
+    ) : (
+      part
+    )
   )
 }
 
@@ -560,7 +724,6 @@ type Segment = { type: 'text' | 'code'; text: string }
 /**
  * Split a message into alternating text and fenced-code segments. Handles
  * ```lang fences; the optional language tag on the opening fence is dropped.
- * Empty text segments are omitted.
  */
 function parseSegments(content: string): Segment[] {
   const segments: Segment[] = []

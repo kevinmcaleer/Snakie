@@ -205,6 +205,19 @@ export function applyErrorFix(): boolean {
   return true
 }
 
+/**
+ * Ask AI changed lines `from`..`to` (#1407). If that covers the line that
+ * stopped, the error counts as fixed: its marker comes off and the card says
+ * "Fixed. Run it again to check.", as after the card's own fix.
+ */
+export function noteLinesChanged(from: number, to: number): void {
+  const line = last?.card.line
+  if (!last || last.fixed || !line || line < from || line > to) return
+  unmark()
+  last = { ...last, fixed: true }
+  emit()
+}
+
 /** What Ask AI is sent about the error: the error, and a few lines above it. */
 export interface ErrorAskContext {
   error: string

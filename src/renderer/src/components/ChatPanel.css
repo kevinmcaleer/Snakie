@@ -1,358 +1,483 @@
 /*
- * Styles co-located with ChatPanel (issue #18).
- *
- * An in-app Claude chat assistant for the right pane. Uses the shared design
- * tokens from index.css so it tracks the active light/dark theme.
+ * Ask AI as a tab in the console sheet (#1407). The console is dark in both
+ * skins, so this is too: it borrows the error card's console palette
+ * (ErrorCard.css) rather than the skin's --text / --panel. Green is the one
+ * thing to press; red marks errors; no amber.
  */
 
+:root {
+  /* Console-dark values for Ask AI (#1407); the console is dark in both skins. */
+  --ai-bg: #171a14;
+  --ai-code-bg: #0f110d;
+  --ai-sel: #3a4033;
+  --ai-sel-ring: #6c7562;
+  --ai-me-bg: #2a3024;
+  --ai-del-bg: rgba(217, 108, 91, 0.12);
+  --ai-add-bg: rgba(63, 185, 122, 0.13);
+  --ai-input-bg: #1b1f18;
+  --ai-shadow: rgba(0, 0, 0, 0.45);
+  --ai-changed-bg: rgba(38, 162, 105, 0.18);
+  --ai-changed-mark: #26a269;
+  --ai-code-tint: rgba(255, 255, 255, 0.07);
+}
+
+
 .chat {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  font-size: 13px;
-  color: var(--text);
-}
-
-/* Header (#1408): the panel opens on request, so it names and closes itself. */
-.chat__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px 4px 12px;
-  border-bottom: 1px solid var(--border);
+  background: var(--con, var(--ai-bg));
+  color: var(--err-card-ink);
   font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
-.chat__head-title {
+.chat__main {
+  display: flex;
+  flex-direction: column;
   flex: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  font-size: var(--d-btn-sm-font);
+  min-height: 0;
+}
+.chat__main--hidden {
+  display: none;
 }
 
 .chat__spark {
-  color: var(--text-muted);
+  color: var(--err-card-ai);
+}
+
+/* ── Setup: the Settings → AI section, in the console's own colours ─────── */
+.chat__setup {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding:  16px 16px 16px;
+  max-width: 680px;
+  /* The settings section is written for the skin; on the console it reads the
+     console's ink instead. */
+  --head: var(--err-card-ink);
+  --text: var(--err-card-ink);
+  --txt2: var(--err-card-ink2);
+  --text-muted: var(--err-card-muted2);
+  --panel: var(--err-card-bg);
+  --panel2: var(--err-card-tint);
+  --card: var(--err-card-bg);
+  --bg-sunken: var(--ai-code-bg);
+  --border: var(--err-card-line);
+  --border-control: var(--err-card-control);
+  --shellbd: var(--err-card-line);
+  --sel: var(--ai-sel);
+  --sel-ink: var(--err-card-ink);
+  --sel-ring: var(--ai-sel-ring);
+  --accent: var(--err-card-go);
+  --green: var(--err-card-go);
+  --greentext: var(--err-card-link);
+  --fl-on-primary: var(--err-card-on-go);
+  --accent-contrast: var(--err-card-on-go);
+  color: var(--err-card-ink);
+}
+.chat__setup-title {
+  margin:  0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.chat__setup .settings-section {
+  padding-inline:  0;
+  border: 0;
+}
+.chat__setup input,
+.chat__setup select {
+  color-scheme: dark;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────────────── */
+.chat__btn {
+  display: inline-flex;
+  align-items: center;
+  gap:  8px;
+  min-height: var(--d-seg-h, 30px);
+  padding:  4px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--err-card-control);
+  background: transparent;
+  color: var(--err-card-ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chat__btn:hover {
+  background: var(--err-card-hover);
+}
+.chat__btn--primary {
+  background: var(--err-card-go);
+  border-color: var(--err-card-go);
+  color: var(--err-card-on-go);
+}
+.chat__btn--primary:hover {
+  background: var(--err-card-go-hover);
+}
+.chat__btn--done {
+  border-color: var(--err-card-go);
+  color: var(--err-card-link);
+  cursor: default;
+}
+.chat__btn--done:hover {
+  background: transparent;
 }
 
 .chat__close {
+  flex: none;
+  width: 26px;
+  height: 26px;
   border: 0;
+  border-radius: 6px;
   background: transparent;
-  color: var(--text-muted);
-  border-radius: var(--radius);
-  min-width: 28px;
-  min-height: 28px;
+  color: var(--err-card-muted2);
   cursor: pointer;
 }
-
 .chat__close:hover {
-  background: var(--bg-sunken);
-  color: var(--text);
+  background: var(--err-card-hover);
+  color: var(--err-card-ink);
 }
 
-/* What an "Ask AI about this error" question sends (#1409). */
-.chat__context {
+/* ── "Your program stopped" ─────────────────────────────────────────────── */
+.chat__strip {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 8px 8px 8px 12px;
-  border: 1px solid var(--border);
+  flex-wrap: wrap;
+  align-items: center;
+  gap:  8px;
+  margin:  8px 16px 0;
+  padding:  8px 8px 8px 12px;
+  border: 1px solid var(--err-card-line);
+  border-left: 3px solid var(--err-card-red);
   border-radius: 8px;
-  background: var(--bg-sunken);
-  color: var(--text-muted);
-  line-height: 1.45;
+  background: var(--err-card-bg);
+  max-width: 860px;
+}
+.chat__strip-text {
+  flex: 1 1 220px;
 }
 
-.chat__context strong {
-  color: var(--text);
-}
-
-.chat__context span {
-  flex: 1;
-}
-
-/* Buttons (Clear / Send / footer ⚙) ----------------------------------- */
-.chat__btn {
-  padding: 0.2rem 0.6rem;
-  background: var(--bg-sunken);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 0.8rem;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.chat__btn:hover:not(:disabled) {
-  background: var(--bg-elevated);
-}
-
-.chat__btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.chat__btn--primary {
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border-color: var(--accent);
-}
-
-/* Message thread ------------------------------------------------------- */
+/* ── Thread ──────────────────────────────────────────────────────────────── */
 .chat__thread {
-  flex: 1 1 auto;
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0.6rem 0.7rem;
+  padding:  8px 16px 4px;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap:  8px;
+}
+.chat__thread > * {
+  max-width: 860px;
 }
 
 .chat__empty {
-  margin: 0.5rem 0;
-  color: var(--text-muted);
-  line-height: 1.5;
+  margin:  auto 0 4px;
+  color: var(--err-card-muted2);
 }
 
-.chat__empty-link {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.chat__bubble {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.45rem 0.6rem;
-  background: var(--bg-elevated);
+.chat__sent {
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--err-card-muted2);
+  border: 1px solid var(--err-card-line);
+  border-radius: 999px;
+  padding:  4px 8px;
 }
 
 .chat__bubble--user {
-  background: var(--bg-sunken);
+  align-self: flex-end;
+  max-width: min(75%, 640px);
+  background: var(--ai-me-bg);
+  border: 1px solid var(--err-card-line);
+  border-radius: 10px;
+  padding:  8px 12px;
 }
-
-.chat__bubble-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.25rem;
+.chat__bubble--assistant {
+  align-self: stretch;
 }
-
 .chat__bubble-role {
-  font-size: 0.72rem;
+  font-size: 11.5px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-muted);
+  color: var(--err-card-muted);
 }
-
-.chat__bubble-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
 .chat__text {
-  margin: 0;
-  line-height: 1.5;
+  margin:  0 0 8px;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
-
 .chat__caret {
-  opacity: 0.6;
-  animation: chat-blink 1s steps(2, start) infinite;
+  animation: chat-blink 1s steps(2) infinite;
 }
-
 @keyframes chat-blink {
-  to {
-    visibility: hidden;
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat__caret {
+    animation: none;
   }
 }
 
-/* Code blocks ---------------------------------------------------------- */
+/* A code answer: before (red) and after (green) when it changes lines. */
 .chat__code {
-  position: relative;
+  margin:  8px 0 8px;
+  max-width: 640px;
+  border: 1px solid var(--err-card-line);
+  border-radius: 8px;
+  overflow: hidden;
 }
-
 .chat__code-pre {
-  margin: 0;
-  padding: 0.55rem 0.65rem;
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.78rem;
-  line-height: 1.5;
+  margin:  0;
+  padding:  8px 0;
+  background: var(--ai-code-bg);
+  font: 12.5px/1.5 var(--font-mono);
   overflow-x: auto;
+}
+.chat__code-pre > span {
+  display: block;
+  padding:  0 12px;
   white-space: pre;
 }
-
-.chat__copy {
-  padding: 0.05rem 0.4rem;
-  background: var(--bg-sunken);
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  font-size: 0.7rem;
-  font-family: inherit;
-  cursor: pointer;
+.chat__code-del {
+  color: var(--err-card-red);
+  background: var(--ai-del-bg);
 }
-
-.chat__copy:hover {
-  background: var(--bg-elevated);
-  color: var(--text);
+.chat__code-add {
+  color: var(--err-card-link);
+  background: var(--ai-add-bg);
 }
-
-.chat__code-copy {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.3rem;
-  background: var(--bg-elevated);
-}
-
-/* Code-block actions: Apply + Copy, top-right (issue #82). */
-.chat__code-actions {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.3rem;
+.chat__code-bar {
   display: flex;
-  gap: 4px;
-  z-index: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap:  8px;
+  padding:  8px 8px;
+  border-top: 1px solid var(--err-card-line);
+  background: var(--err-card-bg);
+}
+.chat__code-where {
+  margin-right:  auto;
+  font: 11.5px var(--font-mono);
+  color: var(--err-card-muted);
 }
 
-.chat__code-actions .chat__copy {
-  background: var(--bg-elevated);
-}
-
-/* Apply button: accent-tinted so it reads as the "act on this" affordance. */
-.chat__code-apply {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.chat__code-apply:hover {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
-/* Error + composer ----------------------------------------------------- */
 .chat__error {
-  margin: 0;
-  padding: 0.45rem 0.85rem;
-  color: var(--danger-ink, #c0392b);
-  background: var(--bg-sunken);
-  font-size: 0.78rem;
-  white-space: pre-wrap;
-  word-break: break-word;
-  flex: 0 0 auto;
+  margin:  4px 16px;
+  color: var(--con-error);
+  font-size: 12.5px;
 }
 
+/* ── Composer ────────────────────────────────────────────────────────────── */
 .chat__composer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.55rem 0.7rem 0.7rem;
-  border-top: 1px solid var(--border);
-  flex: 0 0 auto;
+  padding:  8px 16px 12px;
+  max-width: 888px;
 }
-
+.chat__context {
+  display: flex;
+  align-items: center;
+  gap:  8px;
+  margin-bottom:  8px;
+  font-size: 12.5px;
+  color: var(--err-card-muted2);
+}
+.chat__context strong {
+  color: var(--err-card-ink);
+}
 .chat__includes {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 0.9rem;
+  gap:  4px 16px;
+  margin-bottom:  8px;
 }
-
 .chat__include {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.76rem;
-  color: var(--text-muted);
-}
-
-.chat__composer-row {
-  display: flex;
-  gap: 6px;
-  align-items: flex-end;
-}
-
-.chat__input {
-  flex: 1 1 auto;
-  resize: vertical;
-  min-height: 2.2rem;
-  padding: 0.4rem 0.5rem;
-  background: var(--bg-elevated);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-family: inherit;
-  font-size: 0.85rem;
-  line-height: 1.4;
-}
-
-.chat__send {
-  flex: 0 0 auto;
-  align-self: stretch;
-}
-
-/* Footer model bar -------------------------------------------------------- */
-.chat__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.7rem;
-  padding: 0.3rem 0.7rem;
-  border-top: 1px solid var(--border);
-  background: var(--bg-sunken);
-  flex: 0 0 auto;
-  font-size: 0.72rem;
-}
-
-.chat__footer-select {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  color: var(--text-muted);
+  gap:  8px;
+  font-size: 12.5px;
+  color: var(--err-card-muted2);
+}
+.chat__include input {
+  accent-color: var(--err-card-go);
+}
+.chat__composer-row {
+  display: flex;
+  gap:  8px;
+  align-items: flex-end;
+}
+.chat__input {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  border: 1px solid var(--err-card-control);
+  border-radius: 8px;
+  padding:  8px 12px;
+  background: var(--ai-input-bg);
+  color: var(--err-card-ink);
+  font: inherit;
+  /* 16px stops iOS zooming into the box. */
+  font-size: inherit;
+}
+.shell[data-size='phone'] .chat__input {
+  font-size: 16px;
+}
+.chat__input::placeholder {
+  color: var(--err-card-muted);
+}
+.chat__input:focus-visible {
+  outline: 2px solid var(--err-card-go);
+  outline-offset: 0;
+}
+.chat__send {
+  min-height: 36px;
 }
 
-.chat__footer-label {
-  font-size: 0.66rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+/* ── The AI's controls in the sheet bar ─────────────────────────────────── */
+.ai-bar-slot {
+  display: contents;
 }
-
-.chat__footer-select select {
-  padding: 0.1rem 0.3rem;
-  background: var(--bg-elevated);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  font-family: inherit;
-  font-size: 0.72rem;
+.chat-bar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap:  4px;
+  margin-left:  auto;
+  font-family: var(--font-ui);
+}
+.chat-bar__chip {
+  display: inline-flex;
+  align-items: center;
+  gap:  8px;
+  height: var(--d-seg-h, 30px);
+  padding:  0 8px;
+  border: 1px solid var(--err-card-control);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--con-ink);
+  font: 600 12.5px var(--font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chat-bar__chip:hover,
+.chat-bar__icon:hover {
+  background: var(--con-hover);
+}
+.chat-bar__model {
+  color: var(--con-ink2);
+  font-weight: 500;
+}
+.chat-bar__icon {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--con-ink2);
+  font-size: 15px;
+  cursor: pointer;
+}
+.chat-bar__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-direction: column;
+  gap:  8px;
+  padding:  12px 16px;
+  background: var(--err-card-bg);
+  border: 1px solid var(--err-card-control);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px var(--ai-shadow);
+  color: var(--err-card-ink);
+}
+.chat-bar__field {
+  display: flex;
+  flex-direction: column;
+  gap:  4px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.chat-bar__field select {
+  color-scheme: dark;
+  min-height: 32px;
+  border: 1px solid var(--err-card-control);
+  border-radius: 6px;
+  background: var(--ai-input-bg);
+  color: var(--err-card-ink);
+  font: 500 13px var(--font-ui);
+  padding:  0 8px;
+}
+.chat-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap:  8px;
+  padding-top:  8px;
+  border-top: 1px solid var(--err-card-line);
+}
+.chat-bar__off {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding:  0;
+  color: var(--err-card-link);
+  font: 600 12.5px var(--font-ui);
   cursor: pointer;
 }
 
-/* Footer quick actions: Clear + the ⚙ that opens Settings → Chat (issue #83).
- * Pushed to the right so the provider/model selects stay left. */
-.chat__footer-actions {
+/* ── In the editor: the lines Ask AI just changed ───────────────────────── */
+.monaco-editor .snk-ai-changed {
+  background: var(--ai-changed-bg);
+}
+.monaco-editor .snk-ai-changed-gutter {
+  background: var(--success, var(--ai-changed-mark));
+  width: 4px !important;
+  margin-left:  4px;
+  border-radius: 2px;
+}
+.snk-ai-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-left: auto;
+  gap:  8px;
+  margin-left:  16px;
+  padding:  4px 4px 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--fl-float-shadow);
+  font: 600 12px var(--font-ui);
+  white-space: nowrap;
 }
-
-.chat__footer-warn {
-  font-size: 0.66rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--danger-ink, #c0392b);
+.snk-ai-chip button {
+  border: 1px solid var(--border-control, var(--border));
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: 600 12px var(--font-ui);
+  padding:  4px 8px;
+  cursor: pointer;
+}
+.chat__text code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: var(--ai-code-tint);
+  padding:  0 4px;
+  border-radius: 3px;
+}
+/* The bar names the model on a wide screen, the AI on a phone. */
+.chat-bar__provider {
+  display: none;
+}
+.csheet__bar .chat-bar__provider {
+  display: inline;
 }
