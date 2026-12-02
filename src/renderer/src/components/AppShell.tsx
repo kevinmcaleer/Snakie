@@ -34,6 +34,7 @@ const RobotDockPanel = lazy(() => import('./RobotDockPanel'))
 const SpriteEditor = lazy(() => import('./SpriteEditor').then((m) => ({ default: m.SpriteEditor })))
 import { MiniViewer } from './MiniViewer'
 import { FloatingBoard } from './FloatingBoard'
+import { WideSheet } from './WideSheet'
 import { InstrumentRail } from './InstrumentRail'
 import { useTheme } from '../hooks/useTheme'
 import { Toolbar } from './Toolbar'
@@ -86,6 +87,7 @@ import {
   dispatchOpenFind,
   dispatchOpenHelp,
   HELP_EVENT,
+  MENU_COMMAND_EVENT,
   OPEN_VIEW_EVENT,
   type OpenViewDetail,
   NEED_LIBRARY_EVENT,
@@ -1837,7 +1839,7 @@ export function AppShell(): JSX.Element {
   }, [saveActive])
 
   useEffect(() => {
-    const off = window.api.menu.onCommand((id) => {
+    const handle = (id: unknown): void => {
       runMenuCommand(id, {
         switchWorkspace: (target) => switchWorkspaceRef.current(target),
         setDensity: (d) => setDensityRef.current(d),
@@ -1909,8 +1911,15 @@ export function AppShell(): JSX.Element {
         openFind: () => dispatchOpenFind(false),
         openSettings: () => window.dispatchEvent(new CustomEvent(OPEN_SETTINGS_EVENT))
       })
-    })
-    return off
+    }
+    const off = window.api.menu.onCommand(handle)
+    // Action links (#1392) run menu commands through the same handlers.
+    const onLocal = (e: Event): void => handle((e as CustomEvent<unknown>).detail)
+    window.addEventListener(MENU_COMMAND_EVENT, onLocal)
+    return () => {
+      off()
+      window.removeEventListener(MENU_COMMAND_EVENT, onLocal)
+    }
   }, [
     openFolder,
     openFolderPath,
@@ -2165,26 +2174,50 @@ export function AppShell(): JSX.Element {
                     collapsible
                     collapsedSize={0}
                     defaultSize={initialSizes.current.v[1]}
-                    // Small screens: the sheet minimises to just its bar (a pixel
-                    // height — a few percent of a tall phone), so the floor is low
-                    // and sheet-snap.ts sets the real stops.
-                    minSize={compact ? 4 : 22}
+                    // The sheet (phone and wide alike) minimises to just its bar (a
+                    // pixel height, a few percent of the column), so the floor is
+                    // low and sheet-snap.ts sets the real stops.
+                    minSize={4}
                     onCollapse={() => layout.setCollapsed('shell', true)}
                     onExpand={() => layout.setCollapsed('shell', false)}
                   >
-                    <ShellPanel
-                      chatOpen={!rightCollapsed}
-                      board={
-                        !compact && dockWorkspace ? (
-                          <MiniViewer source={boardSource} isPython={boardIsPython} large />
-                        ) : undefined
-                      }
-                      boardShown={boardSheet}
-                      onShowBoard={(shown) => (shown ? openBoardSheet() : setBoardSheet(false))}
-                      onCollapse={() => {
-                        if (!exitFocus()) toggle(shellRef)
-                      }}
-                    />
+                    {/* Wide screens: the console is a pull-up sheet over the code,
+                        like the phone's (WideSheet). Small screens keep the
+                        CompactSheet below, which sits on the same panel. */}
+                    {compact ? (
+                      <ShellPanel
+                        chatOpen={!rightCollapsed}
+                        board={
+                          !compact && dockWorkspace ? (
+                            <MiniViewer source={boardSource} isPython={boardIsPython} large />
+                          ) : undefined
+                        }
+                        boardShown={boardSheet}
+                        onShowBoard={(shown) => (shown ? openBoardSheet() : setBoardSheet(false))}
+                        onCollapse={() => {
+                          if (!exitFocus()) toggle(shellRef)
+                        }}
+                      />
+                    ) : (
+                      <WideSheet
+                        size={() => vGroupRef.current?.getLayout()[1] ?? 0}
+                        onSize={setSheetSize}
+                      >
+                        <ShellPanel
+                          chatOpen={!rightCollapsed}
+                          board={
+                            !compact && dockWorkspace ? (
+                              <MiniViewer source={boardSource} isPython={boardIsPython} large />
+                            ) : undefined
+                          }
+                          boardShown={boardSheet}
+                          onShowBoard={(shown) => (shown ? openBoardSheet() : setBoardSheet(false))}
+                          onCollapse={() => {
+                            if (!exitFocus()) toggle(shellRef)
+                          }}
+                        />
+                      </WideSheet>
+                    )}
                     {compact && (
                       <CompactSheet
                         tab={dockWorkspace || sheetTab === 'lesson' ? sheetTab : 'console'}

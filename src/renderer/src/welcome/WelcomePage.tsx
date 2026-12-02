@@ -1,17 +1,11 @@
 import { useMemo, type JSX, type MouseEvent } from 'react'
-import { parseActionLink, type SnakieAction } from '../lib/action-link'
+import { dispatchAction, parseActionLink } from '../lib/action-link'
 import { renderWelcomeHtml } from './welcome-html'
-import { formatCourseLink } from '../lib/course-link'
-import { dispatchDeviceAction } from '../components/device-bus'
-import { dispatchOpenView } from '../components/editorBridge'
-import { useWorkspace } from '../store/workspace'
-import { useWorkspaceLayout } from '../store/layout'
-import { STARTER_CODE, STARTER_NAME } from '../store/starter-file'
-import { setVirtualChosen } from '../lib/board-choice'
 import { selectSections, splitAtRoles, welcomeMarkdown } from './welcome-content'
-import { deactivateWelcome, setShowOnStartup, useWelcome } from './welcome-store'
+import { setShowOnStartup, useWelcome } from './welcome-store'
 import { showsOnStartup } from './welcome-state'
 import { SNAKIE_MARK_BODY, SNAKIE_MARK_VIEWBOX } from '../components/snakie-mark'
+import '../components/ActionLink.css'
 import './WelcomePage.css'
 
 /**
@@ -24,8 +18,6 @@ const WELCOME_MARK = SNAKIE_MARK_BODY.replace(/snakie-mark/g, 'snakie-mark-welco
 
 export function WelcomePage(): JSX.Element {
   const { prefs } = useWelcome()
-  const { openFiles, setActive, openBuffer } = useWorkspace()
-  const layout = useWorkspaceLayout()
 
   const [top, bottom] = useMemo(() => {
     const md = selectSections(welcomeMarkdown(null), prefs.won)
@@ -33,55 +25,15 @@ export function WelcomePage(): JSX.Element {
     return [renderWelcomeHtml(a), renderWelcomeHtml(b)]
   }, [prefs.won])
 
-  const bringStarter = (): void => {
-    const starter = openFiles.find((f) => f.name === STARTER_NAME)
-    if (starter) setActive(starter.id)
-    else openBuffer(STARTER_NAME, STARTER_CODE)
-    deactivateWelcome()
-  }
-
-  const run = (action: SnakieAction): void => {
-    switch (action.kind) {
-      case 'run-starter':
-        bringStarter()
-        // The card says this runs on the virtual board when no board is plugged
-        // in, so pressing it is that choice (#1396 still asks everywhere else).
-        // A real board that is plugged in still comes first.
-        setVirtualChosen(true)
-        // Let the starter become the active file before the toolbar's Run
-        // (which runs the active file) picks it up.
-        requestAnimationFrame(() => window.setTimeout(() => dispatchDeviceAction('run'), 0))
-        return
-      case 'open-starter':
-        bringStarter()
-        return
-      case 'connect':
-        dispatchDeviceAction('connect')
-        return
-      case 'learn':
-        if (action.courseId) {
-          const hash = formatCourseLink(action.courseId, action.lessonIndex)
-          if (window.location.hash !== hash) window.location.hash = hash
-        }
-        dispatchOpenView('learn')
-        return
-      case 'workspace':
-        layout.switchWorkspace(action.workspace)
-        return
-      case 'view':
-        dispatchOpenView(action.view)
-        return
-    }
-  }
-
   const onClick = (e: MouseEvent<HTMLDivElement>): void => {
     const a = (e.target as HTMLElement).closest?.('a') as HTMLAnchorElement | null
     if (!a) return
     const href = a.dataset.action
     if (href) {
       e.preventDefault()
-      const action = parseActionLink(href)
-      if (action) run(action)
+      // Welcome is Snakie's own content, so its links are bundled-trust.
+      const action = parseActionLink(href, 'bundled')
+      if (action) dispatchAction(action)
       return
     }
     const ext = a.getAttribute('href') ?? ''

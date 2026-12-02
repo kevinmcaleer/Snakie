@@ -11,7 +11,7 @@ The starter code, one line at a time:
 
 ### Try it
 
-1. Press Run ▶ when you're ready. No board? Choose **Use the virtual board**.
+1. Got a board? [Connect a board](snakie:connect) first. No board? Choose **Use the virtual board** when you press Run.
 2. Press **Run ▶**.
 3. Read the console — it should say `LED value: 1`.
 4. Open the **Board View** to see pin 25 light up on the drawing.
@@ -26,5 +26,7 @@ print("Now:", led.value())
 ```
 
 Run again. Did the second number drop to `0`? You just turned your pin back off.
+
+Want more? [Open the fade example](snakie:open-example/fade) to make the LED glow up and down.
 
 > `on()` and `off()` are just friendly words for the numbers `1` and `0` — the board only ever thinks in on/off.

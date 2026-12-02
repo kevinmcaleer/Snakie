@@ -1,0 +1,1 @@
+- **Phone and tablet console sheet has one smooth rounded top (#1406).** 

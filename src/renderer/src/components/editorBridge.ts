@@ -71,6 +71,17 @@ export function dispatchOpenView(view: OpenViewDetail['view']): void {
 }
 
 /**
+ * Run an application-menu command from inside the renderer (#1392): the shell
+ * hands it to the same dispatcher the menu's own clicks go through, so an
+ * action link and a menu item can never do two different things.
+ */
+export const MENU_COMMAND_EVENT = 'snakie:menu-command'
+
+export function dispatchMenuCommand(id: string): void {
+  window.dispatchEvent(new CustomEvent<string>(MENU_COMMAND_EVENT, { detail: id }))
+}
+
+/**
  * "Reveal this instrument in the dock" (#1013, epic #1007).
  *
  * Fired by the block canvas when a learner drags out a block that belongs to an
