@@ -1944,6 +1944,18 @@ body {
   opacity: 0.85;
 }
 
+/* While a page (Welcome, the instrument catalogue) is in front, the editor
+   underneath stays mounted, so Monaco and Blockly keep their state and size,
+   but nothing of it may show through. Blockly's toolbox, flyout and the
+   "What block is this?" zone sit above the page's z-index and set their own
+   visibility inline, so the blocks canvas is hidden outright. Monaco stays
+   covered by the page as before (hiding it too breaks tests and tools that
+   wait for the editor to be visible). */
+.region__body--page .blocks-canvas,
+.region__body--page .blocks-canvas * {
+  visibility: hidden !important;
+}
+
 /* The Electronics / Build side panel's drag edge (one side-panel width). */
 .shell__solo-resize {
   position: absolute;

@@ -124,6 +124,98 @@
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
+/* The role question (#1393): three quiet choices, folding to one line. */
+.welcome-role {
+  margin: 24px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line, var(--border));
+}
+
+.welcome-role__q {
+  margin: 0 0 12px;
+  font-size: var(--d-row-font);
+  font-weight: 700;
+  color: var(--head, var(--text));
+}
+
+.welcome-role__q span {
+  font-weight: 400;
+  color: var(--txt3, var(--text-muted));
+}
+
+.welcome-role__opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.welcome-role__opt {
+  flex: 1 1 150px;
+  min-width: 0;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line, var(--border));
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: 600 var(--d-row-font) var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.welcome-role__opt small {
+  font-size: var(--d-btn-sm-font);
+  font-weight: 400;
+  color: var(--txt3, var(--text-muted));
+}
+
+.welcome-role__opt:hover {
+  border-color: var(--txt3, var(--text-muted));
+}
+
+.welcome-role__opt.is-on {
+  background: var(--sel);
+  color: var(--sel-ink);
+  border-color: transparent;
+  box-shadow: 0 0 0 1.5px var(--sel-ring);
+}
+
+.welcome-role__opt:focus-visible,
+.welcome-role__link:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.welcome-role__hint {
+  margin: 8px 0 0;
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt3, var(--text-muted));
+}
+
+.welcome-role__set {
+  margin: 20px 0 0;
+  font-size: var(--d-seg-font);
+  color: var(--txt3, var(--text-muted));
+}
+
+.welcome-role__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--greentext, var(--green));
+  cursor: pointer;
+}
+
+.welcome-role__link:hover {
+  text-decoration: underline;
+}
+
 /* "Next step" list items: icon, link, description. */
 .welcome__md ul {
   list-style: none;
@@ -207,6 +299,17 @@
   }
   .welcome__md blockquote {
     padding: 16px 16px 6px;
+  }
+  .welcome-role__opts {
+    flex-wrap: nowrap;
+  }
+  .welcome-role__opt {
+    flex: 1 1 0;
+    align-items: center;
+    padding: 8px;
+  }
+  .welcome-role__opt small {
+    display: none;
   }
 }
 

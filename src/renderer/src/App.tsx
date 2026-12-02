@@ -17,6 +17,7 @@ import { IS_WEB } from './lib/env'
 import { SESSION } from './lib/first-minute'
 import { StarterFile } from './components/StarterFile'
 import { ActionRunner } from './components/ActionRunner'
+import { RoleWatcher } from './components/RoleWatcher'
 import { OpenFromUrl } from './code-embed/OpenFromUrl'
 import { CourseBuilderProvider } from './store/course-builder'
 import { CourseFromUrl } from './components/CourseFromUrl'
@@ -69,6 +70,8 @@ function App(): JSX.Element {
                       {/* Does what a `snakie:` action link in Welcome or a
                         lesson says (#1392). */}
                       <ActionRunner />
+                      {/* Folds the Welcome role question once the user is busy (#1393). */}
+                      <RoleWatcher />
                     </CourseBuilderProvider>
                     </TutorialsProvider>
                   </ConsoleProvider>

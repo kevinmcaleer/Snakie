@@ -107,6 +107,8 @@ export interface MenuCommandDeps {
   showWhatsNew: () => void
   /** Bring back the Welcome tab (#1391). */
   showWelcome: () => void
+  /** Open Welcome at the role question (#1393): student, maker or teacher. */
+  chooseRole: () => void
   /** Export the whole project as a PDF (#1114). Reaches the TOOLBAR's print
    *  button, which owns the busy state and the error surface — a second
    *  implementation here would drift from the one the button runs. */
@@ -165,6 +167,7 @@ export function menuCommandHandlers(
     'help.snakieHelp': () => deps.showHelp(),
     'help.whatsNew': () => deps.showWhatsNew(),
     'help.welcome': () => deps.showWelcome(),
+    'help.chooseRole': () => deps.chooseRole(),
     'help.shortcuts': () => deps.showShortcuts()
   } as Record<RendererMenuCommand, () => void>
   // Derived from the slot list, like the workspaces below: the submenu's ids are

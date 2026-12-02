@@ -49,6 +49,7 @@ thing. Only commands that open or show something can be linked:
 `file.new`, `device.connect`, `tools.flasher`, `tools.boardFinder`,
 `tools.partsCatalog`, `tools.spriteEditor`, `tools.find`, `tools.settings`,
 `help.shortcuts`, `help.snakieHelp`, `help.whatsNew`, `help.welcome`,
+`help.chooseRole`,
 `workspace.show.<blocks|code|board|robot>` and
 `view.density.<comfortable|compact>`.
 

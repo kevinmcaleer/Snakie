@@ -78,6 +78,7 @@ import { menuStateFrom } from '../../../shared/menu-commands'
 import { ShortcutSheet } from './ShortcutSheet'
 import { openWhatsNew } from '../whatsnew/useWhatsNew'
 import { showWelcome } from '../welcome/welcome-store'
+import { unfoldRoleChoice } from '../lib/role'
 import { IS_WEB } from '../lib/env'
 import { StatusBar } from './StatusBar'
 import { SettingsDialog, type SettingsTab } from './SettingsDialog'
@@ -1926,6 +1927,10 @@ export function AppShell(): JSX.Element {
         showHelp: () => dispatchOpenHelp(''),
         showWhatsNew: openWhatsNew,
         showWelcome,
+        chooseRole: () => {
+          unfoldRoleChoice()
+          showWelcome()
+        },
         // --- Tools (#917) ---------------------------------------------------
         // The first two are the status bar's; the rest already answer to an
         // event, which is the one-line case this dispatcher was built for.

@@ -1,7 +1,8 @@
 # Welcome tab content
 
 The Welcome tab (#1391) is rendered from the markdown files in `content/`, so it
-can change without a code change. `default.md` is shown until a role is chosen.
+can change without a code change. `default.md` is the page; `student.md`,
+`maker.md` and `teacher.md` replace the part below the role choice.
 
 ## What you can write
 
@@ -11,7 +12,10 @@ can change without a code change. `default.md` is shown until a role is chosen.
   the first line, a short description on the next.
 - `<!-- before-first-win -->` … `<!-- after-first-win -->` … `<!-- end -->`
   show one part until the user's first run reaches a board, and the other after.
-- `<!-- roles -->` marks where the optional role choice goes.
+- `<!-- roles -->` marks where the optional role choice goes. Below it, a role
+  (student, maker, teacher) shows `content/<role>.md` instead: a role file holds
+  only that part, so the start card stays the same for everyone. See
+  [`docs/roles.md`](../../../../docs/roles.md).
 
 ## Action links
 

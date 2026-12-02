@@ -67,6 +67,7 @@ function deps(): {
     showHelp: () => rec.fired.push('showHelp'),
     showWhatsNew: () => rec.fired.push('showWhatsNew'),
     showWelcome: () => rec.fired.push('showWelcome'),
+    chooseRole: () => rec.fired.push('chooseRole'),
     openFlasher: () => rec.fired.push('openFlasher'),
     openBoardFinder: () => rec.fired.push('openBoardFinder'),
     openPartsCatalog: () => rec.fired.push('openPartsCatalog'),
@@ -130,6 +131,12 @@ describe('menu command union ↔ renderer dispatcher (#914)', () => {
     const rec = deps()
     menuCommandHandlers(rec.d)['help.whatsNew']()
     expect(rec.fired).toEqual(['showWhatsNew'])
+  })
+
+  it('help.chooseRole opens Welcome at the role question (#1393)', () => {
+    const rec = deps()
+    menuCommandHandlers(rec.d)['help.chooseRole']()
+    expect(rec.fired).toEqual(['chooseRole'])
   })
 
   it('help.welcome brings back the Welcome tab (#1391)', () => {

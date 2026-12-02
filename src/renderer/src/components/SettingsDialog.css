@@ -276,3 +276,24 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* The class bookmark under "What brings you here" (#1393). */
+.settings-role__link code {
+  font-family: var(--font-mono);
+  font-size: var(--d-btn-sm-font);
+  word-break: break-all;
+}
+
+.settings-role__copy {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--greentext, var(--green));
+  cursor: pointer;
+}
+
+.settings-role__copy:hover {
+  text-decoration: underline;
+}

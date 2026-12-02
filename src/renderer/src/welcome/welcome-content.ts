@@ -54,3 +54,13 @@ export function splitAtRoles(md: string): [string, string] {
   if (!m) return [md, '']
   return [md.slice(0, m.index), md.slice(m.index + m[0].length)]
 }
+
+/**
+ * The part below the role choice for `role` (#1393): `content/<role>.md` when
+ * there is one, otherwise what the default content has below its marker. A
+ * role file holds only that part; the start card above is the same for all.
+ */
+export function roleSection(md: string, role: string | null, files = contentFiles()): string {
+  const below = splitAtRoles(md)[1]
+  return (role && files[role]) || below
+}
