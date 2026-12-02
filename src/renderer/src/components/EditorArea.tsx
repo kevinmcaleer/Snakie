@@ -15,6 +15,7 @@ import { useViewportSize } from '../hooks/useViewportSize'
 import { useCourseBuilder } from '../store/course-builder'
 import { IClose, IHat } from './course-icons'
 import { deactivateWelcome, useWelcome } from '../welcome/welcome-store'
+import { deactivateHelpTab, useHelpTab } from '../help/help-tab-store'
 import { blurCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 
 export interface EditorAreaProps {
@@ -54,6 +55,8 @@ const BlocksSplit = lazy(() => import('./BlocksSplit'))
 const LessonEditor = lazy(() => import('./LessonEditor').then((m) => ({ default: m.LessonEditor })))
 // The Welcome tab's page (#1391): markdown in reading mode, over the editor.
 const WelcomePage = lazy(() => import('../welcome/WelcomePage'))
+// A Help article opened as a tab (#1511), over the editor the same way.
+const HelpTabPage = lazy(() => import('../help/HelpTabPage'))
 const BlocksStart = lazy(() => import('./BlocksStart'))
 const InstrumentCatalog = lazy(() => import('./InstrumentCatalog'))
 
@@ -96,7 +99,10 @@ export function EditorArea({
   }, [activeId])
   // …and the catalogue coming to the front takes it from the Welcome tab.
   useEffect(() => {
-    if (catalogTab.focused) deactivateWelcome()
+    if (catalogTab.focused) {
+      deactivateWelcome()
+      deactivateHelpTab()
+    }
   }, [catalogTab.focused])
   const layout = useWorkspaceLayout()
   const { setBlocksBoth } = layout
@@ -148,15 +154,27 @@ export function EditorArea({
     if (lastActive.current === activeId) return
     lastActive.current = activeId
     deactivateWelcome()
+    deactivateHelpTab()
   }, [activeId])
-  // The Welcome tab and the lesson take turns at the front too.
+  // The Welcome tab, the Help tab and the lesson take turns at the front too.
+  const helpTab = useHelpTab()
   useEffect(() => {
-    if (welcome.active) setTabFocused(false)
+    if (welcome.active) {
+      setTabFocused(false)
+      deactivateHelpTab()
+    }
   }, [welcome.active, setTabFocused])
+  useEffect(() => {
+    if (helpTab.active) setTabFocused(false)
+  }, [helpTab.active, setTabFocused])
+
   // Picking a lesson in the builder outline brings the lesson to the front.
   const lessonFront = builder.tabFocused && builder.lesson ? builder.lesson.id : ''
   useEffect(() => {
-    if (lessonFront) deactivateWelcome()
+    if (lessonFront) {
+      deactivateWelcome()
+      deactivateHelpTab()
+    }
   }, [lessonFront])
 
   const floatBoard = useFloatBoard()
@@ -286,6 +304,7 @@ export function EditorArea({
             onClick={() => {
               blurCatalog()
               deactivateWelcome()
+              deactivateHelpTab()
               builder.setTabFocused(true)
             }}
             title={`Lesson ${builder.lessonIndex + 1}: ${lessonTab.title}`}
@@ -343,7 +362,7 @@ export function EditorArea({
                 <span>Chat</span>
               </button>
             )}
-            {showCode && !welcome.active && (
+            {showCode && !welcome.active && !helpTab.active && (
               <button
                 type="button"
                 className="btn btn--sm btn--ghost"
@@ -360,6 +379,11 @@ export function EditorArea({
         {welcome.active && (
           <Suspense fallback={null}>
             <WelcomePage />
+          </Suspense>
+        )}
+        {helpTab.active && (
+          <Suspense fallback={null}>
+            <HelpTabPage />
           </Suspense>
         )}
         {catalogTab.focused && (

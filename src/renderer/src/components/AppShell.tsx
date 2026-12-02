@@ -95,7 +95,8 @@ import {
   REVEAL_INSTRUMENT_EVENT,
   type HelpEventDetail,
   type NeedLibraryDetail,
-  type RevealInstrumentDetail
+  type RevealInstrumentDetail,
+  SHORTCUTS_EVENT
 } from './editorBridge'
 import { InstrumentLibBanner } from './InstrumentLibBanner'
 import { NoticeStack } from './Notice'
@@ -1785,6 +1786,11 @@ export function AppShell(): JSX.Element {
   // accelerator, so Electron catches it before Monaco does; this only holds
   // whether the sheet is showing.
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  useEffect(() => {
+    const show = (): void => setShortcutsOpen(true)
+    window.addEventListener(SHORTCUTS_EVENT, show)
+    return () => window.removeEventListener(SHORTCUTS_EVENT, show)
+  }, [])
 
   /**
    * The Board Finder on its own (#917).
