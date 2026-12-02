@@ -77,7 +77,8 @@ export const WELCOME_BESIDE_CARD_PX = 760
 /**
  * Should the full card wait as a chip so it doesn't cover a page in front
  * (the Welcome tab)? Only while that page is in front and the editor is too
- * narrow for both, e.g. with the Files panel and instrument dock open. A
+ * narrow for both, e.g. with the Files panel and instrument dock open. The
+ * caller also stops yielding after the first Run this session. A
  * running program (`peek`) still shows the card. (pure)
  */
 export function yieldToPage(pageInFront: boolean, editorWidth: number): boolean {

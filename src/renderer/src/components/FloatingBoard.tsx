@@ -25,6 +25,7 @@ import {
   type CaretMovedDetail
 } from '../lib/float-board'
 import { useWelcome } from '../welcome/welcome-store'
+import { useFirstMinute } from '../hooks/useFirstMinute'
 import './FloatingBoard.css'
 
 const RobotDockPanel = lazy(() => import('./RobotDockPanel').then((m) => ({ default: m.RobotDockPanel })))
@@ -77,8 +78,10 @@ export function FloatingBoard({
 
   // Keep clear of the Welcome tab (#1505): where the editor is too narrow for
   // Welcome and the full card side by side, the card waits as a chip while
-  // Welcome is in front. One click on the chip still grows it.
+  // Welcome is in front, until the first Run: then the board is the point.
+  // One click on the chip still grows it.
   const welcome = useWelcome()
+  const { ranThisSession } = useFirstMinute()
   const [layerWidth, setLayerWidth] = useState(0)
   const [grownOverPage, setGrownOverPage] = useState(false)
   useEffect(() => {
@@ -92,7 +95,8 @@ export function FloatingBoard({
   useEffect(() => {
     if (!welcome.active) setGrownOverPage(false)
   }, [welcome.active])
-  const yielding = !compact && !grownOverPage && yieldToPage(welcome.active, layerWidth)
+  const yielding =
+    !compact && !grownOverPage && !ranThisSession && yieldToPage(welcome.active, layerWidth)
 
   // Clear the caret: flip to the corner above/below while the caret is under the
   // card's home spot, and go back once it has moved away.
