@@ -171,8 +171,15 @@ export function SendToKevsrobotsDialog({ robot, svg, onClose }: SendToKevsrobots
               Put this wiring diagram and its parts list in one of your kevsrobots projects. Sign in with your
               kevsrobots account to choose the project.
             </p>
+            <p className="gh-pub__label">What will be shared</p>
+            <ul className="gh-pub__shared">
+              <li>This wiring diagram and its parts list</li>
+              <li>Your kevsrobots name, shown with it</li>
+            </ul>
             <p className="gh-pub__help">
-              Signing in is only for sending. Snakie never sends your code: your project links to it on GitHub.
+              It goes only into the project you pick, and people see it there when they can see that project on
+              kevsrobots.com. Snakie never sends your code: your project links to it on GitHub. Not now leaves
+              everything as it was.
             </p>
             {error && <p className="gh-pub__error" role="alert">{error}</p>}
             <div className="gh-pub__actions">

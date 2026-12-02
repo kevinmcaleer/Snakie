@@ -363,8 +363,9 @@ function CopilotSignIn({
       ) : (
         <>
           <p className="settings-section__hint">
-            Sign in with your GitHub account (needs an active Copilot subscription) — no personal
-            access token required.
+            Sign in with your GitHub account (needs an active Copilot subscription), with no personal
+            access token. Your questions, and any code you ask about, go to GitHub Copilot. Nothing is
+            sent until you ask something.
           </p>
           <div className="chat-settings__row">
             <button

@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { KrAccount, KrAppSwitcher } from '../src/renderer/src/vendor/kr-suite.js'
-import { KR_ACCOUNT_CHANGED, SuiteAccount, suiteUser } from '../src/renderer/src/components/SuiteBar'
+import { KR_ACCOUNT_CHANGED, SuiteAccount, accountButtonShown, suiteUser } from '../src/renderer/src/components/SuiteBar'
 import { KrAppSwitcher as SuiteSwitcher } from '../src/renderer/src/components/KrAppSwitcher'
 import type { KevsrobotsApi, KrStatus } from '../src/shared/kevsrobots-account'
 
@@ -100,36 +100,37 @@ describe('the app switcher', () => {
 })
 
 describe('the account button', () => {
-  it('shows signed out, with what signing in is for, and asks nothing until you press it', async () => {
+  it('is not there at all while signed out, and asks nothing (#1395)', async () => {
     const api = fakeApi({ signedIn: false })
     ;(window as unknown as { api: unknown }).api = { kevsrobots: api }
     act(() => root.render(<SuiteAccount />))
     await flush()
-    const el = host.querySelector('kr-account') as KrAccount
-    expect(el.user).toBeNull()
-    expect(shadow(el).querySelector('button')?.getAttribute('aria-label')).toBe('kevsrobots account: not signed in')
-    expect(el.textContent).toContain('Your code is never sent')
+    expect(host.querySelector('kr-account')).toBeNull()
     expect(api.signIn).not.toHaveBeenCalled()
+    expect(accountButtonShown({ signedIn: false })).toBe(false)
+    expect(accountButtonShown({ signedIn: true })).toBe(true)
   })
 
-  it('signs in when you choose to, then shows who you are', async () => {
+  it('appears once sharing signs you in, showing who you are', async () => {
     const api = fakeApi({ signedIn: false })
     ;(window as unknown as { api: unknown }).api = { kevsrobots: api }
     act(() => root.render(<SuiteAccount />))
     await flush()
+    expect(api.status).toHaveBeenCalledTimes(1)
+    // Send to kevsrobots / the Share sheet signs in, then announces it.
+    await api.signIn()
+    window.dispatchEvent(new CustomEvent(KR_ACCOUNT_CHANGED))
+    await flush()
+    await flush()
+    expect(api.status).toHaveBeenCalledTimes(2)
     const el = host.querySelector('kr-account') as KrAccount
-    el.show()
-    const signIn = shadow(el).querySelector('[data-act="sign-in"]') as HTMLButtonElement
-    expect(signIn.textContent).toBe('Sign in with kevsrobots')
-    act(() => signIn.click())
-    await flush()
-    await flush()
-    expect(api.signIn).toHaveBeenCalledTimes(1)
+    expect(el).not.toBeNull()
     expect(el.user).toMatchObject({ name: 'Kevin McAleer', username: 'kev' })
     expect(shadow(el).querySelector('button')?.textContent).toBe('KM')
+    expect(el.textContent).toContain('Your code is never sent')
   })
 
-  it('signs out', async () => {
+  it('signs out, and goes away', async () => {
     const api = fakeApi({ signedIn: true, user: { username: 'kev', name: 'Kev', picture: null, profileUrl: '' } })
     ;(window as unknown as { api: unknown }).api = { kevsrobots: api }
     act(() => root.render(<SuiteAccount />))
@@ -140,18 +141,7 @@ describe('the account button', () => {
     await flush()
     await flush()
     expect(api.signOut).toHaveBeenCalledTimes(1)
-    expect(el.user).toBeNull()
-  })
-
-  it('catches up when Send to kevsrobots signs you in', async () => {
-    const api = fakeApi({ signedIn: false })
-    ;(window as unknown as { api: unknown }).api = { kevsrobots: api }
-    act(() => root.render(<SuiteAccount />))
-    await flush()
-    expect(api.status).toHaveBeenCalledTimes(1)
-    window.dispatchEvent(new CustomEvent(KR_ACCOUNT_CHANGED))
-    await flush()
-    expect(api.status).toHaveBeenCalledTimes(2)
+    expect(host.querySelector('kr-account')).toBeNull()
   })
 
   it('stays signed in when kevsrobots could not say who as', () => {
@@ -165,7 +155,7 @@ describe('the toolbar', () => {
     const toolbar = readFileSync(join(__dirname, '../src/renderer/src/components/Toolbar.tsx'), 'utf8')
     const brand = toolbar.slice(toolbar.indexOf('toolbar__brand"'))
     expect(brand.slice(0, brand.indexOf('</div>'))).toContain('<KrAppSwitcher />')
-    // At the far right, held back only before a new user's first Run (#1391).
-    expect(toolbar).toMatch(/toolbar__side--end">[\s\S]*?\{!inviteRun && <SuiteAccount \/>\}\s*<\/div>/)
+    // At the far right; it decides for itself to show only when signed in (#1395).
+    expect(toolbar).toMatch(/toolbar__side--end">[\s\S]*?<SuiteAccount \/>\s*<\/div>/)
   })
 })

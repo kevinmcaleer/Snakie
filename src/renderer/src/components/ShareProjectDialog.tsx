@@ -340,7 +340,9 @@ export function ShareProjectDialog({ folder, summary, onClose, onSaveAsProject }
             {phase === 'signed-out' && (
               <>
                 <p className="gh-pub__help">
-                  Sign in with your kevsrobots account to make or update the page. Signing in is only for sharing.
+                  Sign in with your kevsrobots account to make or update the page. The things above go to
+                  kevsrobots.com with your kevsrobots name. A new page starts as a private draft that only you can
+                  see, until you publish it there. Signing in is only for sharing.
                 </p>
                 <div className="share__actions">
                   <button type="button" className="gh-pub__btn gh-pub__btn--primary" onClick={() => void signIn()}>
