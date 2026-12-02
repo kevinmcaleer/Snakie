@@ -31,6 +31,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o storybook-static",
     "parts:promote": "node scripts/promote-kevsrobots-parts.mjs",
+    "parts:checker": "node scripts/build-part-checker.mjs",
     "parts:modulino-meshes": "node scripts/modulino-mesh.mjs --all",
     "postinstall": "electron-builder install-app-deps && node scripts/resign-electron.mjs",
     "pack": "electron-vite build && electron-builder --dir",
