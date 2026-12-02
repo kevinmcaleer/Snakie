@@ -176,8 +176,9 @@ describe('course zip (#1428)', () => {
 describe('class links (#1427)', async () => {
   const { courseZipSource, courseLinkForZip, rawGithubUrl } = await import('../src/renderer/src/lib/course-actions')
   const { withLesson } = await import('../src/renderer/src/components/PublishCourseDialog')
-  it('reads kevsrobots codes and GitHub zip links, and refuses other hosts', () => {
-    expect(courseZipSource('kr:7KX2Q')?.url).toBe('https://projects.kevsrobots.com/api/courses/7KX2Q/course.zip')
+  it('reads GitHub zip links, and refuses other hosts', () => {
+    expect(courseZipSource('kr:7KX2Q')).toBeNull()
+    expect(courseZipSource('https://projects.kevsrobots.com/api/courses/7KX2Q/course.zip')).toBeNull()
     expect(courseZipSource('https://github.com/me/class/blob/main/pico.zip')?.url).toBe('https://raw.githubusercontent.com/me/class/main/pico.zip')
     expect(courseZipSource('https://example.com/pico.zip')).toBeNull()
     expect(courseZipSource('')).toBeNull()
