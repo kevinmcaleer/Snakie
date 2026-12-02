@@ -94,14 +94,15 @@ import {
   OPEN_VIEW_EVENT,
   type OpenViewDetail,
   NEED_LIBRARY_EVENT,
+  PROGRAM_RUN_EVENT,
   REVEAL_INSTRUMENT_EVENT,
   type HelpEventDetail,
   type NeedLibraryDetail,
+  type ProgramRunDetail,
   type RevealInstrumentDetail,
   SHORTCUTS_EVENT
 } from './editorBridge'
-import { InstrumentLibBanner } from './InstrumentLibBanner'
-import { NoticeStack } from './Notice'
+import { BoardLibChip, type BoardLibOffer } from './BoardLibChip'
 import { PARTS_CHANGED_EVENT } from './PartsPanel'
 import { isElectron } from '../lib/platform'
 import { TutorialPanel } from './TutorialPanel'
@@ -1070,6 +1071,21 @@ export function AppShell(): JSX.Element {
   const [libInstalling, setLibInstalling] = useState(false)
   const [libError, setLibError] = useState<string | null>(null)
 
+  // Is a program running on the board? The library probes below talk to the
+  // board over the raw REPL, and a probe that starts while a program loops is
+  // either blocked or reads nothing back. Read as "no version line", that made a
+  // board with the CURRENT library look out of date: on the virtual board, Run
+  // then Stop always offered "A newer Snakie … library" for both libraries. So a
+  // probe waits for the board to be idle, and one a Run interrupts is thrown away
+  // (the effect re-runs, and probes again, once the program stops).
+  const [programRunning, setProgramRunning] = useState(false)
+  useEffect(() => {
+    const onRun = (e: Event): void =>
+      setProgramRunning(!!(e as CustomEvent<ProgramRunDetail>).detail?.running)
+    window.addEventListener(PROGRAM_RUN_EVENT, onRun)
+    return () => window.removeEventListener(PROGRAM_RUN_EVENT, onRun)
+  }, [])
+
   // Reset the per-connection cache whenever the connection state flips, so a
   // newly connected (or reconnected) board is re-probed and a disconnect clears
   // any stale 'absent'/'present' result.
@@ -1089,7 +1105,7 @@ export function AppShell(): JSX.Element {
   // A resolved stat ⇒ found; a rejected stat (OSError on a missing path) ⇒ treat
   // as not-found for that path. Tolerant of any error → 'absent' (offer install).
   useEffect(() => {
-    if (!connected || libState !== 'unknown') return
+    if (!connected || programRunning || libState !== 'unknown') return
     let active = true
     const probe = (path: string): Promise<boolean> =>
       window.api.device
@@ -1150,7 +1166,7 @@ export function AppShell(): JSX.Element {
     return () => {
       active = false
     }
-  }, [connected, libState])
+  }, [connected, libState, programRunning])
 
   // Install action: read the bundled source, ensure /lib exists (tolerate
   // "already exists"), write /lib/instruments.py, then mark present (hiding the
@@ -1242,7 +1258,7 @@ export function AppShell(): JSX.Element {
   }, [deviceStatus.state, deviceStatus.path])
 
   useEffect(() => {
-    if (!connected || turtleLibState !== 'unknown') return
+    if (!connected || programRunning || turtleLibState !== 'unknown') return
     let active = true
     const probe = (path: string): Promise<boolean> =>
       window.api.device
@@ -1286,7 +1302,7 @@ export function AppShell(): JSX.Element {
     return () => {
       active = false
     }
-  }, [connected, turtleLibState])
+  }, [connected, turtleLibState, programRunning])
 
   const installTurtleLib = useCallback((): void => {
     if (turtleLibInstalling) return
@@ -1336,6 +1352,56 @@ export function AppShell(): JSX.Element {
     installState: turtleLibState,
     dismissed: turtleLibDismissed
   })
+
+  // What the toolbar's library chip offers. A new user's first minute stays
+  // quiet (#1361): the chip waits for their first Run, like the other extras.
+  const libOffers = useMemo((): BoardLibOffer[] => {
+    if (pipHeld) return []
+    const offers: BoardLibOffer[] = []
+    if (showLibBanner)
+      offers.push({
+        key: 'instruments',
+        name: 'instrument',
+        outdated: libState === 'outdated',
+        installing: libInstalling,
+        error: libError,
+        detail:
+          libState === 'outdated'
+            ? 'Gets the latest instruments (buzzer, scanners, …) and fixes onto your board.'
+            : 'Lets your program stream live scope, meter and plotter readings.',
+        onInstall: installInstrumentsLib,
+        onDismiss: dismissLibBanner
+      })
+    if (showTurtleLibBanner)
+      offers.push({
+        key: 'turtle',
+        name: 'turtle',
+        outdated: turtleLibState === 'outdated',
+        installing: turtleLibInstalling,
+        error: turtleLibError,
+        detail:
+          turtleLibState === 'outdated'
+            ? 'Gets the latest turtle graphics fixes onto your board.'
+            : 'Lets your program draw with forward(), right() and friends.',
+        onInstall: installTurtleLib,
+        onDismiss: dismissTurtleLibBanner
+      })
+    return offers
+  }, [
+    pipHeld,
+    showLibBanner,
+    libState,
+    libInstalling,
+    libError,
+    installInstrumentsLib,
+    dismissLibBanner,
+    showTurtleLibBanner,
+    turtleLibState,
+    turtleLibInstalling,
+    turtleLibError,
+    installTurtleLib,
+    dismissTurtleLibBanner
+  ])
 
   // --- Parts import check (#166) ---------------------------------------------
   // The project's placed parts may link MicroPython libraries. When the board
@@ -1653,10 +1719,13 @@ export function AppShell(): JSX.Element {
   // version check, meets the problem again as a traceback they cannot act on.
   // Un-dismissing is the whole fix: the install button is already built, already
   // queued behind the other device work, and already knows what to write.
+  const [libChipOpenSignal, setLibChipOpenSignal] = useState(0)
   const needLibraryRef = useRef<(library: 'instruments' | 'turtle') => void>(() => {})
   needLibraryRef.current = (library: 'instruments' | 'turtle'): void => {
     if (library === 'turtle') setTurtleLibDismissed(false)
     else setLibDismissed(false)
+    // Open the card too: the traceback is the moment they need the button.
+    setLibChipOpenSignal((n) => n + 1)
   }
   useEffect(() => {
     const handler = (e: Event): void => {
@@ -2008,47 +2077,13 @@ export function AppShell(): JSX.Element {
       data-menu-open={phone && menuOpen ? '' : undefined}
       data-solo={soloWorkspace ? '' : undefined}
     >
-      {/* Top-of-screen manila notification offering a one-click install of the
-          instrument library onto the connected board (#108). Topmost element of
-          `.shell` (a column flex) so it reads as a full-width banner above the
-          toolbar; shown whenever a board is connected and its library is missing
-          or out of date (not tied to the dock), unless dismissed this connection. */}
-      {/* Persistent live region so a banner is ANNOUNCED when it appears: the
-          container stays mounted (empty when no banner is shown), so screen
-          readers pick up the injected banner text (a11y, #188). */}
-      {/* #621: notices stack as compact one-line rows, so two showing at once
-          costs two lines instead of two paragraphs. Each Notice announces itself
-          politely, so the group needs no aria-live of its own. */}
       {/* Previewing a course as a pupil (#1424): a calm row above the toolbar. */}
       <CoursePreviewBanner />
-      <NoticeStack>
-        {showLibBanner && (
-          <InstrumentLibBanner
-            installing={libInstalling}
-            error={libError}
-            outdated={libState === 'outdated'}
-            onInstall={installInstrumentsLib}
-            onDismiss={dismissLibBanner}
-          />
-        )}
-        {/* #1003: the turtle graphics library is a separate optional install — a
-            program can `import instruments` without ever using `turtle`. */}
-        {showTurtleLibBanner && (
-          <InstrumentLibBanner
-            installing={turtleLibInstalling}
-            error={turtleLibError}
-            outdated={turtleLibState === 'outdated'}
-            onInstall={installTurtleLib}
-            onDismiss={dismissTurtleLibBanner}
-            libraryName="turtle"
-            detail="Install it to draw with forward()/right()/etc from your program."
-            updateDetail="Update your board to get the latest turtle graphics fixes."
-          />
-        )}
-        {/* #166's parts check rides in the editor's Drivers chip now (see
-            EditorArea): as a row here it pushed the whole app down. */}
-      </NoticeStack>
-      <Toolbar />
+      {/* The board-library offers (#108, #1003) are a chip in the toolbar, not
+          rows above it: as full-width notices they pushed the code down. */}
+      <Toolbar
+        boardNotices={<BoardLibChip offers={libOffers} openSignal={libChipOpenSignal} />}
+      />
       <LessonSeeder />
 
       <div className="shell__body shell__main">

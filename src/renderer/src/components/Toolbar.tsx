@@ -110,7 +110,15 @@ const SNAKE_LOGO = (
  * (#592) — each panel owns its own collapse control. Settings + the theme picker
  * live on the activity bar.
  */
-export function Toolbar(): JSX.Element {
+export function Toolbar({
+  boardNotices
+}: {
+  /**
+   * Board notices that must not push the app down (the library chip): shown in
+   * the toolbar's right-hand side, before the account button.
+   */
+  boardNotices?: ReactNode
+} = {}): JSX.Element {
   const status = useDeviceStatus()
   const { openFiles, activeId, currentFolder, newFile, saveFile } = useWorkspace()
   const { markRun } = useConsole()
@@ -402,6 +410,7 @@ export function Toolbar(): JSX.Element {
       {/* Balances the left side so the switcher stays centred, and holds the
           kevsrobots account button at the far right. */}
       <div className="toolbar__side toolbar__side--end">
+        {boardNotices}
         {/* Shows only once someone is signed in (#1395): sign-in is asked for
             only when they choose to share. See docs/design/sign-in.md. */}
         <SuiteAccount />

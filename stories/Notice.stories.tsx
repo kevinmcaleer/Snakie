@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Notice, NoticeStack } from '@renderer/components/Notice'
+import { Notice } from '@renderer/components/Notice'
 
 /**
  * Notice banner: the app's `Notice` (one clamped line, the action on it, the
@@ -41,14 +41,5 @@ export const OnTheBoardView: Story = {
     <div style={{ background: 'var(--blueprint)', padding: 16, borderRadius: 8 }}>
       <Notice {...args} />
     </div>
-  )
-}
-
-export const Stack: Story = {
-  render: () => (
-    <NoticeStack>
-      <Notice summary="2 parts need drivers." action={{ label: 'Install', onClick: () => {} }} />
-      <Notice tone="error" summary="main.py imports a module that is not on the board: ssd1306." />
-    </NoticeStack>
   )
 }

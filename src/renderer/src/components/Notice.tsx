@@ -116,11 +116,3 @@ export function Notice({
     </div>
   )
 }
-
-/**
- * Container for one or more {@link Notice}s. Announces politely as a group, so
- * several notices appearing at once don't each interrupt a screen reader.
- */
-export function NoticeStack({ children }: { children: ReactNode }): JSX.Element {
-  return <div className="notice-stack">{children}</div>
-}

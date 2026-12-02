@@ -9,12 +9,6 @@
  * plain secondary button. An error is not a warning, so it drops the amber:
  * a red spine on a faint red fill. */
 
-.notice-stack {
-  display: flex;
-  flex-direction: column;
-  flex: 0 0 auto;
-}
-
 .notice {
   position: relative;
   flex: 0 0 auto;
