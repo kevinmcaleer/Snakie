@@ -3,6 +3,7 @@ import { Terminal as XTerm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { makeTelemetryFilter } from './terminal-telemetry'
+import { announceConsoleText } from '../lib/console-reveal'
 
 /**
  * Imperative handle exposed by {@link Terminal}, letting parents drive the
@@ -179,7 +180,11 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
     }
     const unsubscribeData = window.api.device.onData((chunk) => {
       const visible = telemetryFilter.push(decoder.decode(chunk, { stream: true }))
-      if (visible) term.write(visible)
+      if (visible) {
+        term.write(visible)
+        // The program said something: the shell may slide the console open.
+        announceConsoleText(visible)
+      }
     })
 
     // Terminal -> device. Forward raw bytes (control chars included).
