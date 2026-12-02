@@ -420,3 +420,14 @@
     animation: none;
   }
 }
+
+/* Tier line (#1440): the chip, then what it means in plain words. */
+.pdt__tier {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #5b665f;
+}

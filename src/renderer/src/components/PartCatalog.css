@@ -603,3 +603,64 @@
     animation: none;
   }
 }
+
+/* --- Tier filter + card meta (#1440, #1438) --------------------------------
+   The tier filter is a segmented row: the current one is the calm selected
+   chip, not green (green is for the Add button). */
+.pcat__tiers {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: #f4f6f2;
+  border: 1.5px solid #dcdfd8;
+  border-radius: 9px;
+}
+.pcat__tier {
+  min-height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5b665f;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.pcat__tier:hover {
+  color: #1c2621;
+}
+.pcat__tier.is-on {
+  color: #24261f;
+  background: #fffdf8;
+  box-shadow: inset 0 0 0 1px #91825c;
+}
+.pcat__tier:focus-visible {
+  outline: 2px solid #1d8150;
+  outline-offset: 1px;
+}
+.pcat__card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pcat__card-next {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #5b665f;
+}
+.pcat__empty-act {
+  margin-left: 4px;
+  min-height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: #1d8150;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}

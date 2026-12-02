@@ -290,14 +290,6 @@
   background: color-mix(in srgb, var(--warn) 22%, transparent);
 }
 
-.pl__badge--mine {
-  cursor: default;
-  color: var(--txt2);
-  border-color: currentColor;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
 /* The user's own library gets a subtle rail (state, not an action) so it reads as "yours". */
 .pl__lib--mine {
   border-left: 2px solid var(--success);

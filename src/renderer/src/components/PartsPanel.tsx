@@ -8,6 +8,8 @@ import { PartSchematicView } from './PartSchematicView'
 import { groupByCategory } from './part-categories'
 import { applyFilters, emptySelection } from './part-facets'
 import { PartCatalog } from './PartCatalog'
+import { PartTierChip } from './PartTierChip'
+import { libraryTier } from '../../../shared/part-tier'
 import { encodePartDrag } from './part-drag'
 import { availableToInstall } from '../../../shared/part-registry'
 import type { BundledPartStatus } from '../../../shared/bundled-seed'
@@ -40,12 +42,10 @@ import './PartsPanel.css'
  * overlay without this panel threading a callback up the tree.
  */
 
-/** The id of the auto-created library that holds the user's own authored parts
- *  (mirrors LOCAL_LIBRARY_ID in src/main/parts/library.ts). */
-export const LOCAL_LIBRARY_ID = 'my-parts'
-
-/** Window CustomEvent that asks the host to open the Part Editor overlay. */
-export const OPEN_PART_EDITOR_EVENT = 'snakie:open-part-editor'
+// The editor event and My Parts id live in their own module so the catalogue
+// can use them without importing this panel (which imports the catalogue).
+import { LOCAL_LIBRARY_ID, OPEN_PART_EDITOR_EVENT, type OpenPartEditorDetail } from './part-editor-events'
+export { LOCAL_LIBRARY_ID, OPEN_PART_EDITOR_EVENT, type OpenPartEditorDetail }
 
 /** Open the full-screen Parts Catalog (#917). Fired by the main window's
  *  `Tools ▸ Parts Catalog`, relayed into this window by the main process. */
@@ -56,11 +56,6 @@ export const PARTS_CHANGED_EVENT = 'snakie:parts-changed'
 /** The bundled "Standard Boards" library id (promote target). */
 const STANDARD_LIBRARY_ID = 'snakie-standard'
 
-/** Detail payload for {@link OPEN_PART_EDITOR_EVENT}. */
-export interface OpenPartEditorDetail {
-  libraryId: string
-  part: PartDefinition | null
-}
 
 /** Dispatch the "open the Part Editor" event. */
 function openEditor(libraryId: string, part: PartDefinition | null): void {
@@ -764,7 +759,8 @@ export function PartsPanel({
                     badge={lib.parts.length}
                     actions={
                       <>
-                        {isLocal && <span className="pl__badge pl__badge--mine">Your library</span>}
+                        {/* How far to trust this library's parts (#1440). */}
+                        <PartTierChip tier={libraryTier(lib)} />
                         {update && (
                           <button
                             type="button"

@@ -11,6 +11,10 @@ import {
 import { useCoinFlip } from '../hooks/useCoinFlip'
 import { PartDetailsView } from './PartDetailsView'
 import { partHasRearImage } from '../../../shared/part'
+import { completenessSummary, partCompleteness } from '../../../shared/part-completeness'
+import { PART_TIERS, TIER_COPY, libraryTier, type PartTier } from '../../../shared/part-tier'
+import { CompletenessDots, PartTierChip } from './PartTierChip'
+import { OPEN_PART_EDITOR_EVENT, LOCAL_LIBRARY_ID, type OpenPartEditorDetail } from './part-editor-events'
 import type { PartDefinition, PartSide } from '../../../shared/part'
 import type { PartLibraryWithParts } from '../../../preload/index.d'
 import './PartCatalog.css'
@@ -136,13 +140,23 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
     [libs]
   )
 
+  // How far to trust each library's parts (#1440): Verified / Community / Mine.
+  const tierByLib = useMemo(() => new Map(libs.map((l) => [l.id, libraryTier(l)])), [libs])
+  const tierOf = useCallback((libId: string): PartTier => tierByLib.get(libId) ?? 'local', [tierByLib])
+  const [tier, setTier] = useState<PartTier | 'all'>('all')
+
   // The items for the chosen library — a single library, or (for 'all') every
   // library de-duped by part id so a part shared across libraries appears once.
+  // Then the tier filter, which applies before the facets so their counts match.
   const visibleItems = useMemo(() => {
-    if (libraryId !== 'all') return allItems.filter((i) => i.libraryId === libraryId)
-    const seen = new Set<string>()
-    return allItems.filter((i) => (seen.has(i.part.id) ? false : (seen.add(i.part.id), true)))
-  }, [allItems, libraryId])
+    let items = allItems
+    if (libraryId !== 'all') items = items.filter((i) => i.libraryId === libraryId)
+    else {
+      const seen = new Set<string>()
+      items = items.filter((i) => (seen.has(i.part.id) ? false : (seen.add(i.part.id), true)))
+    }
+    return tier === 'all' ? items : items.filter((i) => tierOf(i.libraryId) === tier)
+  }, [allItems, libraryId, tier, tierOf])
 
   const q = query.trim().toLowerCase()
   // Facets (#740) — type / manufacturer / tag, ANDed with the search box. This
@@ -219,6 +233,22 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search parts"
           />
+          {/* Tier filter (#1440). Every tier is always offered; an empty one
+              says where its parts come from instead of being greyed out. */}
+          <div className="pcat__tiers" role="group" aria-label="Show parts by who checked them">
+            {(['all', ...PART_TIERS] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`pcat__tier${tier === t ? ' is-on' : ''}`}
+                aria-pressed={tier === t}
+                title={t === 'all' ? 'Every part' : TIER_COPY[t].explain}
+                onClick={() => setTier(t)}
+              >
+                {t === 'all' ? 'All' : TIER_COPY[t].filter}
+              </button>
+            ))}
+          </div>
           <span className="pcat__spacer" />
           <span className="pcat__count" aria-live="polite">
             {selected.size} selected
@@ -250,7 +280,31 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
           <div className="pcat__shelves">
             {filtered.length === 0 && (
               <div className="pcat__empty">
-                {query ? `No parts match “${query}”.` : 'No parts match these filters.'}
+                {query || activeChips(facetSel).length > 0 ? (
+                  query ? `No parts match “${query}”.` : 'No parts match these filters.'
+                ) : tier === 'local' ? (
+                  <>
+                    You haven&apos;t made a part yet. Describe one you own and it will show here.{' '}
+                    <button
+                      type="button"
+                      className="pcat__empty-act"
+                      onClick={() => {
+                        onClose()
+                        window.dispatchEvent(
+                          new CustomEvent<OpenPartEditorDetail>(OPEN_PART_EDITOR_EVENT, {
+                            detail: { libraryId: LOCAL_LIBRARY_ID, part: null }
+                          })
+                        )
+                      }}
+                    >
+                      Make a part
+                    </button>
+                  </>
+                ) : tier === 'community' ? (
+                  'No community parts here yet. Parts other makers publish will appear here once Snakie reads the community catalogue.'
+                ) : (
+                  'No parts match these filters.'
+                )}
               </div>
             )}
             {/* Filtered ⇒ ONE grid. The card carries the type the shelf heading
@@ -264,6 +318,7 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
                     checked={selected.has(keyOf(item))}
                     onToggle={() => toggle(item)}
                     onOpen={(from) => openDetails(item, from)}
+                    tier={tierOf(item.libraryId)}
                     showType
                   />
                 ))}
@@ -284,6 +339,7 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
                       checked={selected.has(keyOf(item))}
                       onToggle={() => toggle(item)}
                       onOpen={(from) => openDetails(item, from)}
+                      tier={tierOf(item.libraryId)}
                     />
                   ))}
                 </div>
@@ -304,6 +360,7 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
             closing={closingDetails}
             onClosed={dropDetails}
             onClose={closeDetails}
+            tier={tierOf(details.libraryId)}
           />
         )}
       </div>
@@ -317,6 +374,7 @@ function CatalogCard({
   checked,
   onToggle,
   onOpen,
+  tier,
   showType = false
 }: {
   item: CatalogItem
@@ -324,12 +382,17 @@ function CatalogCard({
   onToggle: () => void
   /** Open this part's full details (#748) — the hover disclosure. */
   onOpen: (from: { x: number; y: number } | null) => void
+  /** How far to trust it (#1440). */
+  tier: PartTier
   /** Show the part's type on the card. Set in the FLAT (filtered) grid, where
    *  there is no shelf heading saying it (#747). */
   showType?: boolean
 }): JSX.Element {
   const { part } = item
-  // Hover turns the board over — but only when there is a back to SEE. A part
+  // Completeness (#1438): only shown while something is left to add, and never
+  // on a verified part, which stays quiet.
+  const score = useMemo(() => partCompleteness(part), [part])
+  const showScore = tier !== 'verified' && score.missing.length > 0  // Hover turns the board over — but only when there is a back to SEE. A part
   // with rear pins and no rear photo would spin to a blank face, which reads as
   // the image failing to load.
   const rearImage = partHasRearImage(part) ? part.rear?.imageData : undefined
@@ -396,6 +459,11 @@ function CatalogCard({
       <div className="pcat__card-body">
         {showType && part.family && <div className="pcat__card-type">{part.family}</div>}
         {part.description && <div className="pcat__card-desc">{part.description}</div>}
+        <div className="pcat__card-meta">
+          <PartTierChip tier={tier} />
+          {showScore && <CompletenessDots done={score.done} total={score.total} />}
+        </div>
+        {showScore && <div className="pcat__card-next">{completenessSummary(score)}</div>}
       </div>
     </label>
   )

@@ -1,0 +1,71 @@
+/* Tier chip + completeness dots (#1440, #1438). Flat: no gradients, no
+   shadows. Verified borrows the green PILL (a label, not a button), community a
+   calm blue, local the sunken neutral. Amber stays for warnings. */
+.ptier {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font: 600 11px/1.5 var(--font-ui, system-ui, sans-serif);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ptier__tick {
+  width: 11px;
+  height: 11px;
+}
+.ptier--verified {
+  background: var(--greenpill, #e6f4ec);
+  color: var(--greentext, #1c7a4d);
+}
+.ptier--community {
+  /* Dark is the default skin (no data-theme), light overrides below. */
+  background: #1d2a3f;
+  color: #9cc2ff;
+}
+:root[data-theme='light'] .ptier--community {
+  background: #e4ecf8;
+  color: #2d5fa8;
+}
+.ptier--local {
+  background: var(--bg-sunken, #ebe5d8);
+  color: var(--text-muted, #5b5a4f);
+}
+
+/* The full-screen catalogue is a light surface in BOTH skins (#613), so its
+   chips and dots keep their light colours whatever the theme. */
+.pcat .ptier--verified {
+  background: #e6f4ec;
+  color: #1c7a4d;
+}
+.pcat .ptier--community {
+  background: #e4ecf8;
+  color: #2d5fa8;
+}
+.pcat .ptier--local {
+  background: #ebe5d8;
+  color: #5b5a4f;
+}
+.pcat .pdots i {
+  background: #e2dccd;
+}
+.pcat .pdots i.is-on {
+  background: #1d8150;
+}
+
+.pdots {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+}
+.pdots i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border, #e2dccd);
+}
+.pdots i.is-on {
+  background: var(--green, #1d8150);
+}
