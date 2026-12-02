@@ -4,13 +4,15 @@ import { Terminal, type TerminalHandle } from './Terminal'
 import { Problems } from './Problems'
 import { ConnectionControl, OPEN_SIM_MEMORY_EVENT } from './ConnectionControl'
 import { ContextMenu, type ContextMenuItem, type ContextMenuPosition } from './ContextMenu'
+import { ErrorCard } from './ErrorCard'
+import { showLastError, useLastError } from '../lib/error-card-store'
+import { useAiAccess } from '../lib/ai-access'
+import { askAiAboutError } from '../lib/ask-ai'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { useDiagnostics } from '../store/diagnostics'
 import { useConsole } from '../store/console'
 import { useLocalStorage } from '../hooks/useLocalStorage'
-import { SEND_CONSOLE_EVENT } from './ChatPanel'
-import { ChatIcon } from './ui-icons'
 import './RunControls.css'
 import './ShellPanel.css'
 
@@ -18,8 +20,6 @@ import './ShellPanel.css'
 type ShellView = 'console' | 'problems'
 
 interface ShellPanelProps {
-  /** Whether the right-hand chat panel is open (controls the "Send to chat" button). */
-  chatOpen?: boolean
   /** Collapse this panel from its own header (Soft Shell per-panel control, #592). */
   onCollapse?: () => void
   /**
@@ -59,7 +59,6 @@ interface ShellPanelProps {
 export const CONSOLE_POPOUT_EVENT = 'snakie:console-popout'
 
 export function ShellPanel({
-  chatOpen = false,
   onCollapse,
   board,
   boardShown = false,
@@ -82,7 +81,7 @@ export function ShellPanel({
     [onShowBoard]
   )
   const { diagnostics } = useDiagnostics()
-  const { getSinceRun, getAll } = useConsole()
+  const { getAll } = useConsole()
   const [lintingEnabled, setLintingEnabled] = useLocalStorage<boolean>(
     'snakie.lintingEnabled',
     true
@@ -118,24 +117,29 @@ export function ShellPanel({
     terminalRef.current?.clear()
   }, [])
 
-  /**
-   * Grab the console output printed since the last Run and hand it to the chat
-   * panel via a window CustomEvent (issue #78). The chat panel listens for this
-   * and stages the output for the next message.
-   */
-  const handleSendToChat = useCallback(() => {
-    const output = getSinceRun()
-    window.dispatchEvent(
-      new CustomEvent<string>(SEND_CONSOLE_EVENT, { detail: output })
-    )
-  }, [getSinceRun])
-
   const problemsLabel = diagnostics.length > 0 ? `Problems (${diagnostics.length})` : 'Problems'
 
   // Phones: the ⋯ menu that holds Clear / Lint / device memory.
   const phone = useViewportSize() === 'phone'
   const [simSelected, setSimSelected] = useState(false)
   const [menuAt, setMenuAt] = useState<ContextMenuPosition | null>(null)
+  // The console's right-click menu, when a Run has stopped with an error (#1409).
+  const lastError = useLastError()
+  const aiAccess = useAiAccess()
+  const [consoleMenuAt, setConsoleMenuAt] = useState<ContextMenuPosition | null>(null)
+  const consoleMenuItems: ContextMenuItem[] = [
+    { key: 'explain', label: 'Explain this error', onSelect: () => void showLastError() },
+    // Absent, not greyed out, where AI isn't allowed (#1409, #1410).
+    ...(aiAccess === 'on'
+      ? [{ key: 'ask-ai', label: 'Ask AI about this error', onSelect: askAiAboutError }]
+      : []),
+    {
+      key: 'copy',
+      label: 'Copy the error',
+      onSelect: () => void navigator.clipboard?.writeText(lastError?.parsed.raw ?? '').catch(() => undefined)
+    },
+    { key: 'clear', label: 'Clear the console', onSelect: handleClear }
+  ]
   const menuItems: ContextMenuItem[] = [
     ...(view === 'console'
       ? [{ key: 'clear', label: 'Clear the console', onSelect: handleClear }]
@@ -214,22 +218,8 @@ export function ShellPanel({
                 <span>Lint</span>
               </label>
             )}
-            {view === 'console' && chatOpen && (
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm shell-actions__send-chat"
-                onClick={handleSendToChat}
-                title="Send console output (since last Run) to the chat"
-                aria-label="Send console output to chat"
-              >
-                <span className="btn__glyph" aria-hidden="true">
-                  <ChatIcon size={13} />
-                </span>
-                <span>Send to chat</span>
-              </button>
-            )}
-            {/* The Chat toggle moved to the editor header (left of Find) — the
-                console header was too busy and wrapped on small screens (#…). */}
+            {/* "Send to chat" is now "Ask AI about the console output" in the
+                command palette (#1408): no AI control is on screen until asked. */}
             {view === 'console' && !phone && (
               <button
                 type="button"
@@ -322,12 +312,22 @@ export function ShellPanel({
         >
           {/* Keep the terminal MOUNTED even when popped out, so its scrollback
               survives; just hide it and show a redock placeholder instead. */}
-          <div className={`shell-console${poppedOut ? ' shell-console--popped' : ''}`}>
+          <div
+            className={`shell-console${poppedOut ? ' shell-console--popped' : ''}`}
+            onContextMenu={(e) => {
+              // Right-click a traceback: Explain this error (#1409). Only when
+              // there is one; otherwise the terminal keeps its own behaviour.
+              if (!lastError) return
+              e.preventDefault()
+              setConsoleMenuAt({ x: e.clientX, y: e.clientY })
+            }}
+          >
             {/* Seed from the always-on console store so the REPL scrollback survives
                 a remount — e.g. leaving and returning to the Code workspace, which
                 unmounts/remounts this panel (#…). The live onData stream continues
                 seamlessly on top of the seed. */}
             <Terminal ref={terminalRef} seed={getAll()} />
+            {!poppedOut && <ErrorCard />}
             {!poppedOut && (
               <button
                 type="button"
@@ -374,6 +374,13 @@ export function ShellPanel({
       </div>
       {menuAt && (
         <ContextMenu position={menuAt} items={menuItems} onClose={() => setMenuAt(null)} />
+      )}
+      {consoleMenuAt && (
+        <ContextMenu
+          position={consoleMenuAt}
+          items={consoleMenuItems}
+          onClose={() => setConsoleMenuAt(null)}
+        />
       )}
     </section>
   )

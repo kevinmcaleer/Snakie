@@ -15,6 +15,7 @@ import { courseFromDoc } from '../store/course-builder'
 import { NotACourseError, pupilCopy, slugify } from '../../../shared/course-doc'
 import { courseFromZip } from '../../../shared/course-zip'
 import { courseZipSource, openLearnPanel } from '../lib/course-actions'
+import { switchAiOffForClass } from '../lib/ai-access'
 import './CourseBuilder.css'
 
 export function CourseFromUrl(): JSX.Element | null {
@@ -40,6 +41,9 @@ export function CourseFromUrl(): JSX.Element | null {
         if (cancelled) return
         if (!pupil.lessons.length) throw new Error('This course has no lessons open yet. Your teacher will open them soon.')
         t.setTeacher(false)
+        // A teacher who switched AI off (#1410): off for the rest of this tab,
+        // even after the lesson is closed.
+        if (pupil.ai === 'off') switchAiOffForClass()
         t.openCourse(courseFromDoc(pupil, slugify(pupil.title) || src.id), Math.min(lesson, pupil.lessons.length - 1))
         openLearnPanel()
       } catch (e) {

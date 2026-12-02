@@ -165,6 +165,9 @@ function subscribe(l: () => void): () => void {
   return () => listeners.delete(l)
 }
 
+/** Hear about role changes outside React (AI access, #1410). */
+export const subscribeRole = subscribe
+
 export function useRole(): RoleStore {
   return useSyncExternalStore(subscribe, getRole, getRole)
 }

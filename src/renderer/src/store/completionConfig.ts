@@ -1,3 +1,4 @@
+import { aiAllowed } from '../lib/ai-access'
 /**
  * Inline-autocomplete config bridge (issue #82).
  *
@@ -39,9 +40,11 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-/** Whether inline autocomplete is enabled. Defaults to OFF (opt-in). */
+/** Whether inline autocomplete is enabled. Defaults to OFF (opt-in). AI
+ *  autocomplete is AI too, so it only runs while AI help is allowed (#1410):
+ *  never in a course whose teacher switched AI off. */
 export function isCompletionEnabled(): boolean {
-  return readJson<boolean>(COMPLETION_ENABLED_KEY, false)
+  return aiAllowed() && readJson<boolean>(COMPLETION_ENABLED_KEY, false)
 }
 
 /** The currently-selected chat provider id (shared with the chat panel). */

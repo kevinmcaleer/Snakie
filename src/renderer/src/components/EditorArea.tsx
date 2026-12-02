@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EditorTabs } from './EditorTabs'
 import { BLOCKS_VIEW_EVENT, FIND_EVENT, type BlocksViewDetail } from './editorBridge'
-import { ChatIcon } from './ui-icons'
 import { useWorkspace } from '../store/workspace'
 import { defaultBlocksViewMode, useWorkspaceLayout, type BlocksViewMode } from '../store/layout'
 import { isMpyFile } from '../../../shared/mpy-info'
@@ -19,11 +18,6 @@ import { deactivateHelpTab, useHelpTab } from '../help/help-tab-store'
 import { blurCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 
 export interface EditorAreaProps {
-  /** Whether the AI chat pane is open (drives the Chat toggle's state). */
-  chatOpen?: boolean
-  /** Toggle the AI chat pane. Absent (e.g. on the web) ⇒ no Chat button. The
-   *  Chat toggle lives here, left of Find, rather than the console header (#…). */
-  onToggleChat?: () => void
   /** The open file's parts check (#166), shown in the Drivers chip rather than as
    *  a banner above the app. Absent ⇒ nothing to say. */
   partsNotice?: PartsNotice
@@ -85,8 +79,6 @@ function isRobotFile(name: string | undefined): boolean {
  * dynamic import, with a matching fallback shown while it streams in.
  */
 export function EditorArea({
-  chatOpen = false,
-  onToggleChat,
   partsNotice,
   catalog
 }: EditorAreaProps = {}): JSX.Element {
@@ -334,7 +326,7 @@ export function EditorArea({
           </button>
         )}
         <EditorTabs />
-        {(onToggleChat || showCode || showDriverChip || showBoardButton) && (
+        {(showCode || showDriverChip || showBoardButton) && (
           <div className="editor-header__actions">
             {showBoardButton && <ShowBoardButton />}
             {showDriverChip && (
@@ -345,23 +337,8 @@ export function EditorArea({
                 onShowParts={() => layout.switchWorkspace('board')}
               />
             )}
-            {/* Chat toggle — moved here from the console header (which was too
-                busy). Sits to the LEFT of Find. Desktop + Code workspace only. */}
-            {onToggleChat && (
-              <button
-                type="button"
-                className={`btn btn--sm btn--ghost${chatOpen ? ' is-active' : ''}`}
-                onClick={onToggleChat}
-                title={chatOpen ? 'Hide the AI chat panel' : 'Show the AI chat panel'}
-                aria-label={chatOpen ? 'Hide chat' : 'Show chat'}
-                aria-pressed={chatOpen}
-              >
-                <span className="btn__glyph" aria-hidden="true">
-                  <ChatIcon size={13} />
-                </span>
-                <span>Chat</span>
-              </button>
-            )}
+            {/* No Chat button (#1408): AI opens when asked for, from the
+                command palette, Ctrl/Cmd+I or an error. */}
             {showCode && !welcome.active && !helpTab.active && (
               <button
                 type="button"

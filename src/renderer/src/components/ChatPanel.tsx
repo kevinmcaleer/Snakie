@@ -5,6 +5,8 @@ import { useConsole } from '../store/console'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { useChatProviders } from '../hooks/useChatProviders'
 import { openSettings } from './settingsBus'
+import { ASK_AI_EVENT, type AskAiDetail } from '../lib/ask-ai'
+import { errorAskContext, type ErrorAskContext } from '../lib/error-card-store'
 import './ChatPanel.css'
 
 /**
@@ -28,15 +30,13 @@ import './ChatPanel.css'
  * `onStream` deltas so the assistant bubble fills in live.
  */
 
-/** Window CustomEvent name the ShellPanel "Send to chat" button dispatches (issue #78). */
-export const SEND_CONSOLE_EVENT = 'snakie:send-console-to-chat'
 
 interface ChatTurn extends LlmMessage {
   /** Stable key for React lists. */
   id: string
 }
 
-export function ChatPanel(): JSX.Element {
+export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Element {
   const { openFiles, activeId, updateContent } = useWorkspace()
   const activeFile = openFiles.find((f) => f.id === activeId)
   const { getSinceRun } = useConsole()
@@ -71,6 +71,9 @@ export function ChatPanel(): JSX.Element {
     true
   )
   const [includeConsole, setIncludeConsole] = useState(false)
+  /** Set by "Ask AI about this error": what the next message sends instead of
+   *  the file and console (#1409). Cleared once sent, or with its ✕. */
+  const [errorContext, setErrorContext] = useState<ErrorAskContext | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   /** Live-streaming assistant text for the in-flight reply. */
@@ -113,8 +116,15 @@ export function ChatPanel(): JSX.Element {
       setStreaming('')
       streamingRef.current = ''
 
-      const consoleOutput =
-        console ?? (includeConsole ? getSinceRun() || undefined : undefined)
+      const err = errorContext
+      const consoleOutput = err
+        ? `${err.traceback}\n\n${
+            err.snippet
+              ? `Lines ${err.from} to ${err.to} of ${err.fileName ?? 'the program'}:\n${err.snippet}`
+              : ''
+          }`
+        : (console ?? (includeConsole ? getSinceRun() || undefined : undefined))
+      if (err) setErrorContext(null)
 
       try {
         const reply = await window.api.llm.sendMessage({
@@ -124,7 +134,7 @@ export function ChatPanel(): JSX.Element {
           speed,
           messages: history.map((t) => ({ role: t.role, content: t.content })),
           activeFile:
-            includeFile && activeFile
+            !err && includeFile && activeFile
               ? { name: activeFile.name, content: activeFile.content }
               : undefined,
           consoleOutput
@@ -138,7 +148,7 @@ export function ChatPanel(): JSX.Element {
         streamingRef.current = ''
       }
     },
-    [busy, turns, provider, model, effort, speed, includeFile, activeFile, includeConsole, getSinceRun]
+    [busy, turns, provider, model, effort, speed, includeFile, activeFile, includeConsole, getSinceRun, errorContext]
   )
 
   const send = useCallback(
@@ -149,28 +159,40 @@ export function ChatPanel(): JSX.Element {
     [input, sendText]
   )
 
-  // Listen for "Send to chat" from the ShellPanel: stage the console output into
-  // the composer prefilled with a prompt (issue #78). We stage rather than
-  // auto-submit so the user can add a question before sending.
+  // Ask AI (#1408): the command palette, Ctrl/Cmd+I and errors open this panel
+  // with something attached. "About this file" turns the file on; "about the
+  // console output" attaches the output since the last Run and stages a
+  // question (it replaced the console's "Send to chat" button, #78). We stage
+  // rather than auto-submit so the user can say what they want first.
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
     const handler = (e: Event): void => {
-      const detail = (e as CustomEvent<string>).detail ?? ''
-      setIncludeConsole(true)
-      setInput((prev) =>
-        prev.trim()
-          ? prev
-          : detail.trim()
-            ? 'Here is my console output — can you help me understand it?'
-            : ''
-      )
-      // Reveal the staged output context to the user via the toggle; the actual
-      // text is grabbed fresh from the console store at send time.
+      const about = (e as CustomEvent<AskAiDetail>).detail?.about ?? 'file'
+      if (about === 'error') {
+        // Only the error and the lines above it go (#1409), and the panel says
+        // so; the file and console switches don't apply to this question.
+        const ctx = errorAskContext()
+        if (!ctx) return
+        setErrorContext(ctx)
+        setInput(
+          ctx.line ? `Why does line ${ctx.line} stop my program?` : 'What does this error mean?'
+        )
+      } else if (about === 'console') {
+        setIncludeConsole(true)
+        setInput((prev) =>
+          prev.trim() ? prev : 'Here is my console output. Can you help me understand it?'
+        )
+      } else {
+        setIncludeFile(true)
+      }
       const el = threadRef.current
       if (el) el.scrollTop = el.scrollHeight
+      // After the panel has opened, so focus lands in a visible box.
+      window.setTimeout(() => inputRef.current?.focus(), 60)
     }
-    window.addEventListener(SEND_CONSOLE_EVENT, handler)
-    return () => window.removeEventListener(SEND_CONSOLE_EVENT, handler)
-  }, [])
+    window.addEventListener(ASK_AI_EVENT, handler)
+    return () => window.removeEventListener(ASK_AI_EVENT, handler)
+  }, [setIncludeFile])
 
   const clearThread = useCallback((): void => {
     setTurns([])
@@ -201,6 +223,27 @@ export function ChatPanel(): JSX.Element {
 
   return (
     <div className="chat">
+      {/* With no toolbar toggle (#1408), the panel names itself and closes
+          itself, like the other panels. */}
+      <div className="chat__head">
+        <span className="chat__head-title">
+          <span className="chat__spark" aria-hidden="true">
+            ✦
+          </span>
+          Ask AI
+        </span>
+        {onClose && (
+          <button
+            type="button"
+            className="chat__close"
+            onClick={onClose}
+            title="Close Ask AI (Ctrl/Cmd+I opens it again)"
+            aria-label="Close Ask AI"
+          >
+            ✕
+          </button>
+        )}
+      </div>
       <div className="chat__thread" ref={threadRef}>
         {turns.length === 0 && !streaming && (
           <p className="chat__empty">
@@ -226,6 +269,31 @@ export function ChatPanel(): JSX.Element {
       {shownError && <p className="chat__error">{shownError}</p>}
 
       <form className="chat__composer" onSubmit={send}>
+        {errorContext ? (
+          <div className="chat__context">
+            <span>
+              Sent with this question: <strong>{errorContext.error.split(':')[0]}</strong>
+              {errorContext.line ? <> on line {errorContext.line}</> : null}
+              {errorContext.snippet ? (
+                <>
+                  {' '}
+                  and lines {errorContext.from} to {errorContext.to}
+                  {errorContext.fileName ? <> of <strong>{errorContext.fileName}</strong></> : null}
+                </>
+              ) : null}
+              . Nothing else.
+            </span>
+            <button
+              type="button"
+              className="chat__close"
+              aria-label="Don't send the error"
+              title="Don't send the error"
+              onClick={() => setErrorContext(null)}
+            >
+              ✕
+            </button>
+          </div>
+        ) : (
         <div className="chat__includes">
           <label className="chat__include">
             <input
@@ -245,8 +313,10 @@ export function ChatPanel(): JSX.Element {
             Attach console (since last Run)
           </label>
         </div>
+        )}
         <div className="chat__composer-row">
           <textarea
+            ref={inputRef}
             className="chat__input"
             placeholder={ready ? `Message ${providerLabel}…` : 'Set an API key to start'}
             value={input}

@@ -13,7 +13,7 @@ import {
 import { EDITOR_THEME_LIST } from '../store/editorThemes'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import type { Theme } from '../hooks/useTheme'
-import { ChatSettings } from './ChatSettings'
+import { AiSettingsTab } from './ChatSettings'
 import { BulbIcon } from './ui-icons'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { clearSuppressedPreviews, hasSuppressedPreviews } from './refactor-bus'
@@ -54,7 +54,7 @@ export type SettingsTab = 'appearance' | 'editor' | 'chat'
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'appearance', label: 'Appearance' },
   { id: 'editor', label: 'Editor' },
-  { id: 'chat', label: 'Chat' }
+  { id: 'chat', label: 'AI' }
 ]
 
 /** Chrome density (#1381): spacing only, never which features exist. */
@@ -156,7 +156,7 @@ export function SettingsDialog({
         ) : tab === 'editor' ? (
           <EditorTab />
         ) : (
-          <ChatSettings />
+          <AiSettingsTab />
         )}
 
         <p className="settings-dialog__foot">Changes are saved automatically.</p>
@@ -311,8 +311,8 @@ function RoleSection(): JSX.Element {
     <section className="settings-section">
       <h3 className="settings-section__title">What brings you here</h3>
       <p className="settings-section__hint">
-        Optional. It changes what the Welcome tab suggests and the starting density. Every part of
-        Snakie stays open to everyone.
+        Optional. It changes what the Welcome tab suggests, the starting density, and whether AI
+        help starts on (off for students). Every part of Snakie stays open to everyone.
         {source === 'link' && role ? ` Set to ${ROLE_TEXT[role].name} by the link you opened.` : ''}
       </p>
       <div className="settings-segment" role="radiogroup" aria-label="What brings you here">
@@ -331,7 +331,8 @@ function RoleSection(): JSX.Element {
       </div>
       <p className="settings-section__hint settings-role__link">
         For a class: bookmark <code>{link}</code> on pupils&apos; computers. Snakie opens set up
-        for students every time, even in a guest profile.{' '}
+        for students every time, even in a guest profile. Add <code>&amp;ai=off</code> to keep AI
+        help off as well.{' '}
         <button type="button" className="settings-role__copy" onClick={copy}>
           {copied ? 'Copied' : 'Copy link'}
         </button>

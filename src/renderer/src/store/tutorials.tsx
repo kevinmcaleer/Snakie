@@ -15,7 +15,8 @@
  * Kept separate from the editor: {@link ../components/LessonSeeder} seeds the
  * editor buffer from the lesson's starter `code` when the lesson changes.
  */
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { setOpenCourseAiOff } from '../lib/ai-access'
 import { loadCourses, type Course } from '../lib/courses'
 import { splitLessonSteps, type LessonStep } from '../../../shared/lesson-steps'
 
@@ -142,6 +143,11 @@ export function TutorialsProvider({ children }: { children: ReactNode }): JSX.El
     },
     [course, patch]
   )
+
+  // A course whose teacher switched AI off (#1410) switches it off while open.
+  useEffect(() => {
+    setOpenCourseAiOff(course?.ai === 'off')
+  }, [course])
 
   const openCourse = useCallback((c: Course, at?: number) => {
     setCourse(c)
