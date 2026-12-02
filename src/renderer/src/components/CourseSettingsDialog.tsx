@@ -1,4 +1,5 @@
-/** Course settings (#1422): title, description and which lessons pupils see. */
+/** Course settings (#1422): title, description, which lessons pupils see and
+ *  whether pupils get AI help (#1410). */
 import { useState } from 'react'
 import { useCourseBuilder } from '../store/course-builder'
 import type { PupilsSee } from '../../../shared/course-doc'
@@ -11,9 +12,12 @@ export function CourseSettingsDialog({ onClose }: { onClose: () => void }): JSX.
   const [title, setTitle] = useState(doc?.title ?? '')
   const [description, setDescription] = useState(doc?.description ?? '')
   const [see, setSee] = useState<PupilsSee>(doc?.pupilsSee ?? 'flag')
+  // A course saved before this setting existed has no `ai`: AI was left to
+  // each pupil, which is "Pupils can ask AI".
+  const [ai, setAi] = useState<'off' | 'on'>(doc?.ai ?? 'on')
   if (!doc) return null
   const save = (): void => {
-    b.update((d) => ({ ...d, title: title.trim() || d.title, description: description.trim(), pupilsSee: see }))
+    b.update((d) => ({ ...d, title: title.trim() || d.title, description: description.trim(), pupilsSee: see, ai }))
     onClose()
   }
   return (
@@ -48,6 +52,22 @@ export function CourseSettingsDialog({ onClose }: { onClose: () => void }): JSX.
               {see === 'flag'
                 ? 'Lessons after the flag are left out of what pupils download, so they can’t be opened early.'
                 : 'Every lesson you haven’t hidden goes to pupils.'}
+            </p>
+          </div>
+          <div className="cb-field">
+            <span className="cb-label">AI help for pupils</span>
+            <span className="cb-seg" role="radiogroup" aria-label="AI help for pupils">
+              <button type="button" role="radio" aria-checked={ai === 'off'} className={ai === 'off' ? 'is-on' : ''} onClick={() => setAi('off')}>
+                Off in this course
+              </button>
+              <button type="button" role="radio" aria-checked={ai === 'on'} className={ai === 'on' ? 'is-on' : ''} onClick={() => setAi('on')}>
+                Pupils can ask AI
+              </button>
+            </span>
+            <p className="cb-hint">
+              {ai === 'off'
+                ? 'Pupils who open this course from its link see no AI anywhere, including the command palette. Snakie still explains errors in plain words. Someone who opens Snakie without the link is not covered.'
+                : 'Pupils can ask AI from the command palette or an error, using their own account in the Snakie desktop app. AI is off by default for the student role, so each pupil has to switch it on.'}
             </p>
           </div>
         </div>

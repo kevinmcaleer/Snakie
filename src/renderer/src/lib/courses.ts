@@ -14,6 +14,7 @@
 import { parse } from 'yaml'
 import type { BlocksViewMode, WorkspaceId } from '../store/layout'
 import type { BlockLevel } from './blocks/registry'
+import { manifestAi } from '../../../shared/course-doc'
 
 export interface Lesson {
   title: string
@@ -91,6 +92,8 @@ export interface Course {
   level?: BlockLevel
   /** The board every lesson asks for unless it says otherwise (#1400). */
   board?: LessonBoard
+  /** `off`: a teacher switched AI help off for this course (#1410). */
+  ai?: 'off'
   lessons: Lesson[]
 }
 
@@ -113,6 +116,7 @@ interface RawCourse {
   track?: CourseTrack
   level?: string
   board?: string
+  ai?: unknown
   lessons: RawLesson[]
 }
 
@@ -304,6 +308,7 @@ export function loadCourses(): Course[] {
       track: raw.track ?? 'beginner',
       level: coerceLevel(raw.level),
       board: coerceBoard(raw.board),
+      ...(raw.ai !== undefined && manifestAi(raw.ai) === 'off' ? { ai: 'off' as const } : {}),
       lessons
     })
   }

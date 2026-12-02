@@ -14,6 +14,65 @@
   color: var(--text);
 }
 
+/* Header (#1408): the panel opens on request, so it names and closes itself. */
+.chat__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 12px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-ui);
+}
+
+.chat__head-title {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: var(--d-btn-sm-font);
+}
+
+.chat__spark {
+  color: var(--text-muted);
+}
+
+.chat__close {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: var(--radius);
+  min-width: 28px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.chat__close:hover {
+  background: var(--bg-sunken);
+  color: var(--text);
+}
+
+/* What an "Ask AI about this error" question sends (#1409). */
+.chat__context {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.chat__context strong {
+  color: var(--text);
+}
+
+.chat__context span {
+  flex: 1;
+}
+
 /* Buttons (Clear / Send / footer ⚙) ----------------------------------- */
 .chat__btn {
   padding: 0.2rem 0.6rem;

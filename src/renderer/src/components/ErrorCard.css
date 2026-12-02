@@ -1,0 +1,184 @@
+/*
+ * Explain this error (#1409): the card under a traceback. The console is dark
+ * in both skins, so the card is too. Red marks the error (stop/errors), green
+ * is the one thing to press.
+ */
+
+:root {
+  /* The console is dark in both skins, so these don't change with the skin. */
+  --err-card-bg: #1f231b;
+  --err-card-line: #3a3f35;
+  --err-card-red: #d96c5b;
+  --err-card-ink: #e4e7df;
+  --err-card-ink2: #c9cdc1;
+  --err-card-control: #4a5043;
+  --err-card-go: #3fb97a;
+  --err-card-on-go: #0f2a1b;
+  --err-card-go-hover: #52c98a;
+  --err-card-ai: #b9a7f5;
+  --err-card-link: #8fe6b6;
+  --err-card-muted: #8f9586;
+  --err-card-muted2: #a6ab9e;
+  --err-card-mark: #d0503a;
+  --err-card-tint: rgba(255, 255, 255, 0.08);
+  --err-card-hover: rgba(255, 255, 255, 0.06);
+  --err-card-line-bg: rgba(194, 65, 45, 0.12);
+}
+
+.err-card {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  max-width: 680px;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 40px 12px 16px;
+  background: var(--err-card-bg);
+  border: 1px solid var(--err-card-line);
+  border-left: 4px solid var(--err-card-red);
+  border-radius: 8px;
+  color: var(--err-card-ink);
+  font-family: var(--font-ui);
+  font-size: var(--d-btn-sm-font);
+  line-height: 1.45;
+  box-shadow: var(--fl-float-shadow);
+}
+
+.err-card--fixed {
+  border-left-color: var(--err-card-go);
+  padding-right: 16px;
+}
+
+.err-card code {
+  font-family: var(--font-mono);
+  font-size: inherit;
+  background: var(--err-card-tint);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+.err-card__kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--err-card-red);
+  font-family: var(--font-mono);
+  font-size: var(--d-status-font);
+}
+
+.err-card__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--err-card-red);
+}
+
+.err-card__title {
+  font-weight: 700;
+  font-size: var(--d-btn-font);
+  margin: 4px 0;
+}
+
+.err-card__body {
+  margin: 0 0 12px;
+  color: var(--err-card-ink2);
+}
+
+.err-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.err-card__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--d-seg-h);
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--err-card-control);
+  background: transparent;
+  color: var(--err-card-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.err-card__btn:hover {
+  background: var(--err-card-hover);
+}
+
+.err-card__btn--go {
+  background: var(--err-card-go);
+  border-color: var(--err-card-go);
+  color: var(--err-card-on-go);
+}
+
+.err-card__btn--go:hover {
+  background: var(--err-card-go-hover);
+}
+
+.err-card__spark {
+  color: var(--err-card-ai);
+}
+
+.err-card__link {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--err-card-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.err-card__fine {
+  margin: 8px 0 0;
+  font-size: var(--d-status-font);
+  color: var(--err-card-muted);
+}
+
+.err-card__close {
+  border: 0;
+  background: transparent;
+  color: var(--err-card-muted2);
+  border-radius: 6px;
+  min-width: 28px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.err-card__close:hover {
+  background: var(--err-card-tint);
+  color: var(--err-card-ink);
+}
+
+.err-card__close--corner {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+/* The line that stopped, in the editor, until the next run. */
+.monaco-editor .snk-err-line {
+  background: var(--err-card-line-bg);
+}
+
+.monaco-editor .snk-err-gutter {
+  background: var(--err-card-mark);
+  width: 4px !important;
+  margin-left: 4px;
+  border-radius: 2px;
+}
+
+.monaco-editor .snk-err-squiggle {
+  text-decoration: underline wavy var(--err-card-mark);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}

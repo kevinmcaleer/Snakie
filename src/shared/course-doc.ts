@@ -55,6 +55,13 @@ export interface CourseDoc {
    * manifest wrote it; the lessons panel reads it through `coerceBoard`.
    */
   board?: string
+  /**
+   * AI help for pupils (#1410). `off`: pupils on this course see no AI
+   * anywhere, including the command palette and AI autocomplete. New courses
+   * start `off`; a course saved before this field existed (absent) leaves AI
+   * to each pupil's own settings, as before.
+   */
+  ai?: 'off' | 'on'
   /** Where it was last published, if anywhere. */
   published?: { host: 'link'; url: string; at: number }
   /** Changes since the last publish (for "2 changes since"). */
@@ -130,6 +137,7 @@ export function newCourse(title = 'My course'): CourseDoc {
     accent: '#34ad4f',
     current: 1,
     pupilsSee: 'flag',
+    ai: 'off',
     lessons: [lessonTemplate('Lesson 1')],
     changes: 0,
     updatedAt: Date.now()
@@ -163,6 +171,8 @@ export function courseToFiles(doc: CourseDoc, opts: { pupil?: boolean } = {}): C
     track: 'robotics'
   }
   if (doc.board) manifest.board = doc.board
+  // In the pupil copy too: it is the pupil's Snakie that switches AI off.
+  if (doc.ai) manifest.ai = doc.ai
   if (!opts.pupil) {
     manifest.pupils_see = doc.pupilsSee === 'all' ? 'all' : 'up-to-current'
     manifest.current = doc.current
@@ -281,9 +291,20 @@ export function courseFromFiles(files: CourseFiles, id = newId()): CourseDoc {
     pupilsSee,
     lessons,
     ...(typeof raw.board === 'string' && raw.board.trim() ? { board: raw.board.trim() } : {}),
+    ...(raw.ai !== undefined && raw.ai !== null ? { ai: manifestAi(raw.ai) } : {}),
     changes: 0,
     updatedAt: Date.now()
   }
+}
+
+/**
+ * A manifest's `ai:` as authored → `off` or `on` (#1410). YAML turns a bare
+ * `ai: off` or `ai: no` into `false`, so booleans count too; anything that
+ * isn't clearly off leaves AI on. (pure)
+ */
+export function manifestAi(raw: unknown): 'off' | 'on' {
+  if (raw === false) return 'off'
+  return ['off', 'no', 'false', '0'].includes(String(raw ?? '').trim().toLowerCase()) ? 'off' : 'on'
 }
 
 // --- quiz blocks ---------------------------------------------------------------

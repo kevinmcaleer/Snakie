@@ -5,7 +5,80 @@ import {
   notifyChatConfigChanged,
   invalidateCompletionKeyStatus
 } from '../hooks/useChatProviders'
+import { aiSettingOn, setAiSetting, useAiAccess } from '../lib/ai-access'
+import { askAiKeys, DESKTOP_DOWNLOAD_URL } from '../lib/ask-ai'
+import { isMac } from '../lib/platform'
 import './ChatSettings.css'
+
+/**
+ * THE SETTINGS DIALOG'S AI TAB (#1407).
+ *
+ * First the one switch that matters (AI help on or off: off by default for the
+ * student role), then the provider and key settings. A course whose teacher
+ * switched AI off shows only that, and the web build says where AI lives.
+ */
+export function AiSettingsTab(): JSX.Element {
+  const access = useAiAccess()
+  if (access === 'class') {
+    return (
+      <section className="settings-section">
+        <h3 className="settings-section__title">AI help</h3>
+        <p className="settings-section__hint">
+          Your teacher switched AI help off for this course. Snakie still explains errors in plain
+          words.
+        </p>
+      </section>
+    )
+  }
+  if (access === 'web') {
+    return (
+      <section className="settings-section">
+        <h3 className="settings-section__title">AI help</h3>
+        <p className="settings-section__hint">
+          AI is in the Snakie desktop app, which connects to your own Claude, Gemini or Copilot
+          account. In the browser, Snakie doesn&rsquo;t send your code to an AI service.{' '}
+          <a href={DESKTOP_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
+            Get the desktop app
+          </a>
+        </p>
+      </section>
+    )
+  }
+  return <AiHelpAndProviders on={access === 'on'} />
+}
+
+function AiHelpAndProviders({ on }: { on: boolean }): JSX.Element {
+  return (
+    <>
+      <section className="settings-section">
+        <h3 className="settings-section__title">AI help</h3>
+        <p className="settings-section__hint">
+          {on
+            ? `AI stays out of the way until you ask: ${askAiKeys(isMac())}, the command palette, or an error.`
+            : 'Off. Switch it on to ask AI about your code and errors, using your own account.'}
+        </p>
+        <div className="settings-segment" role="radiogroup" aria-label="AI help">
+          {[
+            { v: true, label: 'On' },
+            { v: false, label: 'Off' }
+          ].map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              role="radio"
+              aria-checked={aiSettingOn() === o.v}
+              className={`settings-segment__btn${aiSettingOn() === o.v ? ' is-active' : ''}`}
+              onClick={() => setAiSetting(o.v)}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </section>
+      <ChatSettings />
+    </>
+  )
+}
 
 /**
  * CHAT SETTINGS — the Settings dialog's Chat tab (issue #83)

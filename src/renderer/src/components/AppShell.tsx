@@ -96,6 +96,16 @@ import {
   type PaletteCommand
 } from '../lib/command-palette'
 import { shellPaletteCommands } from '../lib/palette-sources'
+import { aiAllowed, getAiAccess, setAiSetting, useAiAccess } from '../lib/ai-access'
+import {
+  aiPaletteCommands,
+  askAi,
+  askAiAboutError,
+  ASK_AI_EVENT,
+  DESKTOP_DOWNLOAD_URL,
+  isAskAiShortcut
+} from '../lib/ask-ai'
+import { errorPaletteCommands, watchErrors } from '../lib/error-card-store'
 import { HELP_SECTIONS } from './help-content'
 import { openWhatsNew } from '../whatsnew/useWhatsNew'
 import { showWelcome } from '../welcome/welcome-store'
@@ -415,7 +425,7 @@ export function AppShell(): JSX.Element {
   // workspace's geometry when it becomes active (nothing remounts — the editor,
   // xterm scrollback and instruments survive every switch).
   const layout = useWorkspaceLayout()
-  const { shellCollapsed, rightCollapsed, activityView, filesCollapsed } = layout.workspace
+  const { shellCollapsed, activityView, filesCollapsed } = layout.workspace
   // Build (#…): the centre column hosts the full-screen URDF/3-D editor instead of
   // the code editor + console — no code, no board view.
   const robotMain = layout.active === 'robot'
@@ -1988,6 +1998,43 @@ export function AppShell(): JSX.Element {
     }
   }, [])
 
+  // --- Ask AI (#1408): no button, opened when asked for -----------------------
+  // The palette's Ask AI rows, Ctrl/Cmd+I and (#1409) an error raise
+  // ASK_AI_EVENT; the panel on the right opens and ChatPanel attaches what was
+  // asked about. The panel only exists in the desktop app; on the web, or with
+  // AI help off, Ctrl/Cmd+I opens the palette on the Ask AI row, which says
+  // why and offers the next step. With AI off for a class, the key does
+  // nothing at all and Monaco keeps it.
+  const aiAccess = useAiAccess()
+  // Explain this error (#1409): watch the console stream for tracebacks.
+  useEffect(() => watchErrors(), [])
+  useEffect(() => {
+    const open = (): void => {
+      if (!aiAllowed()) return
+      openPanel(rightRef)
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if (!isAskAiShortcut(e, platformIsMac())) return
+      const access = getAiAccess()
+      if (access === 'class') return
+      e.preventDefault()
+      e.stopPropagation()
+      if (access === 'on') askAi('file')
+      else setPaletteQuery('Ask AI about this file')
+    }
+    window.addEventListener(ASK_AI_EVENT, open)
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener(ASK_AI_EVENT, open)
+      window.removeEventListener('keydown', onKey, true)
+    }
+  }, [openPanel])
+  // AI switched off while the panel is open (a course with AI off, or Settings):
+  // it closes, so nothing AI stays on screen.
+  useEffect(() => {
+    if (aiAccess !== 'on') rightRef.current?.collapse()
+  }, [aiAccess])
+
   /**
    * The Board Finder on its own (#917).
    *
@@ -2219,13 +2266,29 @@ export function AppShell(): JSX.Element {
         help: HELP_SECTIONS,
         openHelp: (id) => dispatchOpenHelp(id)
       }),
+      ...aiPaletteCommands({
+        access: aiAccess,
+        mac: platformIsMac(),
+        fileName: activeFile?.name,
+        ask: askAi,
+        openSettings: () => openSettings('chat'),
+        setAiHelp: setAiSetting,
+        openDesktopDownload: () => {
+          window.open(DESKTOP_DOWNLOAD_URL, '_blank', 'noopener')
+        }
+      }),
+      ...errorPaletteCommands({
+        aiOn: aiAccess === 'on',
+        showConsole: () => showSheetTab('console'),
+        askAiAboutError
+      }),
       ...sourcedCommands(),
       ...editorPaletteCommands()
     ]
     // One row per id: a source can't list a menu command a second time.
     const seen = new Set<string>()
     return commands.filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)))
-  }, [paletteOpen, menuContext, theme, setTheme])
+  }, [paletteOpen, menuContext, theme, setTheme, aiAccess, activeFile?.name, openSettings, showSheetTab])
 
   return (
     <div
@@ -2359,8 +2422,6 @@ export function AppShell(): JSX.Element {
                     <div className="shell__editor-region">
                       <EditorArea
                         catalog={catalogProps}
-                        chatOpen={!rightCollapsed}
-                        onToggleChat={IS_WEB ? undefined : () => toggle(rightRef)}
                         partsNotice={
                           showPartsNotice
                             ? {
@@ -2431,7 +2492,6 @@ export function AppShell(): JSX.Element {
                         CompactSheet below, which sits on the same panel. */}
                     {compact ? (
                       <ShellPanel
-                        chatOpen={!rightCollapsed}
                         board={
                           !compact && dockWorkspace ? (
                             <MiniViewer source={boardSource} isPython={boardIsPython} large />
@@ -2446,8 +2506,7 @@ export function AppShell(): JSX.Element {
                         onSize={setSheetSize}
                       >
                         <ShellPanel
-                          chatOpen={!rightCollapsed}
-                          board={
+                            board={
                             !compact && dockWorkspace ? (
                               <MiniViewer source={boardSource} isPython={boardIsPython} large />
                             ) : undefined
@@ -2559,7 +2618,7 @@ export function AppShell(): JSX.Element {
                   onCollapse={() => layout.setCollapsed('right', true)}
                   onExpand={() => layout.setCollapsed('right', false)}
                 >
-                  <RightPanel />
+                  <RightPanel onClose={() => rightRef.current?.collapse()} />
                 </Panel>
               </>
             )}

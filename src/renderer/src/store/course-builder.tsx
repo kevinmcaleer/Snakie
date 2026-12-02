@@ -68,6 +68,7 @@ export function courseFromDoc(doc: CourseDoc, id: string): Course {
     accent: doc.accent,
     track: 'robotics',
     board: coerceBoard(doc.board),
+    ...(doc.ai === 'off' ? { ai: 'off' as const } : {}),
     lessons: doc.lessons.map((l) => {
       const x = (l.extra ?? {}) as Record<string, unknown>
       return {

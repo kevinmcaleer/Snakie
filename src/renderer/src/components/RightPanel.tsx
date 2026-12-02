@@ -12,12 +12,15 @@ import { ChatPanel } from './ChatPanel'
  * The redundant "Chat" title bar was dropped in issue #83 (the toolbar toggle
  * already names the pane) along with the chat's inline settings — those moved to
  * the Settings dialog's Chat tab.
+ *
+ * #1408: there is no toggle any more. The pane opens when AI is asked for
+ * (command palette, Ctrl/Cmd+I, an error) and closes like any panel.
  */
-export function RightPanel(): JSX.Element {
+export function RightPanel({ onClose }: { onClose?: () => void }): JSX.Element {
   return (
-    <section className="region region--right" aria-label="Chat">
+    <section className="region region--right" aria-label="Ask AI">
       <div className="region__body">
-        <ChatPanel />
+        <ChatPanel onClose={onClose} />
       </div>
     </section>
   )
