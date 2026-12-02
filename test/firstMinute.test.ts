@@ -10,6 +10,7 @@ import {
   bumpRunCount,
   dayStamp,
   holdForFirstRun,
+  inviteRun,
   readRunCount,
   shouldNudgeCoffee,
   type KeyStore
@@ -206,5 +207,18 @@ describe('defaultVisibility and the Plotter', () => {
 
   it('still shows it when the code marks it in use', () => {
     expect(defaultVisibility(new Set(['plotter']), { plotter: false }).plotter).toBe(true)
+  })
+})
+
+describe('Run as the next step (#1394)', () => {
+  const base = { firstSession: false, ranThisSession: false, connected: false, runs: 0 }
+  it('glows for a new user until their first Run', () => {
+    expect(inviteRun({ ...base, firstSession: true })).toBe(true)
+    expect(inviteRun({ ...base, firstSession: true, ranThisSession: true })).toBe(false)
+  })
+  it('glows once a board is connected for someone who has never run anything', () => {
+    expect(inviteRun({ ...base, connected: true })).toBe(true)
+    expect(inviteRun({ ...base, connected: true, runs: 2 })).toBe(false)
+    expect(inviteRun(base)).toBe(false)
   })
 })

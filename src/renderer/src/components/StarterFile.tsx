@@ -18,14 +18,28 @@ import { getWelcome, openWelcome } from '../welcome/welcome-store'
  * store/starter-file.ts for when, and why only once — and the Welcome tab in
  * front of it (welcome/welcome-state.ts says when). Renders nothing.
  */
+/** The longest Welcome waits for the starter to come to the front first. */
+const STARTER_FRONT_WAIT_MS = 5000
+
 export function StarterFile(): null {
   const { openFiles, openBuffer, activeId } = useWorkspace()
   const tabs = useRef(openFiles.length)
   tabs.current = openFiles.length
-  const active = useRef(activeId)
-  active.current = activeId
   const ran = useRef(false)
   const shown = useRef(false)
+  // Has a file come to the front, as seen from an EFFECT? EditorArea takes the
+  // front from Welcome in its own effect when the active file changes, and all
+  // of a commit's effects run together, so once ours has run, theirs has too.
+  // (Watching the render, or counting frames, lost that race on a slow
+  // Chromebook about one open in six: #1394.)
+  const activeSeen = useRef(false)
+  const onActive = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    if (!activeId) return
+    activeSeen.current = true
+    onActive.current?.()
+    onActive.current = null
+  }, [activeId])
 
   useEffect(() => {
     if (ran.current) return
@@ -65,8 +79,13 @@ export function StarterFile(): null {
       // starter to become the active file first: a file coming to the front
       // takes the front from Welcome, and it must not take it straight back.
       if (shouldOpenWelcome(getWelcome().prefs, openLink)) {
-        for (let i = 0; i < 30 && shown.current && !active.current; i++) await frame()
-        await frame()
+        if (shown.current && !activeSeen.current) {
+          await new Promise<void>((resolve) => {
+            onActive.current = resolve
+            // Never wait forever: Welcome opening over nothing is still right.
+            setTimeout(resolve, STARTER_FRONT_WAIT_MS)
+          })
+        }
         openWelcome(true)
       }
     })()

@@ -20,7 +20,7 @@ import { isVirtualPort } from '../../../shared/virtual-device'
 import { pickRunTarget, virtualChosen } from '../lib/board-choice'
 import { requestBoard } from './board-dialog-bus'
 import { runTitle, stopTitle } from './run-controls'
-import { recordRun } from '../lib/first-minute'
+import { inviteRun, recordRun } from '../lib/first-minute'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import './RunControls.css'
 import './Toolbar.css'
@@ -114,11 +114,12 @@ export function Toolbar(): JSX.Element {
   const status = useDeviceStatus()
   const { openFiles, activeId, currentFolder, newFile, saveFile } = useWorkspace()
   const { markRun } = useConsole()
-  // The quiet first minute (#1361): a brand-new user's Run glows until they
-  // press it — it is the one thing their first minute is about.
-  const firstMinute = useFirstMinute()
-  const inviteRun = firstMinute.firstSession && !firstMinute.ranThisSession
   const connected = status.state === 'connected'
+  // The quiet first minute (#1361) and the first win (#1394): Run glows until
+  // a new user presses it, and once a board is connected for someone who has
+  // never run anything, because it is the next step.
+  const firstMinute = useFirstMinute()
+  const runInvited = inviteRun({ ...firstMinute, connected })
   const activeFile = openFiles.find((f) => f.id === activeId)
   // Run is clickable whenever a file is open — if nothing is connected we boot
   // the simulator first (see handleRun), so Run never silently no-ops.
@@ -361,7 +362,7 @@ export function Toolbar(): JSX.Element {
         <div className="toolbar__group">
           <button
             type="button"
-            className={`btn btn--primary${inviteRun ? ' toolbar__run--invite' : ''}`}
+            className={`btn btn--primary${runInvited ? ' toolbar__run--invite' : ''}`}
             onClick={() => void handleRun()}
             disabled={!canRun}
             title={runTitle({
@@ -401,9 +402,9 @@ export function Toolbar(): JSX.Element {
       {/* Balances the left side so the switcher stays centred, and holds the
           kevsrobots account button at the far right. */}
       <div className="toolbar__side toolbar__side--end">
-        {/* No account control before a new user's first Run (#1391, #1395):
-            sign-in is only for sharing, and the first minute is for Run. */}
-        {!inviteRun && <SuiteAccount />}
+        {/* Shows only once someone is signed in (#1395): sign-in is asked for
+            only when they choose to share. See docs/design/sign-in.md. */}
+        <SuiteAccount />
       </div>
 
       {/* Fixed-position, so it floats over the shell rather than sitting in the
