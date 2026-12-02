@@ -5,6 +5,7 @@ import { setVirtualChosen, shortBoardName } from '../lib/board-choice'
 import { useActiveBoardName } from '../store/active-board'
 import { isVirtualPort } from '../../../shared/virtual-device'
 import { requestBoard } from './board-dialog-bus'
+import { dispatchOpenHelp } from './editorBridge'
 import { VirtualIcon } from './VirtualIcon'
 import './VirtualBadge.css'
 
@@ -131,6 +132,16 @@ function VirtualPopover({
         <li>Wi-Fi, Bluetooth or real sensors. Instruments show made-up practice values.</li>
         <li>Exact timing, so fast loops run at the computer’s pace.</li>
       </ul>
+      <button
+        type="button"
+        className="vpop__more"
+        onClick={() => {
+          onClose()
+          dispatchOpenHelp('gs-virtual-board')
+        }}
+      >
+        Everything it can and can’t do
+      </button>
       <div className="vpop__row">
         <button type="button" className="btn btn--primary btn--sm" onClick={() => void realBoard()}>
           Connect a real board

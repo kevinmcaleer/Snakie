@@ -197,7 +197,18 @@ export class MicroPythonRuntime implements ReplRuntime {
     void this.worker?.terminate()
     this.worker = null
     this.onOutput = null
+    // Settle, don't just forget: a caller awaiting an exec (an I2C scan, a file
+    // read) when the simulator is disconnected would otherwise wait forever
+    // (#502). A running program's feed ends normally, like Stop.
+    const gone = new Error('Disconnected')
+    for (const p of this.pending.values()) {
+      if (p.kind === 'feed' || p.kind === 'runStream') p.resolve('')
+      else p.reject(gone)
+    }
     this.pending.clear()
+    this.readyReject?.(gone)
+    this.readyResolve = null
+    this.readyReject = null
     this.busy = 0
   }
 }

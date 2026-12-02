@@ -81,6 +81,19 @@
   padding-left: 18px;
   margin-bottom: 12px;
 }
+.vpop__more {
+  display: block;
+  margin: -4px 0 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 13px var(--font-ui);
+  color: var(--greentext, var(--green));
+  cursor: pointer;
+}
+.vpop__more:hover {
+  text-decoration: underline;
+}
 .vpop__row {
   display: flex;
   gap: 8px;

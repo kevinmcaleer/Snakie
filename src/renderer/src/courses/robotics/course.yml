@@ -8,7 +8,8 @@ lessons:
     file: 01-simulator.md
     code: |
       print("Board is alive!")
-    tip: "Press Run and choose **Use the virtual board**. No real hardware needed."
+    tip: "This lesson runs on the virtual board, so no real hardware is needed."
+    board: virtual
   - title: See your board
     file: 02-board-view.md
     view: board

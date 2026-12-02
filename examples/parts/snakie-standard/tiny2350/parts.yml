@@ -430,6 +430,7 @@ onboardLeds:
   - kind: rgb
     label: RGB
     rgb: { r: 18, g: 19, b: 20 }
+    activeLow: true
     x: 0.51
     y: 0.582
     sizeMm: 1.6

@@ -19,7 +19,7 @@ import {
   type CourseDoc,
   type CourseLessonDoc
 } from '../../../shared/course-doc'
-import { coerceBlocks, coerceLevel, coerceView, coerceViewMode, type Course } from '../lib/courses'
+import { coerceBlocks, coerceBoard, coerceLevel, coerceView, coerceViewMode, type Course } from '../lib/courses'
 
 const STORE_KEY = 'snakie.courses.mine'
 const OPEN_KEY = 'snakie.courses.open'
@@ -67,6 +67,7 @@ export function courseFromDoc(doc: CourseDoc, id: string): Course {
     emoji: doc.emoji,
     accent: doc.accent,
     track: 'robotics',
+    board: coerceBoard(doc.board),
     lessons: doc.lessons.map((l) => {
       const x = (l.extra ?? {}) as Record<string, unknown>
       return {
@@ -77,7 +78,8 @@ export function courseFromDoc(doc: CourseDoc, id: string): Course {
         view: coerceView(x.view),
         level: coerceLevel(x.level),
         blocks: coerceBlocks(x.blocks),
-        viewMode: coerceViewMode(x.viewMode)
+        viewMode: coerceViewMode(x.viewMode),
+        board: coerceBoard(x.board)
       }
     })
   }

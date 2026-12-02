@@ -27,6 +27,7 @@ link's words in plain text.
 | `snakie:open-starter` | Brings main.py to the front |
 | `snakie:open-example/<id>` | Opens one of Snakie's examples in a new tab |
 | `snakie:connect` | Starts the same Connect flow as the Connect button |
+| `snakie:virtual-board` | Switches to the virtual board, leaving a real board if one is connected; later Runs go there with no question |
 | `snakie:learn` | Opens the Learn panel |
 | `snakie:learn/<course>` / `snakie:learn/<course>/<lesson>` | Opens a course, at a lesson (numbers start at 1) |
 | `snakie:workspace/<blocks\|code\|board\|robot>` | Switches workspace |
@@ -46,7 +47,7 @@ Add a file there to add an example.
 (`src/shared/menu-commands.ts`), so a link and a menu item always do the same
 thing. Only commands that open or show something can be linked:
 
-`file.new`, `device.connect`, `tools.flasher`, `tools.boardFinder`,
+`file.new`, `device.connect`, `device.useVirtual`, `tools.flasher`, `tools.boardFinder`,
 `tools.partsCatalog`, `tools.spriteEditor`, `tools.find`, `tools.settings`,
 `help.shortcuts`, `help.snakieHelp`, `help.whatsNew`, `help.welcome`,
 `help.chooseRole`,

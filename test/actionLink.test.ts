@@ -146,3 +146,15 @@ describe('bundled examples (#1392)', () => {
     expect(findExample('nope')).toBeUndefined()
   })
 })
+
+describe('the virtual board as an action (#1400)', () => {
+  it('parses snakie:virtual-board for bundled and remote markdown', () => {
+    expect(parseActionLink('snakie:virtual-board')).toEqual({ kind: 'virtual-board' })
+    expect(parseActionLink('snakie:virtual-board', 'remote')).toEqual({ kind: 'virtual-board' })
+    expect(parseActionLink('snakie:virtual-board/now')).toBeNull()
+    expect(parseActionLink('snakie:command/device.useVirtual', 'remote')).toEqual({
+      kind: 'command',
+      command: 'device.useVirtual'
+    })
+  })
+})

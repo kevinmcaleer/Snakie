@@ -41,6 +41,23 @@ https://app.snakie.org/?role=student#/learn/beginner/3
 https://app.snakie.org/?course=kr:CODE&role=student
 ```
 
+### No kit: start on the virtual board
+
+Add `board=virtual` and every Run goes to the virtual board, with no "No board
+found" question and the dashed blue Virtual badge showing, so thirty
+Chromebooks start the same way:
+
+```
+https://app.snakie.org/?role=student&board=virtual
+https://app.snakie.org/?role=student&board=virtual#/learn/beginner/1
+```
+
+A pupil who plugs in a Pico still gets it: a real board comes first. A course
+can ask for the same thing itself with `board: virtual` in its `course.yml`
+(for the whole course, or on one lesson; `board: any` leaves the choice to the
+pupil). What the virtual board can and can't do is in Help, under "The virtual
+board".
+
 A role from a link is not remembered, so a teacher who tries their own class
 link keeps their own role next time. The Welcome tab says "Set up for students
 by your link" so it is clear where it came from. Settings shows the bookmark with

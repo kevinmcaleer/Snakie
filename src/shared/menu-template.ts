@@ -312,6 +312,9 @@ export function appMenuTemplate(o: MenuTemplateOptions): MenuItemConstructorOpti
         // pair reads as a state rather than as two buttons.
         commandItem('device.connect', 'Connect', o),
         commandItem('device.disconnect', 'Disconnect', o),
+        // A named choice, not a fallback (#1400): a class with no kit picks it
+        // here, and it leaves a real board if one is connected.
+        commandItem('device.useVirtual', 'Use the Virtual Board', o),
         { type: 'separator' },
         // ⌘R, freed above. Run stays enabled with no board connected because it
         // AUTO-CONNECTS — that is what makes it work for someone who has just

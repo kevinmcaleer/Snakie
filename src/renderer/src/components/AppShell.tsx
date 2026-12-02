@@ -72,6 +72,7 @@ import { ShellPanel } from './ShellPanel'
 import { RightPanel } from './RightPanel'
 import { runMenuCommand } from '../lib/menuCommands'
 import { dispatchDeviceAction } from './device-bus'
+import { switchToVirtualBoard } from '../lib/virtual-board-action'
 import { dispatchExportPdf } from './export-bus'
 import { dispatchOpenTool, onOpenTool } from './tools-bus'
 import { FLASH_BOARD_EVENT } from './board-finder-bus'
@@ -2051,6 +2052,10 @@ export function AppShell(): JSX.Element {
         // auto-connect and the soft reboot #871 turns on.
         connect: () => dispatchDeviceAction('connect'),
         disconnect: () => dispatchDeviceAction('disconnect'),
+        useVirtualBoard: () =>
+          void switchToVirtualBoard().catch(
+            reporter('use the virtual board', { notify: "Couldn't start the virtual board." })
+          ),
         run: () => dispatchDeviceAction('run'),
         stop: () => dispatchDeviceAction('stop'),
         // These two have no component state behind them — one API call and one

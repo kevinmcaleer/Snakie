@@ -22,7 +22,8 @@ import { useWorkspace } from '../store/workspace'
 import { useWorkspaceLayout } from '../store/layout'
 import { useEditorSettings } from '../store/settings'
 import { lessonFileName, seedAction } from '../lib/lesson-seed'
-import { lessonLevel, shouldRaiseBlockLevel } from '../lib/courses'
+import { lessonBoard, lessonLevel, shouldRaiseBlockLevel } from '../lib/courses'
+import { setVirtualChosen } from '../lib/board-choice'
 import { dispatchBlocksViewMode } from './editorBridge'
 import { replaceEditorText } from './lesson-editor'
 
@@ -109,6 +110,10 @@ export function LessonSeeder(): null {
     seeded.current = key
     seedLesson()
     if (lesson.view) switchWorkspace(lesson.view, { carryLesson: true })
+    // A lesson written for the virtual board (#1400) makes it this session's
+    // choice, so its Run goes there with no "No board found" question. A real
+    // board that is plugged in still comes first, and the badge still shows.
+    if (lessonBoard(course, lesson) === 'virtual') setVirtualChosen(true)
     // A lesson built out of advanced blocks turns them on (#1214).
     if (shouldRaiseBlockLevel(lessonLevel(course, lesson), blockLevel)) {
       setBlockLevel('advanced')

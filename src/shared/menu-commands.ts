@@ -92,6 +92,7 @@ export type RendererMenuCommand =
   | 'file.closeTab'
   | 'device.connect'
   | 'device.disconnect'
+  | 'device.useVirtual'
   | 'device.run'
   | 'device.stop'
   | 'device.softReset'
@@ -128,6 +129,7 @@ export const RENDERER_MENU_COMMANDS: readonly RendererMenuCommand[] = [
   'file.closeTab',
   'device.connect',
   'device.disconnect',
+  'device.useVirtual',
   'device.run',
   'device.stop',
   'device.softReset',

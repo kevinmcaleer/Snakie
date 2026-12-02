@@ -44,6 +44,10 @@ export function isBoardLedPin(
   if (!hasLed) return false
   if (t === 'led') return true
   if (def.ledLabel && def.ledLabel.toLowerCase() === t) return true
+  // A numbered LED pin answers to its GPIO spellings too: `Pin("GP25")` on a Pico.
+  if (def.ledLabel && /^\d+$/.test(def.ledLabel) && (t === `gp${def.ledLabel}` || t === `gpio${def.ledLabel}`)) {
+    return true
+  }
   if (led?.label && led.label.toLowerCase() === t) return true
   if (led?.gpio != null) {
     const g = String(led.gpio)
@@ -65,7 +69,7 @@ export function liveLedLevel(
 ): number | null {
   let level: number | null = null
   for (const e of pins) {
-    if (!isBoardLedPin(e.pin, def, part)) continue
+    if (e.kind === 'x' || !isBoardLedPin(e.pin, def, part)) continue
     level = e.kind === 'w' ? Math.max(0, Math.min(1, e.value / 65535)) : e.value > 0 ? 1 : 0
   }
   return level
@@ -148,4 +152,103 @@ export function scrollToCentre(
     left: clamp(px - client.w / 2, svg.w - client.w),
     top: clamp(py - client.h / 2, svg.h - client.h)
   }
+}
+
+/** One onboard RGB LED, lit: where it is and the colour it mixes to. */
+export interface LiveRgbLed {
+  x: number
+  y: number
+  /** Each channel's brightness, 0 to 1. */
+  r: number
+  g: number
+  b: number
+  /** The brightest channel: how strongly to draw the glow. */
+  level: number
+  /** A CSS colour for the glow, each channel at full strength for its share. */
+  color: string
+}
+
+/** The GPIO number a simulator pin token names (`17`, `GP17`, `GPIO17`), if any. */
+function gpioOf(token: string): number | null {
+  const m = /^(?:gpio|gp)?(\d+)$/i.exec(token.trim().replace(/^["']|["']$/g, ''))
+  return m ? Number(m[1]) : null
+}
+
+/**
+ * The board's onboard RGB LEDs that the running program has touched, lit in
+ * the colour its three channels mix to (#1399). Each channel's latest pin event
+ * decides it: a digital level is full or nothing, a PWM duty is that share. An
+ * `activeLow` LED (common anode, as on the XIAO RP2040 and Tiny 2350) lights
+ * when its pin is LOW, so `Pin(17, Pin.OUT, value=0)` turns red on. A channel
+ * the program has not touched stays dark, because a real board's GPIO is an
+ * input (so the LED is off) until code drives it. Empty when none is touched.
+ */
+export function liveRgbLeds(
+  pins: Iterable<PinEvent>,
+  part: PartDefinition | null | undefined,
+  box: BoardBox
+): LiveRgbLed[] {
+  const all = (part?.onboardLeds ?? []).filter((l) => (l.side ?? 'front') === 'front')
+  const leds = all.filter((l) => l.kind === 'rgb' && l.rgb)
+  const pixels = all.filter((l) => l.kind === 'neopixel' && l.gpio != null)
+  if (!leds.length && !pixels.length) return []
+  // Latest brightness per GPIO, 0..1 as driven (before any active-low flip),
+  // and the latest colour of each onboard NeoPixel (the first on its data pin).
+  const driven = new Map<number, number>()
+  const pixel = new Map<number, number>()
+  for (const e of pins) {
+    if (e.kind === 'x') {
+      const [data, index] = e.pin.split('#')
+      const g = gpioOf(data)
+      if (g !== null && index === '0') pixel.set(g, e.value)
+      continue
+    }
+    const g = gpioOf(e.pin)
+    if (g === null) continue
+    driven.set(g, e.kind === 'w' ? Math.max(0, Math.min(1, e.value / 65535)) : e.value > 0 ? 1 : 0)
+  }
+  const out: LiveRgbLed[] = []
+  // An onboard NeoPixel shows the colour last written to it. One with a power
+  // pin (XIAO RP2040: GPIO 11) stays dark until the program powers it, as the
+  // real board does, so code that works here works on the board.
+  for (const led of pixels) {
+    const rgb = pixel.get(led.gpio!)
+    if (rgb === undefined || rgb <= 0) continue
+    if (led.power != null && (driven.get(led.power) ?? 0) <= 0) continue
+    const r = ((rgb >> 16) & 255) / 255
+    const g = ((rgb >> 8) & 255) / 255
+    const b = (rgb & 255) / 255
+    const level = Math.max(r, g, b)
+    const k = 255 / level
+    out.push({
+      x: box.x + led.x * box.w,
+      y: box.y + led.y * box.h,
+      r,
+      g,
+      b,
+      level,
+      color: `rgb(${Math.round(r * k)}, ${Math.round(g * k)}, ${Math.round(b * k)})`
+    })
+  }
+  for (const led of leds) {
+    const channel = (gpio: number | undefined): number | null => {
+      if (gpio == null || !driven.has(gpio)) return null
+      const v = driven.get(gpio)!
+      return led.activeLow ? 1 - v : v
+    }
+    const r = channel(led.rgb?.r)
+    const g = channel(led.rgb?.g)
+    const b = channel(led.rgb?.b)
+    if (r === null && g === null && b === null) continue
+    const rr = r ?? 0
+    const gg = g ?? 0
+    const bb = b ?? 0
+    const level = Math.max(rr, gg, bb)
+    // Scale so the brightest channel is full: brightness is the glow's opacity,
+    // and the hue stays true when the whole LED is dimmed.
+    const k = level > 0 ? 255 / level : 0
+    const color = `rgb(${Math.round(rr * k)}, ${Math.round(gg * k)}, ${Math.round(bb * k)})`
+    out.push({ x: box.x + led.x * box.w, y: box.y + led.y * box.h, r: rr, g: gg, b: bb, level, color })
+  }
+  return out
 }

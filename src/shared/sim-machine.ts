@@ -151,6 +151,40 @@ def __snakie_install_machine():
 
     sys.modules['machine']=m
 
+    # neopixel (#1396): built into MicroPython on a real Pico or ESP32, missing
+    # from the WASM port. Same API and GRB buffer layout as the real module, so
+    # code moves to a board unchanged. write() reports each pixel whose colour
+    # changed as an 'x' event ('<pin>#<index>', 0xRRGGBB) for the board picture.
+    class _neopixel_ns:
+        pass
+    class NeoPixel:
+        ORDER=(1,0,2,3)
+        def __init__(self, pin, n, bpp=3, timing=1):
+            self.pin=pin; self.n=n; self.bpp=bpp; self.timing=timing
+            self.buf=bytearray(n*bpp)
+            self._id=getattr(pin,'id',pin)
+            self._sent=[None]*n
+        def __len__(self): return self.n
+        def __setitem__(self, i, v):
+            if i<0: i+=self.n
+            o=i*self.bpp
+            for k in range(self.bpp): self.buf[o+self.ORDER[k]]=v[k]
+        def __getitem__(self, i):
+            if i<0: i+=self.n
+            o=i*self.bpp
+            return tuple(self.buf[o+self.ORDER[k]] for k in range(self.bpp))
+        def fill(self, v):
+            for i in range(self.n): self[i]=v
+        def write(self):
+            for i in range(self.n):
+                c=self[i]
+                rgb=(c[0]<<16)|(c[1]<<8)|c[2]
+                if self._sent[i]!=rgb:
+                    self._sent[i]=rgb
+                    _tell('x', '%s#%d' % (self._id, i), rgb)
+    _neopixel_ns.NeoPixel=NeoPixel
+    sys.modules['neopixel']=_neopixel_ns
+
 __snakie_install_machine()
 del __snakie_install_machine
 `

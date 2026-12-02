@@ -239,6 +239,9 @@ export class MicroPythonDevice extends EventEmitter implements SnakieDevice {
         this.port = port
         port.on('data', (chunk: Buffer) => this.handleData(chunk))
         port.on('error', (e: Error) => {
+          // A read waiting on a port that just errored would otherwise sit out
+          // its idle timeout; fail it now (#502).
+          this.failPending(e)
           this.setState('error', e.message)
         })
         port.on('close', () => {
@@ -465,16 +468,25 @@ export class MicroPythonDevice extends EventEmitter implements SnakieDevice {
   /** Write raw bytes to the port, rejecting if not connected. */
   private write(data: string | Buffer): Promise<void> {
     return new Promise((resolve, reject) => {
-      if (!this.port || !this.port.isOpen) {
+      // Hold on to THIS port: disconnect() nulls `this.port`, and if that lands
+      // between the write callback and the drain, an optional-chained
+      // `this.port?.drain` would skip the drain and never settle, wedging the
+      // exec queue behind it (#502).
+      const port = this.port
+      if (!port || !port.isOpen) {
         reject(new Error('Not connected'))
         return
       }
-      this.port.write(data, (err) => {
+      port.write(data, (err) => {
         if (err) {
           reject(new Error(err.message))
           return
         }
-        this.port?.drain(() => resolve())
+        if (!port.isOpen) {
+          reject(new Error('Disconnected'))
+          return
+        }
+        port.drain((drainErr) => (drainErr ? reject(new Error(drainErr.message)) : resolve()))
       })
     })
   }

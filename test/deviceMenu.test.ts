@@ -47,6 +47,7 @@ describe('the Device menu exists on both platforms', () => {
     expect(labels).toEqual([
       'Connect',
       'Disconnect',
+      'Use the Virtual Board',
       'Run',
       'Stop',
       'Soft Reset',
