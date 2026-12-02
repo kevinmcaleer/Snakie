@@ -19,9 +19,10 @@
  *   parts:bundledStatus   → per bundled part: edited? behind the shipped bundle?
  *   parts:resetToBundled  → restore one bundled part to the version this app ships
  *   parts:importMesh      → copy a chosen STL/DAE into the part's own folder (#741)
+ *   parts:fetchProductPage → read a shop page into a starting point for a new part
  */
 
-import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { BrowserWindow, dialog, ipcMain, net, shell } from 'electron'
 import { promises as fsp } from 'fs'
 import { MESH_EXTENSIONS } from '../../shared/part-mesh-file'
 import {
@@ -45,6 +46,7 @@ import {
   writePart
 } from './library'
 import { checkUpdates, fetchRegistry, installLibrary } from './registry'
+import { fetchProductPage } from '../../shared/product-page-fetch'
 import type { LibraryUpdate, PartDefinition, PartLibrary, RegistryEntry } from '../../shared/part'
 
 /** Result of the most recent update check — primed once on startup (#194) so the
@@ -89,6 +91,10 @@ export function registerPartsIpc(): void {
   // #633: the Part Editor shows WHERE a saved part lands, so "My Parts" is a
   // place on disk rather than an abstraction.
   ipcMain.handle('parts:partsFolder', () => partsDir())
+
+  // The guided Part editor's "Paste a product page" start. Main fetches it, so
+  // the shop's CORS headers don't matter on the desktop.
+  ipcMain.handle('parts:fetchProductPage', (_e, url: string) => fetchProductPage(url, (u, init) => net.fetch(u, init)))
 
   ipcMain.handle('parts:openPartsFolder', async () => {
     const dir = partsDir()
