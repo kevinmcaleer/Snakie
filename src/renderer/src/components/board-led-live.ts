@@ -69,7 +69,7 @@ export function liveLedLevel(
 ): number | null {
   let level: number | null = null
   for (const e of pins) {
-    if (!isBoardLedPin(e.pin, def, part)) continue
+    if (e.kind === 'x' || !isBoardLedPin(e.pin, def, part)) continue
     level = e.kind === 'w' ? Math.max(0, Math.min(1, e.value / 65535)) : e.value > 0 ? 1 : 0
   }
   return level
@@ -188,16 +188,48 @@ export function liveRgbLeds(
   part: PartDefinition | null | undefined,
   box: BoardBox
 ): LiveRgbLed[] {
-  const leds = (part?.onboardLeds ?? []).filter((l) => l.kind === 'rgb' && l.rgb && (l.side ?? 'front') === 'front')
-  if (!leds.length) return []
-  // Latest brightness per GPIO, 0..1 as driven (before any active-low flip).
+  const all = (part?.onboardLeds ?? []).filter((l) => (l.side ?? 'front') === 'front')
+  const leds = all.filter((l) => l.kind === 'rgb' && l.rgb)
+  const pixels = all.filter((l) => l.kind === 'neopixel' && l.gpio != null)
+  if (!leds.length && !pixels.length) return []
+  // Latest brightness per GPIO, 0..1 as driven (before any active-low flip),
+  // and the latest colour of each onboard NeoPixel (the first on its data pin).
   const driven = new Map<number, number>()
+  const pixel = new Map<number, number>()
   for (const e of pins) {
+    if (e.kind === 'x') {
+      const [data, index] = e.pin.split('#')
+      const g = gpioOf(data)
+      if (g !== null && index === '0') pixel.set(g, e.value)
+      continue
+    }
     const g = gpioOf(e.pin)
     if (g === null) continue
     driven.set(g, e.kind === 'w' ? Math.max(0, Math.min(1, e.value / 65535)) : e.value > 0 ? 1 : 0)
   }
   const out: LiveRgbLed[] = []
+  // An onboard NeoPixel shows the colour last written to it. One with a power
+  // pin (XIAO RP2040: GPIO 11) stays dark until the program powers it, as the
+  // real board does, so code that works here works on the board.
+  for (const led of pixels) {
+    const rgb = pixel.get(led.gpio!)
+    if (rgb === undefined || rgb <= 0) continue
+    if (led.power != null && (driven.get(led.power) ?? 0) <= 0) continue
+    const r = ((rgb >> 16) & 255) / 255
+    const g = ((rgb >> 8) & 255) / 255
+    const b = (rgb & 255) / 255
+    const level = Math.max(r, g, b)
+    const k = 255 / level
+    out.push({
+      x: box.x + led.x * box.w,
+      y: box.y + led.y * box.h,
+      r,
+      g,
+      b,
+      level,
+      color: `rgb(${Math.round(r * k)}, ${Math.round(g * k)}, ${Math.round(b * k)})`
+    })
+  }
   for (const led of leds) {
     const channel = (gpio: number | undefined): number | null => {
       if (gpio == null || !driven.has(gpio)) return null

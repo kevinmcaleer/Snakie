@@ -10,9 +10,10 @@
 
 /** What the simulator says a pin is doing. */
 export interface PinEvent {
-  /** `p`: a digital level (0 or 1). `w`: a PWM duty, 0 to 65535. */
-  kind: 'p' | 'w'
-  /** The pin as the program named it: `15`, `GP15`, `LED`. */
+  /** `p`: a digital level (0 or 1). `w`: a PWM duty, 0 to 65535. `x`: one
+   *  NeoPixel's colour, 0xRRGGBB, with `pin` as `<data pin>#<index>`. */
+  kind: 'p' | 'w' | 'x'
+  /** The pin as the program named it: `15`, `GP15`, `LED`; `12#0` for a pixel. */
   pin: string
   value: number
 }
@@ -49,7 +50,7 @@ export class PinEventStream {
       text += data.slice(0, at)
       const [kind, pin, value] = data.slice(at + MARK.length, end).split(';')
       const n = Number(value)
-      if ((kind === 'p' || kind === 'w') && pin && Number.isFinite(n)) events.push({ kind, pin, value: n })
+      if ((kind === 'p' || kind === 'w' || kind === 'x') && pin && Number.isFinite(n)) events.push({ kind, pin, value: n })
       data = data.slice(end + 1)
     }
     // Hold back a tail that may be the start of a message.

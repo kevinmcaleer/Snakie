@@ -77,3 +77,25 @@ describe('MicroPythonRuntime.dispose settles in-flight work (#502)', () => {
     await expect(feed).resolves.toBeUndefined()
   }, 30000)
 })
+
+describe('the simulated neopixel module', () => {
+  it('works like the real one and reports changed pixels', async () => {
+    const rt = new MicroPythonRuntime()
+    const out: Buffer[] = []
+    await rt.init((c) => out.push(c))
+    await rt.feed(
+      'import machine\r' +
+        "machine._watch = lambda k, p, v: print('EV', k, p, v)\r" +
+        'from machine import Pin\rfrom neopixel import NeoPixel\r' +
+        'np = NeoPixel(Pin(12), 2)\rnp[0] = (255, 16, 1)\rnp.write()\rnp.write()\r' +
+        'print("buf", list(np.buf[:3]), np[0], len(np))\r'
+    )
+    await new Promise((r) => setTimeout(r, 120))
+    const text = Buffer.concat(out).toString('utf8')
+    // GRB on the wire, RGB to the program; an unchanged write reports nothing.
+    expect(text).toContain('buf [16, 255, 1] (255, 16, 1) 2')
+    expect(text.match(/EV x 12#0 16715777/g)).toHaveLength(1)
+    expect(text).not.toContain('ImportError')
+    rt.dispose()
+  }, 30000)
+})

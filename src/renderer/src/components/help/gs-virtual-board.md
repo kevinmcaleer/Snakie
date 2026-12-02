@@ -17,12 +17,13 @@ Snakie never moves you onto the virtual board without asking. If a real board is
 
 ## Which board it acts like
 
-It acts like the board picked in the board card (a Raspberry Pi Pico unless you choose another). The picture is that board, and its LED lights up where the real one is: `Pin("LED")` on any Pico, `Pin(25)` on a Pico. On boards with an RGB LED, like the XIAO RP2040 and Tiny 2350, the LED glows in the colour your code mixes.
+It acts like the board picked in the board card (a Raspberry Pi Pico unless you choose another). The picture is that board, and its LED lights up where the real one is: `Pin("LED")` on any Pico, `Pin(25)` on a Pico. On boards with an RGB LED, like the XIAO RP2040 and Tiny 2350, the LED glows in the colour your code mixes, and the XIAO RP2040's NeoPixel shows the colour you `write()` to it (power it first with `Pin(11, Pin.OUT).value(1)`, just as on the real board).
 
 ## What it can do
 
 - Run your program, show `print()` in the console, and take input at the REPL.
 - `machine.Pin`, `PWM` (so an LED can fade), `ADC` (a gently changing practice reading), `time.sleep` at real speed.
+- `neopixel.NeoPixel`, the same as on a real board, so colour code moves across unchanged.
 - Light the board's LED and the pins you use in the board picture, and feed the instruments.
 - Keep files you save to it until you stop a program that never ends (that restarts it).
 - `math`, `random`, `json`, `struct`, `framebuf`, `asyncio` and the rest of the standard MicroPython library.
@@ -31,7 +32,7 @@ It acts like the board picked in the board card (a Raspberry Pi Pico unless you 
 
 - **Wi-Fi and Bluetooth.** There is no `network` or `bluetooth` module.
 - **Real sensors and buses.** `I2C.scan()` finds nothing, and reads come back as zeros. Instruments show made-up practice values.
-- **NeoPixels, `rp2` (PIO) and threads.** `neopixel`, `rp2` and `_thread` are not there.
+- **`rp2` (PIO) and threads.** `rp2` and `_thread` are not there.
 - **Exact timing.** Loops without a sleep run at the computer's pace, and `Timer` callbacks don't fire.
 - **Running out of memory** the way a real board does. The memory setting changes where the first big allocation fails, not a hard limit.
 

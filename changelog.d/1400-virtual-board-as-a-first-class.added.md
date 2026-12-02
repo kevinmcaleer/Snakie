@@ -12,3 +12,8 @@
   RP2040 and Tiny 2350 RGB LEDs are active low and glow in the mixed colour in
   the mini board view (`liveRgbLeds`). `Pin("GP25")` now counts as the Pico's
   LED alongside `Pin("LED")` and `Pin(25)`.
+- **`neopixel` on the virtual board.** The simulator installs a `neopixel`
+  module beside `machine` (same API and GRB buffer as MicroPython's built-in
+  one); `write()` reports changed pixels as a new `x` pin event
+  (`<pin>#<index>`, 0xRRGGBB), and the XIAO RP2040's onboard NeoPixel lights
+  in the mini board view once its power pin (GPIO 11) is high.

@@ -122,3 +122,33 @@ describe('onboard RGB LEDs light live (#1399)', () => {
     expect(led.color).toBe('rgb(0, 255, 0)')
   })
 })
+
+describe('onboard NeoPixels light live', () => {
+  const xiao = () => part('seeed-xiao-rp2040')
+  it('stays dark until its power pin is driven high, like the real XIAO RP2040', () => {
+    const pixel = { kind: 'x' as const, pin: '12#0', value: 0x00ff00 }
+    expect(liveRgbLeds([pixel], xiao(), box)).toEqual([])
+    const lit = liveRgbLeds([{ kind: 'p', pin: '11', value: 1 }, pixel], xiao(), box)
+    expect(lit).toHaveLength(1)
+    expect(lit[0]).toMatchObject({ g: 1, color: 'rgb(0, 255, 0)' })
+  })
+
+  it('a dim colour keeps its hue and glows less', () => {
+    const [led] = liveRgbLeds(
+      [
+        { kind: 'p', pin: 'GP11', value: 1 },
+        { kind: 'x', pin: 'GP12#0', value: 0x200010 }
+      ],
+      xiao(),
+      box
+    )
+    expect(led.color).toBe('rgb(255, 0, 128)')
+    expect(led.level).toBeCloseTo(32 / 255, 3)
+  })
+
+  it('ignores other pixels on the same strip and pixel events for the plain LED', () => {
+    expect(
+      liveRgbLeds([{ kind: 'p', pin: '11', value: 1 }, { kind: 'x', pin: '12#3', value: 0xffffff }], xiao(), box)
+    ).toEqual([])
+  })
+})

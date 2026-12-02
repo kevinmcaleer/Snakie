@@ -259,6 +259,7 @@ import type { PinEvent } from '../../../shared/sim-pins'
 /** A pin's live state, as the strip words it: `on`, `off`, `PWM 8%`. */
 export function pinStateLabel(event: Pick<PinEvent, 'kind' | 'value'>): string {
   if (event.kind === 'p') return event.value ? 'on' : 'off'
+  if (event.kind === 'x') return `#${Math.max(0, event.value).toString(16).padStart(6, '0')}`
   return `PWM ${Math.round((Math.max(0, Math.min(65535, event.value)) / 65535) * 100)}%`
 }
 
