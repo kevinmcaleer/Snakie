@@ -22,11 +22,11 @@ describe('the console opens on the program’s first words', () => {
     expect(isProgramText('\x1b[2K\r>>> ')).toBe(false)
   })
 
-  it('opens once a session, after a Run, and only from folded', () => {
-    const base = { ranThisSession: true, revealedThisSession: false, sheetFolded: true }
+  it('opens once per Run, after a Run, and only from folded', () => {
+    const base = { ranThisSession: true, revealedThisRun: false, sheetFolded: true }
     expect(shouldRevealConsole(base)).toBe(true)
     expect(shouldRevealConsole({ ...base, ranThisSession: false })).toBe(false)
-    expect(shouldRevealConsole({ ...base, revealedThisSession: true })).toBe(false)
+    expect(shouldRevealConsole({ ...base, revealedThisRun: true })).toBe(false)
     expect(shouldRevealConsole({ ...base, sheetFolded: false })).toBe(false)
   })
 })
