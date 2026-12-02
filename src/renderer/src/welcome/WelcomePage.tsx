@@ -1,7 +1,9 @@
 import { useMemo, type JSX, type MouseEvent } from 'react'
 import { dispatchAction, parseActionLink } from '../lib/action-link'
 import { renderWelcomeHtml } from './welcome-html'
-import { selectSections, splitAtRoles, welcomeMarkdown } from './welcome-content'
+import { roleSection, selectSections, splitAtRoles, welcomeMarkdown } from './welcome-content'
+import { RoleChoice } from './RoleChoice'
+import { useRole } from '../lib/role'
 import { setShowOnStartup, useWelcome } from './welcome-store'
 import { showsOnStartup } from './welcome-state'
 import { SNAKIE_MARK_BODY, SNAKIE_MARK_VIEWBOX } from '../components/snakie-mark'
@@ -18,12 +20,15 @@ const WELCOME_MARK = SNAKIE_MARK_BODY.replace(/snakie-mark/g, 'snakie-mark-welco
 
 export function WelcomePage(): JSX.Element {
   const { prefs } = useWelcome()
+  const { role } = useRole()
 
   const [top, bottom] = useMemo(() => {
     const md = selectSections(welcomeMarkdown(null), prefs.won)
-    const [a, b] = splitAtRoles(md)
-    return [renderWelcomeHtml(a), renderWelcomeHtml(b)]
-  }, [prefs.won])
+    // The start card is the same for everyone; below the role choice, the
+    // role's own suggestions (#1393).
+    const below = selectSections(roleSection(md, role), prefs.won)
+    return [renderWelcomeHtml(splitAtRoles(md)[0]), renderWelcomeHtml(below)]
+  }, [prefs.won, role])
 
   const onClick = (e: MouseEvent<HTMLDivElement>): void => {
     const a = (e.target as HTMLElement).closest?.('a') as HTMLAnchorElement | null
@@ -59,6 +64,7 @@ export function WelcomePage(): JSX.Element {
           dangerouslySetInnerHTML={{ __html: WELCOME_MARK }}
         />
         <div className="welcome__md" dangerouslySetInnerHTML={{ __html: top }} />
+        <RoleChoice />
         {bottom && <div className="welcome__md" dangerouslySetInnerHTML={{ __html: bottom }} />}
         <div className="welcome__foot">
           <label>

@@ -11,9 +11,12 @@ import './SuiteBar.css'
  * offline and on the desktop), at the far right of the toolbar. The app
  * switcher beside the logo is `KrAppSwitcher`.
  *
- * Snakie never asks you to sign in from here unprompted: the account button
- * shows you're signed out until you choose to sign in, from it or from Send to
- * kevsrobots. Signing in is only for sharing; code is never sent.
+ * Login only when publishing (#1395): signed out, there is no account button
+ * at all. Snakie asks for an account only when someone chooses to share (the
+ * Share sheet, Send to kevsrobots), and that dialog says what will be shared
+ * and with whom. Once signed in, the button appears so they can see who they
+ * are and sign out. Signing in is only for sharing; code is never sent. The
+ * full list of places that ask for an account is docs/design/sign-in.md.
  */
 
 /** Fired after signing in or out anywhere in Snakie, so the account button follows. */
@@ -47,6 +50,11 @@ function useSuiteTheme(): 'light' | 'dark' {
     return () => obs.disconnect()
   }, [])
   return theme
+}
+
+/** Is the account button on the toolbar? Only when signed in. (pure) */
+export function accountButtonShown(status: KrStatus): boolean {
+  return status.signedIn
 }
 
 /** What the account button shows for a sign-in status. */
@@ -84,9 +92,11 @@ export function SuiteAccount(): JSX.Element | null {
     return () => window.removeEventListener(KR_ACCOUNT_CHANGED, onChange)
   }, [refresh])
 
+  const shown = accountButtonShown(status)
+
   useEffect(() => {
     if (ref.current) ref.current.user = suiteUser(status)
-  }, [status])
+  }, [status, shown])
 
   useEffect(() => {
     const el = ref.current
@@ -121,9 +131,9 @@ export function SuiteAccount(): JSX.Element | null {
       el.removeEventListener('kr-sign-in', signIn)
       el.removeEventListener('kr-sign-out', signOut)
     }
-  }, [api])
+  }, [api, shown])
 
-  if (!api) return null
+  if (!api || !shown) return null
   return (
     <kr-account
       ref={ref as React.Ref<HTMLElement>}
@@ -132,7 +142,7 @@ export function SuiteAccount(): JSX.Element | null {
       theme={theme}
       busy={busy ? '' : undefined}
     >
-      <span slot="note">Only needed to send wiring to your kevsrobots projects. Your code is never sent.</span>
+      <span slot="note">Used only to share to your kevsrobots projects. Your code is never sent.</span>
     </kr-account>
   )
 }

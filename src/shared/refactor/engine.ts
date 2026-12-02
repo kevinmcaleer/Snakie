@@ -181,6 +181,12 @@ export function applyOffers(
       continue
     }
     if (!edits || edits.length === 0) continue
+    // Two matches can need the same supporting edit (one `DEBUG = False` for
+    // several gated prints): make it once rather than calling it a clash.
+    edits = edits.filter(
+      (e) => !taken.some((t) => t.start === e.start && t.end === e.end && t.newText === e.newText)
+    )
+    if (edits.length === 0) continue
     const clashes = edits.some((e) => taken.some((t) => e.start < t.end && t.start < e.end))
     if (clashes) continue
     // Each rule's edits must be individually sane before joining the batch.

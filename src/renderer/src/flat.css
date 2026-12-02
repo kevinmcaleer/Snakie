@@ -853,7 +853,6 @@
 }
 :root[data-density='comfortable'] .settings-segment__btn {
   min-height: var(--d-control-h);
-  font-size: 14px;
   padding: 0 16px;
 }
 

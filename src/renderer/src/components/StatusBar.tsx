@@ -692,7 +692,7 @@ export function StatusBar({
                 </span>
                 <button
                   type="button"
-                  className="statusbar__fw-flash"
+                  className="btn btn--primary btn--sm statusbar__fw-flash"
                   onClick={() => {
                     setFlasherOpen(true)
                     setFwDismissed(true)

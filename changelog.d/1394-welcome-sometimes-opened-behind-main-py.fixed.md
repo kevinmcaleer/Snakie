@@ -1,0 +1,1 @@
+- **Welcome sometimes opened behind main.py on a slow first launch (#1394).** 

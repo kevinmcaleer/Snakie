@@ -26,6 +26,7 @@ import {
   type ReactNode
 } from 'react'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { useRole } from '../lib/role'
 import { DEFAULT_EDITOR_THEME, editorThemeFor } from './editorThemes'
 import type { DialectPreference } from '../../../shared/dialect-api'
 import { DEFAULT_BLOCK_SHAPE, type BlockShape } from '../lib/blocks/theme'
@@ -66,9 +67,8 @@ export function isDensity(v: unknown): v is Density {
  * The density a role starts with: students and teachers get comfortable (big
  * targets for touch screens and projectors), makers and experts compact.
  *
- * There is no role setting yet (#1393, first-run epic), so the provider passes
- * `undefined` and everyone starts compact, which is today's chrome. When the
- * role store lands it only has to pass its value here.
+ * The role comes from `lib/role.ts` (#1393). With no role, everyone starts
+ * compact, which is the chrome as it always was.
  */
 export function densityForRole(role: string | null | undefined): Density {
   switch (role) {
@@ -299,8 +299,9 @@ export function SettingsProvider({ children }: { children: ReactNode }): JSX.Ele
   // Only a MANUAL choice is stored (null = none yet), so the role's default
   // keeps applying until someone picks, and a pick sticks from then on.
   const [storedDensity, setStoredDensity] = useLocalStorage<Density | null>(DENSITY_KEY, null)
-  // TODO(#1393): pass the role from the role store once it exists.
-  const density = resolveDensity(storedDensity, undefined)
+  // The role (#1393) only sets the starting density; a manual pick wins.
+  const { role } = useRole()
+  const density = resolveDensity(storedDensity, role)
 
   // Before paint, so switching never shows a frame of the old spacing.
   useLayoutEffect(() => {

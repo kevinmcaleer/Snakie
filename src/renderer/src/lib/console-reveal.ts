@@ -4,7 +4,8 @@
  *
  * The console sheet starts every session folded down to its bar, so the code
  * has the screen. When a Run makes the program say something, the sheet slides
- * open (animated, so it reads as something you can pull down again). Only text
+ * open (animated, so it reads as something you can pull down again), on every
+ * Run that prints, even if you folded it away before. Only text
  * a person would read counts: the instrument telemetry (`SNK …`) and control
  * echoes are already stripped before this sees anything, and the REPL's own
  * chatter (prompts, the soft-reboot banner, the simulator's stop notice) is
@@ -68,14 +69,15 @@ export function announceConsoleText(chunk: string): void {
 }
 
 /**
- * Should the sheet slide open now? Only after a Run this session, only once a
- * session (if you fold it away again it stays folded), and only when it is
- * folded down at that moment.
+ * Should the sheet slide open now? Only after a Run, on that Run's first
+ * program text, and only when it is folded down at that moment. Every Run gets
+ * its turn: fold it away and the next Run that prints opens it again (Kev,
+ * 2026-12-02), while a fold DURING a run is left alone.
  */
 export function shouldRevealConsole(opts: {
   ranThisSession: boolean
-  revealedThisSession: boolean
+  revealedThisRun: boolean
   sheetFolded: boolean
 }): boolean {
-  return opts.ranThisSession && !opts.revealedThisSession && opts.sheetFolded
+  return opts.ranThisSession && !opts.revealedThisRun && opts.sheetFolded
 }

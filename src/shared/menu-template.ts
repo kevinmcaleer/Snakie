@@ -368,6 +368,7 @@ export function appMenuTemplate(o: MenuTemplateOptions): MenuItemConstructorOpti
         // all (#918).
         // The Welcome tab (#1391): the first-run page, one click to bring back.
         commandItem('help.welcome', 'Welcome', o),
+        commandItem('help.chooseRole', 'Choose who Snakie is set up for…', o),
         commandItem('help.snakieHelp', 'Snakie Help', o),
         // The release notes, newest first (modelled on BetterCAD's). After an
         // update a card names the new features once; this opens the list again.

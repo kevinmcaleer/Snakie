@@ -137,6 +137,21 @@ export function holdForFirstRun(firstSession: boolean, ranThisSession: boolean):
   return firstSession && !ranThisSession
 }
 
+/**
+ * Should Run glow as the next step (#1394)? In the first session until the
+ * first Run, and also for anyone who has just connected a board but has never
+ * run anything: connecting is only half the job, Run is the other half.
+ */
+export function inviteRun(opts: {
+  firstSession: boolean
+  ranThisSession: boolean
+  connected: boolean
+  runs: number
+}): boolean {
+  if (opts.ranThisSession) return false
+  return opts.firstSession || (opts.connected && opts.runs === 0)
+}
+
 // ---------------------------------------------------------------------------
 // The live session — decided at import, from the renderer entry.
 // ---------------------------------------------------------------------------

@@ -69,6 +69,7 @@ export const LINKABLE_COMMANDS: readonly RendererMenuCommand[] = [
   'help.snakieHelp',
   'help.whatsNew',
   'help.welcome',
+  'help.chooseRole',
   ...WORKSPACE_IDS.map(workspaceMenuCommand),
   ...DENSITY_IDS.map(densityMenuCommand)
 ]

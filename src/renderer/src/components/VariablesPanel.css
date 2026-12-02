@@ -14,7 +14,7 @@
   min-height: 0;
   overflow: hidden;
   font-size: 13px;
-  color: var(--text);
+  color: var(--head);
 }
 
 .vars__hint {
@@ -23,7 +23,7 @@
   overflow-y: auto;
   margin: 0;
   padding: 0.85rem 1rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   line-height: 1.5;
 }
 
@@ -36,19 +36,19 @@
   justify-content: space-between;
   gap: 8px;
   padding: 0.45rem 0.85rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .vars__count {
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.8rem;
 }
 
 .vars__refresh {
   padding: 0.2rem 0.6rem;
-  background: var(--bg-sunken);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--head);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
   font-size: 0.8rem;
   font-family: inherit;
@@ -56,7 +56,7 @@
 }
 
 .vars__refresh:hover:not(:disabled) {
-  background: var(--bg-elevated);
+  background: var(--panel);
 }
 
 .vars__refresh:disabled {
@@ -68,8 +68,8 @@
   flex: 0 0 auto;
   margin: 0;
   padding: 0.6rem 0.85rem;
-  color: var(--danger-ink, #c0392b);
-  background: var(--bg-sunken);
+  color: var(--danger-ink);
+  background: var(--panel2);
   font-size: 0.8rem;
   white-space: pre-wrap;
   word-break: break-word;
@@ -90,7 +90,7 @@
   align-items: baseline;
   gap: 8px;
   padding: 0.3rem 0.85rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 /* Per-type glyph icon (#…) — colour-coded by the editor syntax palette so lists,
@@ -99,33 +99,33 @@
   flex: 0 0 auto;
   width: 1.7em;
   text-align: center;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
   line-height: 1;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 .vars__icon--num {
-  color: var(--num, #7fc4e0);
+  color: var(--num);
 }
 .vars__icon--str,
 .vars__icon--bytes {
-  color: var(--str, #d8b96e);
+  color: var(--str);
 }
 .vars__icon--bool,
 .vars__icon--func {
-  color: var(--kw, #e08b7d);
+  color: var(--kw);
 }
 .vars__icon--list,
 .vars__icon--tuple {
-  color: var(--green, #26a269);
+  color: var(--green);
 }
 .vars__icon--dict,
 .vars__icon--set {
-  color: var(--gold, #d9a441);
+  color: var(--gold);
 }
 .vars__icon--module,
 .vars__icon--class {
-  color: var(--ident, #cdd4cb);
+  color: var(--ident);
 }
 
 .vars__name {
@@ -136,8 +136,8 @@
 .vars__type {
   flex: 0 0 auto;
   padding: 0.02rem 0.3rem;
-  color: var(--text-muted);
-  background: var(--bg-sunken);
+  color: var(--txt2);
+  background: var(--panel2);
   border-radius: 4px;
   font-size: 0.72rem;
 }
@@ -148,7 +148,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--txt2);
+  font-family: var(--font-mono);
   font-size: 0.8rem;
 }

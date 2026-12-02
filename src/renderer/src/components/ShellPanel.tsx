@@ -35,6 +35,8 @@ interface ShellPanelProps {
   chips?: ReactNode
   /** The open instruments, shown beside the console's text (wide screens). */
   instruments?: ReactNode
+  /** A tab was picked: on a folded sheet the shell opens it to show that tab. */
+  onTabPick?: () => void
 }
 
 /**
@@ -60,7 +62,8 @@ export function ShellPanel({
   boardShown = false,
   onShowBoard,
   chips,
-  instruments
+  instruments,
+  onTabPick
 }: ShellPanelProps): JSX.Element {
   const status = useDeviceStatus()
   const terminalRef = useRef<TerminalHandle>(null)
@@ -155,7 +158,10 @@ export function ShellPanel({
                 role="tab"
                 aria-selected={view === 'console'}
                 className={`shell-toggle__btn${view === 'console' ? ' shell-toggle__btn--active' : ''}`}
-                onClick={() => setView('console')}
+                onClick={() => {
+                  setView('console')
+                  onTabPick?.()
+                }}
               >
                 Console
               </button>
@@ -164,7 +170,10 @@ export function ShellPanel({
                 role="tab"
                 aria-selected={view === 'problems'}
                 className={`shell-toggle__btn${view === 'problems' ? ' shell-toggle__btn--active' : ''}`}
-                onClick={() => setView('problems')}
+                onClick={() => {
+                  setView('problems')
+                  onTabPick?.()
+                }}
               >
                 {problemsLabel}
               </button>
@@ -174,7 +183,10 @@ export function ShellPanel({
                   role="tab"
                   aria-selected={view === 'board'}
                   className={`shell-toggle__btn${view === 'board' ? ' shell-toggle__btn--active' : ''}`}
-                  onClick={() => onShowBoard?.(true)}
+                  onClick={() => {
+                    onShowBoard?.(true)
+                    onTabPick?.()
+                  }}
                   title="Show the board here, as big as the console"
                 >
                   Board

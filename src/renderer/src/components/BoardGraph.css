@@ -23,9 +23,9 @@
      with dead space below, instead of the canvas taking the freed height. */
   height: 100%;
   min-height: 0;
-  background: var(--panel, #1a1b1e);
-  color: var(--head, #e6e8ec);
-  font-family: var(--font-ui), var(--font-mono), 'JetBrains Mono', monospace;
+  background: var(--panel);
+  color: var(--head);
+  font-family: var(--font-ui), var(--font-mono);
 }
 
 /* As the window root: fill the OS window. */
@@ -41,8 +41,8 @@
   gap: 16px;
   height: 62px;
   padding: 0 22px;
-  background: var(--panel, #1f2024);
-  border-bottom: 1px solid var(--shellbd, #2c2e33);
+  background: var(--panel);
+  border-bottom: 1px solid var(--shellbd);
   user-select: none;
   flex: 0 0 auto;
 }
@@ -77,8 +77,8 @@
   flex: 0 0 auto;
   padding: 2px;
   gap: 2px;
-  background: var(--panel2, #161719);
-  border: 1px solid var(--shellbd, #2c2e33);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 9px;
 }
 
@@ -86,7 +86,7 @@
   font-family: var(--font-ui), inherit;
   font-size: 12px;
   font-weight: 600;
-  color: var(--txt3, #9aa0a8);
+  color: var(--txt3);
   background: transparent;
   border: none;
   border-radius: 7px;
@@ -96,7 +96,7 @@
 }
 
 .boardgraph__viewtab:hover {
-  color: var(--head, #d6dade);
+  color: var(--head);
 }
 
 .boardgraph__viewtab.is-active {
@@ -120,15 +120,15 @@
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: var(--txt4, #7a7f88);
+  background: var(--txt4);
 }
 
 .boardgraph__title {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.16em;
-  color: var(--txt2, #cfd3da);
+  color: var(--txt2);
   /* Shrinkable + truncating so the right-docked actions (esp. the close X) are
      never pushed off the edge and clipped when the window is narrowed (#…). */
   flex: 0 1 auto;
@@ -155,17 +155,17 @@
   max-width: 16rem;
   padding: 0 14px;
   border-radius: 10px;
-  background: var(--card, #26282d);
-  border: 1px solid var(--shellbd, #3a3d44);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
   font-family: var(--font-ui), inherit;
   font-size: 13px;
-  color: var(--head, #d3d8de);
+  color: var(--head);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .boardgraph__picker-btn:hover {
-  border-color: var(--txt4, #565b63);
+  border-color: var(--txt4);
 }
 
 .boardgraph__picker-name {
@@ -175,7 +175,7 @@
 }
 
 .boardgraph__picker-caret {
-  color: var(--txt4, #7a7f88);
+  color: var(--txt4);
   font-size: 11px;
   line-height: 1;
 }
@@ -200,10 +200,10 @@
   margin: 0;
   padding: 5px;
   list-style: none;
-  background: var(--panel, #1f2024);
-  border: 1px solid var(--shellbd, #3a3d44);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 12px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--fl-float-shadow);
   /* The full microcontroller list is long — cap it to the viewport and scroll so
      it never runs off the bottom of the screen on smaller displays (#…). */
   max-height: min(65vh, 460px);
@@ -226,14 +226,14 @@
   background: transparent;
 }
 .boardgraph__picker-menu::-webkit-scrollbar-thumb {
-  background: var(--shellbd, #3a3d44);
+  background: var(--shellbd);
   border-radius: 6px;
   /* Inset from the track so the thumb reads as a pill, not a full-width slab. */
   border: 2px solid transparent;
   background-clip: content-box;
 }
 .boardgraph__picker-menu::-webkit-scrollbar-thumb:hover {
-  background: var(--txt4, #6b7280);
+  background: var(--txt4);
   background-clip: content-box;
 }
 
@@ -246,7 +246,7 @@
   padding: 6px 9px;
   font-family: var(--font-ui), inherit;
   font-size: 12.5px;
-  color: var(--head, #d6dade);
+  color: var(--head);
   background: transparent;
   border: none;
   border-radius: 8px;
@@ -255,12 +255,12 @@
 }
 
 .boardgraph__picker-item:hover {
-  background: var(--card, #26282d);
+  background: var(--card);
 }
 
 .boardgraph__picker-item.is-active {
-  background: var(--goldbg, #2f5f8c);
-  color: var(--goldink, #fff);
+  background: var(--goldbg);
+  color: var(--goldink);
 }
 
 .boardgraph__picker-item-name {
@@ -268,20 +268,20 @@
 }
 
 .boardgraph__picker-item-mcu {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--txt4, #7a7f88);
+  color: var(--txt4);
 }
 
 .boardgraph__picker-item.is-active .boardgraph__picker-item-mcu {
-  color: var(--goldink, rgba(255, 255, 255, 0.8));
+  color: var(--goldink);
   opacity: 0.85;
 }
 
 .boardgraph__chip {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
-  color: var(--txt4, #6a6f78);
+  color: var(--txt4);
   letter-spacing: 0.05em;
   white-space: nowrap;
   /* Lowest-priority text — collapses first when space is tight. */
@@ -315,25 +315,25 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  color: var(--success, #43c46a);
+  color: var(--success);
 }
 
 .boardgraph__led {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--success, #43c46a);
+  background: var(--success);
   box-shadow: 0 0 7px rgba(38, 162, 105, 0.8);
   animation: boardgraph-pulse 1.6s ease-in-out infinite;
 }
 
 /* OFF: device untouched — dim, no pulse. */
 .boardgraph__live.is-off {
-  color: var(--txt4, #6a7079);
+  color: var(--txt4);
 }
 
 .boardgraph__live.is-off .boardgraph__led {
-  background: var(--txt5, #3a3f47);
+  background: var(--txt5);
   box-shadow: none;
   animation: none;
 }
@@ -344,11 +344,11 @@
 
 /* ON but not (yet) connected — amber "waiting", a slow pulse. */
 .boardgraph__live.is-on:not(.is-connected) {
-  color: var(--gold, #d8a23a);
+  color: var(--gold);
 }
 
 .boardgraph__live.is-on:not(.is-connected) .boardgraph__led {
-  background: var(--gold, #d8a23a);
+  background: var(--gold);
   box-shadow: 0 0 7px rgba(217, 164, 65, 0.7);
 }
 
@@ -435,21 +435,21 @@
   padding: 0;
   font-size: 15px;
   line-height: 1;
-  background: var(--card, #26282d);
-  border: 1px solid var(--shellbd, #3a3d44);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
   border-radius: 10px;
-  color: var(--txt2, #aeb4bd);
+  color: var(--txt2);
   cursor: pointer;
 }
 
 .boardgraph__key:hover {
-  border-color: var(--txt4, #565b63);
-  color: var(--head, #d6dade);
+  border-color: var(--txt4);
+  color: var(--head);
 }
 
 .boardgraph__key--close:hover {
-  background: #c0392b;
-  border-color: #a5281b;
+  background: var(--danger);
+  border-color: var(--danger);
   color: #fff;
 }
 
@@ -479,8 +479,8 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--panel, #1f2024);
-  border-left: 1px solid var(--shellbd, #2c2e33);
+  background: var(--panel);
+  border-left: 1px solid var(--shellbd);
 }
 
 .boardgraph__dock-head {
@@ -488,11 +488,11 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.5rem 0.6rem;
-  font-family: var(--font-ui), sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--txt3, #9aa0a8);
-  border-bottom: 1px solid var(--shellbd, #2c2e33);
+  color: var(--txt3);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .boardgraph__dock-head > span {
@@ -504,7 +504,7 @@
   height: 22px;
   font-size: 14px;
   line-height: 1;
-  color: var(--txt3, #9aa0a8);
+  color: var(--txt3);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -512,8 +512,8 @@
 }
 
 .boardgraph__dock-toggle:hover {
-  color: var(--head, #d6dade);
-  border-color: var(--shellbd, #3a3d44);
+  color: var(--head);
+  border-color: var(--shellbd);
 }
 
 .boardgraph__dock-body {
@@ -529,18 +529,18 @@
   writing-mode: vertical-rl;
   text-orientation: mixed;
   padding: 0.6rem 0.4rem;
-  font-family: var(--font-ui), sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--txt3, #9aa0a8);
-  background: var(--panel2, #1f2024);
+  color: var(--txt3);
+  background: var(--panel2);
   border: none;
-  border-left: 1px solid var(--shellbd, #2c2e33);
+  border-left: 1px solid var(--shellbd);
   cursor: pointer;
 }
 
 .boardgraph__dock-tab:hover {
-  color: var(--head, #d6dade);
+  color: var(--head);
 }
 
 /* --- Canvas (blueprint mat + faint grid) — the pan/zoom/rotate VIEWPORT.
@@ -555,10 +555,10 @@
   min-width: 0;
   overflow: hidden;
   touch-action: none;
-  background-color: var(--blueprint, #161719);
+  background-color: var(--blueprint);
   background-image:
-    linear-gradient(var(--bpline, rgba(255, 255, 255, 0.035)) 1px, transparent 1px),
-    linear-gradient(90deg, var(--bpline, rgba(255, 255, 255, 0.035)) 1px, transparent 1px);
+    linear-gradient(var(--bpline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bpline) 1px, transparent 1px);
   background-size: 26px 26px;
   cursor: grab;
 }
@@ -582,24 +582,24 @@
 }
 
 .boardgraph__svg-label {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
 }
 
 .boardgraph__svg-pad-text text {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
 }
 
 .boardgraph__svg-mcu {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 700;
 }
 
 /* Bus group (#147): tag chip text + per-pin role labels. */
 .boardgraph__bus-tag {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -607,7 +607,7 @@
 }
 
 .boardgraph__bus-role {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -615,7 +615,7 @@
 }
 
 .boardgraph__svg-sub {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 9px;
 }
 
@@ -626,7 +626,7 @@
   box-sizing: border-box;
   overflow: hidden;
   border-radius: 9px;
-  background: var(--glass, #1e2127);
+  background: var(--glass);
   border: 1px solid rgba(120, 170, 210, 0.35);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(4px);
@@ -647,7 +647,7 @@
 
 .boardgraph__node-tag {
   flex: 0 0 auto;
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -657,9 +657,9 @@
 }
 
 .boardgraph__node-var {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12.5px;
-  color: var(--bptext, #d6dade);
+  color: var(--bptext);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -670,17 +670,17 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  color: var(--txt4, #6a7079);
+  color: var(--txt4);
   flex: 0 0 auto;
 }
 
 /* Asserted/active live value (#97): output high / input high / pwm non-zero /
    bus active → green text + glowing dot. Rest stays the dim grey above. */
 .boardgraph__node-val.is-asserted {
-  color: var(--success, #43c46a);
+  color: var(--success);
 }
 
 /* Right-column cards (#148) mirror the left ones: the dot/wire leave the card's
@@ -707,7 +707,7 @@
 }
 
 .boardgraph__node-dot.is-asserted {
-  background: var(--success, #43c46a);
+  background: var(--success);
   box-shadow: 0 0 7px rgba(38, 162, 105, 0.85);
 }
 
@@ -751,8 +751,8 @@
   gap: 4px;
   padding: 5px;
   border-radius: 12px;
-  background: var(--glass, rgba(31, 32, 36, 0.92));
-  border: 1px solid var(--shellbd, #3a3d44);
+  background: var(--glass);
+  border: 1px solid var(--shellbd);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(6px);
   -webkit-app-region: no-drag;
@@ -767,19 +767,19 @@
   min-width: 32px;
   height: 32px;
   padding: 0 6px;
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 17px;
   line-height: 1;
-  color: var(--head, #c2c7cf);
-  background: var(--card, #2c2f35);
-  border: 1px solid var(--shellbd, #3d414a);
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .boardgraph__vbtn:hover {
-  color: var(--head, #fff);
-  border-color: var(--txt4, #5a606b);
+  color: var(--head);
+  border-color: var(--txt4);
   filter: brightness(1.04);
 }
 
@@ -789,15 +789,15 @@
 
 /* Active state for the node-voltage overlay toggle (#604). */
 .boardgraph__vbtn.is-active {
-  color: #fff;
-  border-color: var(--accent, #e6ab30);
-  background: var(--accent, #e6ab30);
+  color: var(--sel-ink);
+  border-color: var(--sel-ring);
+  background: var(--sel);
 }
 
 /* Voltage badge drawn over each node dot when the overlay is on (#604). White with
    a dark outline so it reads over the board photo or bare PCB in any theme. */
 .boardgraph__volt-badge {
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
   fill: #fff;
@@ -820,7 +820,7 @@
   width: 1px;
   height: 22px;
   margin: 0 2px;
-  background: var(--shellbd, #3d414a);
+  background: var(--shellbd);
   flex: 0 0 auto;
 }
 
@@ -869,9 +869,9 @@
   margin: 0 auto;
   padding: 3rem 2rem;
   text-align: center;
-  font-family: var(--font-ui), sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.85rem;
-  color: var(--bptext, #8a8f98);
+  color: var(--bptext);
   opacity: 0.85;
   line-height: 1.5;
 }
@@ -881,37 +881,37 @@
   flex: 0 0 auto;
   max-height: 32vh;
   overflow: auto;
-  background: var(--panel2, #e9e6df);
-  color: var(--head, #2a2620);
+  background: var(--panel2);
+  color: var(--head);
 }
 
 .boardgraph__pins-head {
   display: flex;
   align-items: center;
   padding: 14px 24px 12px;
-  border-bottom: 1px solid var(--shellbd, #d4cfc3);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .boardgraph__pins-head span:first-child {
-  font-family: var(--font-ui), sans-serif;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--txt3, #5a5650);
+  color: var(--txt3);
 }
 
 .boardgraph__pins-file {
   margin-left: auto;
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
-  color: var(--txt4, #9a948a);
+  color: var(--txt4);
 }
 
 .boardgraph__pins-empty {
   margin: 0;
   padding: 16px 24px;
   font-size: 13px;
-  color: var(--txt4, #9a948a);
+  color: var(--txt4);
 }
 
 .boardgraph__pins-list {
@@ -925,12 +925,12 @@
   align-items: center;
   height: 46px;
   padding: 0 24px;
-  background: var(--card, #ffffff);
-  border-bottom: 1px solid var(--shellbd, #e4e0d6);
+  background: var(--card);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .boardgraph__pins-row:nth-child(even) {
-  background: var(--panel, #f5f1e8);
+  background: var(--panel);
 }
 
 .boardgraph__swatch {
@@ -941,25 +941,25 @@
 }
 
 .boardgraph__pins-type {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
-  color: var(--txt2, #4a4640);
+  color: var(--txt2);
   margin-left: 14px;
   min-width: 78px;
 }
 
 .boardgraph__pins-num {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
-  color: var(--txt3, #7a756c);
+  color: var(--txt3);
   min-width: 48px;
 }
 
 .boardgraph__pins-src {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13.5px;
-  color: var(--head, #2a2620);
+  color: var(--head);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -970,13 +970,13 @@
 .boardgraph__pins-inst {
   flex: 0 0 auto;
   margin-left: 8px;
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--ongold);
-  background: var(--gold, #e8b34a);
-  border: 1px solid #c79a3a;
+  background: var(--gold);
+  border: 1px solid var(--gold);
   border-radius: 4px;
   padding: 1px 6px;
   text-transform: uppercase;
@@ -986,12 +986,12 @@
 /* Instrument marker on a node-graph card: a tiny "inst" chip after the name. */
 .boardgraph__node-inst {
   flex: 0 0 auto;
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--ongold);
-  background: var(--gold, #e8b34a);
+  background: var(--gold);
   border-radius: 3px;
   padding: 1px 4px;
   text-transform: uppercase;
@@ -1008,7 +1008,7 @@
   bottom: 0;
   z-index: 30;
   outline: none;
-  border-left: 1px solid var(--shellbd, #2c2e33);
+  border-left: 1px solid var(--shellbd);
   box-shadow: -14px 0 28px -16px rgba(0, 0, 0, 0.4);
 }
 
@@ -1022,17 +1022,17 @@
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: var(--txt3, #8b919b);
+  color: var(--txt3);
   cursor: pointer;
 }
 
 .boardgraph__pin:hover {
-  background: rgba(128, 128, 128, 0.18);
-  color: var(--head, #d6dae0);
+  background: color-mix(in srgb, var(--txt3) 18%, transparent);
+  color: var(--head);
 }
 
 .boardgraph__pin.is-pinned {
-  color: var(--success, #34ad4f);
+  color: var(--success);
 }
 
 /* Interactive potentiometer wiper sliders (#605) — a compact floating panel over
@@ -1046,10 +1046,10 @@
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.5rem 0.6rem;
-  border-radius: var(--radius, 8px);
-  background: var(--card, rgba(20, 24, 30, 0.92));
-  border: 1px solid var(--shellbd, #333);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  box-shadow: var(--fl-float-shadow);
   max-width: 15rem;
 }
 .boardgraph__pot {
@@ -1058,7 +1058,7 @@
   align-items: center;
   gap: 0.1rem 0.4rem;
   font-size: 0.72rem;
-  color: var(--text, #ddd);
+  color: var(--head);
 }
 .boardgraph__pot-name {
   grid-column: 1 / -1;
@@ -1066,11 +1066,11 @@
 }
 .boardgraph__pot input[type='range'] {
   width: 9rem;
-  accent-color: var(--accent, #e6ab30);
+  accent-color: var(--green);
 }
 .boardgraph__pot-val {
-  font-family: var(--font-mono, monospace);
-  color: var(--text-muted, #999);
+  font-family: var(--font-mono);
+  color: var(--txt2);
 }
 
 /* The Electronics ⇄ Build Sync button, hosted in the header's status cluster:

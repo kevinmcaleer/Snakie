@@ -24,6 +24,7 @@ import {
   urlLanguage,
   useProjectLanguage
 } from '../lib/blocks/use-blocks-language'
+import { classLink, ROLES, ROLE_TEXT, setRole, useRole } from '../lib/role'
 import './SettingsDialog.css'
 
 /**
@@ -283,6 +284,62 @@ function LanguageSection(): JSX.Element {
 }
 
 /** The Appearance tab: the app-wide skin + the Board View breadboard background. */
+
+/**
+ * "What brings you here" (#1393): the same optional role as the Welcome tab.
+ * It only sets defaults; the class bookmark lets a school skip the question.
+ */
+function RoleSection(): JSX.Element {
+  const { role, source } = useRole()
+  const [copied, setCopied] = useState(false)
+  const web = !!import.meta.env.VITE_SNAKIE_WEB
+  const link = classLink(web ? `${window.location.origin}${window.location.pathname}` : undefined)
+  const copy = (): void => {
+    void navigator.clipboard
+      ?.writeText(link)
+      .then(() => {
+        setCopied(true)
+        window.setTimeout(() => setCopied(false), 1500)
+      })
+      .catch(() => undefined)
+  }
+  const options: { value: (typeof ROLES)[number] | null; label: string }[] = [
+    { value: null, label: 'Not set' },
+    ...ROLES.map((r) => ({ value: r, label: ROLE_TEXT[r].name }))
+  ]
+  return (
+    <section className="settings-section">
+      <h3 className="settings-section__title">What brings you here</h3>
+      <p className="settings-section__hint">
+        Optional. It changes what the Welcome tab suggests and the starting density. Every part of
+        Snakie stays open to everyone.
+        {source === 'link' && role ? ` Set to ${ROLE_TEXT[role].name} by the link you opened.` : ''}
+      </p>
+      <div className="settings-segment" role="radiogroup" aria-label="What brings you here">
+        {options.map((opt) => (
+          <button
+            key={opt.label}
+            type="button"
+            role="radio"
+            aria-checked={role === opt.value}
+            className={`settings-segment__btn${role === opt.value ? ' is-active' : ''}`}
+            onClick={() => setRole(opt.value)}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      <p className="settings-section__hint settings-role__link">
+        For a class: bookmark <code>{link}</code> on pupils&apos; computers. Snakie opens set up
+        for students every time, even in a guest profile.{' '}
+        <button type="button" className="settings-role__copy" onClick={copy}>
+          {copied ? 'Copied' : 'Copy link'}
+        </button>
+      </p>
+    </section>
+  )
+}
+
 function AppearanceTab({
   theme,
   setTheme
@@ -325,6 +382,8 @@ function AppearanceTab({
           ))}
         </div>
       </section>
+
+      <RoleSection />
 
       <section className="settings-section">
         <h3 className="settings-section__title">Density</h3>

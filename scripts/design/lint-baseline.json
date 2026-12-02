@@ -1,10 +1,10 @@
 {
   "note": "Counts may only go down. See scripts/design/lint-design.mjs.",
   "totals": {
-    "colors": 1724,
-    "fontSizes": 1443,
-    "fontFamily": 47,
-    "spacing": 2412
+    "colors": 1645,
+    "fontSizes": 1412,
+    "fontFamily": 45,
+    "spacing": 2340
   },
   "files": {
     "src/renderer/src/code-embed/EmbedApp.css": {
@@ -74,7 +74,7 @@
       "spacing": 45
     },
     "src/renderer/src/components/BoardGraph.css": {
-      "colors": 28,
+      "colors": 21,
       "fontSizes": 39,
       "fontFamily": 0,
       "spacing": 35
@@ -92,7 +92,7 @@
       "spacing": 6
     },
     "src/renderer/src/components/BugReportPanel.css": {
-      "colors": 3,
+      "colors": 2,
       "fontSizes": 13,
       "fontFamily": 0,
       "spacing": 17
@@ -242,10 +242,10 @@
       "spacing": 13
     },
     "src/renderer/src/components/FirmwareFlasher.css": {
-      "colors": 59,
-      "fontSizes": 17,
-      "fontFamily": 1,
-      "spacing": 41
+      "colors": 1,
+      "fontSizes": 11,
+      "fontFamily": 0,
+      "spacing": 1
     },
     "src/renderer/src/components/FloatingBoard.css": {
       "colors": 32,
@@ -282,12 +282,6 @@
       "fontSizes": 8,
       "fontFamily": 0,
       "spacing": 20
-    },
-    "src/renderer/src/components/HelpPanel.css": {
-      "colors": 0,
-      "fontSizes": 19,
-      "fontFamily": 0,
-      "spacing": 27
     },
     "src/renderer/src/components/HierarchyPanel.css": {
       "colors": 2,
@@ -398,7 +392,7 @@
       "spacing": 27
     },
     "src/renderer/src/components/Notice.css": {
-      "colors": 15,
+      "colors": 14,
       "fontSizes": 3,
       "fontFamily": 0,
       "spacing": 9
@@ -419,7 +413,7 @@
       "colors": 0,
       "fontSizes": 26,
       "fontFamily": 0,
-      "spacing": 39
+      "spacing": 38
     },
     "src/renderer/src/components/PartCanvas.css": {
       "colors": 59,
@@ -476,7 +470,7 @@
       "spacing": 14
     },
     "src/renderer/src/components/PartsPanel.css": {
-      "colors": 6,
+      "colors": 2,
       "fontSizes": 37,
       "fontFamily": 0,
       "spacing": 80
@@ -650,8 +644,8 @@
       "spacing": 12
     },
     "src/renderer/src/components/SettingsDialog.css": {
-      "colors": 2,
-      "fontSizes": 13,
+      "colors": 1,
+      "fontSizes": 12,
       "fontFamily": 0,
       "spacing": 15
     },
@@ -692,13 +686,13 @@
       "spacing": 31
     },
     "src/renderer/src/components/StatusBar.css": {
-      "colors": 2,
-      "fontSizes": 5,
+      "colors": 0,
+      "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 9
+      "spacing": 8
     },
     "src/renderer/src/components/StatusHistory.css": {
-      "colors": 3,
+      "colors": 1,
       "fontSizes": 8,
       "fontFamily": 0,
       "spacing": 19
@@ -760,7 +754,7 @@
     "src/renderer/src/components/VariablesPanel.css": {
       "colors": 0,
       "fontSizes": 7,
-      "fontFamily": 1,
+      "fontFamily": 0,
       "spacing": 11
     },
     "src/renderer/src/components/VirtualBadge.css": {
@@ -776,7 +770,7 @@
       "spacing": 14
     },
     "src/renderer/src/components/WiringCanvas.css": {
-      "colors": 130,
+      "colors": 127,
       "fontSizes": 33,
       "fontFamily": 1,
       "spacing": 51
@@ -795,15 +789,15 @@
     },
     "src/renderer/src/flat.css": {
       "colors": 5,
-      "fontSizes": 7,
+      "fontSizes": 6,
       "fontFamily": 0,
       "spacing": 11
     },
     "src/renderer/src/index.css": {
       "colors": 61,
-      "fontSizes": 29,
+      "fontSizes": 27,
       "fontFamily": 0,
-      "spacing": 47
+      "spacing": 44
     },
     "src/renderer/src/lib/blocks/block-doctor.css": {
       "colors": 1,

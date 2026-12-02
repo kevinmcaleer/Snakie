@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { setVirtualChosen, shortBoardName } from '../lib/board-choice'
 import { useActiveBoardName } from '../store/active-board'
@@ -44,7 +45,13 @@ export function VirtualBadge({
           </span>
         )}
       </button>
-      {open && <VirtualPopover anchor={btn} board={board} onClose={() => setOpen(false)} />}
+      {/* Portalled to <body>: inside the console sheet (a stacking context below
+          the code and the floating board) it opened UNDER the code, unreadable. */}
+      {open &&
+        createPortal(
+          <VirtualPopover anchor={btn} board={board} onClose={() => setOpen(false)} />,
+          document.body
+        )}
     </>
   )
 }

@@ -106,6 +106,7 @@ export type RendererMenuCommand =
   | 'help.snakieHelp'
   | 'help.whatsNew'
   | 'help.welcome'
+  | 'help.chooseRole'
   | WorkspaceMenuCommand
   | DensityMenuCommand
   | RecentFolderMenuCommand
@@ -139,6 +140,7 @@ export const RENDERER_MENU_COMMANDS: readonly RendererMenuCommand[] = [
   'tools.settings',
   ...WORKSPACE_IDS.map(workspaceMenuCommand),
   'help.welcome',
+  'help.chooseRole',
   ...DENSITY_IDS.map(densityMenuCommand),
   'help.snakieHelp',
   'help.whatsNew',
