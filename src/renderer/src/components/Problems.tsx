@@ -3,8 +3,24 @@ import { useDiagnostics } from '../store/diagnostics'
 import { useWorkspace } from '../store/workspace'
 import type { Diagnostic } from '../../../preload/index.d'
 import { autofixFormat, formatKindForName } from './format-validate'
-import { diagnosticSources, mergeDiagnostics } from './refactor-hints'
+import { REFACTOR_SOURCE, diagnosticSources, mergeDiagnostics } from './refactor-hints'
 import { dispatchOpenHelp } from './editorBridge'
+import { dispatchRefactorFix } from './refactor-bus'
+import { ALL_RULES } from '../../../shared/refactor/rules'
+
+/**
+ * The button a refactoring hint's row carries: "Fix" when Snakie can rewrite
+ * it (the diff preview opens first), "Show me how" when the change is the
+ * author's call. Null for rows from other producers.
+ */
+function hintAction(d: Diagnostic): { label: string; title: string } | null {
+  if (d.source !== REFACTOR_SOURCE || !d.ruleId) return null
+  const rule = ALL_RULES.find((r) => r.id === d.ruleId)
+  if (!rule) return null
+  return rule.hintOnly
+    ? { label: 'Show me how', title: 'See the steps and an example of this change' }
+    : { label: 'Fix', title: `${rule.title} (you see the change before it is made)` }
+}
 
 /**
  * Problems panel (issue #65) — lists the active file's diagnostics produced by
@@ -22,7 +38,8 @@ import { dispatchOpenHelp } from './editorBridge'
  * refactoring hints without losing ruff's errors — the answer to the epic's own
  * §9 worry that a file full of hints would be demoralising. Refactoring rows
  * carry a **Why?** link into the mini help, which is where the teaching payload
- * of the whole epic actually lands.
+ * of the whole epic actually lands, and a **Fix** (or **Show me how**) button
+ * that runs the same quick fix as the editor hover.
  *
  * Rendered as one of the Shell region's tabs (Console | Plotter | Problems).
  * The linting on/off toggle lives in the header (see {@link ProblemsHeader}).
@@ -133,6 +150,7 @@ export function Problems(): JSX.Element {
         <ul className="problems" aria-label="Problems">
           {shown.map((d: Diagnostic, i: number) => {
             const sev = severityGlyph(d.severity)
+            const action = hintAction(d)
             return (
               <li key={`${d.source}:${d.line}:${d.column ?? 0}:${i}`} className="problems__item">
                 <button
@@ -150,6 +168,19 @@ export function Problems(): JSX.Element {
                   <span className="problems__msg">{d.message}</span>
                   <span className="problems__source">{d.source}</span>
                 </button>
+                {action && (
+                  <button
+                    type="button"
+                    className="problems__fix-hint"
+                    onClick={() => {
+                      revealLine(d.line)
+                      dispatchRefactorFix({ ruleId: d.ruleId!, line: d.line, column: d.column ?? 1 })
+                    }}
+                    title={action.title}
+                  >
+                    {action.label}
+                  </button>
+                )}
                 {d.helpArticle && (
                   <button
                     type="button"

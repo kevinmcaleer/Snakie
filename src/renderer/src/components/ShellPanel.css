@@ -185,6 +185,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A refactoring hint's own fix: green, because it is something you can press. */
+.problems__fix-hint {
+  flex: 0 0 auto;
+  appearance: none;
+  cursor: pointer;
+  margin-right: 0.25rem;
+  padding: 0 var(--d-btn-sm-pad-x);
+  font-family: var(--font-ui);
+  font-size: var(--d-btn-sm-font);
+  color: var(--accent-ink);
+  background: transparent;
+  border: var(--border-w) solid var(--accent);
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.problems__fix-hint:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.problems__fix-hint:focus-visible {
+  outline: var(--border-w) solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* The teaching payload's front door on every refactoring hint. */
 .problems__why {
   flex: 0 0 auto;
