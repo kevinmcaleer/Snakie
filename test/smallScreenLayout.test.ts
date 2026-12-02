@@ -93,7 +93,7 @@ describe('side panels beside Electronics and Build', () => {
     expect(shell).toMatch(
       /const soloPanelOpen = soloLessonOpen \|\| \(soloWorkspace && soloSide === activityView\)/
     )
-    expect(shell).toMatch(/\{soloPanelOpen && \(\s*<aside className="shell__solo-lesson"/)
+    expect(shell).toMatch(/\{soloPanelOpen && \(\s*<aside\s+className="shell__solo-lesson"/)
   })
 
   it('forgets the panel when the workspace changes', () => {
