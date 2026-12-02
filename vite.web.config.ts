@@ -152,7 +152,12 @@ export default defineConfig({
         // to lazy-load a chunk.
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2,wasm}'],
+        // `ttf` is Monaco's icon font (codicon): the fold arrows beside `for`/`if`
+        // lines and the quick-fix bulb are glyphs in it. Left out of the precache
+        // it was fetched live, so a classroom that went offline (or a fetch that
+        // failed mid-deploy) drew every one of them as an empty square for the
+        // rest of the session.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2,ttf,wasm}'],
         // Part 3-D models (STL/DAE, ~7 MB in all) are NOT precached — most
         // projects use a few. Each is cached the first time a part that uses it
         // lands in Build, so it is there offline afterwards. Their names carry a
