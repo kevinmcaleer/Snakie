@@ -88,6 +88,8 @@
   --fl-rail-on: #23271f;
   --fl-rail-hover: rgba(255, 255, 255, 0.06);
   --fl-float-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  /* Behind a floating dialog such as the command palette (#1460). */
+  --fl-scrim: rgba(0, 0, 0, 0.5);
   --txt4: #828678;
   --txt5: #8a8e81;
   --com: #79856c;
@@ -146,6 +148,8 @@
   --fl-rail-on: #3a3e36;
   --fl-rail-hover: rgba(255, 255, 255, 0.07);
   --fl-float-shadow: 0 8px 24px rgba(36, 38, 31, 0.16);
+  /* Behind a floating dialog such as the command palette (#1460). */
+  --fl-scrim: rgba(0, 0, 0, 0.3);
   --txt4: #736f60;
   --txt5: #746f5d;
   --warn: #93661d;

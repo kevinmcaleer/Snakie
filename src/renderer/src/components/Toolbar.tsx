@@ -9,6 +9,8 @@ import { onExportPdf } from './export-bus'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { KrAppSwitcher } from './KrAppSwitcher'
 import { ProjectSwitcher } from './ProjectSwitcher'
+import { openCommandPalette, paletteKeys } from '../lib/command-palette'
+import { isMac } from '../lib/platform'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { useWorkspace } from '../store/workspace'
 import { SNAKIE_MARK_BODY, SNAKIE_MARK_VIEWBOX } from './snakie-mark'
@@ -411,6 +413,29 @@ export function Toolbar({
           kevsrobots account button at the far right. */}
       <div className="toolbar__side toolbar__side--end">
         {boardNotices}
+        {/* The command palette's door for touch and for anyone who doesn't
+            know the key (#1460). A search field look-alike, so it reads as
+            "find anything here" rather than as one more tool. */}
+        <button
+          type="button"
+          className="btn btn--ghost toolbar__find"
+          onClick={() => openCommandPalette()}
+          title={`Search commands (${paletteKeys(isMac())} or F1)`}
+          aria-label="Search commands"
+          aria-haspopup="dialog"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <path
+              d="M10.4 10.4 14 14"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span className="toolbar__find-label">Search</span>
+          <kbd className="toolbar__find-keys">{paletteKeys(isMac())}</kbd>
+        </button>
         {/* Shows only once someone is signed in (#1395): sign-in is asked for
             only when they choose to share. See docs/design/sign-in.md. */}
         <SuiteAccount />

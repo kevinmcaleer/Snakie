@@ -53,3 +53,39 @@
 .btn--icon svg {
   display: block;
 }
+
+/* The command palette's door (#1460): looks like a search field so it reads as
+   "find anything", sized by the density tokens. Phones show the glass only. */
+.toolbar__find {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--d-control-h, 32px);
+  padding: 0 8px 0 12px;
+  margin-right: 8px;
+  border: 1px solid var(--fl-border-strong, var(--border));
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: var(--d-btn-font, 13px);
+}
+.toolbar__find-keys {
+  font-family: var(--font-mono);
+  font-size: var(--d-status-font);
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-sunken);
+}
+.shell:not([data-size='wide']) .toolbar__find-keys {
+  display: none;
+}
+.shell[data-size='phone'] .toolbar__find {
+  min-width: 40px;
+  min-height: 40px;
+  justify-content: center;
+  padding: 0;
+  border-color: transparent;
+}
+.shell[data-size='phone'] .toolbar__find-label {
+  display: none;
+}

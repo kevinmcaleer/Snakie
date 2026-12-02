@@ -64,7 +64,8 @@ import {
   deriveInUse,
   instrumentById,
   isShipped,
-  moduleCoveredByInstrument
+  moduleCoveredByInstrument,
+  shippedInstruments
 } from './instruments-registry'
 import { type UsedPins } from './parse-pins'
 import { runFindCommand } from './findController'
@@ -78,8 +79,20 @@ import { dispatchOpenTool, onOpenTool } from './tools-bus'
 import { FLASH_BOARD_EVENT } from './board-finder-bus'
 import { BoardFinder } from './BoardFinder'
 import { readRecentFolders } from '../store/workspace'
-import { menuStateFrom } from '../../../shared/menu-commands'
+import { menuStateFrom, type MenuContext } from '../../../shared/menu-commands'
 import { ShortcutSheet } from './ShortcutSheet'
+import { CommandPalette } from './CommandPalette'
+import {
+  editorPaletteCommands,
+  isPaletteShortcut,
+  menuPaletteCommands,
+  OPEN_PALETTE_EVENT,
+  paletteKeys,
+  sourcedCommands,
+  type PaletteCommand
+} from '../lib/command-palette'
+import { shellPaletteCommands } from '../lib/palette-sources'
+import { HELP_SECTIONS } from './help-content'
 import { openWhatsNew } from '../whatsnew/useWhatsNew'
 import { showWelcome } from '../welcome/welcome-store'
 import { unfoldRoleChoice } from '../lib/role'
@@ -93,6 +106,9 @@ import {
   dispatchOpenFind,
   dispatchOpenHelp,
   HELP_EVENT,
+  dispatchMenuCommand,
+  dispatchOpenView,
+  dispatchRevealInstruments,
   MENU_COMMAND_EVENT,
   OPEN_VIEW_EVENT,
   type OpenViewDetail,
@@ -107,7 +123,7 @@ import {
 } from './editorBridge'
 import { BoardLibChip, type BoardLibOffer } from './BoardLibChip'
 import { PARTS_CHANGED_EVENT } from './PartsPanel'
-import { isElectron } from '../lib/platform'
+import { isElectron, isMac as platformIsMac } from '../lib/platform'
 import { TutorialPanel } from './TutorialPanel'
 import {
   requiredPartModules,
@@ -1075,21 +1091,25 @@ export function AppShell(): JSX.Element {
     setRecentFolders(readRecentFolders())
   }, [currentFolder])
 
+  // The facts the menu greys items on — and the command palette (#1460)
+  // explains, from the same object, so the two never disagree.
+  const menuContext = useMemo<MenuContext>(
+    () => ({
+      workspace: layout.active,
+      // Save / Save As / Close Tab grey out with nothing open (#915).
+      hasActiveFile: activeId !== null,
+      recentFolders,
+      // Connect/Disconnect, Stop, Soft Reset and Sync follow the board (#918).
+      connected: menuConnected,
+      hasSyncedFiles: menuSync.syncedPaths.length > 0,
+      // View ▸ Density follows the Settings choice (#1381).
+      density
+    }),
+    [layout.active, activeId, recentFolders, menuConnected, menuSync.syncedPaths.length, density]
+  )
   useEffect(() => {
-    window.api.menu.setState(
-      menuStateFrom({
-        workspace: layout.active,
-        // Save / Save As / Close Tab grey out with nothing open (#915).
-        hasActiveFile: activeId !== null,
-        recentFolders,
-        // Connect/Disconnect, Stop, Soft Reset and Sync follow the board (#918).
-        connected: menuConnected,
-        hasSyncedFiles: menuSync.syncedPaths.length > 0,
-        // View ▸ Density follows the Settings choice (#1381).
-        density
-      })
-    )
-  }, [layout.active, activeId, recentFolders, menuConnected, menuSync.syncedPaths.length, density])
+    window.api.menu.setState(menuStateFrom(menuContext))
+  }, [menuContext])
   useEffect(() => {
     const off = window.api.board.onClosed(() => {
       if (poppedFromBoardRef.current) {
@@ -1936,6 +1956,31 @@ export function AppShell(): JSX.Element {
     return () => window.removeEventListener(SHORTCUTS_EVENT, show)
   }, [])
 
+  // THE COMMAND PALETTE (#1460). One palette for the whole app: View ▸ Command
+  // Palette (⇧⌘P on the desktop, where the menu takes the key), the same keys
+  // or F1 on the web, and the toolbar's search button for touch. `null` =
+  // closed; otherwise the text it opens with.
+  const [paletteQuery, setPaletteQuery] = useState<string | null>(null)
+  useEffect(() => {
+    const open = (e: Event): void =>
+      setPaletteQuery((e as CustomEvent<{ query?: string }>).detail?.query ?? '')
+    // Capture phase, so the key reaches the palette before Monaco, whose own F1
+    // palette this one replaces.
+    const onKey = (e: KeyboardEvent): void => {
+      if (!isPaletteShortcut(e)) return
+      e.preventDefault()
+      e.stopPropagation()
+      // Already open: stay open (as VS Code does), keeping what was typed.
+      setPaletteQuery((q) => (q === null ? '' : q))
+    }
+    window.addEventListener(OPEN_PALETTE_EVENT, open)
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener(OPEN_PALETTE_EVENT, open)
+      window.removeEventListener('keydown', onKey, true)
+    }
+  }, [])
+
   /**
    * The Board Finder on its own (#917).
    *
@@ -2016,6 +2061,7 @@ export function AppShell(): JSX.Element {
         switchWorkspace: (target) => switchWorkspaceRef.current(target),
         setDensity: (d) => setDensityRef.current(d),
         showShortcuts: () => setShortcutsOpen(true),
+        openCommandPalette: () => setPaletteQuery(''),
         openFolder: () => {
           revealFiles()
           void openFolder().catch(reporter('open folder', { notify: "Couldn't open the folder." }))
@@ -2129,6 +2175,50 @@ export function AppShell(): JSX.Element {
     window.addEventListener(OPEN_SPRITE_EDITOR_EVENT, handler)
     return () => window.removeEventListener(OPEN_SPRITE_EDITOR_EVENT, handler)
   }, [])
+
+  // Everything the palette lists, built when it opens so each source reads the
+  // app as it is now: the menu's commands (with why one can't run, from the
+  // same facts the menu greys on), the shell's panels, skin, instruments and
+  // help, whatever else registered a source (Ask AI, #1408), and the editor's
+  // own actions.
+  const paletteOpen = paletteQuery !== null
+  const paletteCommands = useMemo<PaletteCommand[]>(() => {
+    if (!paletteOpen) return []
+    const commands = [
+      ...menuPaletteCommands({
+        isMac: platformIsMac(),
+        isWeb: IS_WEB,
+        ctx: menuContext,
+        deps: {
+          runRenderer: (id) => dispatchMenuCommand(id),
+          openBoardWindow: () =>
+            void window.api.board
+              .open()
+              .catch(reporter('board view', { notify: "Couldn't open Board View." })),
+          checkForUpdates: () =>
+            void window.api.updates
+              .check()
+              .catch(reporter('check for updates', { notify: "Couldn't check for updates." }))
+        }
+      }),
+      ...shellPaletteCommands({
+        openView: (id) => dispatchOpenView(id as ActivityView),
+        isDesktop: isElectron(),
+        theme,
+        setTheme,
+        instruments: shippedInstruments(),
+        showInstrument: (id) => dispatchRevealInstruments([id]),
+        openInstrumentCatalog: openCatalog,
+        help: HELP_SECTIONS,
+        openHelp: (id) => dispatchOpenHelp(id)
+      }),
+      ...sourcedCommands(),
+      ...editorPaletteCommands()
+    ]
+    // One row per id: a source can't list a menu command a second time.
+    const seen = new Set<string>()
+    return commands.filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)))
+  }, [paletteOpen, menuContext, theme, setTheme])
 
   return (
     <div
@@ -2580,6 +2670,14 @@ export function AppShell(): JSX.Element {
       )}
 
       {shortcutsOpen && <ShortcutSheet onClose={() => setShortcutsOpen(false)} />}
+      {paletteQuery !== null && (
+        <CommandPalette
+          commands={paletteCommands}
+          initialQuery={paletteQuery}
+          shortcutHint={`${paletteKeys(platformIsMac())} or F1`}
+          onClose={() => setPaletteQuery(null)}
+        />
+      )}
       {/* Tools ▸ Board Finder (#917) — the standalone door; the other is inside
           the flash dialog, and both end a pick in the same place. */}
       {finderOpen && <BoardFinder onClose={() => setFinderOpen(false)} />}

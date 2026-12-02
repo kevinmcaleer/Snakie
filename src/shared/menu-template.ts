@@ -294,6 +294,14 @@ export function appMenuTemplate(o: MenuTemplateOptions): MenuItemConstructorOpti
         { role: 'forceReload' },
         { role: 'toggleDevTools' },
         { type: 'separator' },
+        // The command palette (#1460): every command in this menu and more,
+        // searchable. ⇧⌘P because that is what VS Code taught everyone, and a
+        // menu accelerator reaches it before Monaco (whose F1 palette Snakie's
+        // replaces, so there is one palette rather than two).
+        commandItem('view.commandPalette', 'Command Palette…', o, {
+          accelerator: 'CmdOrCtrl+Shift+P'
+        }),
+        { type: 'separator' },
         { label: 'Workspace', submenu: workspaceSubmenu(o) },
         { label: 'Density', submenu: densitySubmenu(o) },
         boardViewItem,

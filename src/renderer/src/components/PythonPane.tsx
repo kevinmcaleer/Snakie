@@ -11,6 +11,7 @@ import {
   readEditorTheme
 } from './monaco-theme'
 import { installEditorActions } from './editor-actions'
+import { trackPaletteEditor } from '../lib/command-palette'
 import { useHelpDialect } from '../hooks/useHelpDialect'
 import './PythonPane.css'
 
@@ -181,7 +182,12 @@ export function PythonPane({
     // Tidy this file. This pane is editable (#1034) and is where a blocks file
     // is typed in, so it is not a preview of the editor: for that file it IS
     // the editor. See `editor-actions.ts`.
-    const actions = installEditorActions(editor, () => helpDialectRef.current)
+    const actions = [
+      ...installEditorActions(editor, () => helpDialectRef.current),
+      // The command palette (#1460) lists this editor's actions while it is
+      // the one last typed in, so Monaco's F1 palette isn't a second palette.
+      ...trackPaletteEditor(editor)
+    ]
 
     // The user typed. Anything the CALLER pushed in is skipped, or a block
     // dragged on the canvas would loop back round through here.

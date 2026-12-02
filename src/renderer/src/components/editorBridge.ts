@@ -1,4 +1,5 @@
 import type * as monaco from 'monaco-editor/esm/vs/editor/editor.api'
+import type { ActivityView } from './ActivityBar'
 
 /**
  * Editor access seam (issue #92).
@@ -62,7 +63,8 @@ export function dispatchShowShortcuts(): void {
 export const OPEN_VIEW_EVENT = 'snakie:open-view'
 
 export interface OpenViewDetail {
-  view: 'files' | 'packages' | 'learn' | 'help'
+  /** Any side panel; the command palette (#1460) opens all of them. */
+  view: ActivityView
 }
 
 /** Reveal the left sidebar at `view`. */
