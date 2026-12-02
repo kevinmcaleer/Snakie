@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useState, type CSSProperties } from 'react'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
 import { type InstrumentDef } from './instruments-registry'
@@ -79,6 +80,16 @@ export function WifiScanInstrument({
   // True once a SCAN has been kicked at least once (drives the "no networks"
   // empty state vs. the initial "press SCAN" hint).
   const [scanned, setScanned] = useState(false)
+
+  // The networks found survive undocking and docking again.
+  useInstrumentHandoff(
+    'wifi-scan',
+    () => ({ nets, scanned }),
+    (s) => {
+      setNets(s.nets)
+      setScanned(s.scanned)
+    }
+  )
   // Shown when SCAN can't drive a scan yet — no board, or no Snakie program
   // running to service the trigger (then we offer to open + run the demo).
   const [prompt, setPrompt] = useState(false)

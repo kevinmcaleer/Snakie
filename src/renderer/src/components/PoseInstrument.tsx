@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { reporter } from '../lib/report-error'
 import { InstrumentWindow, type FloatProps } from './InstrumentWindow'
@@ -72,6 +73,13 @@ export function PoseInstrument({
   anglesRef.current = angles
   const lastSent = useRef(0)
   const tweenRef = useRef<number | null>(null)
+
+  // Where each servo was left survives undocking and docking again.
+  useInstrumentHandoff(
+    'poses',
+    () => ({ angles }),
+    (s) => setAngles((prev) => ({ ...prev, ...s.angles }))
+  )
 
   // Load the rig's servo map + poses, and follow live edits from the other views.
   useEffect(() => {

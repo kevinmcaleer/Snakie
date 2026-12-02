@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { InstrumentWindow, type FloatProps } from './InstrumentWindow'
 import { type InstrumentDef } from './instruments-registry'
@@ -74,6 +75,25 @@ export function DataLoggerInstrument({
   const [, setPaintTick] = useState(0)
   // Bump each time we tear off, so a fresh empty session re-mounts cleanly.
   const [sheet, setSheet] = useState(0)
+
+  // The recording survives undocking and docking again, and carries on if it
+  // was running. The clock crosses windows as time recorded so far: each window
+  // counts `performance.now()` from its own start.
+  useInstrumentHandoff<{ samples: LogSession['samples']; recording: boolean; elapsed: number | null }>(
+    'logger',
+    () => ({
+      samples: sessionRef.current.samples,
+      recording,
+      elapsed: startRef.current === null ? null : performance.now() - startRef.current
+    }),
+    (s) => {
+      if (!Array.isArray(s.samples) || sessionRef.current.samples.length > 0) return
+      sessionRef.current = { samples: s.samples }
+      startRef.current = s.elapsed === null ? null : performance.now() - s.elapsed
+      setRecording(s.recording && startRef.current !== null)
+      setPaintTick((t) => t + 1)
+    }
+  )
 
   useTelemetryStream(
     useCallback(

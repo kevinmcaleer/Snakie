@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useMemo, useState, type CSSProperties } from 'react'
 import type { BoardDefinition } from '../../../shared/board'
 import { InstrumentWindow, type FloatProps } from './InstrumentWindow'
@@ -78,6 +79,16 @@ export function SamInstrument({ def, onClose, docked = true, onToggleDock, float
 
   const [text, setText] = useState('Hello, I am Sam')
   const [pin, setPin] = useState(0)
+
+  // What was typed and the pin survive undocking and docking again.
+  useInstrumentHandoff(
+    'sam',
+    () => ({ text, pin }),
+    (s) => {
+      setText(s.text)
+      setPin(s.pin)
+    }
+  )
   const [state, setState] = useState<SamState>('idle')
   const [error, setError] = useState<string | null>(null)
 

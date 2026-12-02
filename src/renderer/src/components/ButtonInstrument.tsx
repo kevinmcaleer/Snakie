@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useState, type CSSProperties } from 'react'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
 import { type InstrumentDef } from './instruments-registry'
@@ -55,6 +56,15 @@ export function ButtonInstrument({
   float
 }: ButtonInstrumentProps): JSX.Element {
   const [map, setMap] = useState<ButtonMap>(emptyButtonMap)
+
+  // The buttons seen and their press counts survive undocking and docking again.
+  useInstrumentHandoff(
+    'button',
+    () => ({ map }),
+    (s) => {
+      setMap(s.map)
+    }
+  )
 
   // Fold every `SNK BTN …` reading into the rising-edge map. Other telemetry
   // kinds are ignored. The callback is held in a ref by the hook, so this stays

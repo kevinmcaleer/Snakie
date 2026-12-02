@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useMemo, useState, type CSSProperties } from 'react'
 import { InstrumentWindow, type FloatProps } from './InstrumentWindow'
 import { type InstrumentDef } from './instruments-registry'
@@ -44,6 +45,16 @@ export function PotentiometerInstrument({
   // Multimeter reads — plus the channel the user picked from the SRC dropdown.
   const [readings, setReadings] = useState<Record<string, number>>({})
   const [picked, setPicked] = useState<string>(POT_CHANNEL)
+
+  // The last readings survive undocking and docking again.
+  useInstrumentHandoff(
+    'pot',
+    () => ({ readings, picked }),
+    (s) => {
+      setReadings(s.readings)
+      setPicked(s.picked)
+    }
+  )
 
   useTelemetryStream(
     useCallback((r) => {
