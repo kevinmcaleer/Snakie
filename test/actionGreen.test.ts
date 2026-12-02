@@ -27,7 +27,7 @@ const ACTION_GREEN = /(^|[;{\s])(color|background(-color)?)\s*:\s*var\(--green\b
 
 /** Selectors that name something the user presses. */
 const PRESSABLE =
-  /btn|button|__key\b|cta|primary|__save\b|__open\b|__next\b|act--|__seg\b|editor-tab|switch:checked|switch\.is-on|radio\.is-on|__handle|(^|[\s>+~])a([\s:.[]|$)|link/
+  /btn|button|__key\b|cta|primary|__save\b|__open\b|__next\b|act--|__seg\b|editor-tab|switch:checked|__handle|(^|[\s>+~])a([\s:.[]|$)|link/
 
 /**
  * Reviewed exceptions: green here is content, not chrome.
@@ -35,10 +35,6 @@ const PRESSABLE =
  * signal to press. Prefer `--success` or the ink ramp instead.
  */
 const REVIEWED = [
-  // Course builder: the lesson break marker is a handle you drag, and kbd
-  // stands in for the green Run button the pupil will press (#1421).
-  '.cb-marker',
-  '.cb-page kbd',
   // Type-coded icons in the Variables panel (list/tuple share the green hue
   // the way the editor colours them); they're a legend, not an action.
   '.vars__icon--list',
