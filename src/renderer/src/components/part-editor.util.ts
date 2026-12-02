@@ -1990,6 +1990,7 @@ export function normalisePart(part: PartDefinition): PartDefinition {
   }
   set('version', text(part.version))
   set('mcu', text(part.mcu))
+  if (part.micropython === false) out.micropython = false
   set('pcbColor', text(part.pcbColor))
   if (typeof part.aspect === 'number' && part.aspect > 0) out.aspect = part.aspect
   if (

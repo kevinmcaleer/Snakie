@@ -13,6 +13,7 @@ import { PartDetailsView } from './PartDetailsView'
 import { partHasRearImage } from '../../../shared/part'
 import { completenessSummary, partCompleteness } from '../../../shared/part-completeness'
 import { PART_TIERS, TIER_COPY, libraryTier, type PartTier } from '../../../shared/part-tier'
+import { runsMicroPython, WIRING_ONLY } from '../../../shared/part-community'
 import { CompletenessDots, PartTierChip } from './PartTierChip'
 import { OPEN_PART_EDITOR_EVENT, LOCAL_LIBRARY_ID, type OpenPartEditorDetail } from './part-editor-events'
 import type { PartDefinition, PartSide } from '../../../shared/part'
@@ -49,11 +50,19 @@ export interface PartCatalogProps {
   onClosed?: () => void
   /** Add every selected part to the project in one batch. */
   onAddMany: (items: CatalogItem[]) => void
+  /** Where fetching the community parts has got to (#1440), for the Community
+   *  filter's empty state. */
+  community?: CommunityStatus
+}
+
+export interface CommunityStatus {
+  state: 'loading' | 'ok' | 'error'
+  retry: () => void
 }
 
 const keyOf = (i: CatalogItem): string => `${i.libraryId}::${i.part.id}`
 
-export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, onClosed }: PartCatalogProps): JSX.Element {
+export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, onClosed, community }: PartCatalogProps): JSX.Element {
   // The panel is inset from the viewport, so the button's viewport position has
   // to be re-expressed in the PANEL's own box before it can be a transform-origin.
   // Measured rather than assumed: the inset is a CSS margin, and reading it back
@@ -300,8 +309,17 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
                       Make a part
                     </button>
                   </>
+                ) : tier === 'community' && community?.state === 'loading' ? (
+                  'Fetching community parts from the parts catalogue…'
+                ) : tier === 'community' && community?.state === 'error' ? (
+                  <>
+                    Snakie couldn&apos;t reach the parts catalogue. Check you&apos;re online, then try again.{' '}
+                    <button type="button" className="pcat__empty-btn" onClick={community.retry}>
+                      Try again
+                    </button>
+                  </>
                 ) : tier === 'community' ? (
-                  'No community parts here yet. Parts other makers publish will appear here once Snakie reads the community catalogue.'
+                  'No community parts yet. Parts other makers share through the parts catalogue will show here.'
                 ) : (
                   'No parts match these filters.'
                 )}
@@ -464,6 +482,7 @@ function CatalogCard({
           {showScore && <CompletenessDots done={score.done} total={score.total} />}
         </div>
         {showScore && <div className="pcat__card-next">{completenessSummary(score)}</div>}
+        {!runsMicroPython(part) && <div className="pcat__card-next">{WIRING_ONLY}</div>}
       </div>
     </label>
   )

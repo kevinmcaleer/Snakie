@@ -14,8 +14,10 @@
  * (no per-user library storage on the web yet).
  */
 import standardLibraries, { driverSources, meshUrls } from 'virtual:snakie-standard-parts'
-import type { PartLibraryWithParts } from '../../../shared/part'
+import type { PartDefinition, PartLibraryWithParts } from '../../../shared/part'
 import { fetchProductPage } from '../../../shared/product-page-fetch'
+import { COMMUNITY_LIBRARY, fetchCommunityParts } from '../../../shared/part-community'
+import { communityPartDefinition } from './community-part'
 
 interface DriverSourceResult {
   ok: boolean
@@ -43,8 +45,35 @@ export function webPartMeshes(): { libraryId: string; urls: Record<string, strin
 /** Build the read-only `parts` Api object (merged onto `window.api.parts`). */
 export function createWebPartsApi(): Record<string, unknown> {
   const libraries = standardLibraries as PartLibraryWithParts[]
+  // Community parts (#1440): fetched from the catalogue on demand and kept for
+  // this visit. 3-D models are skipped here (they're big, and the web robot
+  // layer only knows bundled ones); the desktop keeps the whole folder.
+  let community: PartLibraryWithParts | null = null
+  let syncing: Promise<{ ok: boolean; changed: boolean; count: number; error?: string }> | null = null
+  const listeners = new Set<() => void>()
+  const sync = async (): Promise<{ ok: boolean; changed: boolean; count: number; error?: string }> => {
+    const res = await fetchCommunityParts((u) => fetch(u), { want: (f) => !/\.(stl|glb)$/i.test(f) })
+    if (!res.ok) return { ok: false, changed: false, count: community?.parts.length ?? 0, error: res.error }
+    const parts = res.parts
+      .map(communityPartDefinition)
+      .filter((p): p is PartDefinition => p !== null)
+      .sort((a, b) => a.name.localeCompare(b.name))
+    const before = JSON.stringify(community?.parts.map((p) => [p.id, p.version]) ?? null)
+    community = { ...COMMUNITY_LIBRARY, parts }
+    const changed = before !== JSON.stringify(parts.map((p) => [p.id, p.version]))
+    if (changed) for (const cb of listeners) cb()
+    return { ok: true, changed, count: parts.length }
+  }
   return {
-    listLibraries: async (): Promise<PartLibraryWithParts[]> => libraries,
+    listLibraries: async (): Promise<PartLibraryWithParts[]> => (community ? [...libraries, community] : libraries),
+    syncCommunity: () => {
+      if (!syncing) syncing = sync().finally(() => (syncing = null))
+      return syncing
+    },
+    onChanged: (cb: () => void): (() => void) => {
+      listeners.add(cb)
+      return () => listeners.delete(cb)
+    },
     // The browser can only read shops that allow it (CORS); the editor says so
     // and offers the photo route when one refuses.
     fetchProductPage: (url: string) => fetchProductPage(url, (u, init) => fetch(u, init)),

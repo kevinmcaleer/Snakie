@@ -61,6 +61,7 @@ const EVERY_FIELD: Required<PartDefinition> = {
 
   // --- Geometry & rendering ------------------------------------------------
   mcu: 'RP2350',
+  micropython: false,
   pcbColor: '#101820',
   aspect: 1.5,
   dimensions: { width: 25, height: 17 },

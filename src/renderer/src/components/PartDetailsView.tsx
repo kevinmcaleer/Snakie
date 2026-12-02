@@ -1,4 +1,5 @@
 import { type CSSProperties, useMemo, type JSX } from 'react'
+import { runsMicroPython, WIRING_ONLY } from '../../../shared/part-community'
 import { PartTierChip } from './PartTierChip'
 import { TIER_COPY, type PartTier } from '../../../shared/part-tier'
 import { Markdown } from './Markdown'
@@ -101,6 +102,7 @@ export function PartDetailsView({
               <PartTierChip tier={tier} /> <span>{TIER_COPY[tier].explain}</span>
             </p>
           )}
+          {!runsMicroPython(part) && <p className="pdt__tier">{WIRING_ONLY}</p>}
         </div>
         <button
           type="button"
