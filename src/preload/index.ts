@@ -787,9 +787,13 @@ const llm = {
   /** Whether a key is stored for `providerId`, and whether storage is OS-encrypted. */
   getKeyStatus: (providerId: string): Promise<LlmKeyStatus> =>
     unwrap(ipcRenderer.invoke('llm:getKeyStatus', providerId)),
-  /** Store (or, with an empty string, clear) `providerId`'s API key. */
-  setKey: (providerId: string, key: string): Promise<void> =>
-    unwrap(ipcRenderer.invoke('llm:setKey', providerId, key)),
+  /**
+   * Store (or, with an empty string, clear) `providerId`'s API key. `remember`
+   * is for the browser build (save beyond this session); the desktop always
+   * keeps the key in the OS keychain.
+   */
+  setKey: (providerId: string, key: string, remember?: boolean): Promise<void> =>
+    unwrap(ipcRenderer.invoke('llm:setKey', providerId, key, remember)),
   /**
    * Run a streaming chat completion against `req.providerId`. Deltas arrive via
    * `onStream`; this resolves with the full assembled assistant reply once the

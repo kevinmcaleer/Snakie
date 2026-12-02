@@ -13,7 +13,6 @@ import { SyncProvider } from './store/sync'
 import { FileSelectionProvider } from './store/file-selection'
 import { LayoutProvider } from './store/layout'
 import { TutorialsProvider } from './store/tutorials'
-import { IS_WEB } from './lib/env'
 import { SESSION } from './lib/first-minute'
 import { StarterFile } from './components/StarterFile'
 import { ActionRunner } from './components/ActionRunner'
@@ -26,10 +25,10 @@ function App(): JSX.Element {
   return (
     <PromptProvider>
       <SettingsProvider>
-        {/* No chat right-pane on the web build — the layout store must know so
-            panel sizes map to the right slots (#528). */}
+        {/* The Ask AI right-pane exists on the web too since AI there is
+            bring-your-own-key (#1407); the layout store maps sizes to it. */}
         {/* A brand-new user starts with the quiet first open (#1391). */}
-        <LayoutProvider chatPane={!IS_WEB} quietStart={SESSION.firstSession}>
+        <LayoutProvider chatPane quietStart={SESSION.firstSession}>
           <WorkspaceProvider>
             {/* What is highlighted in each half of the Files panel (#848).
                 Above SyncProvider because folder sync needs the device

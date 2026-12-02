@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  WEB_AI_ORIGINS,
   WEB_CONNECT_ORIGINS,
   webCanFetch,
   webConnectSrc,
@@ -59,7 +60,14 @@ describe('where a web page may fetch from', () => {
     // enforces and the check the code makes can never disagree.
     const directive = webConnectSrc()
     expect(directive.startsWith("connect-src 'self' ")).toBe(true)
-    expect(directive.split(' ').slice(1)).toEqual(["'self'", ...WEB_CONNECT_ORIGINS])
+    // (plus the AI providers Ask AI calls with the person's own key, #1407,
+    // which are not download sources).
+    expect(directive.split(' ').slice(1)).toEqual([
+      "'self'",
+      ...WEB_CONNECT_ORIGINS,
+      ...WEB_AI_ORIGINS
+    ])
+    for (const origin of WEB_AI_ORIGINS) expect(webCanFetch(`${origin}/x`)).toBe(false)
   })
 
   it('refuses hosts a page genuinely cannot read', () => {

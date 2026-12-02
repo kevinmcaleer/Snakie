@@ -15,10 +15,11 @@ import type { AiAccess } from './ai-access'
  *            off AI help.
  *   setting  The same Ask AI rows, each explaining that AI help is off and
  *            offering Turn on AI help (never greyed out).
- *   web      The same rows, explaining that AI is in the desktop app, with
- *            Get the desktop app as the next step.
+ *   setup    (the browser) The same rows, explaining that AI on the web uses
+ *            the person's own AI account, with Set up AI as the next step.
  *   class    No AI command at all. One row says AI help is off for this
  *            course, so a pupil who searches "ai" isn't left wondering.
+ *   student  No AI command at all (AI is hidden for the student role).
  *
  * Pure: the shell hands in what each command does.
  */
@@ -72,15 +73,15 @@ export interface AiPaletteDeps {
   ask: (about: AskAiAbout) => void
   openSettings: () => void
   setAiHelp: (on: boolean) => void
-  openDesktopDownload: () => void
 }
 
-const WHY_WEB =
-  'AI is in the Snakie desktop app. In the browser, Snakie doesn’t send your code to an AI service.'
+const WHY_SETUP =
+  'AI in the browser uses your own Claude, ChatGPT or Gemini account. Set it up once in Settings.'
 const WHY_SETTING = 'AI help is switched off in Settings.'
 
 /** The palette's AI rows for `deps.access`. */
 export function aiPaletteCommands(d: AiPaletteDeps): PaletteCommand[] {
+  if (d.access === 'student') return []
   if (d.access === 'class') {
     return [
       {
@@ -100,12 +101,12 @@ export function aiPaletteCommands(d: AiPaletteDeps): PaletteCommand[] {
   }
 
   const guidance =
-    d.access === 'web'
-      ? { reason: WHY_WEB, next: ['ai.getDesktop', 'help.explainError'] }
+    d.access === 'setup'
+      ? { reason: WHY_SETUP, next: ['ai.setup', 'help.explainError'] }
       : d.access === 'setting'
         ? { reason: WHY_SETTING, next: ['ai.turnOn'] }
         : null
-  const keys = d.access === 'web' ? undefined : askAiKeys(d.mac)
+  const keys = askAiKeys(d.mac)
   const common = { category: 'AI', guidance }
 
   const rows: PaletteCommand[] = [
@@ -128,15 +129,14 @@ export function aiPaletteCommands(d: AiPaletteDeps): PaletteCommand[] {
     }
   ]
 
-  if (d.access === 'web') {
+  if (d.access === 'setup') {
     rows.push({
-      id: 'ai.getDesktop',
-      title: 'Get the Snakie desktop app',
+      id: 'ai.setup',
+      title: 'Set up AI',
       category: 'AI',
-      hint: 'For Windows, macOS, Linux and Raspberry Pi',
-      keywords: ['download', 'install', 'desktop', 'ai'],
-      searchOnly: true,
-      run: d.openDesktopDownload
+      hint: 'Use your own Claude, ChatGPT or Gemini key',
+      keywords: ['ai', 'api key', 'enable', 'chat', 'provider'],
+      run: d.openSettings
     })
     return rows
   }
@@ -164,7 +164,7 @@ export function aiPaletteCommands(d: AiPaletteDeps): PaletteCommand[] {
           id: 'ai.turnOn',
           title: 'Turn on AI help',
           category: 'AI',
-          hint: 'Uses your own Claude, Gemini or Copilot account',
+          hint: 'Uses your own AI account',
           keywords: ['ai', 'enable', 'chat'],
           run: () => d.setAiHelp(true)
         }

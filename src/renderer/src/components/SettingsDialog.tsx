@@ -331,8 +331,8 @@ function RoleSection(): JSX.Element {
       </div>
       <p className="settings-section__hint settings-role__link">
         For a class: bookmark <code>{link}</code> on pupils&apos; computers. Snakie opens set up
-        for students every time, even in a guest profile. Add <code>&amp;ai=off</code> to keep AI
-        help off as well.{' '}
+        for students every time, even in a guest profile, with AI hidden. Add{' '}
+        <code>&amp;ai=off</code> to keep AI off even if someone changes their role.{' '}
         <button type="button" className="settings-role__copy" onClick={copy}>
           {copied ? 'Copied' : 'Copy link'}
         </button>

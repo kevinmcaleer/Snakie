@@ -23,6 +23,7 @@ import { createWebFeedbackApi, captureTabScreenshot } from './web-feedback'
 import { createWebKevsrobotsApi } from './web-kevsrobots'
 import { createWebModulesApi } from './web-modules'
 import { createWebPackagesApi } from './web-packages'
+import { createWebLlmApi } from './web-llm'
 import { installWebBoardMain, installWebBoardWindow } from './web-board'
 import {
   installWebInstrumentsMain,
@@ -108,6 +109,11 @@ export function installWebApi(kind: WebWindowKind = 'main'): boolean {
   // is the whole origin, so the pop-out windows are covered by this one
   // registration and would only duplicate it.
   w.api.updates = createWebUpdatesApi(version) as unknown as Window['api']['updates']
+  // Ask AI with the person's own key, straight from the browser (#1407).
+  w.api.llm = createWebLlmApi({
+    session: safeStorage(() => window.sessionStorage),
+    local: safeStorage(() => window.localStorage)
+  }) as unknown as Window['api']['llm']
   // The device namespace multiplexes the WASM simulator + real Web Serial boards.
   w.api.device = createWebDeviceRouter() as unknown as Window['api']['device']
   // Serve the bundled MicroPython library sources so the "Install library" banner
@@ -193,4 +199,13 @@ export function autoConnectSimulator(delayMs = 400): void {
       }
     })()
   }, delayMs)
+}
+
+/** A storage the browser may refuse (a private window, blocked site data). */
+function safeStorage(get: () => Storage): Storage | null {
+  try {
+    return get()
+  } catch {
+    return null
+  }
 }

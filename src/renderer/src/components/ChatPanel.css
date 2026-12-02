@@ -117,6 +117,17 @@
   line-height: 1.5;
 }
 
+.chat__empty-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .chat__bubble {
   border: 1px solid var(--border);
   border-radius: var(--radius);

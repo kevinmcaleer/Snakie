@@ -118,3 +118,28 @@
   color: var(--danger-ink);
   line-height: 1.4;
 }
+
+/* AI setup (#1407): the one-time "18 or older" question, and saving a key in
+   the browser. */
+.chat-settings__age {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+
+.chat-settings__age-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.chat-settings__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  cursor: pointer;
+}
