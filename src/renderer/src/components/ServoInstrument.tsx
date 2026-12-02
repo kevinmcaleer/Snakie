@@ -11,6 +11,7 @@ import { reporter } from '../lib/report-error'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
 import { useLivePins } from '../store/sim-pins-live'
 import { MoreToggle, SourceSwitch } from './InstrumentFollow'
+import { useInstrumentHandoff } from './instrument-handoff'
 import { followServo, servoCaption, type InstrumentSource } from './instrument-follow'
 import { type InstrumentDef } from './instruments-registry'
 import { useTelemetryStream } from './instrument-telemetry-subscribe'
@@ -104,6 +105,21 @@ export function ServoInstrument({
   useEffect(() => {
     if (filePin !== undefined && !userSetPin.current) setPin(filePin)
   }, [filePin])
+
+  // Where the arm was left, and who was driving, survive undocking and docking again.
+  useInstrumentHandoff(
+    'servo',
+    () => ({ source, more, handAngle, minA, maxA, pin, userPin: userSetPin.current }),
+    (s) => {
+      setSource(s.source)
+      setMore(s.more)
+      setAngle(s.handAngle)
+      setMinA(s.minA)
+      setMaxA(s.maxA)
+      userSetPin.current = s.userPin
+      setPin(s.pin)
+    }
+  )
 
   /** Send a servo payload; throttle rapid streams (drag / sweep) like the gamepad. */
   const send = useCallback((payload: string, throttle = false): void => {
