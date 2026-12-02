@@ -32,7 +32,8 @@ import {
   SIM_DIALECT_DEFAULT,
   type SimDialect
 } from '../../../shared/sim-dialect'
-import { PIN_WATCH_PY, PinEventStream, type PinEvent } from '../../../shared/sim-pins'
+import { PinEventStream, type PinEvent } from '../../../shared/sim-pins'
+import { SimProgramRunner } from '../../../shared/sim-program-runner'
 
 /** How often the simulated board "prints" a telemetry frame (matches the desktop sim). */
 const TELEMETRY_INTERVAL_MS = 120
@@ -100,6 +101,8 @@ export function createWebDeviceApi(): Record<string, unknown> {
   const emitData = (chunk: Uint8Array): void => dataSubs.forEach((cb) => cb(chunk))
   // The running program's own telemetry replaces the demo's (see the gate).
   const demoGate = new DemoTelemetryGate()
+  // Runs programs so Stop always wins over a run still on its way.
+  const runner = new SimProgramRunner()
   const outDecoder = new TextDecoder()
   // The simulator's pin-state messages (#1362) are lifted out of its output and
   // sent to `onPin` instead, so the console never shows them.
@@ -230,21 +233,19 @@ export function createWebDeviceApi(): Record<string, unknown> {
       // Run the whole program with output streaming, no REPL echo / paste framing
       // (#612) — the sim executes it directly on the interpreter.
       if (!runtime) return
-      demoGate.begin(code)
-      try {
-        // Ask the simulated `machine` module to report its pins (#1362). Before
-        // every run: Stop restarts the interpreter, which forgets it.
-        await runtime.runCaptured(PIN_WATCH_PY).catch(() => undefined)
-        await runtime.runStream(code)
-      } finally {
-        demoGate.end()
-      }
+      // The pin watch, Stop always winning, and Run replacing a running
+      // program all live in the shared runner (#1362).
+      await runner.run(runtime, code, {
+        onStart: (c) => demoGate.begin(c),
+        onEnd: () => demoGate.end()
+      })
     },
 
     sendControl: async () => undefined, // no telemetry consumer on the sim yet (#464)
 
     interrupt: async () => {
       // Ctrl-C when idle; reboot the worker to stop a running (maybe no-yield) loop.
+      runner.stop()
       demoGate.end()
       if (runtime) await runtime.interrupt()
     },

@@ -96,6 +96,24 @@
   flex: none;
   white-space: nowrap;
 }
-.recthis--inline + .plotter__clear {
-  margin-left: 0;
+/* On the Plotter's screen the key matches Clear beside it. */
+.plotter__tools .recthis__btn {
+  height: 24px;
+  padding: 0 8px;
+  background: var(--card);
+  font-weight: 600;
+  font-size: var(--d-status-font);
+}
+.plotter__tools .recthis__btn--stop {
+  background: var(--danger);
+}
+@media (pointer: coarse) {
+  .plotter__tools .recthis__btn {
+    height: 44px;
+    padding: 0 12px;
+  }
+}
+/* The row count is on the Data logger's chip, so the chart stays clear. */
+.plotter__tools .recthis__say {
+  display: none;
 }

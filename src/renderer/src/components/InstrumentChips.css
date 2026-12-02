@@ -83,10 +83,22 @@
   outline-offset: 2px;
 }
 .ichip__val {
+  /* Wide enough for "Off", so On and Off are the same width. */
+  min-width: 3ch;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
   font-family: var(--font-mono, monospace);
   font-size: var(--d-btn-sm-font);
   font-weight: 500;
   opacity: 0.7;
+}
+/* The LED's dot sits in the same box as the other chips' symbols. */
+.ichip__glyph {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
 }
 .ichip__led {
   width: 10px;
@@ -105,13 +117,22 @@
   background: var(--ichip-led-off-sel);
 }
 .ichip__live {
-  width: 7px;
-  height: 7px;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--ichip-led);
+  border: 1px solid var(--ichip-led-off);
   flex: none;
 }
 .ichip.is-sel .ichip__live {
+  border-color: var(--ichip-led-off-sel);
+}
+.ichip__live.is-on {
+  border-color: var(--ichip-led);
+  background: var(--ichip-led);
+}
+.ichip.is-sel .ichip__live.is-on {
+  border-color: var(--ichip-live-sel);
   background: var(--ichip-live-sel);
 }
 .ichip--add {
@@ -257,9 +278,16 @@
 .instr-dock--row .btnpanel__readout {
   display: none;
 }
+/* The Plotter is the LED card's height, so both fit the console as it opens. */
 .instr-dock--row .instr-dock__item .plotter .instr__screen.plotter__screen {
-  min-height: 170px;
-  height: 170px;
+  min-height: 152px;
+  height: 152px;
+}
+
+/* The Virtual badge keeps to the right end of the sheet's bar, whatever the
+   chips' width, so it never sits under the grip in the middle. */
+.csheet__bar > .vbadge {
+  margin-left: auto;
 }
 
 /* The Data logger chip while it records: a blinking dot beside the row count. */

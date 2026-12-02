@@ -2,9 +2,19 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import './Plotter.css'
 import { parseLine } from './Plotter.parse'
 import { isTelemetry, parseTelemetry } from './instrument-telemetry'
-import { estimateHz, isLive, plotterStatus, sampleReadout } from './Plotter.readout'
+import {
+  BUFFER_ROWS,
+  estimateHz,
+  firstVisibleRow,
+  isLive,
+  plotterStatus,
+  sampleReadout,
+  stripPrompt,
+  viewWindow
+} from './Plotter.readout'
 import { PhosphorScreen } from './InstrumentWindow'
 import { PROGRAM_RUN_EVENT, type ProgramRunDetail } from './editorBridge'
+import { useInstrumentHandoff } from './instrument-handoff'
 
 /**
  * Serial Plotter (issue #21; reskinned for #103) — a skeuomorphic **strip-chart
@@ -14,8 +24,8 @@ import { PROGRAM_RUN_EVENT, type ProgramRunDetail } from './editorBridge'
  * (the device layer broadcasts to every subscriber, so this does not disturb
  * the terminal) and parses each completed text line into one or more numeric
  * samples. Parsed samples feed a hand-rolled canvas line chart — no charting
- * dependency — with a rolling window, auto-scaling Y axis and a sample-index X
- * axis. Issue #103 keeps that parse + data pipeline unchanged and reskins the
+ * dependency — with a view that scrolls with time (the last ten seconds, see
+ * `viewWindow`) and a Y axis that scales to what is in view. Issue #103 keeps that parse + data pipeline unchanged and reskins the
  * *rendering* to the design handoff's blue-phosphor CRT (the shared
  * {@link PhosphorScreen} in its `--blue` variant): a faint blue graticule, two
  * (then a cycling palette of) scrolling traces with a blur-glow, a live-edge
@@ -48,7 +58,7 @@ const SERIES_COLORS = [
   '#e0e0e0' // white
 ]
 
-const DEFAULT_WINDOW = 200
+const DEFAULT_WINDOW = BUFFER_ROWS
 /** Hard cap on series so a noisy stream can't grow memory without bound. */
 const MAX_SERIES = 16
 /** How many recent sample timestamps to keep for the live Hz estimate. */
@@ -86,6 +96,8 @@ export function Plotter({
   const lineBuf = useRef('')
   const dirty = useRef(false)
   const rafRef = useRef<number | null>(null)
+  /** When each row arrived (ms), one per row of the widest series: the X axis. */
+  const rowTimes = useRef<number[]>([])
   /** Timestamps (ms) of recent samples, for the live Hz estimate. */
   const sampleTimes = useRef<number[]>([])
   /** Total samples seen on the widest series (for the readout count). */
@@ -109,7 +121,10 @@ export function Plotter({
 
   const ingestLine = useCallback(
     (rawLine: string) => {
-      const line = rawLine.trim()
+      // The first line of a run arrives glued to the REPL prompt (`>>> SNK PLOT 1`).
+      // Left on, it was read as prose with a number in it and drew a second,
+      // flat "series 1".
+      const line = stripPrompt(rawLine.trim())
       // Instruments telemetry (issue #107): graph ONLY `SNK PLOT` rows, mapping
       // each series to a labelled value; SCOPE/METER lines are for the
       // scope/meter and must NOT be plotted. Any other `SNK …` line is dropped.
@@ -152,6 +167,10 @@ export function Plotter({
       // Track cadence for the live Hz readout (one tick per ingested line).
       sampleCount.current += 1
       const now = performance.now()
+      rowTimes.current.push(now)
+      if (rowTimes.current.length > limit) {
+        rowTimes.current.splice(0, rowTimes.current.length - limit)
+      }
       sampleTimes.current.push(now)
       if (sampleTimes.current.length > RATE_WINDOW) {
         sampleTimes.current.splice(0, sampleTimes.current.length - RATE_WINDOW)
@@ -240,13 +259,20 @@ export function Plotter({
       }
 
       const series = seriesRef.current
-      // Determine Y range across all series (auto-scale).
+      const times = rowTimes.current
+      let maxLen = 0
+      for (const s of series) if (s.values.length > maxLen) maxLen = s.values.length
+      // The view scrolls with time: only the rows inside it are drawn and scaled.
+      const view = viewWindow(times)
+      const first = view ? firstVisibleRow(times, view.start) : 0
+      // Rows and their times line up at the newest end.
+      const timeOf = (row: number): number => times[row - (maxLen - times.length)] ?? 0
       let min = Infinity
       let max = -Infinity
-      let maxLen = 0
       for (const s of series) {
-        if (s.values.length > maxLen) maxLen = s.values.length
-        for (const v of s.values) {
+        const offset = maxLen - s.values.length
+        for (let i = Math.max(0, first - offset); i < s.values.length; i++) {
+          const v = s.values[i]
           if (v < min) min = v
           if (v > max) max = v
         }
@@ -271,10 +297,10 @@ export function Plotter({
       const lo = min - range * padFrac
       const span = range * (1 + padFrac * 2)
 
-      // X scale: map sample index [0, maxLen-1] across plot width, newest at the
-      // right (strip-chart scrolls right-to-left).
-      const xStep = maxLen > 1 ? plotW / (maxLen - 1) : 0
-      const xOf = (i: number): number => plotX + i * xStep
+      // X scale: time across the view, oldest at the left. Once the view is full
+      // the newest reading sits at the right edge and the trace scrolls left.
+      const xOf = (row: number): number =>
+        view ? plotX + ((timeOf(row) - view.start) / view.span) * plotW : plotX
       const yOf = (v: number): number => plotY + plotH - ((v - lo) / span) * plotH
 
       for (const s of series) {
@@ -283,10 +309,11 @@ export function Plotter({
         const offset = maxLen - s.values.length
         const stroke = (): void => {
           ctx.beginPath()
-          for (let i = 0; i < s.values.length; i++) {
+          const from = Math.max(0, first - offset)
+          for (let i = from; i < s.values.length; i++) {
             const x = xOf(offset + i)
             const y = yOf(s.values[i])
-            if (i === 0) ctx.moveTo(x, y)
+            if (i === from) ctx.moveTo(x, y)
             else ctx.lineTo(x, y)
           }
           ctx.stroke()
@@ -308,12 +335,14 @@ export function Plotter({
         ctx.globalAlpha = 1
       }
 
-      // Live-edge cursor at the right (the "pen" of the strip-chart recorder).
+      // The pen: a cursor at the newest reading. It travels right while the view
+      // fills, then stays at the right edge as the trace scrolls under it.
+      const penX = Math.min(plotX + plotW - 0.75 * dpr, Math.max(plotX, xOf(maxLen - 1)))
       ctx.strokeStyle = 'rgba(95,184,240,0.5)'
       ctx.lineWidth = 1.5 * dpr
       ctx.beginPath()
-      ctx.moveTo(plotX + plotW - 0.75 * dpr, plotY)
-      ctx.lineTo(plotX + plotW - 0.75 * dpr, plotY + plotH)
+      ctx.moveTo(penX, plotY)
+      ctx.lineTo(penX, plotY + plotH)
       ctx.stroke()
     }
 
@@ -336,10 +365,36 @@ export function Plotter({
     }
   }, [])
 
+  // The trace survives undocking and docking again. Times cross windows as
+  // wall-clock times: each window counts `performance.now()` from its own start.
+  useInstrumentHandoff<{ series: Array<{ key: string } & Series>; times: number[] }>(
+    'plotter',
+    () => ({
+      series: [...seriesByName.current].map(([key, s]) => ({ key, ...s })),
+      times: rowTimes.current.map((t) => performance.timeOrigin + t)
+    }),
+    (saved) => {
+      if (!Array.isArray(saved.series) || !Array.isArray(saved.times)) return
+      if (seriesRef.current.length > 0) return // numbers already arriving here: keep them
+      seriesRef.current = []
+      seriesByName.current = new Map()
+      for (const { key, name, color, values } of saved.series) {
+        const s: Series = { name, color, values: [...values] }
+        seriesRef.current.push(s)
+        seriesByName.current.set(key, s)
+      }
+      rowTimes.current = saved.times.map((t) => t - performance.timeOrigin)
+      sampleTimes.current = rowTimes.current.slice(-RATE_WINDOW)
+      setLegend(seriesRef.current.map((s) => ({ name: s.name, color: s.color })))
+      dirty.current = true
+    }
+  )
+
   const handleClear = useCallback(() => {
     seriesRef.current = []
     seriesByName.current = new Map()
     lineBuf.current = ''
+    rowTimes.current = []
     sampleTimes.current = []
     sampleCount.current = 0
     setLegend([])
@@ -366,7 +421,7 @@ export function Plotter({
         <canvas ref={canvasRef} className="plotter__canvas" />
         <div className="plotter__legend" aria-label="Plotted series">
           {legend.length === 0 ? (
-            <span className="plotter__legend-empty">no data</span>
+            <span className="plotter__legend-empty">No numbers yet</span>
           ) : (
             legend.map((s) => (
               <span
@@ -379,33 +434,36 @@ export function Plotter({
             ))
           )}
         </div>
+        {/* Inside the screen, so the card is no taller than the chart. */}
+        <div className="plotter__tools">
+          {actions}
+          <button
+            type="button"
+            className="plotter__clear"
+            onClick={handleClear}
+            title="Clear the plot buffer"
+            aria-label="Clear the plot buffer"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Clear
+          </button>
+        </div>
+        {legend.length > 0 && (
+          <div className="plotter__status" aria-live="polite">
+            {status}
+          </div>
+        )}
         <div className="plotter__readout">{readout}</div>
       </PhosphorScreen>
-      <div className="plotter__footer">
-        <span className="plotter__status" aria-live="polite">
-          {status}
-        </span>
-        {actions}
-        <button
-          type="button"
-          className="plotter__clear"
-          onClick={handleClear}
-          title="Clear the plot buffer"
-          aria-label="Clear the plot buffer"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path
-              d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          Clear
-        </button>
-      </div>
     </div>
   )
 }

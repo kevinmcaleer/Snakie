@@ -9,6 +9,8 @@ import {
   type InstrumentVisibility
 } from './instruments-registry'
 import { useLivePins } from '../store/sim-pins-live'
+import { useDeviceStatus } from '../hooks/useDeviceStatus'
+import { isVirtualPort } from '../../../shared/virtual-device'
 import { chipDefs, ledChipState } from './instrument-chips'
 import { useLogger } from './logger-store'
 import './InstrumentChips.css'
@@ -59,12 +61,20 @@ export function InstrumentChips({
     () => chipDefs(INSTRUMENTS.filter(isShipped), used, (id) => isVisible(vis, id)),
     [used, vis]
   )
-  const led = ledChipState(live.pins.values())
+  // On the virtual board the LED chip always reads On or Off (off until the
+  // program lights it), so it never changes shape. A real board's pins can't be
+  // seen, so there the chip is just its name.
+  const status = useDeviceStatus()
+  const virtual = status.state === 'connected' && isVirtualPort(status.path)
+  const seen = ledChipState(live.pins.values())
+  const led = seen ?? (virtual ? false : null)
   const log = useLogger()
 
   const glyph = (def: InstrumentDef): JSX.Element =>
     def.id === 'led' && led !== null ? (
-      <span className={`ichip__led${led ? ' is-on' : ''}`} aria-hidden="true" />
+      <span className="ichip__glyph" aria-hidden="true">
+        <span className={`ichip__led${led ? ' is-on' : ''}`} />
+      </span>
     ) : (
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path
@@ -90,7 +100,15 @@ export function InstrumentChips({
         aria-label={defs.length ? `Instruments: ${names}` : 'Instruments'}
         title="Instruments"
       >
-        {defs.length === 0 ? <span>Instruments</span> : defs.slice(0, 4).map((d) => <span key={d.id} className="ichips-cluster__g">{glyph(d)}</span>)}
+        {defs.length === 0 ? (
+          <span>Instruments</span>
+        ) : (
+          defs.slice(0, 4).map((d) => (
+            <span key={d.id} className="ichips-cluster__g">
+              {glyph(d)}
+            </span>
+          ))
+        )}
         {defs.length > 4 && <span className="ichips-cluster__more">+{defs.length - 4}</span>}
       </button>
     )
@@ -126,7 +144,11 @@ export function InstrumentChips({
             <span className="ichip__name">{def.name}</span>
             {state && <span className="ichip__val">{state}</span>}
             {def.id === 'logger' && log.recording && <span className="ichip__rec" aria-hidden="true" />}
-            {live.running && used.has(def.id) && def.id !== 'led' && <span className="ichip__live" aria-hidden="true" />}
+            {/* Always there for an instrument the file uses, lit while it runs, so
+                Run and Stop don't change the chip's width. */}
+            {used.has(def.id) && def.id !== 'led' && (
+              <span className={`ichip__live${live.running ? ' is-on' : ''}`} aria-hidden="true" />
+            )}
           </button>
         )
       })}
@@ -138,7 +160,13 @@ export function InstrumentChips({
         aria-label="Show all instruments"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path
+            d="M12 5v14M5 12h14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
         </svg>
         {defs.length === 0 && <span className="ichip__name">Instruments</span>}
       </button>

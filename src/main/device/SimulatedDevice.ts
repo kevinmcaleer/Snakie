@@ -9,7 +9,8 @@ import {
   simulatedTelemetryFrame
 } from '../../shared/simulation'
 import { clampSimHeapBytes, SIM_HEAP_DEFAULT_BYTES } from '../../shared/sim-memory'
-import { PIN_WATCH_PY, PinEventStream, type PinEvent } from '../../shared/sim-pins'
+import { PinEventStream, type PinEvent } from '../../shared/sim-pins'
+import { SimProgramRunner } from '../../shared/sim-program-runner'
 import {
   normalizeSimDialect,
   simDialectNotice,
@@ -57,6 +58,8 @@ export class SimulatedDevice extends EventEmitter implements SnakieDevice {
   private tick = 0
   /** The running program's own telemetry replaces the demo's (see the gate). */
   private readonly demoGate = new DemoTelemetryGate()
+  /** Runs programs so Stop always wins over a run still on its way. */
+  private readonly runner = new SimProgramRunner()
   private readonly outDecoder = new TextDecoder()
   /** Takes the simulator's pin-state messages back out of its output (#1362). */
   private pinStream = new PinEventStream()
@@ -270,16 +273,13 @@ export class SimulatedDevice extends EventEmitter implements SnakieDevice {
    *  paste-mode `===` framing. */
   async runProgram(code: string): Promise<void> {
     if (this.state !== 'connected') return
-    this.demoGate.begin(code)
-    try {
-      // Ask the simulated `machine` module to report its pins (#1362), so the
-      // board view can light the LED the program drives. Before every run, not
-      // once at boot: Stop restarts the interpreter, which forgets it.
-      await this.runtime.runCaptured(PIN_WATCH_PY).catch(() => undefined)
-      await this.runtime.runStream(code)
-    } finally {
-      this.demoGate.end()
-    }
+    // The pin watch (#1362, so the board view can light the LED the program
+    // drives), Stop always winning, and Run replacing a running program all
+    // live in the shared runner.
+    await this.runner.run(this.runtime, code, {
+      onStart: (c) => this.demoGate.begin(c),
+      onEnd: () => this.demoGate.end()
+    })
   }
 
   /** Record an IDE→board control command (latest-wins per target). */
@@ -293,6 +293,7 @@ export class SimulatedDevice extends EventEmitter implements SnakieDevice {
    *  gentle Ctrl-C that keeps state. */
   async interrupt(): Promise<void> {
     if (this.state !== 'connected') return
+    this.runner.stop()
     this.demoGate.end()
     await this.runtime.interrupt()
   }

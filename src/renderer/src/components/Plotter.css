@@ -5,8 +5,8 @@
  * blue-phosphor screen come from the shared `PhosphorScreen` (`.instr__bezel` /
  * `.instr__screen` + the `--blue` variant) in InstrumentWindow.css; this file
  * only adds what is specific to the plotter: the canvas fill, the in-screen
- * legend + samples·Hz readout overlays, and the footer with the `auto-scroll ·
- * live` label and the single metal CLEAR key. The screen is intrinsically dark,
+ * legend, live-or-idle status, samples·Hz readout and Clear key, all overlaid on
+ * the screen so the card is no taller than its chart. The screen is intrinsically dark,
  * so it reads identically on light & dark themes.
  */
 
@@ -16,8 +16,8 @@
   height: 100%;
   min-height: 0;
   box-sizing: border-box;
-  padding: 10px;
-  gap: 10px;
+  padding: 8px;
+  gap: 8px;
   /* Soft Shell (#578): the plotter's frame reads as a `--card` sub-card cradling
      the dark phosphor scope (the screen keeps its intrinsic near-black look). */
   background: var(--card, var(--bg-sunken));
@@ -67,7 +67,11 @@
   display: flex;
   gap: 11px;
   flex-wrap: wrap;
-  max-width: calc(100% - 18px);
+  max-width: calc(100% - 88px);
+}
+/* Record this shares the corner, so the legend wraps sooner. */
+.plotter__legend:has(~ .plotter__tools .recthis) {
+  max-width: calc(100% - 216px);
   font-size: 10px;
   font-weight: 600;
   pointer-events: none;
@@ -83,44 +87,49 @@
 }
 
 /* `<N> samples · <rate> Hz` readout, bottom-right of the screen. */
-.plotter__readout {
+.plotter__readout,
+.plotter__status {
   position: absolute;
-  right: 9px;
-  bottom: 6px;
+  bottom: 4px;
   font-size: 10px;
   color: #6f95b0;
   pointer-events: none;
 }
-
-/* Footer: `auto-scroll · live` label (left) + the lone metal CLEAR key. */
-.plotter__footer {
-  flex: 0 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 9px;
+.plotter__readout {
+  right: 8px;
 }
 
+/* Live or idle, bottom-left of the screen. */
 .plotter__status {
-  font-size: 11px;
-  color: var(--txt3, #4a4f57);
+  left: 8px;
+}
+
+/* Record this and Clear sit in the screen's top-right corner, above the CRT
+   overlays. */
+.plotter__tools {
+  position: absolute;
+  right: 8px;
+  top: 4px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .plotter__clear {
-  margin-left: auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 12px;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
   border: 1px solid #3a3f35;
   border-radius: 6px;
   background: #23271f;
   color: #e4e7df;
   font-family: var(--font-ui);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--d-status-font);
   cursor: pointer;
 }
 
@@ -130,4 +139,12 @@
 
 .plotter__clear:active {
   background: #14160f;
+}
+
+/* A fingertip needs a bigger key. */
+@media (pointer: coarse) {
+  .plotter__clear {
+    height: 44px;
+    padding: 0 12px;
+  }
 }
