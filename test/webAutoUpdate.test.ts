@@ -84,6 +84,11 @@ describe('the version stamp is emitted and always fetched fresh', () => {
     expect(glob).not.toContain('json')
   })
 
+  it("precaches Monaco's icon font, or fold arrows turn into empty squares offline", () => {
+    const glob = /globPatterns:\s*\[([^\]]*)\]/.exec(webConfig)?.[1] ?? ''
+    expect(glob).toMatch(/\bttf\b/)
+  })
+
   it('asks for it with no-store', async () => {
     let seen: RequestInit | undefined
     const fake = (async (_url: string | URL | Request, init?: RequestInit) => {
