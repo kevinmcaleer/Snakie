@@ -9,10 +9,11 @@ import {
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import {
   LEGACY_FIRST_SEEN,
-  RUN_RECORDED_EVENT,
   SESSION,
+  hasRunThisSession,
   holdForFirstRun
 } from '../lib/first-minute'
+import { CONSOLE_TEXT_EVENT, shouldRevealConsole } from '../lib/console-reveal'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import { isPlotPrint } from './Plotter.parse'
 import {
@@ -458,20 +459,6 @@ export function AppShell(): JSX.Element {
     if (panel && panel.isCollapsed()) panel.expand()
   }, [])
 
-  // The quiet first open (#1391) starts a new user with the console folded; their
-  // first Run opens it, so the program's output is there as the LED blinks.
-  useEffect(() => {
-    if (!SESSION.firstSession) return
-    let done = false
-    const onRun = (): void => {
-      if (done) return
-      done = true
-      openPanel(shellRef)
-    }
-    window.addEventListener(RUN_RECORDED_EVENT, onRun)
-    return () => window.removeEventListener(RUN_RECORDED_EVENT, onRun)
-  }, [openPanel])
-
   // --- Small screens (layout C: editor first + pull-up sheet) ----------------
   // Below COMPACT_MAX_WIDTH the editor fills the width: Files slides over it as a
   // drawer, and the console, board and instruments share one pull-up sheet (the
@@ -559,6 +546,59 @@ export function AppShell(): JSX.Element {
     const [, sheet = 0] = group.getLayout()
     if (isSheetMin(sheet, snaps)) setSheetSize(snaps[1], true)
   }, [setSheetSize])
+  // The console starts folded (#1361, Kev 2026-12-02): every session opens with
+  // the sheet down at its bar, so the code has the screen. The first time a Run
+  // makes the program print something, the sheet slides open (animated, so it
+  // reads as something you can pull down again) to the height you last left it
+  // at, or the middle stop. Once a session: fold it again and it stays folded.
+  // Instrument data and REPL prompts don't count (lib/console-reveal.ts).
+  const openTo = useRef<number | null>(null)
+  const revealedRef = useRef(false)
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const group = vGroupRef.current
+      const shell = shellRef.current
+      if (!group || !shell || shell.isCollapsed()) return
+      const snaps = sheetSnaps(columnHeight(), sheetBarPx())
+      const [, sheet = 0] = group.getLayout()
+      openTo.current = isSheetMin(sheet, snaps) ? null : sheet
+      setSheetSize(snaps[0], false)
+    })
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, [])
+  useEffect(() => {
+    const onText = (): void => {
+      const group = vGroupRef.current
+      const shell = shellRef.current
+      if (!group || !shell) return
+      const snaps = sheetSnaps(columnHeight(), sheetBarPx())
+      const [, sheet = 0] = group.getLayout()
+      const folded = shell.isCollapsed() || isSheetMin(sheet, snaps)
+      if (
+        !shouldRevealConsole({
+          ranThisSession: hasRunThisSession(),
+          revealedThisSession: revealedRef.current,
+          sheetFolded: folded
+        })
+      )
+        return
+      revealedRef.current = true
+      // Show the console itself, not the board or instruments tab.
+      setBoardSheet(false)
+      if (compactRef.current) setSheetTab('console')
+      openPanel(shellRef)
+      const target = Math.min(
+        Math.max(openTo.current ?? snaps[1], snaps[1]),
+        snaps[snaps.length - 1]
+      )
+      // Next frame, so an expand from fully collapsed has registered first.
+      requestAnimationFrame(() => setSheetSize(target, true))
+    }
+    window.addEventListener(CONSOLE_TEXT_EVENT, onText)
+    return () => window.removeEventListener(CONSOLE_TEXT_EVENT, onText)
+  }, [openPanel, setSheetSize])
+
   // Phones: opening the instrument catalogue (#1387) from the sheet folds the
   // sheet down to its bar, so the catalogue gets the screen. Open on a card
   // brings the sheet back up with that instrument showing.
@@ -717,7 +757,6 @@ export function AppShell(): JSX.Element {
     if (!SESSION.firstSession) return
     const raf = requestAnimationFrame(() => {
       filesRef.current?.collapse()
-      shellRef.current?.collapse()
     })
     return () => cancelAnimationFrame(raf)
   }, [])
