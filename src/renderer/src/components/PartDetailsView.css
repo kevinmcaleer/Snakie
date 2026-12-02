@@ -420,3 +420,15 @@
     animation: none;
   }
 }
+
+/* Tier line (#1440): the chip, then what it means in plain words. */
+.pdt__tier {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: var(--d-btn-sm-font);
+  /* .pdt is a light surface in both skins, like the catalogue. */
+  color: var(--tier-light-local-ink);
+}

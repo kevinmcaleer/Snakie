@@ -1,4 +1,6 @@
 import { type CSSProperties, useMemo, type JSX } from 'react'
+import { PartTierChip } from './PartTierChip'
+import { TIER_COPY, type PartTier } from '../../../shared/part-tier'
 import { Markdown } from './Markdown'
 import { PartPreview } from './PartPreview'
 import {
@@ -55,6 +57,8 @@ export interface PartDetailsViewProps {
   closing?: boolean
   /** The shrink has finished; safe to unmount. */
   onClosed?: () => void
+  /** How far to trust the part (#1440). Absent ⇒ no trust line. */
+  tier?: PartTier
 }
 
 export function PartDetailsView({
@@ -65,7 +69,8 @@ export function PartDetailsView({
   onClose,
   origin,
   closing,
-  onClosed
+  onClosed,
+  tier
 }: PartDetailsViewProps): JSX.Element {
   const sections = useMemo(() => partDetailSections(part), [part])
   const subtitle = [part.family, part.manufacturer, part.partNumber].filter(Boolean).join(' · ')
@@ -91,6 +96,11 @@ export function PartDetailsView({
         <div className="pdt__titles">
           <h2 className="pdt__title">{part.name}</h2>
           {subtitle && <p className="pdt__sub">{subtitle}</p>}
+          {tier && (
+            <p className="pdt__tier">
+              <PartTierChip tier={tier} /> <span>{TIER_COPY[tier].explain}</span>
+            </p>
+          )}
         </div>
         <button
           type="button"

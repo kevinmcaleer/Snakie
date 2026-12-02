@@ -1,0 +1,84 @@
+/* Tier chip + completeness dots (#1440, #1438). Flat: no gradients, no
+   shadows. Verified borrows the green PILL (a label, not a button), community a
+   calm blue, local the sunken neutral. Amber stays for warnings. */
+:root {
+  /* Dark is the default skin (no data-theme). */
+  --tier-community-bg: #1d2a3f;
+  --tier-community-ink: #9cc2ff;
+  /* The full-screen catalogue is a light surface in BOTH skins (#613). */
+  --tier-light-verified-bg: #e6f4ec;
+  --tier-light-verified-ink: #1c7a4d;
+  --tier-light-community-bg: #e4ecf8;
+  --tier-light-community-ink: #2d5fa8;
+  --tier-light-local-bg: #ebe5d8;
+  --tier-light-local-ink: #5b5a4f;
+  --tier-light-dot: #e2dccd;
+  --tier-light-dot-on: #1a7549;
+}
+:root[data-theme='light'] {
+  --tier-community-bg: #e4ecf8;
+  --tier-community-ink: #2d5fa8;
+}
+
+.ptier {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font: 600 11px/1.6 var(--font-ui, system-ui, sans-serif);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ptier__tick {
+  width: 11px;
+  height: 11px;
+}
+.ptier--verified {
+  background: var(--greenpill);
+  color: var(--greentext);
+}
+.ptier--community {
+  background: var(--tier-community-bg);
+  color: var(--tier-community-ink);
+}
+.ptier--local {
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+}
+
+.pcat .ptier--verified {
+  background: var(--tier-light-verified-bg);
+  color: var(--tier-light-verified-ink);
+}
+.pcat .ptier--community {
+  background: var(--tier-light-community-bg);
+  color: var(--tier-light-community-ink);
+}
+.pcat .ptier--local {
+  background: var(--tier-light-local-bg);
+  color: var(--tier-light-local-ink);
+}
+.pcat .pdots i {
+  background: var(--tier-light-dot);
+}
+.pcat .pdots i.is-on {
+  background: var(--tier-light-dot-on);
+}
+
+/* Dots are state (how complete), so they use --success, not the action green. */
+.pdots {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: middle;
+}
+.pdots i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.pdots i.is-on {
+  background: var(--success);
+}
