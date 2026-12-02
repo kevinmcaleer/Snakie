@@ -13,7 +13,7 @@
  *  - **It is a starting heap, not a ceiling.** This build auto-grows the GC heap
  *    (MicroPython's split-heap auto mode): when an allocation doesn't fit, the
  *    GC mallocs another region and the NEXT attempt succeeds. Measured against
- *    the bundled 1.28.0 build with a 64 KB heap, `bytearray(300*1024)` raises
+ *    the bundled build (1.28.0, re-checked on 1.29.0) with a 64 KB heap, `bytearray(300*1024)` raises
  *    MemoryError on the first try and then succeeds on the second, third and
  *    fourth — growing well past the configured size. So a small heap reproduces
  *    the *first-allocation* failure a tight board gives you, but it will not
