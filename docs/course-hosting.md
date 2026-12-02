@@ -1,50 +1,51 @@
 # Where published courses live (#1426, epic #1421)
 
+> **Decision (Kev, 2026-12-01): courses are not hosted on kevsrobots.com.**
+> GitHub is the default place to publish, and a zip is always available. The
+> kevsrobots.com upload API this spike proposed is **superseded** and was
+> removed from the app. A kevsrobots.com "course player" page that loads a
+> course straight from its GitHub zip has been suggested but not decided; the
+> link shape below is kept so such a page can reuse it.
+
 The course builder publishes the **pupil copy** of a course: the lessons up to the
 flag that aren't hidden, their starter code and quizzes, and nothing else (no
 teacher notes, no `answers/`, no hidden or later lessons). It is a zip of the
-ordinary course folder (`course.yml` + one `.md` per lesson). Pupils never sign in
-in any option: the app fetches the zip as a static file and keeps progress in the
-browser.
+ordinary course folder (`course.yml` + one `.md` per lesson). Pupils never sign in:
+the app fetches the zip as a static file and keeps progress in the browser.
 
-## Comparison
+## The two options
 
-| | kevsrobots.com (default) | GitHub | Zip only |
-|---|---|---|---|
-| Teacher needs | A kevsrobots account (existing sign-in, PKCE) | A GitHub account and a repository | Nothing |
-| Pupil link | `kevsrobots.com/c/7KX2Q` (short, typeable) | `app.snakie.org/?course=https://raw.githubusercontent.com/…/course.zip` | None: the file itself |
-| QR code | Small, scans from the back of a room | Larger (long URL) but scans | n/a |
-| School firewall | Needs `app.snakie.org`, `www.kevsrobots.com`, `projects.kevsrobots.com` | Needs `app.snakie.org`, `raw.githubusercontent.com` (some schools block GitHub) | Works offline once the file is on the device |
-| Updates | "Publish changes": same code, same link | Upload the zip again with the same name | Download again, replace the file |
-| Visibility | Unlisted: anyone with the link | Public repo (or a gist) | Whoever can open the share |
-| Cost to run | A few KB per course on projects-api storage | Free | Free |
-| Status | Client built; **server API to build** | Works today | Works today |
+| | GitHub (default) | Zip only |
+|---|---|---|
+| Teacher needs | A GitHub account and a repository (or a gist) | Nothing |
+| Pupil link | `app.snakie.org/?course=https://raw.githubusercontent.com/…/course.zip` | None: the file itself |
+| QR code | Scans fine, shown on the projector view | n/a |
+| School firewall | Needs `app.snakie.org` and `raw.githubusercontent.com` (some schools block GitHub: use the zip) | Works offline once the file is on the device |
+| Updates | Upload the zip again with the same name: same link | Download again, replace the file |
+| Cost to run | Free; nothing stored by Snakie or kevsrobots | Free |
 
-Recommendation: **kevsrobots.com by default** (shortest link, sign-in only at
-Publish, one account the suite already has), **GitHub** for makers and schools
-that already use it, **zip** always available as the fallback for SharePoint and
-network drives.
+## Why not host on kevsrobots.com
 
-## The API the default needs (projects.kevsrobots.com)
+Hosting would give a shorter link and bring traffic to kevsrobots.com, but it
+means storing, moderating and serving every teacher's course, plus an upload API
+and accounts at publish time. GitHub already does storage, history and sharing
+for free, and Snakie keeps "no code on kevsrobots" (code lives on GitHub).
+The traffic benefit doesn't need hosting: a player page on kevsrobots.com could
+load the same GitHub zip.
+
+## Link shape (keep stable)
 
 ```
-PUT /api/courses/publish            (Bearer token, scope projects:write)
-  multipart: zip=<course.zip>, title=<text>, code=<optional, from an earlier publish>
-  200 → { "code": "7KX2Q", "url": "https://www.kevsrobots.com/c/7KX2Q" }
-  Same code when the caller owns it → replaces the zip, link unchanged.
-
-GET /api/courses/{code}/course.zip  (public, no auth, CORS for app.snakie.org)
-  200 → the latest pupil zip (application/zip)
-
-GET https://www.kevsrobots.com/c/{code}
-  302 → https://app.snakie.org/?course=kr:{code}
+https://app.snakie.org/?course=<zip URL>[&lesson=N]
 ```
 
-Server checks worth having: the zip is under ~2 MB, has a `course.yml`, and holds
-only `.yml`, `.md` and `.py` files; codes are 5 characters from an unambiguous
-alphabet (no 0/O, 1/I). Until the endpoint exists the app answers a 404 with
-"kevsrobots.com can't host courses yet" and offers the zip and GitHub instead.
+- `<zip URL>` is a `raw.githubusercontent.com` or `gist.githubusercontent.com`
+  address; a `github.com/…/blob/…` link is turned into the raw one. Only
+  `% & # ? +` and spaces are escaped, so the link stays readable.
+- `lesson` is 1-based among the lessons pupils can see.
+- The zip URL is the course's identity. Any other page (for example a future
+  kevsrobots.com course player) can take the same `course=` value.
 
-The app side: `KevsrobotsClient.publishCourse` (`src/shared/kevsrobots-account.ts`),
-`courseZipSource` (`src/renderer/src/lib/course-actions.ts`) and `CourseFromUrl`
-(`?course=kr:CODE`, `?course=<https zip>`, `&lesson=N`).
+The app side: `courseZipSource` and `courseLinkForZip`
+(`src/renderer/src/lib/course-actions.ts`), `CourseFromUrl`, and
+`PublishCourseDialog`.

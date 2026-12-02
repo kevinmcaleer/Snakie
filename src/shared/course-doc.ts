@@ -50,7 +50,7 @@ export interface CourseDoc {
   pupilsSee: PupilsSee
   lessons: CourseLessonDoc[]
   /** Where it was last published, if anywhere. */
-  published?: { host: 'kevsrobots' | 'link'; url: string; code?: string; at: number }
+  published?: { host: 'link'; url: string; at: number }
   /** Changes since the last publish (for "2 changes since"). */
   changes?: number
   updatedAt: number
