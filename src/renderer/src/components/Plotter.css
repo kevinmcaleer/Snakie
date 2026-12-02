@@ -96,6 +96,7 @@
 .plotter__footer {
   flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 9px;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { InstrumentWindow, SourceSlot, type FloatProps } from './InstrumentWindow'
 import { InstrumentRequirement } from './InstrumentRequirement'
+import { RecordThis } from './RecordThis'
 import { adcChannel, ADC_MAX_RAW, type AdcSample, type Stats } from './instrument-data'
 import type { MeterReading } from './instrument-telemetry-feed'
 import type { UsedPins } from './parse-pins'
@@ -59,6 +60,8 @@ export interface MultimeterProps {
   onClose?: () => void
   /** Floating-placement props (drag handlers + position); absent when docked. */
   float?: FloatProps
+  /** Show the Record this footer (the main window's cards, where the logger lives). */
+  recordable?: boolean
 }
 
 /** A short `GP<pin>` label for a connection's first pin. */
@@ -84,7 +87,8 @@ export function Multimeter({
   onToggleDock,
   docked = true,
   onClose,
-  float
+  float,
+  recordable = false
 }: MultimeterProps): JSX.Element {
   const [pickerOpen, setPickerOpen] = useState(false)
 
@@ -143,6 +147,7 @@ export function Multimeter({
       docked={docked}
       onClose={onClose}
       {...float}
+      footer={recordable ? <RecordThis source="meter" what="this voltage" /> : undefined}
     >
       <div className="dmm">
         {/* --- Left: the handheld meter --- */}

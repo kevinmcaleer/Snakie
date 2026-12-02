@@ -1,0 +1,101 @@
+/* RECORD THIS: the footer row on a reading instrument. It sits inside the
+   instrument window, which redefines the text and surface tokens to its own
+   dark values in both skins. */
+.recthis {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--shellbd);
+  background: var(--panel2);
+  font-family: var(--font-ui);
+  font-size: var(--d-btn-sm-font);
+  line-height: 1.3;
+  color: var(--txt2);
+}
+.recthis__say {
+  flex: 1;
+  min-width: 0;
+}
+.recthis__say strong {
+  color: var(--head);
+  font-weight: 600;
+}
+.recthis__dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--head);
+  flex: none;
+}
+.recthis__say .recthis__dot {
+  margin-right: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .recthis__dot--live {
+    animation: recthis-blink 1.2s steps(2, start) infinite;
+  }
+}
+@keyframes recthis-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.recthis__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: var(--d-control-h);
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--txt3);
+  background: transparent;
+  color: var(--head);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: var(--d-btn-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.recthis__btn:hover {
+  background: var(--card);
+}
+.recthis__btn:focus-visible {
+  outline: 2px solid var(--head);
+  outline-offset: 2px;
+}
+/* Stop is the one red thing: it ends the recording. */
+.recthis__btn--stop {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+.recthis__btn--stop:hover {
+  background: var(--danger);
+  opacity: 0.9;
+}
+.recthis__sq {
+  width: 9px;
+  height: 9px;
+  background: var(--head);
+  flex: none;
+}
+
+/* Inside a row the instrument already has (the Plotter's, beside Clear). */
+.recthis--inline {
+  display: inline-flex;
+  min-height: 0;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.recthis--inline .recthis__say {
+  flex: none;
+  white-space: nowrap;
+}
+.recthis--inline + .plotter__clear {
+  margin-left: 0;
+}

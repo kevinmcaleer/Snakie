@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import './Plotter.css'
 import { parseLine } from './Plotter.parse'
 import { isTelemetry, parseTelemetry } from './instrument-telemetry'
@@ -63,7 +63,12 @@ interface Series {
 
 const decoder = new TextDecoder()
 
-export function Plotter(): JSX.Element {
+export function Plotter({
+  actions
+}: {
+  /** Extra buttons for the footer row, before Clear (Record this). */
+  actions?: ReactNode
+} = {}): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Legend mirror of the live series (name + colour) for React rendering. The
   // authoritative sample data lives in the ref so high-rate streams don't spam
@@ -380,6 +385,7 @@ export function Plotter(): JSX.Element {
         <span className="plotter__status" aria-live="polite">
           {status}
         </span>
+        {actions}
         <button
           type="button"
           className="plotter__clear"

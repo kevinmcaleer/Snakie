@@ -66,6 +66,8 @@ export interface InstrumentWindowProps {
   onTitlePointerDown?: (e: ReactPointerEvent<HTMLElement>) => void
   onTitlePointerMove?: (e: ReactPointerEvent<HTMLElement>) => void
   onTitlePointerUp?: (e: ReactPointerEvent<HTMLElement>) => void
+  /** A row under the body, e.g. the Record this button on a reading instrument. */
+  footer?: ReactNode
   /** Extra class on the root (e.g. `instr--floating`). */
   className?: string
   /** Absolute-position style applied to the root (floating placement). */
@@ -86,6 +88,7 @@ export function InstrumentWindow({
   onTitlePointerDown,
   onTitlePointerMove,
   onTitlePointerUp,
+  footer,
   className,
   style
 }: InstrumentWindowProps): JSX.Element {
@@ -167,6 +170,7 @@ export function InstrumentWindow({
         </span>
       </header>
       <div className="instr__body">{children}</div>
+      {footer}
     </section>
   )
 }

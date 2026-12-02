@@ -10,6 +10,7 @@ import {
 } from './instruments-registry'
 import { useLivePins } from '../store/sim-pins-live'
 import { chipDefs, ledChipState } from './instrument-chips'
+import { useLogger } from './logger-store'
 import './InstrumentChips.css'
 
 /**
@@ -59,6 +60,7 @@ export function InstrumentChips({
     [used, vis]
   )
   const led = ledChipState(live.pins.values())
+  const log = useLogger()
 
   const glyph = (def: InstrumentDef): JSX.Element =>
     def.id === 'led' && led !== null ? (
@@ -98,7 +100,14 @@ export function InstrumentChips({
     <div className={`ichips${pane ? ' ichips--pane' : ''}`} role="group" aria-label="Instruments">
       {defs.map((def) => {
         const open = showing && isVisible(vis, def.id)
-        const state = def.id === 'led' && led !== null ? (led ? 'On' : 'Off') : null
+        const state =
+          def.id === 'led' && led !== null
+            ? led
+              ? 'On'
+              : 'Off'
+            : def.id === 'logger' && (log.recording || log.rows > 0)
+              ? `${log.rows} ${log.rows === 1 ? 'row' : 'rows'}`
+              : null
         return (
           <button
             key={def.id}
@@ -116,6 +125,7 @@ export function InstrumentChips({
             {glyph(def)}
             <span className="ichip__name">{def.name}</span>
             {state && <span className="ichip__val">{state}</span>}
+            {def.id === 'logger' && log.recording && <span className="ichip__rec" aria-hidden="true" />}
             {live.running && used.has(def.id) && def.id !== 'led' && <span className="ichip__live" aria-hidden="true" />}
           </button>
         )
