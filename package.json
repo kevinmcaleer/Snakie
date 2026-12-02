@@ -1,6 +1,6 @@
 {
   "name": "snakie",
-  "version": "0.93.29",
+  "version": "0.93.30",
   "description": "A modern, cross-platform MicroPython editor.",
   "productName": "Snakie",
   "main": "./out/main/index.js",
