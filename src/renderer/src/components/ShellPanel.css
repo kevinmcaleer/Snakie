@@ -376,8 +376,8 @@
 }
 /* The mini board stays dark in both skins: its Board / 3D head too, styled like
    the floating card's toggle. */
-.shell-board .miniviewer__head,
-.csheet__pane .miniviewer__head {
+.shell-board .miniviewer__head:not(.miniviewer__head--float),
+.csheet__pane .miniviewer__head:not(.miniviewer__head--float) {
   background: #16130d;
   border-color: rgba(255, 255, 255, 0.08);
 }
