@@ -12,6 +12,8 @@
 
 /** Height of the sheet's bar (5px inset + 54px bar) plus the gap under it. */
 export const SHEET_BAR_PX = 64
+/** How far the wide sheet's rounded top reaches over the code (WideSheet). */
+export const WIDE_SHEET_OVERLAP_PX = 16
 export const SHEET_MID = 45
 export const SHEET_TOP = 78
 /** How far towards the next stop (as a share of the gap) a flick must carry the
@@ -34,6 +36,16 @@ export function sheetSnaps(columnPx: number, barPx: number = SHEET_BAR_PX): Shee
  *  while a lesson's Back / Next row sits in it (#1416). */
 export function sheetBarPx(): number {
   if (typeof document === 'undefined') return SHEET_BAR_PX
+  // Wide screens: the console sheet's own bar, from the panel's edge (the
+  // sheet's rounded top reaches WIDE_SHEET_OVERLAP above it) to the bottom of
+  // its header. It is ~80px, not 64: measuring the phone's bar here made a
+  // folded desktop sheet read as open, so Run and the tabs never raised it.
+  const wide = document.querySelector('.wsheet')
+  const head = wide?.querySelector('.panel-header')
+  if (wide && head) {
+    const h = head.getBoundingClientRect().bottom - wide.getBoundingClientRect().top
+    if (h > 0) return Math.max(SHEET_BAR_PX, h - WIDE_SHEET_OVERLAP_PX + 4)
+  }
   const bar = document.querySelector('.csheet__bar')
   const h = bar ? bar.getBoundingClientRect().height + 10 : 0
   return Math.max(SHEET_BAR_PX, h)
@@ -99,4 +111,15 @@ export function nextSheetSnap(size: number, snaps: SheetSnaps): number {
 /** Is the sheet resting at (or within a hair of) its minimised stop? */
 export function isSheetMin(size: number, snaps: SheetSnaps): boolean {
   return size <= snaps[0] + 2
+}
+
+/** How much of the console (px) may show above the bar and still count as
+ *  folded: a freeform drag can leave it a sliver above its bar stop. */
+export const SHEET_FOLDED_SLACK_PX = 48
+
+/** Is the sheet folded, showing little more than its bar? Used to decide when
+ *  a Run's output or a tab pick should raise it. */
+export function isSheetFolded(size: number, snaps: SheetSnaps, columnPx: number): boolean {
+  if (columnPx <= 0) return isSheetMin(size, snaps)
+  return ((size - snaps[0]) / 100) * columnPx <= SHEET_FOLDED_SLACK_PX
 }
