@@ -32,7 +32,10 @@ describe('help tree', () => {
     for (const d of INSTRUMENTS) {
       const node = find(HELP_SECTIONS, `inst-${d.id}`)
       expect(node, `article for ${d.id}`).toBeTruthy()
-      expect((HELP_ARTICLES[`inst-${d.id}`] ?? '').length, `content for inst-${d.id}`).toBeGreaterThan(20)
+      expect(
+        (HELP_ARTICLES[`inst-${d.id}`] ?? '').length,
+        `content for inst-${d.id}`
+      ).toBeGreaterThan(20)
     }
   })
 
@@ -148,7 +151,9 @@ describe('the CircuitPython help tree', () => {
     for (const section of ['getting-started', 'reference']) {
       const node = find(cpTree, section)!
       for (const id of articleIds([node])) {
-        expect(microPythonCode(id), `${id} teaches MicroPython to a CircuitPython reader`).toEqual([])
+        expect(microPythonCode(id), `${id} teaches MicroPython to a CircuitPython reader`).toEqual(
+          []
+        )
       }
     }
   })
@@ -160,7 +165,10 @@ describe('the CircuitPython help tree', () => {
     // MicroPython code either gets scoped out or gets a note.
     for (const id of articleIds(cpTree)) {
       if (microPythonCode(id).length === 0) continue
-      expect(dialectNote(id, 'circuitpython'), `${id} has MicroPython code and no note`).toBeTruthy()
+      expect(
+        dialectNote(id, 'circuitpython'),
+        `${id} has MicroPython code and no note`
+      ).toBeTruthy()
     }
   })
 
@@ -216,7 +224,10 @@ describe('the CircuitPython help tree', () => {
       'gs-chat',
       'gs-updater'
     ]) {
-      expect(gs.children!.some((n) => n.id === id), `${id} in tree`).toBe(true)
+      expect(
+        gs.children!.some((n) => n.id === id),
+        `${id} in tree`
+      ).toBe(true)
     }
     // …and every tree entry has a real body (no "not written yet" stubs).
     for (const n of gs.children!) {
@@ -225,11 +236,18 @@ describe('the CircuitPython help tree', () => {
   })
 })
 
-const libs = (parts: object[]): PartLibraryWithParts[] =>
-  [{ id: 'l', name: 'L', parts } as unknown as PartLibraryWithParts]
+const libs = (parts: object[]): PartLibraryWithParts[] => [
+  { id: 'l', name: 'L', parts } as unknown as PartLibraryWithParts
+]
 
 describe('detectProjectParts (In This Project)', () => {
-  const sg90 = { id: 'sg90', name: 'SG90 Servo', library: { module: 'servo' }, helpText: '# SG90', headers: [] }
+  const sg90 = {
+    id: 'sg90',
+    name: 'SG90 Servo',
+    library: { module: 'servo' },
+    helpText: '# SG90',
+    headers: []
+  }
   const vl = { id: 'vl53l0x', name: 'VL53L0X', helpText: '# ToF', headers: [] }
 
   it('surfaces a part when the file imports its module', () => {
@@ -246,8 +264,24 @@ describe('detectProjectParts (In This Project)', () => {
   })
 
   it('tags the part whose declaration line the caret is on', () => {
-    const out = detectProjectParts('from servo import Servo', libs([sg90]), 'from servo import Servo')
+    const out = detectProjectParts(
+      'from servo import Servo',
+      libs([sg90]),
+      'from servo import Servo'
+    )
     expect(out[0].atCursor).toBe(true)
+  })
+
+  it('says where each part is: on the board, in the code, or both (#1515)', () => {
+    const placed = [
+      { lib: 'l', part: 'sg90' },
+      { lib: 'l', part: 'vl53l0x' }
+    ]
+    const both = detectProjectParts('from servo import Servo', libs([sg90, vl]), '', placed)
+    expect(both.find((p) => p.part.id === 'sg90')?.state).toBe('both')
+    expect(both.find((p) => p.part.id === 'vl53l0x')?.state).toBe('board')
+    const codeOnly = detectProjectParts('from servo import Servo', libs([sg90]))
+    expect(codeOnly[0].state).toBe('code')
   })
 
   it('returns nothing when no known part is imported', () => {

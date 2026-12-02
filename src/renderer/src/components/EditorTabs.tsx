@@ -2,7 +2,18 @@ import { CLOSE_TAB_EVENT } from './editorBridge'
 import { useEffect } from 'react'
 import { BlocksIcon } from './ui-icons'
 import { useWorkspace } from '../store/workspace'
-import { closeWelcome, activateWelcome, deactivateWelcome, useWelcome } from '../welcome/welcome-store'
+import {
+  closeWelcome,
+  activateWelcome,
+  deactivateWelcome,
+  useWelcome
+} from '../welcome/welcome-store'
+import {
+  activateHelpTab,
+  closeHelpTab,
+  deactivateHelpTab,
+  useHelpTab
+} from '../help/help-tab-store'
 import {
   blurCatalog,
   closeCatalog,
@@ -30,6 +41,8 @@ export function EditorTabs(): JSX.Element | null {
   // its own small store; while it is in front the workspace keeps its active
   // file, which is what the toolbar's Run runs.
   const welcome = useWelcome()
+  // A Help article opened as a tab (#1511), the same kind of page as Welcome.
+  const helpTab = useHelpTab()
 
   const catalog = useInstrumentCatalog()
 
@@ -61,6 +74,7 @@ export function EditorTabs(): JSX.Element | null {
   const pick = (id: string): void => {
     blurCatalog()
     deactivateWelcome()
+    deactivateHelpTab()
     setActive(id)
   }
 
@@ -84,6 +98,11 @@ export function EditorTabs(): JSX.Element | null {
         if (welcome.active) {
           e.preventDefault()
           closeWelcome()
+          return
+        }
+        if (helpTab.active) {
+          e.preventDefault()
+          closeHelpTab()
           return
         }
         if (catalog.focused) {
@@ -115,6 +134,7 @@ export function EditorTabs(): JSX.Element | null {
     // before `keydown` ever reaches here.
     function onCloseTab(): void {
       if (welcome.active) closeWelcome()
+      else if (helpTab.active) closeHelpTab()
       else if (catalog.focused) closeCatalog()
       else if (activeId) requestClose(activeId)
     }
@@ -126,9 +146,9 @@ export function EditorTabs(): JSX.Element | null {
       window.removeEventListener(CLOSE_TAB_EVENT, onCloseTab)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openFiles, activeId, setActive, closeFile, welcome.active, catalog.focused])
+  }, [openFiles, activeId, setActive, closeFile, welcome.active, helpTab.active, catalog.focused])
 
-  if (openFiles.length === 0 && !welcome.open) {
+  if (openFiles.length === 0 && !welcome.open && !helpTab.open) {
     // Thin empty-state bar keeps the layout stable and still offers a `+`.
     return (
       <div className="editor-tabs editor-tabs--empty" role="tablist" aria-label="Open files">
@@ -163,7 +183,17 @@ export function EditorTabs(): JSX.Element | null {
           title="Welcome"
         >
           <span className="editor-tab__label">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="M2.5 7.5L8 3l5.5 4.5V13a1 1 0 01-1 1h-9a1 1 0 01-1-1z" />
               <path d="M6.5 14V10h3v4" />
             </svg>
@@ -183,8 +213,54 @@ export function EditorTabs(): JSX.Element | null {
           </button>
         </div>
       )}
+      {helpTab.open && (
+        <div
+          role="tab"
+          aria-selected={helpTab.active}
+          className={`editor-tab editor-tab--help${helpTab.active ? ' editor-tab--active' : ''}`}
+          onClick={activateHelpTab}
+          onMouseDown={(e) => {
+            if (e.button === 1) {
+              e.preventDefault()
+              closeHelpTab()
+            }
+          }}
+          title={`Help: ${helpTab.title}`}
+        >
+          <span className="editor-tab__label">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="8" cy="8" r="6" />
+              <path d="M6.3 6.2a1.8 1.8 0 113 1.4c-.7.4-1.3.8-1.3 1.6M8 11.3v.2" />
+            </svg>
+            {helpTab.title}
+          </span>
+          <button
+            type="button"
+            className="editor-tab__close"
+            title="Close"
+            aria-label={`Close ${helpTab.title}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              closeHelpTab()
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
       {openFiles.map((file) => {
-        const active = file.id === activeId && !catalog.focused && !welcome.active
+        const active =
+          file.id === activeId && !catalog.focused && !welcome.active && !helpTab.active
         return (
           <div
             key={file.id}

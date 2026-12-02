@@ -1,7 +1,18 @@
-import { useCallback, useEffect, useMemo, useState, type JSX } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+  type KeyboardEvent
+} from 'react'
 import { Markdown } from './Markdown'
 import {
   DEFAULT_EXPANDED,
+  DOCS_PAGES,
+  RELATED_LESSONS,
+  contentsGroups,
   detectProjectParts,
   dialectNote,
   helpTreeFor,
@@ -9,52 +20,151 @@ import {
   type ProjectPart
 } from './help-content'
 import { HELP_ARTICLES } from './help-articles'
+import { searchHelp, type HelpDoc, type HelpHit } from './help-search'
 import { useHelpDialect } from '../hooks/useHelpDialect'
-import {
-  DIALECT_PREFERENCE_LABEL,
-  type DialectPreference
-} from '../../../shared/dialect-api'
+import { DIALECT_PREFERENCE_LABEL, type DialectPreference } from '../../../shared/dialect-api'
 import { DIALECT_LABEL } from '../../../shared/dialect'
 import { parsePartHelp, defaultExampleName } from './part-help-meta'
-import { ShelfIcon, TomeIcon, OpenBookIcon, ClosedBookIcon, PageIcon, CursorIcon } from './help-icons'
-import { subscribeActiveEditor } from './editorBridge'
+import { subscribeActiveEditor, dispatchOpenView, dispatchShowShortcuts } from './editorBridge'
 import { PARTS_CHANGED_EVENT } from './PartsPanel'
 import { useWorkspace } from '../store/workspace'
+import { useWorkspaceLayout } from '../store/layout'
 import type { PartLibraryWithParts } from '../../../preload/index.d'
 import { openWhatsNew } from '../whatsnew/useWhatsNew'
 import { showWelcome } from '../welcome/welcome-store'
+import { openHelpTab } from '../help/help-tab-store'
+import { loadCourses } from '../lib/courses'
+import { formatCourseLink } from '../lib/course-link'
 import './HelpPanel.css'
 
 /** The full online documentation, opened in the browser from the Help panel. */
 const DOCS_URL = 'https://docs.snakie.org'
-function openDocs(): void {
-  void window.api?.openExternal?.(DOCS_URL).catch(() => undefined)
+
+function openExternal(url: string): void {
+  void window.api?.openExternal?.(url).catch(() => undefined)
+}
+
+/** Search the docs site for what the reader typed (the last search result). */
+function docsSearchUrl(q: string): string {
+  return `${DOCS_URL}/?q=${encodeURIComponent(q)}`
 }
 
 /**
- * HELP LIBRARY — a TechNet/`.chm`-style document tree for the Help side view.
+ * Where the reader was (#1511): Help remembers the open article and the scroll
+ * position while it is closed (the panel unmounts when another view opens), so
+ * a lesson link or a trip to Files doesn't lose their place.
+ */
+const memory = { selected: null as string | null, scroll: 0, query: '' }
+
+/** One open-a-lesson handle: the course, its lesson index and titles. */
+interface LessonRef {
+  courseId: string
+  courseTitle: string
+  index: number
+  title: string
+}
+
+/** Open a lesson in the Lessons panel (the same route the Welcome tab uses). */
+function openLesson(l: LessonRef): void {
+  const hash = formatCourseLink(l.courseId, l.index)
+  if (window.location.hash !== hash) window.location.hash = hash
+  dispatchOpenView('learn')
+}
+
+const Chevron = ({ open }: { open: boolean }): JSX.Element => (
+  <svg
+    className={`help__chev${open ? ' is-open' : ''}`}
+    width="12"
+    height="12"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M6 3.5 10.5 8 6 12.5" />
+  </svg>
+)
+
+const BackIcon = (): JSX.Element => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.9"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M10 3 5 8l5 5" />
+  </svg>
+)
+
+const TabIcon = (): JSX.Element => (
+  <svg
+    width="15"
+    height="15"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="2" y="3" width="12" height="10.5" rx="1.5" />
+    <path d="M2 6h12M6 3v3" />
+  </svg>
+)
+
+const SearchIcon = (): JSX.Element => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.7"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="7" cy="7" r="4.5" />
+    <path d="m10.5 10.5 3 3" />
+  </svg>
+)
+
+/** What a part's state says, in words, with its next step (#1515). */
+const PART_STATE: Record<ProjectPart['state'], string> = {
+  both: 'On the board and in your code',
+  code: 'In your code, not on the board yet',
+  board: 'On the board, not in your code yet'
+}
+
+/**
+ * HELP (epic #1508): the Help side view.
  *
- * A parchment contents pane: a brass header plate, a search field, then a
- * collapsible, indented tree of book-family nodes (shelf → tome → open/closed
- * book → page). Two evergreen sections (Getting Started, Reference) plus the
- * Instruments articles (opened by each instrument's `?`), and a project-aware
- * **In This Project** section built from the active file's hardware usage — with
- * a **live** dot per part and an **at cursor** badge on the part under the caret.
+ * Contents are plain groups (In this project, Getting started, Instruments,
+ * Python reference, the hardware for the Python in use, Board pinouts,
+ * Refactoring tips) that open with a chevron. Typing searches the full text of
+ * every page, the parts in this project and the lessons. An article reads
+ * straight on the panel with a breadcrumb, a Next link, its related lesson and
+ * an "Open in a tab" button for long pages.
  *
- * Selecting a page switches the panel to the rendered article (sanitised markdown
- * from {@link ./help-articles}, or a placed part's bundled help). `target` (from
- * an instrument's `?`, via AppShell) opens a specific article.
+ * `target` (from an instrument's `?`, right-click help or a deep link, via
+ * AppShell) opens a specific article.
  */
 export function HelpPanel({ target }: { target?: { id: string; nonce: number } }): JSX.Element {
   const { openFiles, activeId, openBuffer, currentFolder } = useWorkspace()
+  const { switchWorkspace } = useWorkspaceLayout()
   const source = openFiles.find((f) => f.id === activeId)?.content ?? ''
-
   // Which Python the reference pages should teach (#763). Follows the connected
   // board unless the reader has overridden it — see useHelpDialect.
   const { dialect, preference, source: dialectFrom, boardDialect, setPreference } = useHelpDialect()
 
-  // Parts PLACED on the board (robot.yml) — so the "In This Project" section
-  // (and the embedded Board mode's routed part help, modes review) covers parts
+  // Parts PLACED on the board (robot.yml), so "In this project" covers parts
   // that are wired but not imported yet. Refreshes on cross-window edits.
   const [placedParts, setPlacedParts] = useState<{ lib: string; part: string }[]>([])
   useEffect(() => {
@@ -76,14 +186,27 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
   }, [currentFolder])
 
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(DEFAULT_EXPANDED))
-  const [selected, setSelected] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
+  const [selected, setSelectedState] = useState<string | null>(memory.selected)
+  const [query, setQueryState] = useState(memory.query)
   const [libraries, setLibraries] = useState<PartLibraryWithParts[]>([])
   const [cursorLine, setCursorLine] = useState('')
+  const [changingDialect, setChangingDialect] = useState(false)
+  const [activeHit, setActiveHit] = useState(0)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const articleRef = useRef<HTMLDivElement>(null)
 
-  // App version — shown at the foot of the panel so it's easy to include in a bug
-  // screenshot. Desktop reports Electron's version; the web build injects it from
-  // package.json (see install-web-api.ts).
+  const setSelected = useCallback((id: string | null) => {
+    memory.selected = id
+    memory.scroll = 0
+    setSelectedState(id)
+  }, [])
+  const setQuery = useCallback((q: string) => {
+    memory.query = q
+    setQueryState(q)
+    setActiveHit(0)
+  }, [])
+
+  // App version, at the foot of the contents (handy in a bug screenshot).
   const [appVersion, setAppVersion] = useState('')
   useEffect(() => {
     void window.api
@@ -95,7 +218,10 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
   // Installed libraries (for the part-aware section); refresh on save.
   useEffect(() => {
     const load = (): void => {
-      window.api.parts.listLibraries().then(setLibraries).catch(() => setLibraries([]))
+      window.api.parts
+        .listLibraries()
+        .then(setLibraries)
+        .catch(() => setLibraries([]))
     }
     load()
     window.addEventListener(PARTS_CHANGED_EVENT, load)
@@ -113,7 +239,7 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
       }
       const read = (): void => {
         const pos = editor.getPosition()
-        setCursorLine(pos ? editor.getModel()?.getLineContent(pos.lineNumber) ?? '' : '')
+        setCursorLine(pos ? (editor.getModel()?.getLineContent(pos.lineNumber) ?? '') : '')
       }
       read()
       const d = editor.onDidChangeCursorPosition(read)
@@ -127,10 +253,28 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
 
   // Open a specific article when an instrument's `?` (or a deep link) requests it.
   useEffect(() => {
-    if (target?.id) setSelected(target.id)
-  }, [target?.nonce, target?.id])
+    if (target?.id) {
+      setQuery('')
+      setSelected(target.id)
+    }
+  }, [target?.nonce, target?.id, setQuery, setSelected])
 
-  // The project-aware "In This Project" parts + a lookup for their bundled help.
+  // `/` jumps to search while Help is open (not while typing somewhere else).
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent): void => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      if (t?.closest?.('.monaco-editor')) return
+      e.preventDefault()
+      setSelected(null)
+      requestAnimationFrame(() => searchRef.current?.focus())
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [setSelected])
+
+  // The parts in this project + a lookup for their bundled help.
   const projectParts = useMemo<ProjectPart[]>(
     () => detectProjectParts(source, libraries, cursorLine, placedParts),
     [source, libraries, cursorLine, placedParts]
@@ -141,34 +285,105 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
     return m
   }, [projectParts])
 
-  // The full tree = the dynamic project section (when any) + the evergreen ones,
-  // pruned to the runtime in use so a CircuitPython reader is never offered a
-  // page that teaches `machine.Pin`.
-  const tree = useMemo<HelpNode[]>(() => {
-    const roots = helpTreeFor(dialect)
-    if (projectParts.length > 0) {
-      roots.unshift({
-        id: 'in-this-project',
-        kind: 'section',
-        title: 'In This Project',
-        accent: '#2f7c70',
-        meta: `live · ${projectParts.length}`,
-        children: projectParts.map((p) => ({
-          id: p.articleId,
-          kind: 'article' as const,
-          title: p.name,
-          meta: p.meta,
-          accent: p.accent,
-          live: p.live,
-          atCursor: p.atCursor
-        }))
+  // The groups, pruned to the runtime in use so a CircuitPython reader is never
+  // offered a page that teaches `machine.Pin`.
+  const groups = useMemo<HelpNode[]>(() => contentsGroups(helpTreeFor(dialect)), [dialect])
+
+  // Lessons, for search and for "Learn it step by step" (#1514).
+  const courses = useMemo(() => loadCourses(), [])
+  const lessonFor = useCallback(
+    (articleId: string): LessonRef | null => {
+      const rel = RELATED_LESSONS[articleId]
+      if (!rel) return null
+      const course = courses.find((c) => c.id === rel.course)
+      const index = course?.lessons.findIndex((l) => l.title === rel.lesson) ?? -1
+      if (!course || index < 0) return null
+      return { courseId: course.id, courseTitle: course.title, index, title: rel.lesson }
+    },
+    [courses]
+  )
+
+  // Every page with the group it sits in, in reading order (for the breadcrumb,
+  // Next and search).
+  const pages = useMemo(() => {
+    const out: { node: HelpNode; group: string; siblings: HelpNode[] }[] = []
+    const walk = (nodes: HelpNode[], group: string): void => {
+      const leaves = nodes.filter((n) => n.kind === 'article')
+      for (const n of nodes) {
+        if (n.kind === 'article') out.push({ node: n, group, siblings: leaves })
+        else if (n.children) walk(n.children, n.title)
+      }
+    }
+    for (const g of groups) walk(g.children ?? [], g.title)
+    return out
+  }, [groups])
+
+  const docs = useMemo<HelpDoc[]>(() => {
+    const out: HelpDoc[] = projectParts.map((p) => ({
+      id: p.articleId,
+      kind: 'part',
+      title: p.name,
+      where: 'Part in this project',
+      body: parsePartHelp(p.part.helpText ?? '').body
+    }))
+    for (const p of pages) {
+      out.push({
+        id: p.node.id,
+        kind: 'article',
+        title: p.node.title,
+        where: p.group,
+        body: HELP_ARTICLES[p.node.id] ?? '',
+        rank: p.node.id.startsWith('refactor-') ? -20 : 0
       })
     }
-    return roots
-  }, [projectParts, dialect])
+    for (const c of courses) {
+      c.lessons.forEach((l, i) =>
+        out.push({
+          id: `lesson:${c.id}/${i}`,
+          kind: 'lesson',
+          title: l.title,
+          where: `${c.title} · lesson ${i + 1}`,
+          body: l.body
+        })
+      )
+    }
+    return out
+  }, [projectParts, pages, courses])
 
-  // Highlight the at-cursor part (doesn't force its article open).
-  const cursorPart = projectParts.find((p) => p.atCursor)
+  const q = query.trim()
+  const hits = useMemo<HelpHit[]>(() => (q ? searchHelp(q, docs) : []), [q, docs])
+
+  const openHit = (hit: HelpHit): void => {
+    if (hit.doc.kind === 'lesson') {
+      const [courseId, idx] = hit.doc.id.slice('lesson:'.length).split('/')
+      const course = courses.find((c) => c.id === courseId)
+      if (course)
+        openLesson({
+          courseId,
+          courseTitle: course.title,
+          index: Number(idx),
+          title: hit.doc.title
+        })
+      return
+    }
+    setSelected(hit.doc.id)
+  }
+
+  const onSearchKey = (e: KeyboardEvent<HTMLInputElement>): void => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      setQuery('')
+    } else if (e.key === 'ArrowDown' && hits.length) {
+      e.preventDefault()
+      setActiveHit((i) => Math.min(i + 1, hits.length - 1))
+    } else if (e.key === 'ArrowUp' && hits.length) {
+      e.preventDefault()
+      setActiveHit((i) => Math.max(i - 1, 0))
+    } else if (e.key === 'Enter' && hits[activeHit]) {
+      e.preventDefault()
+      openHit(hits[activeHit])
+    }
+  }
 
   const toggle = useCallback((id: string) => {
     setExpanded((prev) => {
@@ -179,129 +394,87 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
     })
   }, [])
 
-  const q = query.trim().toLowerCase()
-  const matches = useCallback(
-    (node: HelpNode): boolean => {
-      if (!q) return true
-      if (node.title.toLowerCase().includes(q)) return true
-      return (node.children ?? []).some(matches)
-    },
-    [q]
-  )
-
-  const renderNode = (node: HelpNode, depth: number): JSX.Element | null => {
-    if (q && !matches(node)) return null
-    const isBranch = node.kind !== 'article'
-    const open = isBranch && (q ? true : expanded.has(node.id))
-    const icon =
-      node.kind === 'collection' ? (
-        <TomeIcon />
-      ) : node.kind === 'section' ? (
-        open ? (
-          <OpenBookIcon />
-        ) : (
-          <ClosedBookIcon />
-        )
-      ) : (
-        <PageIcon />
-      )
-    const isSel = selected === node.id || (!selected && cursorPart?.articleId === node.id)
-    const row = (
-      <div
-        className={`help-tree__row ${isBranch ? 'help-tree__row--branch' : 'help-tree__row--leaf'}${
-          isSel ? ' is-selected' : ''
-        }`}
-        role="treeitem"
-        aria-expanded={isBranch ? open : undefined}
-        aria-selected={isSel}
-        onClick={() => (isBranch ? toggle(node.id) : setSelected(node.id))}
-      >
-        {depth > 0 && <span className="help-tree__stub" aria-hidden="true" />}
-        {isBranch ? (
-          <button
-            type="button"
-            className="help-tree__toggle"
-            onClick={(e) => {
-              e.stopPropagation()
-              toggle(node.id)
-            }}
-            aria-label={open ? 'Collapse' : 'Expand'}
-          >
-            {open ? '−' : '+'}
-          </button>
-        ) : (
-          <span className="help-tree__spacer" aria-hidden="true" />
-        )}
-        <span className="help-tree__icon" style={{ color: node.accent }} aria-hidden="true">
-          {icon}
-        </span>
-        <span className={`help-tree__label help-tree__label--${node.kind}`}>{node.title}</span>
-        {node.meta && node.kind === 'article' && <span className="help-tree__meta">{node.meta}</span>}
-        {node.meta && isBranch && <span className="help-tree__count">{node.meta}</span>}
-        {node.live && <span className="help-tree__dot" title="Wired into the running project" aria-hidden="true" />}
-        {node.atCursor && (
-          <span className="help-tree__atcursor" title="Under the cursor">
-            <CursorIcon size={9} /> at cursor
-          </span>
-        )}
-      </div>
-    )
-    if (!isBranch) return <div key={node.id}>{row}</div>
-    return (
-      <div key={node.id}>
-        {row}
-        {open && node.children && (
-          <div className="help-tree__children">{node.children.map((c) => renderNode(c, depth + 1))}</div>
-        )}
-      </div>
-    )
-  }
+  // Put the reader back where they were in an article.
+  useEffect(() => {
+    const el = articleRef.current
+    if (!el) return
+    el.scrollTop = memory.scroll
+    const onScroll = (): void => {
+      memory.scroll = el.scrollTop
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [selected])
 
   // --- Article view -------------------------------------------------------
   if (selected) {
-    const title = articleTitle(tree, selected) ?? 'Help'
-    // A PART article carries optional front matter (#207): a kevsrobots.com guide
-    // link + an example we can open in a new editor tab. Built-in articles render
-    // verbatim.
-    const isPart = partHelp.has(selected)
-    const meta = isPart ? parsePartHelp(partHelp.get(selected) ?? '') : null
+    const page = pages.find((p) => p.node.id === selected)
+    const part = projectParts.find((p) => p.articleId === selected)
+    const title = page?.node.title ?? part?.name ?? 'Help'
+    // A PART article carries optional front matter (#207): a kevsrobots.com
+    // guide link + an example to open in a new editor tab.
+    const meta = part ? parsePartHelp(partHelp.get(selected) ?? '') : null
     const body = meta ? meta.body : (HELP_ARTICLES[selected] ?? '')
-    const showActions = meta && (meta.guideUrl || meta.exampleCode)
-    // A page whose EXAMPLES are MicroPython, opened on a CircuitPython session
-    // (the instrument pages — the on-device library still needs `machine`, #760).
+    // A page whose EXAMPLES are MicroPython, opened on a CircuitPython session.
     const note = dialectNote(selected, dialect)
+    const crumb = part
+      ? 'In this project'
+      : page
+        ? `${page.group} · ${page.siblings.indexOf(page.node) + 1} of ${page.siblings.length}`
+        : 'Help'
+    const next = page ? page.siblings[page.siblings.indexOf(page.node) + 1] : undefined
+    const lesson = lessonFor(selected)
     return (
       <div className="help">
-        <div className="help__plate">
-          <button type="button" className="help__back" onClick={() => setSelected(null)} title="Back to contents">
-            ‹
+        <div className="help__head">
+          <button
+            type="button"
+            className="help__back"
+            onClick={() => setSelected(null)}
+            title="Back to Help"
+          >
+            <BackIcon />
+            Help
           </button>
-          <span className="help__plate-title">{title}</span>
-          <span className="help__plate-caption">Article</span>
+          <span className="help__head-fill" />
+          <button
+            type="button"
+            className="help__icon-btn"
+            onClick={() => openHelpTab(selected, title, (note ? `${note}\n\n` : '') + body)}
+            title="Open in a tab"
+            aria-label="Open in a tab"
+          >
+            <TabIcon />
+          </button>
         </div>
-        <div className="help__article">
-          {showActions && (
+        <div className="help__article" ref={articleRef}>
+          <p className="help__crumb">{crumb}</p>
+          <h1 className="help__title">{title}</h1>
+          {meta && (meta.guideUrl || meta.exampleCode) && (
             <div className="help__part-actions">
-              {meta?.guideUrl && (
+              {meta.guideUrl && (
                 <button
                   type="button"
-                  className="help__guide"
-                  onClick={() => void window.api?.openExternal?.(meta.guideUrl as string).catch(() => undefined)}
+                  className="help__secondary help__secondary--link"
+                  onClick={() => openExternal(meta.guideUrl as string)}
                   title={meta.guideUrl}
                 >
-                  <OpenBookIcon size={13} /> Full guide on kevsrobots.com →
+                  Full guide on kevsrobots.com ↗
                 </button>
               )}
-              {meta?.exampleCode && (
+              {meta.exampleCode && (
                 <button
                   type="button"
-                  className="help__example"
+                  className="help__secondary"
                   onClick={() =>
-                    openBuffer(meta.exampleName || defaultExampleName(selected), meta.exampleCode as string)
+                    openBuffer(
+                      meta.exampleName || defaultExampleName(selected),
+                      meta.exampleCode as string
+                    )
                   }
                   title="Open this part's example in a new editor tab"
                 >
-                  ⧉ Open example in editor
+                  Open the example
                 </button>
               )}
             </div>
@@ -311,116 +484,334 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
               <Markdown source={note} />
             </div>
           )}
-          {body ? <Markdown source={body} /> : <p className="help__empty">No help written for this page yet.</p>}
+          {body ? (
+            <Markdown source={body} />
+          ) : (
+            <p className="help__empty">
+              There’s no page for this yet. The{' '}
+              <button
+                type="button"
+                className="help__inline-link"
+                onClick={() => openExternal(DOCS_URL)}
+              >
+                full documentation
+              </button>{' '}
+              may cover it.
+            </p>
+          )}
+          {lesson && (
+            <div className="help__lesson">
+              <b>Learn it step by step</b>
+              <span>
+                “{lesson.title}” in {lesson.courseTitle} walks through this one step at a time.
+              </span>
+              <button
+                type="button"
+                className="help__inline-link"
+                onClick={() => openLesson(lesson)}
+              >
+                Start the lesson
+              </button>
+            </div>
+          )}
+          {next && (
+            <button type="button" className="help__next" onClick={() => setSelected(next.id)}>
+              <small>Next</small>
+              {next.title} ›
+            </button>
+          )}
           <button
             type="button"
-            className="help__docs help__docs--article"
-            onClick={openDocs}
-            title={DOCS_URL}
+            className="help__inline-link help__docs-link"
+            onClick={() => openExternal(`${DOCS_URL}/${DOCS_PAGES[selected] ?? ''}`)}
+            title={`${DOCS_URL}/${DOCS_PAGES[selected] ?? ''}`}
           >
-            <TomeIcon size={13} /> More in the full documentation ↗
+            More on docs.snakie.org ↗
           </button>
         </div>
       </div>
     )
   }
 
+  // --- Contents / search ----------------------------------------------------
+  const dialectLine =
+    dialect === 'unknown'
+      ? boardDialect
+        ? 'Showing MicroPython and CircuitPython help, as the board didn’t say which it runs.'
+        : 'Showing MicroPython and CircuitPython help until a board connects.'
+      : dialectFrom === 'board'
+        ? `Showing ${DIALECT_LABEL[dialect]} help, from your board.`
+        : `Showing ${DIALECT_LABEL[dialect]} help, as you chose.`
+
+  const renderRows = (nodes: HelpNode[], depth: number): JSX.Element[] =>
+    nodes.map((n) => {
+      if (n.kind === 'article') {
+        return (
+          <button
+            key={n.id}
+            type="button"
+            role="treeitem"
+            className="help__row"
+            style={{ paddingLeft: 26 + depth * 14 }}
+            onClick={() => setSelected(n.id)}
+          >
+            {n.title}
+          </button>
+        )
+      }
+      const open = expanded.has(n.id)
+      return (
+        <div key={n.id} role="group">
+          <button
+            type="button"
+            role="treeitem"
+            aria-expanded={open}
+            className="help__subhead"
+            style={{ paddingLeft: 10 + depth * 14 }}
+            onClick={() => toggle(n.id)}
+          >
+            <Chevron open={open} />
+            {n.title}
+          </button>
+          {open && n.children && renderRows(n.children, depth + 1)}
+        </div>
+      )
+    })
+
+  const projectOpen = expanded.has('in-this-project')
+  const grouped = (kind: HelpHit['doc']['kind']): HelpHit[] =>
+    hits.filter((h) => h.doc.kind === kind)
+  const hitIndex = (h: HelpHit): number => hits.indexOf(h)
+  const renderHit = (h: HelpHit): JSX.Element => (
+    <button
+      key={h.doc.id}
+      type="button"
+      className={`help__hit${hitIndex(h) === activeHit ? ' is-active' : ''}`}
+      onClick={() => openHit(h)}
+      onMouseEnter={() => setActiveHit(hitIndex(h))}
+    >
+      <b>{h.doc.title}</b>
+      <span className="help__hit-where">{h.doc.where}</span>
+      {h.snippet && (
+        <span className="help__hit-snip">
+          {h.snippet.before}
+          <mark>{h.snippet.match}</mark>
+          {h.snippet.after}
+        </span>
+      )}
+    </button>
+  )
+
   return (
     <div className="help">
-      <div className="help__plate">
-        <span className="help__plate-icon" aria-hidden="true">
-          <ShelfIcon />
-        </span>
-        <span className="help__plate-title">Help library</span>
-        <span className="help__plate-caption">Contents</span>
+      <div className="help__head">
+        <span className="help__head-title">Help</span>
       </div>
       <div className="help__search">
-        <span className="help__search-mag" aria-hidden="true">
-          ⌕
-        </span>
+        <SearchIcon />
         <input
-          type="text"
+          ref={searchRef}
+          type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search the library…"
-          aria-label="Search the help library"
+          onKeyDown={onSearchKey}
+          placeholder="Search help"
+          aria-label="Search help, parts and lessons"
         />
+        <kbd>{q ? 'Esc' : '/'}</kbd>
       </div>
-      <div className="help-dialect" role="group" aria-label="Which Python the help teaches">
-        <div className="help-dialect__row">
-          {(['auto', 'micropython', 'circuitpython'] as DialectPreference[]).map((p) => (
+      <div className="help-dialect">
+        <span>{dialectLine}</span>{' '}
+        <button
+          type="button"
+          className="help__inline-link"
+          aria-expanded={changingDialect}
+          onClick={() => setChangingDialect((v) => !v)}
+        >
+          {changingDialect ? 'Done' : 'Change'}
+        </button>
+        {changingDialect && (
+          <div
+            className="help-dialect__row"
+            role="group"
+            aria-label="Which Python the help teaches"
+          >
+            {(['auto', 'micropython', 'circuitpython'] as DialectPreference[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={`help-dialect__pill${preference === p ? ' is-on' : ''}`}
+                aria-pressed={preference === p}
+                onClick={() => {
+                  setPreference(p)
+                  setChangingDialect(false)
+                }}
+                title={
+                  p === 'auto'
+                    ? 'Follow whichever Python the connected board runs'
+                    : `Always show ${DIALECT_PREFERENCE_LABEL[p]} help and completions`
+                }
+              >
+                {p === 'auto' ? 'Follow the board' : DIALECT_PREFERENCE_LABEL[p]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {q ? (
+        <div className="help__scroll" role="listbox" aria-label="Search results">
+          {hits.length === 0 && (
+            <p className="help__none">
+              Nothing in Help matches “{q}”. Try another word, or search the full documentation.
+            </p>
+          )}
+          {grouped('part').length > 0 && <div className="help__rhead">In this project</div>}
+          {grouped('part').map(renderHit)}
+          {grouped('article').length > 0 && (
+            <div className="help__rhead">Help pages · {grouped('article').length}</div>
+          )}
+          {grouped('article').map(renderHit)}
+          {grouped('lesson').length > 0 && <div className="help__rhead">Lessons</div>}
+          {grouped('lesson').map(renderHit)}
+          <div className="help__more">
             <button
-              key={p}
               type="button"
-              className={`help-dialect__pill${preference === p ? ' is-on' : ''}`}
-              aria-pressed={preference === p}
-              onClick={() => setPreference(p)}
-              title={
-                p === 'auto'
-                  ? 'Follow whichever runtime the connected board reports'
-                  : `Always show ${DIALECT_PREFERENCE_LABEL[p]} help and completions`
-              }
+              className="help__link"
+              onClick={() => openExternal(docsSearchUrl(q))}
             >
-              {DIALECT_PREFERENCE_LABEL[p]}
+              Search docs.snakie.org for “{q}”<span>↗</span>
             </button>
-          ))}
+          </div>
         </div>
-        <div className="help-dialect__caption">
-          {dialectFrom === 'board'
-            ? `Following the board — ${DIALECT_LABEL[boardDialect ?? 'unknown']}`
-            : dialectFrom === 'manual'
-              ? `Pinned to ${DIALECT_LABEL[dialect]}`
-              : boardDialect
-                ? // Connected, but the probe couldn't say which Python it is. We
-                  // show both rather than picking one — see #770.
-                  'The board didn’t say which Python — showing both'
-                : 'No board connected — showing both, each labelled'}
-        </div>
-      </div>
-      <div className="help-tree" role="tree" aria-label="Help contents">
-        {tree.map((n) => renderNode(n, 0))}
-      </div>
-      <button type="button" className="help__docs" onClick={openDocs} title={DOCS_URL}>
-        <TomeIcon size={13} /> Full documentation at docs.snakie.org ↗
-      </button>
-      <button type="button" className="help__docs" onClick={showWelcome}>
-        Welcome to Snakie
-      </button>
-      <button type="button" className="help__docs help__whatsnew" onClick={openWhatsNew}>
-        ★ What&rsquo;s new in Snakie
-      </button>
-      {appVersion && (
-        <div className="help__version" title="App version">
-          Snakie v{appVersion}
+      ) : (
+        <div className="help__scroll" role="tree" aria-label="Help contents">
+          <div className="help__project">
+            <button
+              type="button"
+              role="treeitem"
+              aria-expanded={projectOpen}
+              className="help__group"
+              onClick={() => toggle('in-this-project')}
+            >
+              <Chevron open={projectOpen} />
+              In this project
+            </button>
+            {projectOpen &&
+              (projectParts.length > 0 ? (
+                <>
+                  <p className="help__hint">Parts in your project. Their pages follow your code.</p>
+                  {projectParts.map((p) => (
+                    <div key={p.articleId} className="help__part">
+                      <button
+                        type="button"
+                        className="help__part-open"
+                        onClick={() => setSelected(p.articleId)}
+                      >
+                        <span className={`help__dot help__dot--${p.state}`} aria-hidden="true" />
+                        <span className="help__part-text">
+                          <span className="help__part-name">{p.name}</span>
+                          <span className="help__part-state">{PART_STATE[p.state]}</span>
+                        </span>
+                        {p.atCursor && <span className="help__chip">At cursor</span>}
+                      </button>
+                      {p.state === 'code' && (
+                        <button
+                          type="button"
+                          className="help__inline-link help__part-next"
+                          onClick={() => switchWorkspace('board')}
+                        >
+                          Add it in Electronics
+                        </button>
+                      )}
+                      {p.state === 'board' &&
+                        (() => {
+                          const m = parsePartHelp(p.part.helpText ?? '')
+                          return m.exampleCode ? (
+                            <button
+                              type="button"
+                              className="help__inline-link help__part-next"
+                              onClick={() =>
+                                openBuffer(
+                                  m.exampleName || defaultExampleName(p.articleId),
+                                  m.exampleCode as string
+                                )
+                              }
+                            >
+                              Open the example
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="help__inline-link help__part-next"
+                              onClick={() => setSelected(p.articleId)}
+                            >
+                              See how to use it
+                            </button>
+                          )
+                        })()}
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <p className="help__hint">
+                  No parts yet. Add one in Electronics and its help appears here.{' '}
+                  <button
+                    type="button"
+                    className="help__inline-link"
+                    onClick={() => switchWorkspace('board')}
+                  >
+                    Open Electronics
+                  </button>
+                </p>
+              ))}
+          </div>
+
+          {groups.map((g) => {
+            const open = expanded.has(g.id)
+            return (
+              <div key={g.id} role="group">
+                <button
+                  type="button"
+                  role="treeitem"
+                  aria-expanded={open}
+                  className="help__group"
+                  onClick={() => toggle(g.id)}
+                >
+                  <Chevron open={open} />
+                  {g.title}
+                </button>
+                {open && g.children && renderRows(g.children, 0)}
+              </div>
+            )
+          })}
+
+          <div className="help__more">
+            <button
+              type="button"
+              className="help__link"
+              onClick={() => openExternal(DOCS_URL)}
+              title={DOCS_URL}
+            >
+              Full documentation<span>docs.snakie.org ↗</span>
+            </button>
+            <button type="button" className="help__link" onClick={showWelcome}>
+              Welcome tour
+            </button>
+            <button type="button" className="help__link" onClick={openWhatsNew}>
+              What’s new
+            </button>
+            <button type="button" className="help__link" onClick={dispatchShowShortcuts}>
+              Keyboard shortcuts
+            </button>
+            {appVersion && (
+              <div className="help__version" title="App version">
+                Snakie {appVersion}
+              </div>
+            )}
+          </div>
         </div>
       )}
-      <div className="help__legend" aria-hidden="true">
-        <span className="help__legend-item" style={{ color: '#b8892b' }}>
-          <ShelfIcon size={13} /> library
-        </span>
-        <span className="help__legend-item" style={{ color: '#b58a2e' }}>
-          <TomeIcon size={13} /> collection
-        </span>
-        <span className="help__legend-item" style={{ color: '#37884a' }}>
-          <OpenBookIcon size={13} /> open
-        </span>
-        <span className="help__legend-item" style={{ color: '#8b5fc0' }}>
-          <ClosedBookIcon size={13} /> closed
-        </span>
-        <span className="help__legend-item" style={{ color: '#8a7f62' }}>
-          <PageIcon size={13} /> article
-        </span>
-      </div>
     </div>
   )
-}
-
-/** Depth-first search for an article node's title. */
-function articleTitle(nodes: HelpNode[], id: string): string | undefined {
-  for (const n of nodes) {
-    if (n.id === id) return n.title
-    const found = n.children ? articleTitle(n.children, id) : undefined
-    if (found) return found
-  }
-  return undefined
 }

@@ -1,11 +1,14 @@
 /* Small-screen pull-up sheet (layout C). Sits inside the console's RRP panel
    slot, which is the positioning context; the console card (.region--shell) is
-   pushed down under this bar by the compact rules in index.css. */
+   pushed down under this bar by the compact rules in index.css.
+   The flat pass sits the console card flush in its slot (inset 0), so the bar
+   and the Board / Instruments pane do too: one rounded shape with straight
+   sides, no step where the bar meets the console (#1406). */
 .csheet__bar {
   position: absolute;
-  top: 5px;
-  left: 5px;
-  right: 5px;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 54px;
   z-index: 3;
   display: flex;
@@ -81,10 +84,10 @@
 /* Board / Instruments pane: covers the console card (which stays mounted). */
 .csheet__pane {
   position: absolute;
-  top: 59px;
-  left: 5px;
-  right: 5px;
-  bottom: 5px;
+  top: 54px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 2;
   display: flex;
   flex-direction: column;

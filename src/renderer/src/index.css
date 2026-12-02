@@ -45,6 +45,15 @@
   /* Error TEXT colour; flat.css lightens it in the dark skin so it passes AA (#1274). */
   --danger-ink: var(--danger);
   --border-control: var(--border);
+  /* Ink on the console, which is dark in BOTH skins (#1377): never use the
+     skin's own --text/--txt* there, they are dark ink in the light skin. */
+  --con-ink: #e4e7df;
+  --con-ink2: #b4b9ab;
+  --con-hover: rgba(255, 255, 255, 0.06);
+  --con-line: rgba(255, 255, 255, 0.1);
+  --con-warn: #e5b85c;
+  --con-error: #ef8a78;
+  --con-link: #8fe6b6;
   --block-parts: #c63923;
   --block-hardware: #d99541;
   --block-wait: #766d15;

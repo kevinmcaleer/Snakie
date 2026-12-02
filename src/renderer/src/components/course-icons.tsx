@@ -43,9 +43,6 @@ export const IZip = ({ size = 14 }: P): JSX.Element => (<S size={size} w={1.4}><
 export const IPencil = ({ size = 13 }: P): JSX.Element => (<S size={size} w={1.6}><path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5z" /></S>)
 export const ITrash = ({ size = 13 }: P): JSX.Element => (<S size={size} w={1.5}><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9" /></S>)
 export const IUp = ({ size = 12 }: P): JSX.Element => (<S size={size} w={2}><path d="M4 10l4-4 4 4" /></S>)
-export const IKr = (): JSX.Element => (
-  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="4" fill="var(--green)" /><path d="M5 4.5v7M5 8l4-3.5M6.5 7l3 4.5" stroke="var(--fl-on-primary,#fff)" strokeWidth="1.8" fill="none" strokeLinecap="round" /></svg>
-)
 export const IGithub = (): JSX.Element => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .2a8 8 0 00-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.6 7.6 0 014 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.7-3.6 3.9.3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 008 .2z" /></svg>
 )

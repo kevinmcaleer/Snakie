@@ -2,8 +2,7 @@
  * CLASS LINKS (#1427, epic #1421): `?course=` opens a published course.
  * =============================================================================
  *
- *   ?course=kr:CODE           a course published to kevsrobots.com
- *   ?course=https://…/x.zip   a course zip on GitHub (raw or gist)
+ *   ?course=https://…/x.zip   a course zip on GitHub (raw, blob or gist)
  *   &lesson=N                 start at lesson N (1-based)
  *
  * Pupils need no account: the zip is fetched as a static file. Whatever comes
