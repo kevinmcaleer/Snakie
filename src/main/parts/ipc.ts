@@ -47,6 +47,7 @@ import {
 } from './library'
 import { checkUpdates, fetchRegistry, installLibrary } from './registry'
 import { fetchProductPage } from '../../shared/product-page-fetch'
+import { syncCommunityParts } from './community'
 import type { LibraryUpdate, PartDefinition, PartLibrary, RegistryEntry } from '../../shared/part'
 
 /** Result of the most recent update check — primed once on startup (#194) so the
@@ -86,6 +87,14 @@ export function registerPartsIpc(): void {
   ipcMain.handle('parts:listLibraries', async () => {
     await seedStandardLibrary()
     return readLibraries()
+  })
+
+  // Community parts from the catalogue (#1440): mirrored into their own library
+  // folder, then every window reloads its parts when anything changed.
+  ipcMain.handle('parts:syncCommunity', async () => {
+    const res = await syncCommunityParts()
+    if (res.changed) broadcastPartsChanged()
+    return res
   })
 
   // #633: the Part Editor shows WHERE a saved part lands, so "My Parts" is a

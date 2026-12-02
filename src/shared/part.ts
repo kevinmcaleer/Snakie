@@ -1164,6 +1164,12 @@ export interface PartDefinition {
   // --- Geometry & rendering ------------------------------------------------
   /** MCU sub-label, when the part is a board (e.g. `"RP2350"`). */
   mcu?: string
+  /**
+   * `false` on a board that can't run MicroPython (an Arduino UNO R3, say). It
+   * still wires up and drops shields on, but Snakie says so instead of
+   * offering to run code on it. Absent means it can (or it isn't a board).
+   */
+  micropython?: boolean
   /** PCB fill colour (any CSS colour). */
   pcbColor?: string
   /** width / height of the outline; drives the drawn proportions. */

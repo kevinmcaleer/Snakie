@@ -1368,6 +1368,10 @@ const parts = {
   /** Read a shop's product page (name, photo, maker, pin names) to start a new
    *  part from. Main fetches it, so the shop's CORS rules don't apply. */
   fetchProductPage: (url: string): Promise<ProductPageResult> => ipcRenderer.invoke('parts:fetchProductPage', url),
+  /** Fetch the community parts from the catalogue (#1440) into their own
+   *  library. `changed` says whether to reload the parts list. Never rejects. */
+  syncCommunity: (): Promise<{ ok: boolean; changed: boolean; count: number; error?: string }> =>
+    ipcRenderer.invoke('parts:syncCommunity'),
   importMesh: (
     libraryId: string,
     partId: string,

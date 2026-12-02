@@ -15,6 +15,7 @@
  */
 
 import type { PartLibrary } from './part'
+import { COMMUNITY_LIBRARY_ID } from './part-community'
 
 export type PartTier = 'verified' | 'community' | 'local'
 
@@ -28,6 +29,7 @@ export const PART_TIERS: readonly PartTier[] = ['verified', 'community', 'local'
 export function libraryTier(lib: Pick<PartLibrary, 'id' | 'source'> | null | undefined): PartTier {
   if (!lib) return 'local'
   if (lib.id === STANDARD_LIBRARY_ID) return 'verified'
+  if (lib.id === COMMUNITY_LIBRARY_ID) return 'community'
   if (lib.source === 'registry') return 'community'
   return 'local'
 }

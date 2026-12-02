@@ -1,0 +1,1 @@
+- **Community parts from the parts catalogue (#1440).** 

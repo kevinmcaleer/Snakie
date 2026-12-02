@@ -7,7 +7,7 @@ import type { PartSide } from '../../../shared/part'
 import { PartSchematicView } from './PartSchematicView'
 import { groupByCategory } from './part-categories'
 import { applyFilters, emptySelection } from './part-facets'
-import { PartCatalog } from './PartCatalog'
+import { PartCatalog, type CommunityStatus } from './PartCatalog'
 import { PartTierChip } from './PartTierChip'
 import { libraryTier } from '../../../shared/part-tier'
 import { encodePartDrag } from './part-drag'
@@ -349,6 +349,27 @@ export function PartsPanel({
     void refresh()
   }, [refresh])
 
+  // Community parts (#1440): fetched from the parts catalogue in the background
+  // each time the panel opens. The desktop keeps them on disk, so a failed
+  // fetch only means the last copy stays.
+  const [communityState, setCommunityState] = useState<CommunityStatus['state']>('loading')
+  const syncCommunity = useCallback(async (): Promise<void> => {
+    const sync = window.api.parts.syncCommunity
+    if (typeof sync !== 'function') return setCommunityState('ok')
+    setCommunityState('loading')
+    try {
+      const res = await sync()
+      setCommunityState(res.ok ? 'ok' : 'error')
+      // The panel's own listener re-reads the libraries.
+      if (res.changed) window.dispatchEvent(new Event(PARTS_CHANGED_EVENT))
+    } catch {
+      setCommunityState('error')
+    }
+  }, [])
+  useEffect(() => {
+    void syncCommunity()
+  }, [syncCommunity])
+
   // Re-read after the editor saves/closes (fired by AppShell).
   useEffect(() => {
     const handler = (): void => void refresh()
@@ -630,6 +651,7 @@ export function PartsPanel({
           onClosed={dropCatalog}
           onClose={closeCatalog}
           onAddMany={onAddManyToProject}
+          community={{ state: communityState, retry: () => void syncCommunity() }}
         />
       )}
 
