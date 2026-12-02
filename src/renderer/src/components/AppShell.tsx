@@ -96,13 +96,12 @@ import {
   type PaletteCommand
 } from '../lib/command-palette'
 import { shellPaletteCommands } from '../lib/palette-sources'
-import { aiAllowed, getAiAccess, setAiSetting, useAiAccess } from '../lib/ai-access'
+import { aiAllowed, aiHidden, getAiAccess, setAiSetting, useAiAccess } from '../lib/ai-access'
 import {
   aiPaletteCommands,
   askAi,
   askAiAboutError,
   ASK_AI_EVENT,
-  DESKTOP_DOWNLOAD_URL,
   isAskAiShortcut
 } from '../lib/ask-ai'
 import { errorPaletteCommands, watchErrors } from '../lib/error-card-store'
@@ -747,6 +746,8 @@ export function AppShell(): JSX.Element {
   // Phones: the activity bar is folded into a drawer the toolbar's ☰ opens,
   // together with the side panel.
   const phone = viewport === 'phone'
+  const phoneRef = useRef(phone)
+  phoneRef.current = phone
   const [menuOpen, setMenuOpen] = useState(false)
   setMenuOpenRef.current = setMenuOpen
   useEffect(() => {
@@ -776,13 +777,13 @@ export function AppShell(): JSX.Element {
     const ws = layout.workspace
     const rMain = layout.active === 'robot'
     // The horizontal group's setLayout array must match the RENDERED panels: the
-    // board slot elides when the pane is closed (or in Build), and the chat slot
-    // doesn't exist on web (#528) — a stray extra size makes RRP throw.
+    // board slot elides when the pane is closed (or in Build) — a stray extra
+    // size makes RRP throw.
     // The board pane no longer lives in the panel group (Electronics renders it in
     // the solo overlay), so the group is always [files, centre, chat] — board off.
     void rMain
     const boardOn = false
-    hGroupRef.current?.setLayout(appliedHorizontal(ws.horizontal, boardOn, !IS_WEB))
+    hGroupRef.current?.setLayout(appliedHorizontal(ws.horizontal, boardOn, true))
     vGroupRef.current?.setLayout([...ws.vertical])
     // Then sync each collapsible panel's collapsed state (belt-and-braces over the
     // sizes, so a panel lands collapsed even if the group clamped a 0 size). Order
@@ -2001,10 +2002,11 @@ export function AppShell(): JSX.Element {
   // --- Ask AI (#1408): no button, opened when asked for -----------------------
   // The palette's Ask AI rows, Ctrl/Cmd+I and (#1409) an error raise
   // ASK_AI_EVENT; the panel on the right opens and ChatPanel attaches what was
-  // asked about. The panel only exists in the desktop app; on the web, or with
-  // AI help off, Ctrl/Cmd+I opens the palette on the Ask AI row, which says
-  // why and offers the next step. With AI off for a class, the key does
-  // nothing at all and Monaco keeps it.
+  // asked about. Before AI is set up (the web) or with AI help off, Ctrl/Cmd+I
+  // opens the palette on the Ask AI row, which says why and offers the next
+  // step. With AI hidden (a class switch, or the student role), the key does
+  // nothing at all and Monaco keeps it. On a small screen the panel takes
+  // most of the width, since a sliver of chat is no use.
   const aiAccess = useAiAccess()
   // Explain this error (#1409): watch the console stream for tracebacks.
   useEffect(() => watchErrors(), [])
@@ -2012,11 +2014,12 @@ export function AppShell(): JSX.Element {
     const open = (): void => {
       if (!aiAllowed()) return
       openPanel(rightRef)
+      if (compactRef.current) rightRef.current?.resize(phoneRef.current ? 100 : 60)
     }
     const onKey = (e: KeyboardEvent): void => {
       if (!isAskAiShortcut(e, platformIsMac())) return
       const access = getAiAccess()
-      if (access === 'class') return
+      if (aiHidden(access)) return
       e.preventDefault()
       e.stopPropagation()
       if (access === 'on') askAi('file')
@@ -2272,10 +2275,7 @@ export function AppShell(): JSX.Element {
         fileName: activeFile?.name,
         ask: askAi,
         openSettings: () => openSettings('chat'),
-        setAiHelp: setAiSetting,
-        openDesktopDownload: () => {
-          window.open(DESKTOP_DOWNLOAD_URL, '_blank', 'noopener')
-        }
+        setAiHelp: setAiSetting
       }),
       ...errorPaletteCommands({
         aiOn: aiAccess === 'on',
@@ -2603,25 +2603,21 @@ export function AppShell(): JSX.Element {
             {/* (The Board View is NOT a panel here anymore — Electronics renders it in
               the solo overlay below, so the group stays a stable Code layout.) */}
 
-            {/* The Chat right-pane is desktop-only — hidden on the web build. */}
-            {!IS_WEB && (
-              <>
-                <PanelResizeHandle className="resize-handle resize-handle--vertical" />
+            {/* The Ask AI right-pane: collapsed until someone asks (#1407). */}
+            <PanelResizeHandle className="resize-handle resize-handle--vertical" />
 
-                <Panel
-                  ref={rightRef}
-                  order={4}
-                  collapsible
-                  collapsedSize={0}
-                  defaultSize={initialSizes.current.h[3]}
-                  minSize={14}
-                  onCollapse={() => layout.setCollapsed('right', true)}
-                  onExpand={() => layout.setCollapsed('right', false)}
-                >
-                  <RightPanel onClose={() => rightRef.current?.collapse()} />
-                </Panel>
-              </>
-            )}
+            <Panel
+              ref={rightRef}
+              order={4}
+              collapsible
+              collapsedSize={0}
+              defaultSize={initialSizes.current.h[3]}
+              minSize={14}
+              onCollapse={() => layout.setCollapsed('right', true)}
+              onExpand={() => layout.setCollapsed('right', false)}
+            >
+              <RightPanel onClose={() => rightRef.current?.collapse()} />
+            </Panel>
           </PanelGroup>
           {/* Electronics + Build overlay the Code panel group (which stays mounted
             underneath). A lesson — opened here, deep-linked, or carried in by a

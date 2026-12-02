@@ -247,9 +247,20 @@ export function ChatPanel({ onClose }: { onClose?: () => void } = {}): JSX.Eleme
       <div className="chat__thread" ref={threadRef}>
         {turns.length === 0 && !streaming && (
           <p className="chat__empty">
-            {ready
-              ? 'Ask the assistant about your MicroPython code. Use the toggles below to attach the current editor file or recent console output as context.'
-              : `No API key for ${providerLabel}. Open ⚙ Settings → Chat to add one.`}
+            {ready ? (
+              'Ask the assistant about your MicroPython code. Use the toggles below to attach the current editor file or recent console output as context.'
+            ) : (
+              <>
+                Ask AI uses your own {providerLabel} key.{' '}
+                <button
+                  type="button"
+                  className="chat__empty-link"
+                  onClick={() => openSettings('chat')}
+                >
+                  Add your key
+                </button>
+              </>
+            )}
           </p>
         )}
         {turns.map((t) => (

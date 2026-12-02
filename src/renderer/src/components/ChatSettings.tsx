@@ -5,77 +5,118 @@ import {
   notifyChatConfigChanged,
   invalidateCompletionKeyStatus
 } from '../hooks/useChatProviders'
-import { aiSettingOn, setAiSetting, useAiAccess } from '../lib/ai-access'
-import { askAiKeys, DESKTOP_DOWNLOAD_URL } from '../lib/ask-ai'
+import {
+  aiAdultDeclared,
+  declareAiAdult,
+  setAiSetting,
+  useAiAccess
+} from '../lib/ai-access'
+import { askAiKeys } from '../lib/ask-ai'
 import { isMac } from '../lib/platform'
 import './ChatSettings.css'
 
 /**
  * THE SETTINGS DIALOG'S AI TAB (#1407).
  *
- * First the one switch that matters (AI help on or off: off by default for the
- * student role), then the provider and key settings. A course whose teacher
- * switched AI off shows only that, and the web build says where AI lives.
+ * First the one switch that matters (AI help on or off), then the provider
+ * and key settings. Switching AI on asks once whether you're 18 or older (on
+ * the web, AI isn't set up until that's answered). A course whose teacher
+ * switched AI off, or the student role, shows only a note: AI is hidden.
  */
 export function AiSettingsTab(): JSX.Element {
   const access = useAiAccess()
-  if (access === 'class') {
+  if (access === 'class' || access === 'student') {
     return (
       <section className="settings-section">
         <h3 className="settings-section__title">AI help</h3>
         <p className="settings-section__hint">
-          Your teacher switched AI help off for this course. Snakie still explains errors in plain
-          words.
+          {access === 'class'
+            ? 'Your teacher switched AI help off for this course.'
+            : 'AI help is hidden for students.'}{' '}
+          Snakie still explains errors in plain words.
         </p>
       </section>
     )
   }
-  if (access === 'web') {
-    return (
-      <section className="settings-section">
-        <h3 className="settings-section__title">AI help</h3>
-        <p className="settings-section__hint">
-          AI is in the Snakie desktop app, which connects to your own Claude, Gemini or Copilot
-          account. In the browser, Snakie doesn&rsquo;t send your code to an AI service.{' '}
-          <a href={DESKTOP_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
-            Get the desktop app
-          </a>
-        </p>
-      </section>
-    )
-  }
-  return <AiHelpAndProviders on={access === 'on'} />
+  return <AiHelpAndProviders access={access} />
 }
 
-function AiHelpAndProviders({ on }: { on: boolean }): JSX.Element {
+function AiHelpAndProviders({ access }: { access: 'on' | 'setting' | 'setup' }): JSX.Element {
+  const [askAge, setAskAge] = useState(false)
+  const [under, setUnder] = useState(false)
+  const on = access === 'on'
+  const turnOn = (): void => {
+    setUnder(false)
+    if (aiAdultDeclared()) setAiSetting(true)
+    else setAskAge(true)
+  }
+  const ageQuestion = askAge || access === 'setup'
   return (
     <>
       <section className="settings-section">
         <h3 className="settings-section__title">AI help</h3>
-        <p className="settings-section__hint">
-          {on
-            ? `AI stays out of the way until you ask: ${askAiKeys(isMac())}, the command palette, or an error.`
-            : 'Off. Switch it on to ask AI about your code and errors, using your own account.'}
-        </p>
-        <div className="settings-segment" role="radiogroup" aria-label="AI help">
-          {[
-            { v: true, label: 'On' },
-            { v: false, label: 'Off' }
-          ].map((o) => (
-            <button
-              key={o.label}
-              type="button"
-              role="radio"
-              aria-checked={aiSettingOn() === o.v}
-              className={`settings-segment__btn${aiSettingOn() === o.v ? ' is-active' : ''}`}
-              onClick={() => setAiSetting(o.v)}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        {ageQuestion ? (
+          <div className="chat-settings__age" role="group" aria-label="Before you set up AI">
+            <p className="chat-settings__age-title">Before you set up AI</p>
+            <p className="settings-section__hint">
+              Ask AI sends your question, and any code you choose to attach, to your own AI
+              account (Claude, ChatGPT or Gemini). Snakie has no server in between. Most AI
+              services ask that you&rsquo;re 18 or older.
+            </p>
+            <div className="chat-settings__row">
+              <button
+                type="button"
+                className="chat-settings__btn chat-settings__btn--primary"
+                onClick={() => {
+                  declareAiAdult(true)
+                  setAskAge(false)
+                }}
+              >
+                I&rsquo;m 18 or older
+              </button>
+              <button
+                type="button"
+                className="chat-settings__btn"
+                onClick={() => {
+                  declareAiAdult(false)
+                  setAskAge(false)
+                  setUnder(true)
+                }}
+              >
+                I&rsquo;m under 18
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className="settings-section__hint">
+              {under
+                ? 'AI help stays off. Snakie still explains errors in plain words, and your teacher or a grown-up can help with the rest.'
+                : on
+                  ? `AI stays out of the way until you ask: ${askAiKeys(isMac())}, the command palette, or an error.`
+                  : 'Off. Switch it on to ask AI about your code and errors, using your own account.'}
+            </p>
+            <div className="settings-segment" role="radiogroup" aria-label="AI help">
+              {[
+                { v: true, label: 'On' },
+                { v: false, label: 'Off' }
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={on === o.v}
+                  className={`settings-segment__btn${on === o.v ? ' is-active' : ''}`}
+                  onClick={() => (o.v ? turnOn() : setAiSetting(false))}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </section>
-      <ChatSettings />
+      {on && <ChatSettings />}
     </>
   )
 }
@@ -114,6 +155,7 @@ export function ChatSettings(): JSX.Element {
   } = useChatProviders()
 
   const [keyInput, setKeyInput] = useState('')
+  const [remember, setRemember] = useState(false)
   const [savingKey, setSavingKey] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -131,9 +173,10 @@ export function ChatSettings(): JSX.Element {
       setSavingKey(true)
       setLocalError(null)
       try {
-        await window.api.llm.setKey(provider.id, keyInput)
+        await window.api.llm.setKey(provider.id, keyInput, remember)
         invalidateCompletionKeyStatus(provider.id)
         setKeyInput('')
+        setRemember(false)
         await refreshKeyStatus()
         notifyChatConfigChanged()
       } catch (err) {
@@ -142,7 +185,7 @@ export function ChatSettings(): JSX.Element {
         setSavingKey(false)
       }
     },
-    [keyInput, provider, refreshKeyStatus]
+    [keyInput, remember, provider, refreshKeyStatus]
   )
 
   const removeKey = useCallback(async (): Promise<void> => {
@@ -209,6 +252,22 @@ export function ChatSettings(): JSX.Element {
               onChange={(e) => setKeyInput(e.target.value)}
               autoComplete="off"
             />
+            {keyStatus?.browser && (
+              <label className="chat-settings__check">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                />
+                <span>Save the key on this device</span>
+              </label>
+            )}
+            {keyStatus?.browser && remember && (
+              <p className="chat-settings__warn" role="alert">
+                Anyone who uses this browser can use your key and spend your credit. Don&rsquo;t
+                save it on a shared computer, such as a school Chromebook.
+              </p>
+            )}
             <div className="chat-settings__row">
               <button
                 type="submit"
@@ -237,16 +296,28 @@ export function ChatSettings(): JSX.Element {
                 </button>
               )}
             </div>
-            {keyStatus && !keyStatus.secure && (
+            {keyStatus && !keyStatus.secure && !keyStatus.browser && (
               <p className="chat-settings__warn">
                 Secure OS encryption is unavailable on this system; the key is stored obfuscated but
                 not encrypted.
               </p>
             )}
-            <p className="settings-section__hint">
-              Your key is stored locally and used only to call the {provider.label} API from this
-              app.
-            </p>
+            {keyStatus?.browser ? (
+              <p className="settings-section__hint">
+                {keyStatus.hasKey
+                  ? keyStatus.remembered
+                    ? 'Saved on this device. '
+                    : 'Kept until you close this tab. '
+                  : 'Kept until you close this tab, unless you save it. '}
+                The key stays in this browser and goes only to {provider.label}: Snakie has no
+                server in between. Use a key with a spending limit.
+              </p>
+            ) : (
+              <p className="settings-section__hint">
+                Your key is stored locally and used only to call the {provider.label} API from this
+                app.
+              </p>
+            )}
           </form>
         )
       )}

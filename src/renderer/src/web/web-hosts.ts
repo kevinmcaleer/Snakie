@@ -55,8 +55,19 @@ export const WEB_CONNECT_ORIGINS: readonly string[] = [
 /** The `connect-src` directive for the web build's CSP, built from the list
  *  above so the policy is never edited without the code agreeing. */
 export function webConnectSrc(): string {
-  return `connect-src 'self' ${WEB_CONNECT_ORIGINS.join(' ')}`
+  return `connect-src 'self' ${[...WEB_CONNECT_ORIGINS, ...WEB_AI_ORIGINS].join(' ')}`
 }
+
+/**
+ * The AI providers Ask AI may call from the browser with the person's own key
+ * (#1407). In the CSP only: they are not download sources, so the install
+ * path's {@link webCanFetch} doesn't list them. Each answers a web page (CORS).
+ */
+export const WEB_AI_ORIGINS: readonly string[] = [
+  'https://api.anthropic.com',
+  'https://api.openai.com',
+  'https://generativelanguage.googleapis.com'
+]
 
 /**
  * Can the page actually fetch `url`? True only for an exact-origin match on

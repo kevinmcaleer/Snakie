@@ -27,6 +27,12 @@ export interface LlmKeyStatus {
   hasKey: boolean
   /** True when OS-backed encryption is available for storage. */
   secure: boolean
+  /**
+   * The browser build only (#1407): the key lives in the browser, kept for
+   * this tab's session unless `remembered` (saved on this device).
+   */
+  browser?: boolean
+  remembered?: boolean
 }
 
 /** A selectable model offered by a provider. */

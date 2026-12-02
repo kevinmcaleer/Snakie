@@ -20,21 +20,24 @@ import { IS_WEB } from './env'
  *              can open Snakie without the link, and the teacher guide says
  *              so. (A course opened from the gallery, such as a teacher
  *              previewing their own, switches AI off only while it is open.)
- *   'web'      The browser build has no AI in 2.0 (#1411, option A): providers
- *              and keys live in the desktop app's main process, and a Snakie
- *              proxy would make Snakie a data processor for every school. The
- *              commands still show and explain where AI lives.
- *   'setting'  AI help is switched off in Settings. The default for the
- *              student role; makers and teachers start with it on. The
- *              commands still show and offer to switch it on (never greyed
- *              out).
+ *   'student' The student role (Kev, 2026-12-02): AI is hidden, on the web
+ *              and on the desktop, just like a class switch. Teachers and
+ *              makers see it.
+ *   'setting'  AI help is switched off in Settings. The commands still show
+ *              and offer to switch it on (never greyed out).
+ *   'setup'    The browser build, before someone has set AI up: AI on the web
+ *              is bring-your-own-key, straight from the browser to the
+ *              provider (no Snakie proxy), and setting it up asks "I'm 18 or
+ *              older" first. The commands still show and lead to the setup.
  *   'on'       Go ahead.
  */
 
-export type AiAccess = 'on' | 'setting' | 'web' | 'class'
+export type AiAccess = 'on' | 'setting' | 'setup' | 'student' | 'class'
 
 /** The user's own choice: `'on'`, `'off'`, or nothing (the role decides). */
 export const AI_SETTING_KEY = 'snakie.ai.enabled.v1'
+/** "I'm 18 or older", said once in the AI setup on this device. */
+export const AI_ADULT_KEY = 'snakie.ai.adult.v1'
 /** The class switch, held for this tab only. */
 export const AI_CLASS_OFF_KEY = 'snakie.ai.classOff'
 
@@ -63,7 +66,7 @@ export function aiOffFromLink(search: string | null | undefined, hash?: string |
   return false
 }
 
-/** Is AI help on by default for this role? Off for students (#1410). (pure) */
+/** Is AI help shown for this role? Hidden for students (#1410). (pure) */
 export function aiDefaultFor(role: Role | null): boolean {
   return role !== 'student'
 }
@@ -75,11 +78,14 @@ export function resolveAiAccess(f: {
   /** The user's choice, or null for "the role decides". */
   setting: boolean | null
   role: Role | null
+  /** Said "I'm 18 or older" in the AI setup. Needed on the web. */
+  adult?: boolean
 }): AiAccess {
   if (f.classOff) return 'class'
-  if (f.isWeb) return 'web'
-  const on = f.setting ?? aiDefaultFor(f.role)
-  return on ? 'on' : 'setting'
+  if (!aiDefaultFor(f.role)) return 'student'
+  if (f.setting === false) return 'setting'
+  if (f.isWeb && !f.adult) return 'setup'
+  return 'on'
 }
 
 /** A course's `ai` field as authored (`off`, `false`, `no` …) → off? (pure) */
@@ -127,6 +133,7 @@ let classOff =
   read(session(), AI_CLASS_OFF_KEY) === '1' ||
   (typeof window !== 'undefined' && aiOffFromLink(window.location.search, window.location.hash))
 let setting = readSetting()
+let adult = read(local(), AI_ADULT_KEY) === 'yes'
 let openCourseOff = false
 let cached: AiAccess | null = null
 const listeners = new Set<() => void>()
@@ -155,7 +162,8 @@ export function getAiAccess(): AiAccess {
       classOff: classOff || openCourseOff,
       isWeb: IS_WEB,
       setting,
-      role: getRole().role
+      role: getRole().role,
+      adult
     })
   }
   return cached
@@ -171,6 +179,36 @@ export function aiClassOff(): boolean {
   return classOff || openCourseOff
 }
 
+/** Is every AI entry point absent (a teacher's switch, or the student role)? */
+export function aiHidden(a: AiAccess = getAiAccess()): boolean {
+  return a === 'class' || a === 'student'
+}
+
+/** Has someone said "I'm 18 or older" in the AI setup on this device? */
+export function aiAdultDeclared(): boolean {
+  return adult
+}
+
+/** The AI setup's age question: yes is remembered on this device; no forgets
+ *  an earlier yes and switches AI help off. */
+export function declareAiAdult(yes: boolean): void {
+  adult = yes
+  try {
+    if (yes) local()?.setItem(AI_ADULT_KEY, 'yes')
+    else local()?.removeItem(AI_ADULT_KEY)
+  } catch {
+    /* remembered for this session only */
+  }
+  if (yes) setting = true
+  else setting = false
+  try {
+    local()?.setItem(AI_SETTING_KEY, setting ? 'on' : 'off')
+  } catch {
+    /* remembered for this session only */
+  }
+  changed()
+}
+
 /** The lessons panel's open course says `ai: off` (or no longer does). */
 export function setOpenCourseAiOff(off: boolean): void {
   if (openCourseOff === off) return
@@ -178,7 +216,7 @@ export function setOpenCourseAiOff(off: boolean): void {
   changed()
 }
 
-/** The user's own choice, or the role's default when they haven't made one. */
+/** Is AI help switched on (the user's choice; on unless they switched it off)? */
 export function aiSettingOn(): boolean {
   return setting ?? aiDefaultFor(getRole().role)
 }
@@ -221,6 +259,7 @@ export function resetAiAccessForTests(): void {
     read(session(), AI_CLASS_OFF_KEY) === '1' ||
     (typeof window !== 'undefined' && aiOffFromLink(window.location.search, window.location.hash))
   setting = readSetting()
+  adult = read(local(), AI_ADULT_KEY) === 'yes'
   openCourseOff = false
   changed()
 }

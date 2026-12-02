@@ -26,34 +26,16 @@ import {
   consoleBlock,
   sanitizeCompletion
 } from './context'
-import type { CompleteArgs, Provider, ProviderInfo, StreamChatArgs } from './types'
+import type { CompleteArgs, Provider, StreamChatArgs } from './types'
+import { ANTHROPIC_INFO, DEFAULT_COMPLETION_MODEL, DEFAULT_MODEL } from './anthropicInfo'
 
-/** Default Claude model. */
-export const DEFAULT_MODEL = 'claude-sonnet-4-6'
-
-/** Default fast model for inline autocomplete (issue #82). */
-export const DEFAULT_COMPLETION_MODEL = 'claude-haiku-4-5'
+export { ANTHROPIC_INFO, DEFAULT_COMPLETION_MODEL, DEFAULT_MODEL }
 
 /** Upper bound on streamed output tokens. */
 const MAX_TOKENS = 4096
 
 /** Upper bound on inline-completion output tokens — small + fast (issue #82). */
 const COMPLETION_MAX_TOKENS = 64
-
-export const ANTHROPIC_INFO: ProviderInfo = {
-  id: 'anthropic',
-  label: 'Anthropic Claude',
-  models: [
-    { id: 'claude-opus-4-8', label: 'Claude Opus 4.8' },
-    { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
-    { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5' }
-  ],
-  defaultModel: DEFAULT_MODEL,
-  defaultCompletionModel: DEFAULT_COMPLETION_MODEL,
-  efforts: ['low', 'medium', 'high'],
-  keyHint: 'Anthropic API key (sk-ant-…)',
-  keyUrl: 'https://console.anthropic.com/settings/keys'
-}
 
 /**
  * Build the system prompt blocks. The base instructions always carry a cache

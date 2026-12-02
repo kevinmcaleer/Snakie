@@ -28,21 +28,28 @@ describe('AI access (#1407, #1410)', () => {
     expect(aiOffFromLink(null)).toBe(false)
   })
 
-  it('is off by default for students only', () => {
+  it('is hidden for students only', () => {
     expect(aiDefaultFor('student')).toBe(false)
     expect(aiDefaultFor('maker')).toBe(true)
     expect(aiDefaultFor('teacher')).toBe(true)
     expect(aiDefaultFor(null)).toBe(true)
   })
 
-  it('a teacher beats everything, then the web build, then the setting', () => {
+  it('a teacher beats everything, then the student role, the setting, the web setup', () => {
     const base = { classOff: false, isWeb: false, setting: null, role: null } as const
     expect(resolveAiAccess(base)).toBe('on')
-    expect(resolveAiAccess({ ...base, role: 'student' })).toBe('setting')
-    expect(resolveAiAccess({ ...base, role: 'student', setting: true })).toBe('on')
+    expect(resolveAiAccess({ ...base, role: 'student' })).toBe('student')
+    expect(resolveAiAccess({ ...base, role: 'student', setting: true, adult: true })).toBe(
+      'student'
+    )
+    expect(resolveAiAccess({ ...base, role: 'teacher' })).toBe('on')
     expect(resolveAiAccess({ ...base, setting: false })).toBe('setting')
-    expect(resolveAiAccess({ ...base, isWeb: true, setting: true })).toBe('web')
-    expect(resolveAiAccess({ ...base, classOff: true, isWeb: true, setting: true })).toBe('class')
+    // The web needs "I'm 18 or older" first; the desktop doesn't ask again.
+    expect(resolveAiAccess({ ...base, isWeb: true })).toBe('setup')
+    expect(resolveAiAccess({ ...base, isWeb: true, setting: true })).toBe('setup')
+    expect(resolveAiAccess({ ...base, isWeb: true, adult: true })).toBe('on')
+    expect(resolveAiAccess({ ...base, isWeb: true, adult: true, setting: false })).toBe('setting')
+    expect(resolveAiAccess({ ...base, classOff: true, isWeb: true, adult: true })).toBe('class')
   })
 
   it('reads a course’s ai field as YAML writes it', () => {
@@ -81,8 +88,7 @@ function deps(access: AiPaletteDeps['access']): AiPaletteDeps & { ask: ReturnTyp
     fileName: 'main.py',
     ask: vi.fn(),
     openSettings: vi.fn(),
-    setAiHelp: vi.fn(),
-    openDesktopDownload: vi.fn()
+    setAiHelp: vi.fn()
   }
 }
 
@@ -108,14 +114,18 @@ describe('Ask AI in the command palette (#1408)', () => {
     expect(rows.some((r) => r.id === 'ai.turnOn')).toBe(true)
   })
 
-  it('on the web, says AI is in the desktop app and offers it', () => {
-    const rows = aiPaletteCommands(deps('web'))
+  it('on the web before setup, keeps the rows and leads to Set up AI', () => {
+    const d = deps('setup')
+    const rows = aiPaletteCommands(d)
     const file = rows.find((r) => r.id === 'ai.askFile')!
-    expect(file.guidance?.reason).toMatch(/desktop app/)
-    expect(file.guidance?.next[0]).toBe('ai.getDesktop')
-    expect(file.keys).toBeUndefined()
-    expect(rows.some((r) => r.id === 'ai.getDesktop')).toBe(true)
-    expect(rows.some((r) => r.id === 'ai.settings')).toBe(false)
+    expect(file.guidance?.reason).toMatch(/your own/)
+    expect(file.guidance?.next[0]).toBe('ai.setup')
+    rows.find((r) => r.id === 'ai.setup')!.run()
+    expect(d.openSettings).toHaveBeenCalled()
+  })
+
+  it('lists nothing for the student role', () => {
+    expect(aiPaletteCommands(deps('student'))).toEqual([])
   })
 
   it('with AI off for a class, lists no AI command, only why', () => {
