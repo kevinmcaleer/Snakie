@@ -2250,6 +2250,7 @@ export function AppShell(): JSX.Element {
                           }
                           boardShown={boardSheet}
                           onShowBoard={(shown) => (shown ? openBoardSheet() : setBoardSheet(false))}
+                          onTabPick={raiseSheetIfMin}
                           onCollapse={() => {
                             if (!exitFocus()) toggle(shellRef)
                           }}

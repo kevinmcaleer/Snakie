@@ -1,5 +1,5 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { SHEET_DRAG_SLOP, sheetBarPx, sheetSizeAt, sheetSnaps, sheetSnapTarget } from './sheet-snap'
+import { SHEET_DRAG_SLOP, sheetBarPx, sheetRestAt, sheetSizeAt, sheetSnaps } from './sheet-snap'
 import { VirtualBadgeWhenVirtual } from './VirtualBadge'
 import './CompactSheet.css'
 
@@ -97,7 +97,7 @@ export function CompactSheet({
     if (!d.moved) return
     draggedAt.current = Date.now()
     e.currentTarget.releasePointerCapture?.(e.pointerId)
-    onSize(sheetSnapTarget(d.size, e.clientY - d.y0, sheetSnaps(d.column.height, sheetBarPx()), d.from), true)
+    onSize(sheetRestAt(d.size, sheetSnaps(d.column.height, sheetBarPx()), d.column.height), true)
   }
   return (
     <>
