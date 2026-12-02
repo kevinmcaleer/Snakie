@@ -1,0 +1,1 @@
+- **Flash firmware, notices, Settings, Electronics chrome, Parts, Packages, Report bug, status bar and activity bar use the Flat design tokens (#1275).** 

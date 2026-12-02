@@ -24,7 +24,7 @@
   padding: 0.2rem 0.1rem;
   font-size: 0.74rem;
   line-height: 1.35;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 .shist__row:last-child {
   border-bottom: 0;
@@ -33,7 +33,7 @@
 .shist__time {
   flex: 0 0 auto;
   font-family: var(--font-mono);
-  color: var(--text-muted);
+  color: var(--txt2);
   /* The timestamps form a column; proportional digits would make it ragged. */
   font-variant-numeric: tabular-nums;
 }
@@ -41,7 +41,7 @@
 .shist__text {
   flex: 1 1 auto;
   min-width: 0;
-  color: var(--text);
+  color: var(--head);
   /* A long message wraps rather than being cut — the end of a path or an error
      is usually the part worth reading. */
   overflow-wrap: anywhere;
@@ -51,7 +51,7 @@
   margin: 0;
   padding: 0.5rem 0.2rem;
   font-size: 0.74rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* --- the popup ------------------------------------------------------------ */
@@ -68,11 +68,11 @@
   min-width: 20rem;
   max-width: min(44rem, calc(100vw - 16px));
   padding: 0.45rem 0.55rem;
-  background: var(--bg-elevated);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--head);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--fl-float-shadow);
 }
 
 .shist__popup-foot {
@@ -80,14 +80,14 @@
   justify-content: flex-end;
   margin-top: 0.35rem;
   padding-top: 0.35rem;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--shellbd);
 }
 
 .shist__link {
   padding: 0.1rem 0.3rem;
   background: none;
   border: 0;
-  color: var(--accent);
+  color: var(--greentext);
   font: inherit;
   font-size: 0.72rem;
   cursor: pointer;
@@ -120,11 +120,11 @@
   flex-direction: column;
   width: min(56rem, calc(100vw - 3rem));
   height: min(40rem, calc(100vh - 4rem));
-  background: var(--bg-elevated);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--head);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--fl-float-shadow);
   overflow: hidden;
 }
 
@@ -133,7 +133,7 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.5rem 0.6rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .shist__title {
@@ -144,7 +144,7 @@
 
 .shist__count {
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -155,21 +155,21 @@
 /* Confirmation for the two actions with no other visible result. */
 .shist__said {
   font-size: 0.72rem;
-  color: var(--accent);
+  color: var(--success);
 }
 
 .shist__btn {
   padding: 0.2rem 0.6rem;
-  background: var(--bg-sunken);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--head);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
   font: inherit;
   font-size: 0.74rem;
   cursor: pointer;
 }
 .shist__btn:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--txt3);
 }
 .shist__btn:disabled {
   opacity: 0.5;
@@ -184,13 +184,13 @@
   padding: 0.1rem 0.4rem;
   background: none;
   border: 0;
-  color: var(--text-muted);
+  color: var(--txt2);
   font: inherit;
   font-size: 0.9rem;
   cursor: pointer;
 }
 .shist__close:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .shist__body {

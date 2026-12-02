@@ -25,12 +25,12 @@
   flex-direction: column;
   gap: 1rem;
   padding: 1rem 1.1rem 1.1rem;
-  background: var(--bg-elevated);
-  color: var(--text);
+  background: var(--panel);
+  color: var(--head);
   font-family: var(--font-ui);
-  border: var(--border-w) solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: calc(var(--radius) + 4px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--fl-float-shadow);
 }
 
 .settings-dialog__head {
@@ -54,23 +54,23 @@
   padding: 0;
   font-size: 0.9rem;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: transparent;
-  border: var(--border-w) solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .settings-dialog__close:hover {
-  color: var(--text);
-  border-color: var(--border);
+  color: var(--head);
+  border-color: var(--shellbd);
 }
 
 /* Tab strip at the top of the dialog (issue #83) — a simple, extensible row. */
 .settings-tabs {
   display: flex;
   gap: 0.25rem;
-  border-bottom: var(--border-w) solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
   margin: -0.25rem 0 0.25rem;
 }
 
@@ -78,7 +78,7 @@
   appearance: none;
   border: none;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--txt2);
   font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
@@ -89,13 +89,13 @@
 }
 
 .settings-tab:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .settings-tab.is-active {
-  color: var(--text);
+  color: var(--head);
   font-weight: 700;
-  border-bottom-color: var(--text);
+  border-bottom-color: var(--head);
 }
 
 .settings-section {
@@ -115,13 +115,13 @@
   margin: 0;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
 }
 
 .settings-section__hint {
   margin: 0;
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   line-height: 1.4;
 }
 
@@ -131,18 +131,19 @@
   gap: 0.45rem;
   margin-top: 0.5rem;
   font-size: 0.82rem;
-  color: var(--text);
+  color: var(--head);
   cursor: pointer;
 }
 
 .settings-check input {
   cursor: pointer;
+  accent-color: var(--green);
 }
 
 .settings-value {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
 }
 
 /* A labelled dropdown (the blocks' language). */
@@ -151,7 +152,7 @@
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.82rem;
-  color: var(--text);
+  color: var(--head);
 }
 
 .settings-select {
@@ -160,9 +161,9 @@
   max-width: 100%;
   padding: 0.3rem 0.45rem;
   font: inherit;
-  color: var(--text);
-  background: var(--card, var(--panel));
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius);
 }
 
@@ -170,7 +171,7 @@
 .settings-segment {
   display: inline-flex;
   align-items: stretch;
-  border: var(--border-w) solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
   overflow: hidden;
   align-self: flex-start;
@@ -179,32 +180,32 @@
 .settings-segment__btn {
   appearance: none;
   border: none;
-  background: var(--bg-sunken);
-  color: var(--text-muted);
+  background: var(--panel2);
+  color: var(--txt2);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--d-seg-font);
   padding: 0.35rem 0.9rem;
   cursor: pointer;
 }
 
 .settings-segment__btn + .settings-segment__btn {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--shellbd);
 }
 
 .settings-segment__btn:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .settings-segment__btn.is-active {
-  background: var(--sel, var(--accent));
-  color: var(--sel-ink, var(--accent-contrast));
+  background: var(--sel);
+  color: var(--sel-ink);
   font-weight: 700;
-  box-shadow: 0 0 0 1px var(--sel-ring, transparent);
+  box-shadow: 0 0 0 1px var(--sel-ring);
 }
 
 .settings-range {
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--green);
   cursor: pointer;
 }
 
@@ -217,14 +218,14 @@
   display: flex;
   justify-content: space-between;
   font-size: 0.7rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-variant-numeric: tabular-nums;
 }
 
 .settings-dialog__foot {
   margin: 0;
   font-size: 0.74rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   text-align: right;
 }
 
@@ -237,15 +238,15 @@
 
 .settings-shist__label {
   font-size: 0.8rem;
-  color: var(--text);
+  color: var(--head);
 }
 
 .settings-shist__number {
   width: 6rem;
   padding: 0.2rem 0.4rem;
-  background: var(--bg-sunken);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--head);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius);
   font: inherit;
   font-size: 0.8rem;
@@ -260,9 +261,9 @@
   align-self: flex-start;
   margin-top: 0.4rem;
   padding: 0.25rem 0.7rem;
-  background: var(--bg-sunken);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--head);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
   font: inherit;
   font-size: 0.78rem;

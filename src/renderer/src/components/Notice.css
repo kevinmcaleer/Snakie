@@ -6,7 +6,8 @@
  * notices ask for attention (something is missing), so they keep the amber
  * warning tint: the theme's `--goldbg`/`--goldink` for `chrome`, a fixed dark
  * amber for `canvas` (the Board View is dark in both skins). The action is a
- * plain secondary button; errors switch the spine and summary to red. */
+ * plain secondary button. An error is not a warning, so it drops the amber:
+ * a red spine on a faint red fill. */
 
 .notice-stack {
   display: flex;
@@ -125,9 +126,25 @@
   background: var(--danger);
 }
 
+/* An error is red, not amber: a faint red fill, the red spine, and full ink, so
+   the text keeps AA (red text on a tinted fill would not, in either skin). */
+.notice--chrome.notice--error {
+  background: color-mix(in srgb, var(--danger) 8%, var(--panel));
+  color: var(--head);
+}
+
 .notice--chrome.notice--error .notice__summary {
-  color: var(--danger);
   font-weight: 600;
+}
+
+.notice--chrome.notice--error .notice__toggle,
+.notice--chrome.notice--error .notice__close,
+.notice--chrome.notice--error .notice__detail {
+  color: var(--txt2);
+}
+
+.notice--chrome.notice--error .notice__detail {
+  border-top-color: var(--shellbd);
 }
 
 /* --- canvas: over the dark Board View --------------------------------------- */
@@ -173,7 +190,7 @@
 }
 
 .notice--canvas.notice--error .notice__spine {
-  background: #c2412d;
+  background: var(--danger);
 }
 
 .notice--canvas.notice--error .notice__summary {

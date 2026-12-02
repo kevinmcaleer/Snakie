@@ -14,7 +14,7 @@
   margin: 0;
   font-size: 0.72rem;
   line-height: 1.5;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .bugpanel__field {
@@ -26,7 +26,7 @@
 .bugpanel__label {
   font-size: 0.7rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .bugpanel__label em {
@@ -41,9 +41,9 @@
   padding: 0.35rem 0.45rem;
   font-family: inherit;
   font-size: 0.75rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -65,7 +65,7 @@
   margin-top: 0.25rem;
   font-size: 0.66rem;
   line-height: 1.4;
-  color: var(--text-muted);
+  color: var(--txt2);
   opacity: 0.85;
 }
 
@@ -82,8 +82,8 @@
   max-height: 150px;
   object-fit: contain;
   object-position: left top;
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -97,7 +97,7 @@
 .bugpanel__preview-ok {
   font-size: 0.68rem;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--success);
 }
 
 .bugpanel__preview-actions {
@@ -108,7 +108,7 @@
 .bugpanel__linkbtn {
   padding: 0;
   font-size: 0.68rem;
-  color: var(--accent);
+  color: var(--greentext);
   background: none;
   border: none;
   cursor: pointer;
@@ -124,9 +124,9 @@
   padding: 0.5rem 0.6rem;
   font-size: 0.68rem;
   line-height: 1.45;
-  color: var(--text-muted);
-  background: color-mix(in srgb, var(--warn, #d6a23f) 12%, transparent);
-  border: var(--border-w) solid color-mix(in srgb, var(--warn, #d6a23f) 45%, var(--border));
+  color: var(--txt2);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--shellbd));
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -137,7 +137,7 @@
 }
 
 .bugpanel__disclaimer strong {
-  color: var(--text);
+  color: var(--head);
 }
 
 .bugpanel__status {
@@ -169,15 +169,15 @@
   padding: 0.4rem 0.5rem;
   font-size: 0.66rem;
   line-height: 1.4;
-  color: var(--text-muted);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--txt2);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
 }
 
 .bugpanel__diag-title {
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
 }
 
 .bugpanel__diag-body {
@@ -197,7 +197,7 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.7rem;
-  color: var(--text);
+  color: var(--head);
   cursor: pointer;
 }
 
@@ -218,9 +218,9 @@
   width: min(560px, 86vw);
   max-height: 70vh;
   background: var(--bg);
-  border: var(--border-w) solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--fl-float-shadow);
   overflow: hidden;
 }
 
@@ -231,13 +231,13 @@
   padding: 0.5rem 0.7rem;
   font-size: 0.75rem;
   font-weight: 600;
-  border-bottom: var(--border-w) solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .bugpanel__dialog-close {
   border: none;
   background: none;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
@@ -250,7 +250,7 @@
   font-family: var(--font-mono);
   font-size: 0.68rem;
   line-height: 1.45;
-  color: var(--text);
+  color: var(--head);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -260,7 +260,7 @@
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.5rem 0.7rem;
-  border-top: var(--border-w) solid var(--border);
+  border-top: 1px solid var(--shellbd);
 }
 
 /* Clickable thumbnail → opens the full-size screenshot preview (#206). */
@@ -297,6 +297,6 @@
   max-width: 100%;
   height: auto;
   object-fit: contain;
-  border: var(--border-w) solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
 }

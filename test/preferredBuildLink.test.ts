@@ -114,10 +114,12 @@ describe('links in this dialog are readable', () => {
     expect(css).toContain('.firmware-hint a')
   })
 
-  it('does not take the link colour from the theme', () => {
+  it('colours links green, the pressable colour, not brass', () => {
+    // The dialog is a themed card now (#1275), so the link takes the theme's
+    // green text-action ink, which passes AA on the card in both skins.
     const block = css.slice(css.indexOf('.firmware-link,'), css.indexOf('.firmware-link:hover'))
     expect(block).not.toContain('var(--accent)')
-    expect(block).toMatch(/color:\s*#[0-9a-f]{6}/i)
+    expect(block).toContain('color: var(--greentext)')
   })
 
   it('gives keyboard focus something visible', () => {

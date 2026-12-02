@@ -1756,22 +1756,18 @@ body {
   filter: brightness(1.08);
 }
 
+/* The activity rail. Its size, colours and states are Flat chrome and live in
+   flat.css (the dark rail, the open-view bar); this is only its layout. */
 .activitybar {
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
-  width: 56px;
-  background: var(--bg-elevated);
-  border-right: var(--border-w) solid var(--border);
-  padding: 0.5rem 0;
-  gap: 0.4rem;
 }
 
 .activitybar__group {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
 }
 
 .activitybar__group--bottom {
@@ -1783,51 +1779,20 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
-  width: 44px;
-  height: 44px;
-  font-size: 1rem;
-  color: var(--text-muted);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--pixel-shadow);
   cursor: pointer;
   transition:
     background 0.06s steps(1),
-    color 0.06s steps(1),
-    border-color 0.06s steps(1);
-}
-
-.activitybar__item:hover {
-  border-color: var(--accent);
-  color: var(--text);
-}
-
-.activitybar__item:active {
-  transform: translate(2px, 2px);
-  box-shadow: var(--pixel-shadow-active);
+    color 0.06s steps(1);
 }
 
 .activitybar__item:focus-visible {
-  outline: var(--border-w) solid var(--accent);
+  outline: 1px solid var(--accent);
   outline-offset: 2px;
-}
-
-.activitybar__item.is-active {
-  color: var(--accent-contrast);
-  background: var(--accent);
-  border-color: var(--accent);
 }
 
 .activitybar__item-icon {
   font-size: 1rem;
   line-height: 1;
-}
-
-.activitybar__item-label {
-  font-size: 0.6rem;
-  letter-spacing: 0.02em;
 }
 
 /* --------------------------------------------------------------------------
