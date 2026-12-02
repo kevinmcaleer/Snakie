@@ -23,6 +23,7 @@ import { pickRunTarget, virtualChosen } from '../lib/board-choice'
 import { requestBoard } from './board-dialog-bus'
 import { runTitle, stopTitle } from './run-controls'
 import { inviteRun, recordRun } from '../lib/first-minute'
+import { announceRunStart } from '../lib/console-reveal'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import './RunControls.css'
 import './Toolbar.css'
@@ -223,6 +224,9 @@ export function Toolbar({
     // Count it for the quiet first minute (#1361): the first run releases what
     // was held back, and a few runs later the coffee nudge may say thanks.
     recordRun()
+    // Every Run opens the console sheet (after recordRun, which gives this Run
+    // its turn to open it).
+    announceRunStart(source)
     // Raw-REPL streaming run — no source echo, no `===` paste framing (#612).
     window.api.device
       .runProgram(source)

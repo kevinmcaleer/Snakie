@@ -13,7 +13,11 @@ import {
   hasRunThisSession,
   holdForFirstRun
 } from '../lib/first-minute'
-import { CONSOLE_TEXT_EVENT, shouldRevealConsole } from '../lib/console-reveal'
+import {
+  CONSOLE_TEXT_EVENT,
+  shouldRevealConsole,
+  type ConsoleTextDetail
+} from '../lib/console-reveal'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import { isPlotPrint } from './Plotter.parse'
 import {
@@ -573,10 +577,10 @@ export function AppShell(): JSX.Element {
     } else if (isSheetFolded(sheet, snaps, col)) setSheetSize(snaps[1], true)
   }, [setSheetSize, openPanel])
   // The console starts folded (#1361, Kev 2026-12-02): every session opens with
-  // the sheet down at its bar, so the code has the screen. The first time a Run
-  // makes the program print something, the sheet slides open (animated, so it
-  // reads as something you can pull down again) to the height you last left it
-  // at, or the middle stop. Every Run that prints opens it again, even if it was
+  // the sheet down at its bar, so the code has the screen. Pressing Run slides
+  // it open (animated, so it reads as something you can pull down again) to
+  // the height you last left it at, or the middle stop. Every Run opens it
+  // again, whether or not the program prints, even if it was
   // folded away before (Kev, 2026-12-02); a fold during a run is left alone.
   // Instrument data and REPL prompts don't count (lib/console-reveal.ts).
   const openTo = useRef<number | null>(null)
@@ -595,7 +599,7 @@ export function AppShell(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, [])
   useEffect(() => {
-    const onText = (): void => {
+    const onText = (e: Event): void => {
       const group = vGroupRef.current
       const shell = shellRef.current
       if (!group || !shell) return
@@ -614,7 +618,10 @@ export function AppShell(): JSX.Element {
       revealedRef.current = true
       // Show the console itself, not the board or instruments tab.
       setBoardSheet(false)
-      if (compactRef.current) setSheetTab('console')
+      // Small screens show one tab at a time: a program that only feeds
+      // instruments opens on them, one that prints opens on the console.
+      const forInstruments = !!(e as CustomEvent<ConsoleTextDetail>).detail?.instruments
+      if (compactRef.current) setSheetTab(forInstruments ? 'instruments' : 'console')
       openPanel(shellRef)
       const target = Math.min(
         Math.max(openTo.current ?? snaps[1], snaps[1]),

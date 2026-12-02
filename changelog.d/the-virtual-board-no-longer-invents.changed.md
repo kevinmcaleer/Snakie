@@ -1,0 +1,1 @@
+- **The virtual board no longer invents instrument readings.** 

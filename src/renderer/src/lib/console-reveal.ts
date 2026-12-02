@@ -3,9 +3,10 @@
  * =============================================================================
  *
  * The console sheet starts every session folded down to its bar, so the code
- * has the screen. When a Run makes the program say something, the sheet slides
- * open (animated, so it reads as something you can pull down again), on every
- * Run that prints, even if you folded it away before. Only text
+ * has the screen. Every Run slides it open (animated, so it reads as something
+ * you can pull down again), even if you folded it away before: see
+ * `announceRunStart`. Text arriving later in a Run opens it too, if that Run
+ * has not yet. Only text
  * a person would read counts: the instrument telemetry (`SNK …`) and control
  * echoes are already stripped before this sees anything, and the REPL's own
  * chatter (prompts, the soft-reboot banner, the simulator's stop notice) is
@@ -13,6 +14,8 @@
  *
  * Pure and DOM-free so the rule is a unit test (test/consoleReveal.test.ts).
  */
+
+import { instrumentsForProgram } from '../components/instruments-registry'
 
 /** Fired on `window` by the console when it shows text a person would read. */
 export const CONSOLE_TEXT_EVENT = 'snakie:console-text'
@@ -66,6 +69,37 @@ export function announceConsoleText(chunk: string): void {
   } catch {
     // No window (tests).
   }
+}
+
+/**
+ * A Run is starting: the sheet opens, whatever the program does (Kev,
+ * 2026-12-02). A Run that left it folded looked like nothing had happened,
+ * most of all for a program that only feeds an instrument and never prints.
+ * On small screens, where the sheet shows one tab at a time, a program that
+ * draws on an instrument (`inst.plot`, `inst.scope`, …) and prints nothing
+ * opens on its instruments. That is decided from the source, not the data
+ * stream, because the virtual board streams demo readings of its own.
+ */
+export function announceRunStart(source: string): void {
+  try {
+    window.dispatchEvent(
+      new CustomEvent<ConsoleTextDetail>(CONSOLE_TEXT_EVENT, {
+        detail: { instruments: opensOnInstruments(source) }
+      })
+    )
+  } catch {
+    // No window (tests).
+  }
+}
+
+/** Does this program show its results on instruments alone? */
+export function opensOnInstruments(source: string): boolean {
+  return instrumentsForProgram(source).length > 0 && !/\bprint\s*\(/.test(source)
+}
+
+/** What opened the sheet. `instruments`: show the instruments tab on small screens. */
+export interface ConsoleTextDetail {
+  instruments?: boolean
 }
 
 /**

@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { isProgramText, shouldRevealConsole } from '../src/renderer/src/lib/console-reveal'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  announceRunStart,
+  isProgramText,
+  shouldRevealConsole
+} from '../src/renderer/src/lib/console-reveal'
 
 describe('the console opens on the program’s first words', () => {
   it('counts what the program prints', () => {
@@ -28,5 +32,25 @@ describe('the console opens on the program’s first words', () => {
     expect(shouldRevealConsole({ ...base, ranThisSession: false })).toBe(false)
     expect(shouldRevealConsole({ ...base, revealedThisRun: true })).toBe(false)
     expect(shouldRevealConsole({ ...base, sheetFolded: false })).toBe(false)
+  })
+
+  it('every Run opens the sheet, on the instruments when that is all it uses', () => {
+    const seen: unknown[] = []
+    vi.stubGlobal('window', { dispatchEvent: (e: CustomEvent) => seen.push(e.detail) })
+    vi.stubGlobal(
+      'CustomEvent',
+      class {
+        detail: unknown
+        constructor(_: string, init?: { detail?: unknown }) {
+          this.detail = init?.detail
+        }
+      }
+    )
+    const plot = 'import instruments as inst\nwhile True:\n    inst.plot(1)\n'
+    announceRunStart(plot)
+    announceRunStart('x = 1\n')
+    announceRunStart(plot + '    print("hi")\n')
+    expect(seen).toEqual([{ instruments: true }, { instruments: false }, { instruments: false }])
+    vi.unstubAllGlobals()
   })
 })
