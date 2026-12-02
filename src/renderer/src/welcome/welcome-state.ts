@@ -71,6 +71,17 @@ export function shouldOpenWelcome(prefs: WelcomePrefs, openLink: boolean): boole
   return !openLink && showsOnStartup(prefs)
 }
 
+/**
+ * After the session restore, should Welcome open because nothing came back?
+ * (pure) An empty editor is never the answer: with no tabs to show, Welcome is
+ * what Snakie shows, whatever the start-up tick box says (the box decides
+ * whether Welcome joins tabs that DID come back). An "Open in Snakie" link
+ * still wins: its file is on its way.
+ */
+export function welcomeAfterRestore(opts: { openTabs: number; openLink: boolean }): boolean {
+  return opts.openTabs === 0 && !opts.openLink
+}
+
 /** The preferences after the user ticks or unticks the box. */
 export function withStartup(prefs: WelcomePrefs, ticked: boolean): WelcomePrefs {
   return { ...prefs, startup: ticked ? 'always' : 'never' }
