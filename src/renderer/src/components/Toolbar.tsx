@@ -5,6 +5,7 @@ import { exportProjectPdf } from '../lib/pdf/export-project'
 import type { ExportPhase } from '../lib/pdf/project-pdf'
 import { ExportProgress, type ExportProgressState } from './ExportProgress'
 import { SuiteAccount } from './SuiteBar'
+import { useRole } from '../lib/role'
 import { onExportPdf } from './export-bus'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { KrAppSwitcher } from './KrAppSwitcher'
@@ -118,6 +119,7 @@ export function Toolbar(): JSX.Element {
   // press it — it is the one thing their first minute is about.
   const firstMinute = useFirstMinute()
   const inviteRun = firstMinute.firstSession && !firstMinute.ranThisSession
+  const { role } = useRole()
   const connected = status.state === 'connected'
   const activeFile = openFiles.find((f) => f.id === activeId)
   // Run is clickable whenever a file is open — if nothing is connected we boot
@@ -402,8 +404,9 @@ export function Toolbar(): JSX.Element {
           kevsrobots account button at the far right. */}
       <div className="toolbar__side toolbar__side--end">
         {/* No account control before a new user's first Run (#1391, #1395):
-            sign-in is only for sharing, and the first minute is for Run. */}
-        {!inviteRun && <SuiteAccount />}
+            sign-in is only for sharing, and the first minute is for Run. A
+            student sees it only once signed in (see accountButtonShown). */}
+        {!inviteRun && <SuiteAccount onlyWhenSignedIn={role === 'student'} />}
       </div>
 
       {/* Fixed-position, so it floats over the shell rather than sitting in the

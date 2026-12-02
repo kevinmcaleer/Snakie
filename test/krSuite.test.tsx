@@ -165,7 +165,10 @@ describe('the toolbar', () => {
     const toolbar = readFileSync(join(__dirname, '../src/renderer/src/components/Toolbar.tsx'), 'utf8')
     const brand = toolbar.slice(toolbar.indexOf('toolbar__brand"'))
     expect(brand.slice(0, brand.indexOf('</div>'))).toContain('<KrAppSwitcher />')
-    // At the far right, held back only before a new user's first Run (#1391).
-    expect(toolbar).toMatch(/toolbar__side--end">[\s\S]*?\{!inviteRun && <SuiteAccount \/>\}\s*<\/div>/)
+    // At the far right, held back before a new user's first Run (#1391) and,
+    // for a signed-out student, until they choose to share (#1395).
+    expect(toolbar).toMatch(
+      /toolbar__side--end">[\s\S]*?\{!inviteRun && <SuiteAccount onlyWhenSignedIn=\{role === 'student'\} \/>\}\s*<\/div>/
+    )
   })
 })

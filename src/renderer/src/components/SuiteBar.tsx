@@ -61,12 +61,33 @@ export function suiteUser(status: KrStatus): KrSuiteUser | null {
   }
 }
 
-export function SuiteAccount(): JSX.Element | null {
+/**
+ * Whether the toolbar shows the account button (#1395). Never before a new
+ * user's first Run, and never for a student who isn't signed in: a student
+ * meets sign-in only when they choose to share (Share, Send to kevsrobots).
+ * Once signed in, a student sees it too, so they can sign out.
+ */
+export function accountButtonShown(o: {
+  inviteRun: boolean
+  role: string | null
+  signedIn: boolean
+}): boolean {
+  if (o.inviteRun) return false
+  return o.signedIn || o.role !== 'student'
+}
+
+export function SuiteAccount({
+  onlyWhenSignedIn = false
+}: {
+  /** Render nothing until the person has signed in somewhere else. */
+  onlyWhenSignedIn?: boolean
+} = {}): JSX.Element | null {
   const api = window.api?.kevsrobots
   const theme = useSuiteTheme()
   const ref = useRef<KrAccount | null>(null)
   const [status, setStatus] = useState<KrStatus>({ signedIn: false })
   const [busy, setBusy] = useState(false)
+  const hidden = onlyWhenSignedIn && !status.signedIn
 
   const refresh = useCallback(async (): Promise<void> => {
     if (!api) return
@@ -86,7 +107,7 @@ export function SuiteAccount(): JSX.Element | null {
 
   useEffect(() => {
     if (ref.current) ref.current.user = suiteUser(status)
-  }, [status])
+  }, [status, hidden])
 
   useEffect(() => {
     const el = ref.current
@@ -121,9 +142,9 @@ export function SuiteAccount(): JSX.Element | null {
       el.removeEventListener('kr-sign-in', signIn)
       el.removeEventListener('kr-sign-out', signOut)
     }
-  }, [api])
+  }, [api, hidden])
 
-  if (!api) return null
+  if (!api || hidden) return null
   return (
     <kr-account
       ref={ref as React.Ref<HTMLElement>}
