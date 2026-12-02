@@ -26,3 +26,15 @@ describe('ledChipState', () => {
     expect(ledChipState([{ kind: 'p', pin: 'GP15', value: 1 }])).toBeNull()
   })
 })
+
+describe('in use: calls into the instruments module', () => {
+  it('counts the Plotter as in use when the code calls inst.plot', async () => {
+    const { deriveInUse } = await import('../src/renderer/src/components/instruments-registry')
+    const code =
+      'from machine import Pin\nimport instruments as inst\nled = Pin("LED", Pin.OUT)\ninst.plot(led.value())\n'
+    expect(deriveInUse(code, true).has('plotter')).toBe(true)
+    expect(
+      deriveInUse('from machine import Pin\nled = Pin("LED", Pin.OUT)\n', true).has('plotter')
+    ).toBe(false)
+  })
+})

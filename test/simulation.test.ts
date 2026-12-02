@@ -40,8 +40,14 @@ describe('simulatedTelemetryFrame', () => {
       .map((l) => parseTelemetry(l))
       .filter((r): r is NonNullable<typeof r> => r !== null)
     const kinds = new Set(readings.map((r) => r.kind))
-    for (const kind of ['scope', 'meter', 'plot', 'env', 'imu', 'dist', 'enc', 'btn']) {
+    for (const kind of ['scope', 'meter', 'env', 'imu', 'dist', 'enc', 'btn']) {
       expect(kinds.has(kind as never)).toBe(true)
+    }
+  })
+
+  it('never plots a demo: the Plotter draws only what a program prints', () => {
+    for (const tick of [0, 1, 16, 400]) {
+      expect(simulatedTelemetryFrame(tick).some((l) => /^SNK PLOT\b/.test(l))).toBe(false)
     }
   })
 

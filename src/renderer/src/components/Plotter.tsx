@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import './Plotter.css'
 import { parseLine } from './Plotter.parse'
 import { isTelemetry, parseTelemetry } from './instrument-telemetry'
-import { estimateHz, sampleReadout } from './Plotter.readout'
+import { estimateHz, isLive, plotterStatus, sampleReadout } from './Plotter.readout'
 import { PhosphorScreen } from './InstrumentWindow'
 import { PROGRAM_RUN_EVENT, type ProgramRunDetail } from './editorBridge'
 
@@ -72,6 +72,8 @@ export function Plotter(): JSX.Element {
   // The `<N> samples · <rate> Hz` readout text, refreshed on a low-frequency
   // timer (not per-sample) so it doesn't thrash React.
   const [readout, setReadout] = useState('0 samples')
+  // Live while numbers are arriving; idle otherwise (nothing is ever faked).
+  const [status, setStatus] = useState(() => plotterStatus(false, 0))
 
   const windowRef = useRef(DEFAULT_WINDOW)
   const seriesRef = useRef<Series[]>([])
@@ -172,8 +174,10 @@ export function Plotter(): JSX.Element {
   useEffect(() => {
     const id = window.setInterval(() => {
       const widest = seriesRef.current.reduce((m, s) => Math.max(m, s.values.length), 0)
-      const hz = estimateHz(sampleTimes.current)
-      setReadout(sampleReadout(widest, hz))
+      const live = isLive(sampleTimes.current, performance.now())
+      // An idle chart has no rate: the last run's Hz would read as still arriving.
+      setReadout(sampleReadout(widest, live ? estimateHz(sampleTimes.current) : 0))
+      setStatus(plotterStatus(live, widest))
     }, 500)
     return () => window.clearInterval(id)
   }, [])
@@ -248,7 +252,7 @@ export function Plotter(): JSX.Element {
         ctx.font = `${12 * dpr}px 'JetBrains Mono', ui-monospace, monospace`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillText('waiting for numeric data…', plotX + plotW / 2, plotY + plotH / 2)
+        ctx.fillText('Idle. Print a number to plot it.', plotX + plotW / 2, plotY + plotH / 2)
         return
       }
       if (min === max) {
@@ -335,6 +339,7 @@ export function Plotter(): JSX.Element {
     sampleCount.current = 0
     setLegend([])
     setReadout('0 samples')
+    setStatus(plotterStatus(false, 0))
     dirty.current = true
   }, [])
 
@@ -372,7 +377,9 @@ export function Plotter(): JSX.Element {
         <div className="plotter__readout">{readout}</div>
       </PhosphorScreen>
       <div className="plotter__footer">
-        <span className="plotter__status">auto-scroll · live</span>
+        <span className="plotter__status" aria-live="polite">
+          {status}
+        </span>
         <button
           type="button"
           className="plotter__clear"

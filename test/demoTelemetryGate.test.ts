@@ -52,14 +52,14 @@ describe('DemoTelemetryGate', () => {
     expect(gate.filter(frame)).toEqual(frame)
   })
 
-  it('drops the demo plot while a plotting program runs, and brings it back after', () => {
+  it('sends no demo plot, during a plotting program or after it', () => {
     const gate = new DemoTelemetryGate()
     gate.begin(WAVE)
     const during = gate.filter(simulatedTelemetryFrame(0))
     expect(kinds(during)).not.toContain('PLOT')
     expect(kinds(during)).toContain('SCOPE')
     gate.end()
-    expect(kinds(gate.filter(simulatedTelemetryFrame(0)))).toContain('PLOT')
+    expect(kinds(gate.filter(simulatedTelemetryFrame(0)))).not.toContain('PLOT')
   })
 
   it('learns kinds from the program output, across chunk boundaries', () => {
@@ -71,7 +71,7 @@ describe('DemoTelemetryGate', () => {
     expect(k).not.toContain('METER')
     // PWM is drawn on the scope, so it silences the demo scope too.
     expect(k).not.toContain('SCOPE')
-    expect(k).toContain('PLOT')
+    expect(k).toContain('ENV')
   })
 })
 

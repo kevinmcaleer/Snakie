@@ -1,0 +1,1 @@
+- **The Plotter no longer draws a demo on the virtual board; it shows Idle when no numbers are arriving.** 

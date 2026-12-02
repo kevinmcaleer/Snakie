@@ -34,7 +34,7 @@ function fixed(value: number, places = 3): string {
  *
  * A believable mix is emitted every frame so that whichever instruments the user
  * opens animate immediately: an oscilloscope trace, a multimeter voltage, a
- * two-series plot, a gently tumbling IMU, a ranging sensor and an encoder, plus
+ * gently tumbling IMU, a ranging sensor and an encoder, plus
  * an occasional button event and a `READY` heartbeat. Each entry is ONE complete
  * line WITHOUT a trailing newline (the caller joins + terminates them).
  */
@@ -50,10 +50,10 @@ export function simulatedTelemetryFrame(tick: number): string[] {
   // Multimeter: a voltage wobbling around the 3.3 V rail's midpoint.
   lines.push(`${SNK} METER adc0 ${fixed(1.65 + 0.4 * Math.sin(phase * 0.7))} V`)
 
-  // Plotter: two named series.
+  // No plot line: the Plotter only ever draws what a program prints, and sits
+  // idle otherwise. A demo curve appearing after Stop read as the program's own
+  // data (Kev, 2026-12-02).
   const temp = 22 + 2 * Math.sin(phase * 0.3)
-  const light = Math.round(50 + 40 * Math.sin(phase * 0.5 + 1))
-  lines.push(`${SNK} PLOT temp=${fixed(temp, 1)} light=${light}`)
 
   // Barometer/BME280: temperature (°C), pressure (hPa) drifting CHANGE→FAIR and
   // relative humidity (%RH) — so the Barometer's dial, thermometer and hygrometer
@@ -80,7 +80,7 @@ export function simulatedTelemetryFrame(tick: number): string[] {
 
   // Heartbeat every ~2 s advertising the simulated capabilities.
   if (tick % 16 === 0) {
-    lines.push(`${SNK} READY scope meter plot env imu dist enc btn`)
+    lines.push(`${SNK} READY scope meter plot env imu dist enc btn`) // `plot`: the board can plot, when a program asks
   }
 
   return lines

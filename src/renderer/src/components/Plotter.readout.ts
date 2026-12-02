@@ -32,6 +32,23 @@ export function formatHz(hz: number): string {
   return `${hz.toFixed(1)} Hz`
 }
 
+/** A plot is live while numbers have arrived in the last moment or so. */
+export const LIVE_WINDOW_MS = 1500
+
+/** Is the stream live: did the last sample arrive within {@link LIVE_WINDOW_MS}? */
+export function isLive(timestamps: number[], now: number): boolean {
+  return timestamps.length > 0 && now - timestamps[timestamps.length - 1] <= LIVE_WINDOW_MS
+}
+
+/**
+ * The line under the plot: live, or idle with what the chart is showing and
+ * what to do next. The Plotter never draws anything a program did not print.
+ */
+export function plotterStatus(live: boolean, sampleCount: number): string {
+  if (live) return 'Live'
+  return sampleCount > 0 ? 'Idle. Showing the last numbers.' : 'Idle. Print a number to plot it.'
+}
+
 /**
  * Build the bottom-right readout string, e.g. `120 samples · 10 Hz`. When the
  * rate can't be derived yet (too few samples) the Hz half is omitted so the
