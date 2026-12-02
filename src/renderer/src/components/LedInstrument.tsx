@@ -7,6 +7,7 @@ import { useLivePins } from '../store/sim-pins-live'
 import { isVirtualPort } from '../../../shared/virtual-device'
 import { ledGlowOpacity } from './board-led-live'
 import { MoreToggle, SourceSwitch } from './InstrumentFollow'
+import { useInstrumentHandoff } from './instrument-handoff'
 import {
   followLedLevel,
   ledCaption,
@@ -99,6 +100,24 @@ export function LedInstrument({
   )
   const [selPixel, setSelPixel] = useState(0)
   const [anim, setAnim] = useState<string | null>(null)
+
+  // What was set by hand survives undocking and docking again.
+  useInstrumentHandoff(
+    'led',
+    () => ({ source, more, extra, mode, on, level, color, pixels, selPixel, anim }),
+    (s) => {
+      setSource(s.source)
+      setMore(s.more)
+      setExtra(s.extra)
+      setMode(s.mode)
+      setOn(s.on)
+      setLevel(s.level)
+      setColor(s.color)
+      setPixels(s.pixels)
+      setSelPixel(s.selPixel)
+      setAnim(s.anim)
+    }
+  )
 
   /** Send a `led` payload; swallow a rejection (board may be disconnected). */
   const send = useCallback((payload: string): void => {
