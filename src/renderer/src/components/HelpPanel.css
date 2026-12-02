@@ -1,13 +1,34 @@
 /*
- * HELP LIBRARY — TechNet-style document tree (design handoff: help_library).
+ * HELP (epic #1508): the Help side view, flat.
  *
- * Flat (epic #1377, #1379): the panel follows the theme like every other left
- * view: `--panel` chrome with `--shellbd` hairlines, a plain panel header,
- * sentence-case UI type, the selected row and dialect segment are the `--sel`
- * chip, and links out are green. The old self-contained parchment paper, brass
- * plate and gradient pills are gone, so Help is no longer parchment in the dark
- * skin. The book icons keep their per-node tints (inline `color`).
+ * A plain panel header ("Help"), a search field, one line saying which Python
+ * the pages teach, then plain groups that open with a chevron. No book icons,
+ * no tints, no legend. Green is only on things you can press (links, Next);
+ * the active search result is the calm `--sel` chip. Sizes follow the density
+ * tokens in flat.css, so comfortable density gets bigger rows and targets.
  */
+
+/* Help's type scale (both densities). Tokens, so the design lint sees no raw
+   sizes and comfortable density only has to change these. */
+:root {
+  --help-fs-xs: 11px;
+  --help-fs-sm: 12px;
+  --help-fs-md: 13px;
+  --help-fs-h3: 14px;
+  --help-fs-body: 15px;
+  --help-fs-title: 17px;
+  --help-fs-display: 26px;
+}
+:root[data-density='comfortable'] {
+  --help-fs-xs: 12px;
+  --help-fs-sm: 13px;
+  --help-fs-md: 14px;
+  --help-fs-h3: 15px;
+  --help-fs-body: 16px;
+  --help-fs-title: 19px;
+  --help-fs-display: 28px;
+}
+
 .help {
   display: flex;
   flex-direction: column;
@@ -19,122 +40,124 @@
   overflow: hidden;
 }
 
-/* Header: a plain panel header, not a plate. */
-.help__plate {
+/* --- Header --------------------------------------------------------------- */
+.help__head {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: var(--d-header-h);
-  margin: 0 0 8px;
   padding: 0 8px 0 12px;
   border-bottom: 1px solid var(--shellbd);
 }
-.help__plate-icon {
-  display: inline-flex;
-  color: var(--txt2);
-}
-.help__plate-title {
+.help__head-title {
   flex: 1 1 auto;
-  font-family: var(--font-ui);
   font-size: var(--d-header-font);
   font-weight: 700;
   color: var(--head);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.help__plate-caption {
-  font-family: var(--font-ui);
-  font-size: 11px;
-  color: var(--txt3);
+.help__head-fill {
+  flex: 1 1 auto;
 }
 .help__back {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  font-size: 16px;
-  line-height: 1;
+  gap: 4px;
+  min-height: 28px;
+  margin-left: -8px;
+  padding: 0 8px 0 4px;
+  font: 600 var(--help-fs-sm) var(--font-ui);
   color: var(--txt2);
   background: transparent;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 6px;
   cursor: pointer;
 }
-.help__back:hover {
+.help__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--txt2);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.help__back:hover,
+.help__icon-btn:hover {
   background: var(--panel2);
   color: var(--head);
 }
 
-/* Search field. */
+/* --- Search ------------------------------------------------------------------ */
 .help__search {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 12px 8px;
-  padding: 5px 8px;
+  gap: 8px;
+  margin: 8px 12px 8px;
+  padding: 0 8px 0 8px;
+  min-height: 32px;
+  color: var(--txt3);
   background: var(--card);
-  border: 1px solid var(--fl-border-strong);
+  border: 1px solid var(--border-control, var(--fl-border-strong));
   border-radius: 6px;
 }
 .help__search:focus-within {
   outline: 2px solid var(--green);
   outline-offset: -1px;
 }
-.help__search-mag {
-  color: var(--txt3);
-  font-size: 13px;
-}
 .help__search input {
   flex: 1 1 auto;
   min-width: 0;
+  padding: 0;
   border: none;
   background: transparent;
   outline: none;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--help-fs-md);
   color: var(--head);
 }
 .help__search input::placeholder {
   color: var(--txt3);
 }
+.help__search input::-webkit-search-cancel-button {
+  display: none;
+}
+.help__search kbd {
+  flex: none;
+  padding: 0 4px;
+  font: var(--help-fs-xs) var(--font-ui);
+  color: var(--txt3);
+  border: 1px solid var(--shellbd);
+  border-radius: 4px;
+}
 
-/* --- Which Python the help teaches (#763) ------------------------------- *
- * Three segments (Auto · MicroPython · CircuitPython) with a caption saying
- * where the current answer came from. Own BEM prefix (`help-dialect__`) because
- * instrument/panel CSS is global and `help__` is already taken by the header,
- * search and article chrome. The chosen one is the `--sel` chip. */
+/* --- Which Python the help teaches (#763), one line (#1511) ------------------ */
 .help-dialect {
   flex: 0 0 auto;
   margin: 0 12px 8px;
+  font-size: var(--help-fs-sm);
+  line-height: 1.45;
+  color: var(--txt3);
 }
 .help-dialect__row {
   display: flex;
-  gap: 2px;
-  padding: 2px;
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-  border-radius: 6px;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
 }
 .help-dialect__pill {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 3px 4px;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 600;
+  padding: 4px 8px;
+  font: 600 var(--help-fs-sm) var(--font-ui);
   color: var(--txt2);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 4px;
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
   cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .help-dialect__pill:hover {
   color: var(--head);
@@ -144,150 +167,165 @@
   background: var(--sel);
   border-color: var(--sel-ring);
 }
-.help-dialect__caption {
-  margin-top: 4px;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  color: var(--txt3);
-}
 
 /* "These examples are MicroPython" note above an article body. */
 .help-dialect__note {
-  margin-bottom: 0.9rem;
-  padding: 0.5rem 0.7rem;
+  margin-bottom: 16px;
+  padding: 8px 12px;
   background: var(--panel2);
   border: 1px solid var(--shellbd);
   border-radius: 6px;
   color: var(--txt2);
-  font-size: 0.78rem;
+  font-size: var(--help-fs-sm);
 }
 .help-dialect__note p {
   margin: 0;
 }
 
-/* --- Tree ------------------------------------------------------------- */
-.help-tree {
+/* A link-style button: green, because you can press it. */
+.help__inline-link {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--greentext);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.help__inline-link:hover {
+  text-decoration: underline;
+}
+
+/* --- Contents ------------------------------------------------------------------ */
+.help__scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 10px;
+  padding: 4px 8px 16px;
 }
-.help-tree__children {
-  margin-left: 14px;
-  border-left: 1px solid var(--shellbd);
-}
-.help-tree__row {
+.help__group,
+.help__subhead,
+.help__row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 26px;
-  padding: 0 2px;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-family: var(--font-ui);
+  text-align: left;
+  background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
-  user-select: none;
 }
-.help-tree__row:hover {
-  background: var(--panel2);
-}
-.help-tree__row--leaf {
-  min-height: 24px;
-}
-.help-tree__row.is-selected {
-  background: var(--sel);
-  border-color: var(--sel-ring);
-}
-.help-tree__row.is-selected .help-tree__label {
-  color: var(--sel-ink);
-}
-.help-tree__stub {
-  flex: 0 0 auto;
-  width: 7px;
-  border-top: 1px solid var(--shellbd);
-}
-.help-tree__toggle {
-  flex: 0 0 auto;
-  width: 15px;
-  height: 15px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
+.help__group {
+  margin-top: 4px;
+  font-size: var(--help-fs-md);
   font-weight: 700;
-  line-height: 1;
-  color: var(--txt2);
-  background: var(--card);
-  border: 1px solid var(--fl-border-strong);
-  border-radius: 3px;
-  cursor: pointer;
-}
-.help-tree__spacer {
-  flex: 0 0 auto;
-  width: 9px;
-}
-.help-tree__icon {
-  flex: 0 0 auto;
-  display: inline-flex;
-}
-.help-tree__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--head);
 }
-.help-tree__label--section {
-  font-size: 13px;
+.help__subhead {
+  font-size: var(--help-fs-md);
   font-weight: 600;
+  color: var(--head);
 }
-.help-tree__label--collection {
-  font-size: 13px;
-  font-weight: 700;
-}
-.help-tree__label--article {
-  font-size: 12.5px;
+.help__row {
+  min-height: 28px;
+  font-size: var(--help-fs-md);
+  line-height: 1.35;
   color: var(--txt2);
-  flex: 0 1 auto;
 }
-.help-tree__meta {
-  font-family: var(--font-ui);
-  font-size: 10px;
-  color: var(--txt3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.help-tree__count {
-  margin-left: auto;
-  padding: 1px 6px;
-  font-family: var(--font-ui);
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--txt2);
+.help__group:hover,
+.help__subhead:hover,
+.help__row:hover {
   background: var(--panel2);
+  color: var(--head);
+}
+.help__chev {
+  flex: none;
+  color: var(--txt3);
+  transition: transform 0.12s ease;
+}
+.help__chev.is-open {
+  transform: rotate(90deg);
+}
+
+/* In this project (#1515): a light card at the top. */
+.help__project {
+  margin: 8px 0 4px;
+  padding: 4px 0 8px;
+  background: var(--card);
   border: 1px solid var(--shellbd);
   border-radius: 8px;
 }
-/* "Wired into the running project": a plain status dot, no glow. */
-.help-tree__dot {
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
+.help__project > .help__group {
+  margin-top: 4px;
+}
+.help__hint {
+  margin: 0 8px 4px 28px;
+  font-size: var(--help-fs-sm);
+  line-height: 1.45;
+  color: var(--txt3);
+}
+.help__part {
+  padding: 0 4px;
+}
+.help__part-open {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px 4px 8px;
+  font-family: var(--font-ui);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.help__part-open:hover {
+  background: var(--panel2);
+}
+.help__part-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.help__part-name {
+  font-size: var(--help-fs-md);
+  line-height: 1.35;
+  color: var(--head);
+}
+.help__part-state {
+  font-size: var(--help-fs-xs);
+  color: var(--txt3);
+}
+.help__part-next {
+  margin: 0 0 4px 32px;
+  font-size: var(--help-fs-sm);
+}
+/* A plain status dot: solid when the part is on the board and in the code,
+   an outline while one half is still missing. */
+.help__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
   border-radius: 50%;
+  border: 1.5px solid var(--success);
+}
+.help__dot--both {
   background: var(--success);
 }
-/* "Under the cursor": a calm chip, not amber (amber is for warnings). */
-.help-tree__atcursor {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: auto;
-  padding: 0 5px;
-  font-family: var(--font-ui);
-  font-size: 10px;
+.help__chip {
+  flex: none;
+  padding: 0 8px;
+  font-size: var(--help-fs-xs);
   font-weight: 600;
+  line-height: 18px;
   color: var(--sel-ink);
   background: var(--sel);
   border: 1px solid var(--sel-ring);
@@ -295,41 +333,122 @@
   white-space: nowrap;
 }
 
-/* --- Legend ----------------------------------------------------------- */
-.help__legend {
-  flex: 0 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 16px 12px 12px;
-  padding-top: 12px;
+/* More: links out and the version, at the foot of the contents. */
+.help__more {
+  margin: 16px 4px 0;
+  padding-top: 8px;
   border-top: 1px solid var(--shellbd);
 }
-.help__legend-item {
-  display: inline-flex;
+.help__link {
+  display: flex;
   align-items: center;
-  gap: 3px;
-  font-family: var(--font-ui);
-  font-size: 11px;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  font: 600 var(--help-fs-md) var(--font-ui);
+  text-align: left;
+  color: var(--greentext);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.help__link span {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--txt3);
+}
+.help__link:hover {
+  background: var(--panel2);
+}
+.help__version {
+  margin: 8px 8px 0;
+  font-size: var(--help-fs-xs);
+  color: var(--txt3);
+  user-select: text;
 }
 
-/* --- Article view ----------------------------------------------------- */
+/* --- Search results (#1512) ----------------------------------------------------- */
+.help__rhead {
+  margin: 8px 8px 4px;
+  font-size: var(--help-fs-xs);
+  font-weight: 600;
+  color: var(--txt3);
+}
+.help__hit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 8px;
+  font-family: var(--font-ui);
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.help__hit.is-active {
+  background: var(--sel);
+  border-color: var(--sel-ring);
+}
+.help__hit b {
+  font-size: var(--help-fs-md);
+  color: var(--head);
+}
+.help__hit-where {
+  font-size: var(--help-fs-xs);
+  color: var(--txt3);
+}
+.help__hit-snip {
+  margin-top: 4px;
+  font-size: var(--help-fs-sm);
+  line-height: 1.4;
+  color: var(--txt2);
+}
+.help__hit mark {
+  padding: 0 4px;
+  color: var(--head);
+  background: transparent;
+  border-bottom: 2px solid var(--sel-ring);
+}
+.help__none {
+  margin: 8px 8px;
+  font-size: var(--help-fs-sm);
+  line-height: 1.45;
+  color: var(--txt2);
+}
+
+/* --- Article (#1511) ---------------------------------------------------------- */
 .help__article {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  margin: 0 12px 12px;
-  padding: 10px 12px;
-  background: var(--card);
-  border: 1px solid var(--shellbd);
-  border-radius: 8px;
+  padding: 12px 16px 16px;
+  font-size: var(--help-fs-md);
+  line-height: 1.55;
 }
-/* The shared Markdown renderer, on Flat tokens for the article card. */
+.help__crumb {
+  margin: 0 0 4px;
+  font-size: var(--help-fs-xs);
+  color: var(--txt3);
+}
+.help__title {
+  margin: 0 0 8px;
+  font-size: var(--help-fs-title);
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--head);
+}
+/* The shared Markdown renderer, on Flat tokens. */
 .help__article .md {
   color: var(--head);
 }
 .help__article .md h2,
 .help__article .md h3 {
+  font-size: var(--help-fs-h3);
+  margin: 16px 0 8px;
   color: var(--head);
 }
 .help__article .md a {
@@ -350,82 +469,93 @@
   background: none;
 }
 .help__empty {
-  color: var(--txt3);
-  font-size: 12px;
+  color: var(--txt2);
+  font-size: var(--help-fs-md);
 }
 
-/* Per-part help actions (#207): a kevsrobots.com guide link + "open example".
-   Secondary buttons; the guide is a link out, so its ink is green. */
+/* Per-part help actions (#207): secondary buttons; the guide link is green. */
 .help__part-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0 0 0.9rem;
+  gap: 8px;
+  margin: 0 0 16px;
 }
-.help__guide,
-.help__example {
+.help__secondary {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.34rem 0.6rem;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 600;
+  min-height: 28px;
+  padding: 0 8px;
+  font: 600 var(--help-fs-sm) var(--font-ui);
   color: var(--head);
   background: var(--card);
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
   cursor: pointer;
 }
-.help__guide {
+.help__secondary--link {
   color: var(--greentext);
 }
-.help__guide:hover,
-.help__example:hover {
+.help__secondary:hover {
   background: var(--panel2);
 }
 
-/* Link to the full online docs (docs.snakie.org) and What's new: a footer in
-   the contents view and after each article. Links, so green ink on a plain
-   secondary button. */
-.help__docs {
+/* "Learn it step by step" (#1514). */
+.help__lesson {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: calc(100% - 16px);
-  box-sizing: border-box;
-  margin: 0.55rem 8px 0;
-  padding: 0.42rem 0.6rem;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 8px 12px;
+  font-size: var(--help-fs-sm);
+  color: var(--txt2);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+}
+.help__lesson b {
+  font-size: var(--help-fs-md);
+  color: var(--head);
+}
+.help__lesson .help__inline-link {
+  margin-top: 4px;
+}
+
+/* Next page in the group: the one forward step, green because it is pressable. */
+.help__next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 8px 8px;
+  font: 600 var(--help-fs-md) var(--font-ui);
   color: var(--greentext);
-  background: transparent;
+  background: var(--card);
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
   cursor: pointer;
 }
-.help__docs:hover {
+.help__next small {
+  font-weight: 400;
+  font-size: var(--help-fs-xs);
+  color: var(--txt3);
+}
+.help__next:hover {
   background: var(--panel2);
 }
-.help__article .help__docs {
-  width: 100%;
-  margin-left: 0;
-  margin-right: 0;
-}
-.help__docs--article {
-  margin-top: 1.2rem;
+.help__docs-link {
+  display: block;
+  margin-top: 12px;
+  font-size: var(--help-fs-sm);
 }
 
-/* App version at the foot of the panel — small + muted, but readable in both
-   themes (handy to include in a bug screenshot). */
-.help__version {
-  margin-top: 0.5rem;
-  text-align: center;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  color: var(--txt3);
-  user-select: text;
+/* Comfortable density: bigger rows and targets (type grows via the tokens). */
+:root[data-density='comfortable'] .help__group,
+:root[data-density='comfortable'] .help__subhead,
+:root[data-density='comfortable'] .help__row,
+:root[data-density='comfortable'] .help__link,
+:root[data-density='comfortable'] .help__search {
+  min-height: 40px;
 }

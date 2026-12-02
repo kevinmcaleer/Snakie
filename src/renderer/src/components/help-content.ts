@@ -1,8 +1,8 @@
 /**
- * HELP LIBRARY content model — a TechNet-style document tree.
+ * HELP content model (epic #1508): the contents the Help panel lists.
  *
- * Static contents (Getting Started · Reference · Instruments) plus a runtime
- * "In This Project" section built by {@link detectProjectParts} from the active
+ * Static contents (Getting started · Reference · Instruments) plus a runtime
+ * "In this project" section built by {@link detectProjectParts} from the active
  * file's hardware usage. Article bodies live in {@link ./help-articles}.
  *
  * ## Dialect (#763, epic #209)
@@ -81,11 +81,11 @@ const REFACTOR_BOOKS: {
   title: string
   scope?: DialectScope
 }[] = [
-  { category: 'control-flow', id: 'refactor-control-flow', title: 'Nesting & control flow' },
-  { category: 'conditionals', id: 'refactor-conditionals', title: 'Conditionals & constants' },
-  { category: 'loops', id: 'refactor-loops', title: 'Loops & data' },
-  { category: 'extraction', id: 'refactor-extraction', title: 'Extracting & naming' },
-  { category: 'functions', id: 'refactor-functions', title: 'Functions, classes & resources' },
+  { category: 'control-flow', id: 'refactor-control-flow', title: 'Nesting and control flow' },
+  { category: 'conditionals', id: 'refactor-conditionals', title: 'Conditionals and constants' },
+  { category: 'loops', id: 'refactor-loops', title: 'Loops and data' },
+  { category: 'extraction', id: 'refactor-extraction', title: 'Extracting and naming' },
+  { category: 'functions', id: 'refactor-functions', title: 'Functions, classes and resources' },
   // These two are not "MicroPython flavoured advice" — they are advice that only
   // exists on MicroPython. `const()` is a compiler feature CircuitPython has no
   // equivalent of, `ticks_diff` is a MicroPython API, and viper and PIO are not
@@ -178,7 +178,7 @@ export const HELP_SECTIONS: HelpNode[] = [
   {
     id: 'getting-started',
     kind: 'section',
-    title: 'Getting Started',
+    title: 'Getting started',
     accent: A.gettingStarted,
     children: [
       { id: 'gs-connect', kind: 'article', title: 'Connect your board', accent: '#3f74ad' },
@@ -188,14 +188,14 @@ export const HELP_SECTIONS: HelpNode[] = [
       {
         id: 'gs-run',
         kind: 'article',
-        title: 'Write & run code',
+        title: 'Write and run code',
         accent: '#37a04f',
         scope: 'micropython'
       },
       {
         id: 'cp-code-py',
         kind: 'article',
-        title: 'Write & run code (code.py)',
+        title: 'Write and run code (code.py)',
         accent: '#37a04f',
         scope: 'circuitpython'
       },
@@ -207,8 +207,8 @@ export const HELP_SECTIONS: HelpNode[] = [
         scope: 'circuitpython'
       },
       { id: 'gs-instruments', kind: 'article', title: 'Using instruments', accent: '#8b5fc0' },
-      { id: 'gs-board-view', kind: 'article', title: 'The Board View', accent: '#2f7c70' },
-      { id: 'gs-files', kind: 'article', title: 'Files & sync', accent: '#c07a2a' },
+      { id: 'gs-board-view', kind: 'article', title: 'The board view', accent: '#2f7c70' },
+      { id: 'gs-files', kind: 'article', title: 'Files and sync', accent: '#c07a2a' },
       {
         id: 'gs-firmware',
         kind: 'article',
@@ -237,9 +237,9 @@ export const HELP_SECTIONS: HelpNode[] = [
         accent: '#3f74ad',
         scope: 'circuitpython'
       },
-      { id: 'gs-validation', kind: 'article', title: 'Problems & validation', accent: '#b58a2e' },
+      { id: 'gs-validation', kind: 'article', title: 'Problems and validation', accent: '#b58a2e' },
       { id: 'gs-git', kind: 'article', title: 'Version control (Git)', accent: '#37884a' },
-      { id: 'gs-chat', kind: 'article', title: 'AI chat & autocomplete', accent: '#8b5fc0' },
+      { id: 'gs-chat', kind: 'article', title: 'AI chat and autocomplete', accent: '#8b5fc0' },
       { id: 'gs-updater', kind: 'article', title: 'Keeping Snakie up to date', accent: '#8a7f62' }
     ]
   },
@@ -270,13 +270,13 @@ export const HELP_SECTIONS: HelpNode[] = [
       {
         id: 'ref-python',
         kind: 'section',
-        title: 'Python Language',
+        title: 'Python reference',
         accent: A.language,
         children: [
-          { id: 'ref-print', kind: 'article', title: 'print & the REPL', accent: A.page },
+          { id: 'ref-print', kind: 'article', title: 'print and the REPL', accent: A.page },
           { id: 'ref-flow', kind: 'article', title: 'Control flow', accent: A.page },
           { id: 'ref-functions', kind: 'article', title: 'Functions', accent: A.page },
-          { id: 'ref-types', kind: 'article', title: 'Values & types', accent: A.page },
+          { id: 'ref-types', kind: 'article', title: 'Values and types', accent: A.page },
           // The Dictionaries drawer (#1120, epic #1119) — a whole category that
           // did not exist, so the reference gets a page of its own rather than
           // a paragraph inside "Values & types".
@@ -287,10 +287,10 @@ export const HELP_SECTIONS: HelpNode[] = [
           // BECAUSE of MicroPython: a status register is the first place most
           // learners meet `&`, and the Maths drawer's bitwise blocks all point
           // at this page.
-          { id: 'ref-bits', kind: 'article', title: 'Bits & bitwise maths', accent: A.page },
+          { id: 'ref-bits', kind: 'article', title: 'Bits and bitwise maths', accent: A.page },
           { id: 'ref-classes', kind: 'article', title: 'Classes', accent: A.page },
-          { id: 'ref-exceptions', kind: 'article', title: 'Errors & exceptions', accent: A.page },
-          { id: 'ref-imports', kind: 'article', title: 'Imports & modules', accent: A.page },
+          { id: 'ref-exceptions', kind: 'article', title: 'Errors and exceptions', accent: A.page },
+          { id: 'ref-imports', kind: 'article', title: 'Imports and modules', accent: A.page },
           // Files and `with` (#1132, epic #1119). It sits in the plain-Python
           // section because `open` is core to both runtimes — but it carries
           // CircuitPython's read-only filesystem in a section of its own,
@@ -316,11 +316,11 @@ export const HELP_SECTIONS: HelpNode[] = [
       {
         id: 'ref-micropython',
         kind: 'section',
-        title: 'MicroPython Hardware',
+        title: 'MicroPython hardware',
         accent: A.micropython,
         scope: 'micropython',
         children: [
-          { id: 'ref-pins', kind: 'article', title: 'Pins & GPIO', accent: A.page },
+          { id: 'ref-pins', kind: 'article', title: 'Pins and GPIO', accent: A.page },
           { id: 'ref-timing', kind: 'article', title: 'Timing', accent: A.page },
           { id: 'ref-i2c', kind: 'article', title: 'I²C', accent: A.page },
           { id: 'ref-spi', kind: 'article', title: 'SPI', accent: A.page },
@@ -331,15 +331,20 @@ export const HELP_SECTIONS: HelpNode[] = [
       {
         id: 'ref-circuitpython',
         kind: 'section',
-        title: 'CircuitPython Hardware',
+        title: 'CircuitPython hardware',
         accent: A.circuitpython,
         scope: 'circuitpython',
         children: [
           { id: 'cp-board', kind: 'article', title: 'board — this board’s pins', accent: A.page },
-          { id: 'cp-digitalio', kind: 'article', title: 'Pins & GPIO (digitalio)', accent: A.page },
+          {
+            id: 'cp-digitalio',
+            kind: 'article',
+            title: 'Pins and GPIO (digitalio)',
+            accent: A.page
+          },
           { id: 'cp-analogio', kind: 'article', title: 'Analogue (analogio)', accent: A.page },
           { id: 'cp-pwmio', kind: 'article', title: 'PWM (pwmio)', accent: A.page },
-          { id: 'cp-busio', kind: 'article', title: 'I²C, SPI & UART (busio)', accent: A.page },
+          { id: 'cp-busio', kind: 'article', title: 'I²C, SPI and UART (busio)', accent: A.page },
           { id: 'cp-timing', kind: 'article', title: 'Timing', accent: A.page },
           {
             id: 'cp-from-micropython',
@@ -352,7 +357,7 @@ export const HELP_SECTIONS: HelpNode[] = [
       {
         id: 'ref-pinouts',
         kind: 'section',
-        title: 'Pinouts',
+        title: 'Board pinouts',
         accent: A.pinouts,
         children: [{ id: 'ref-pinout', kind: 'article', title: 'Board pinouts', accent: A.page }]
       }
@@ -364,22 +369,74 @@ export const HELP_SECTIONS: HelpNode[] = [
     // goes wrong, which is worth reading before you hit the problem.
     id: 'refactoring',
     kind: 'collection',
-    title: 'Refactoring',
+    title: 'Refactoring tips',
     accent: A.reference,
     children: refactorSections()
   }
 ]
 
-/** Node ids that start EXPANDED (the rest collapse). */
-export const DEFAULT_EXPANDED = new Set([
-  'in-this-project',
-  'getting-started',
-  'instruments',
-  'reference',
-  'ref-python',
-  'ref-micropython',
-  'ref-circuitpython'
-])
+/** Node ids that start EXPANDED (the rest collapse): the reader's own parts and
+ *  the getting-started pages; the reference opens when asked (#1511). */
+export const DEFAULT_EXPANDED = new Set(['in-this-project', 'getting-started'])
+
+/**
+ * The contents as the panel lists them (#1511): plain groups, one level. The
+ * Reference collection is a filing detail, so its books (Python reference,
+ * MicroPython hardware, Board pinouts…) become top-level groups of their own;
+ * a book with a single page (pinouts) is that page's group all the same.
+ */
+export function contentsGroups(tree: HelpNode[]): HelpNode[] {
+  return tree.flatMap((n) => (n.id === 'reference' && n.children ? n.children : [n]))
+}
+
+/**
+ * The docs.snakie.org guide that goes deeper than a Help page (#1513). Help
+ * keeps the short answer; the guide is the long form. Paths are the docs site's
+ * page paths (MkDocs directory URLs). A page with no guide links to the docs home.
+ */
+export const DOCS_PAGES: Record<string, string> = {
+  'gs-connect': 'guides/connect-board/',
+  'gs-run': 'guides/run-and-stop/',
+  'cp-code-py': 'guides/run-and-stop/',
+  'gs-board-view': 'guides/board-view/',
+  'gs-files': 'guides/manage-files/',
+  'gs-firmware': 'guides/flash-firmware/',
+  'cp-firmware': 'guides/flash-firmware/',
+  'gs-packages': 'guides/install-packages/',
+  'cp-libraries': 'guides/install-packages/',
+  'gs-git': 'guides/version-control/',
+  'gs-instruments': 'guides/instruments/',
+  'gs-chat': 'guides/code-help/',
+  'gs-updater': 'get-started/install/',
+  'ref-pinout': 'reference/supported-boards/',
+  'inst-poses': 'guides/motion-studio/',
+  'inst-servo': 'tutorials/pose-and-drive-a-servo/',
+  'inst-plotter': 'tutorials/plot-a-sensor/'
+}
+
+/**
+ * Lessons that teach what a Help page explains (#1514). Help answers "how do I"
+ * and "what is"; a lesson walks you through it. Keyed by article id, naming the
+ * course and the lesson by TITLE so a reordered course still resolves (and a
+ * test fails loudly when a lesson is renamed).
+ */
+export const RELATED_LESSONS: Record<string, { course: string; lesson: string }> = {
+  'gs-connect': { course: 'robotics', lesson: 'Meet the virtual board' },
+  'gs-run': { course: 'beginner', lesson: 'Hello, Snakie' },
+  'gs-board-view': { course: 'robotics', lesson: 'See your board' },
+  'ref-print': { course: 'beginner', lesson: 'Hello, Snakie' },
+  'ref-flow': { course: 'beginner', lesson: 'Making decisions' },
+  'ref-functions': { course: 'beginner', lesson: 'Functions' },
+  'ref-types': { course: 'beginner', lesson: 'Variables' },
+  'ref-pins': { course: 'beginner', lesson: 'Talking to pins' },
+  'ref-timing': { course: 'beginner', lesson: 'while and sleep' },
+  'ref-pwm': { course: 'robotics', lesson: 'Fading with PWM' },
+  'inst-servo': { course: 'robotics', lesson: 'Drive a servo' },
+  'inst-buzzer': { course: 'robotics', lesson: 'Make some noise' },
+  'inst-plotter': { course: 'robotics', lesson: 'Plot a sensor' },
+  'inst-meter': { course: 'robotics', lesson: 'The multimeter' },
+  'inst-poses': { course: 'urdf', lesson: 'Save a pose' }
+}
 
 /**
  * The contents as one runtime sees them.
@@ -449,6 +506,12 @@ export interface ProjectPart {
   meta: string
   accent: string
   live: boolean
+  /**
+   * Where the part is (#1515): `both` = placed on the board and used in the
+   * code, `code` = imported but not placed yet, `board` = placed but not in the
+   * code yet. Each state says so in words and offers the next step.
+   */
+  state: 'both' | 'code' | 'board'
   /** True when the caret is on the line that uses it. */
   atCursor: boolean
 }
@@ -487,6 +550,7 @@ export function detectProjectParts(
         const used = toks.some((t) => new RegExp(`\\b(?:import|from)\\s+${t}\\b`).test(lower))
         if (!used || seen.has(part.id)) continue
         seen.add(part.id)
+        const onBoard = (placed ?? []).some((rp) => rp.part === part.id)
         out.push({
           part,
           articleId: `part-${part.id}`,
@@ -494,6 +558,7 @@ export function detectProjectParts(
           meta: part.library?.module ?? part.id,
           accent: part.pcbColor || A.project,
           live: true,
+          state: onBoard ? 'both' : 'code',
           atCursor: toks.some((t) => curLower.includes(t))
         })
       }
@@ -512,6 +577,7 @@ export function detectProjectParts(
       meta: 'on the board',
       accent: part.pcbColor || A.project,
       live: false,
+      state: 'board',
       atCursor: false
     })
   }

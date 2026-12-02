@@ -131,13 +131,16 @@
   left: 6px;
   width: min(320px, 86vw);
   flex: none !important;
-  z-index: 20;
+  /* Above everything that floats inside the editor column at z 20 (the
+     Welcome tab, the floating board), or a later sibling wins the tie and
+     draws over the drawer (#1509). */
+  z-index: 30;
   filter: drop-shadow(8px 0 18px rgba(40, 30, 10, 0.22));
 }
 .shell__scrim {
   position: absolute;
   inset: 0;
-  z-index: 19;
+  z-index: 29;
   padding: 0;
   border: none;
   background: rgba(30, 25, 10, 0.32);
@@ -228,7 +231,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  z-index: 21;
+  z-index: 31;
 }
 .shell[data-size='phone'][data-menu-open][data-files-open]
   .shell__panels
