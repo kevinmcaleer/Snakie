@@ -3,6 +3,8 @@ import { BUILTIN_BOARDS } from '../src/renderer/src/components/board-defs'
 import {
   boardLedSpot,
   isBoardLedPin,
+  ledGlowOpacity,
+  liveLedLevel,
   liveLedOn,
   PHOTO_LED_SPOTS,
   scrollToCentre
@@ -48,6 +50,37 @@ describe("the board's own LED, live (#1362)", () => {
     expect(liveLedOn([ev('LED', 1)], PICO2W)).toBe(true)
     expect(liveLedOn([ev('LED', 1), ev('LED', 0)], PICO2W)).toBe(false)
     expect(liveLedOn([ev('LED', 3000, 'w')], PICO2W)).toBe(true)
+  })
+
+  it('dims the LED to the PWM duty, and keeps on/off at full brightness', () => {
+    expect(liveLedLevel([], PICO2W)).toBeNull()
+    expect(liveLedLevel([ev('LED', 1)], PICO2W)).toBe(1)
+    expect(liveLedLevel([ev('LED', 0)], PICO2W)).toBe(0)
+    // led.duty_u16(duty) in the fade example.
+    expect(liveLedLevel([ev('LED', 0, 'w')], PICO2W)).toBe(0)
+    expect(liveLedLevel([ev('LED', 16384, 'w')], PICO2W)).toBeCloseTo(0.25, 3)
+    expect(liveLedLevel([ev('LED', 65535, 'w')], PICO2W)).toBe(1)
+    // A PWM fade, then the program goes back to plain on: full again.
+    expect(liveLedLevel([ev('LED', 2048, 'w'), ev('LED', 1)], PICO2W)).toBe(1)
+    // Out-of-range duties are clamped, not drawn brighter than full.
+    expect(liveLedLevel([ev('LED', 99999, 'w')], PICO2W)).toBe(1)
+    // A dim duty still counts as on.
+    expect(liveLedOn([ev('LED', 2048, 'w')], PICO2W)).toBe(true)
+    expect(liveLedOn([ev('LED', 0, 'w')], PICO2W)).toBe(false)
+  })
+
+  it('draws the glow on a perceptual curve, rising with the duty', () => {
+    expect(ledGlowOpacity(0)).toBe(0)
+    expect(ledGlowOpacity(1)).toBe(1)
+    // A quarter duty looks about half as bright, not a quarter.
+    expect(ledGlowOpacity(0.25)).toBeGreaterThan(0.5)
+    expect(ledGlowOpacity(0.25)).toBeLessThan(0.6)
+    let prev = 0
+    for (let d = 0.05; d <= 1; d += 0.05) {
+      const o = ledGlowOpacity(d)
+      expect(o).toBeGreaterThan(prev)
+      prev = o
+    }
   })
 
   it('places the LED on the photo of a Pico, and on the stylised board otherwise', () => {
