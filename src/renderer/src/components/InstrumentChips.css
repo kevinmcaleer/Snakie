@@ -289,3 +289,22 @@
 .csheet__bar > .vbadge {
   margin-left: auto;
 }
+
+/* The Data logger chip while it records: a blinking dot beside the row count. */
+.ichip__rec {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ichip__rec {
+    animation: ichip-rec 1.2s steps(2, start) infinite;
+  }
+}
+@keyframes ichip-rec {
+  50% {
+    opacity: 0.25;
+  }
+}

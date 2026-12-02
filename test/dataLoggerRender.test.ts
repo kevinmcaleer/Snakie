@@ -22,7 +22,10 @@ describe('Data Logger instrument (#242)', () => {
     expect(html).toContain('Nothing logged yet')
     expect(html).toContain('inst.plot')
     // …but the RECORD button is present so you can arm before any telemetry.
-    expect(html).toContain('● REC')
+    expect(html).toContain('● Record')
+    // …and Save is live too (it explains itself when there is nothing to save).
+    expect(html).not.toContain('disabled')
+    expect(html).toContain('What to record')
     expect(html).toContain('dlog__paper--empty')
   })
 
@@ -36,8 +39,7 @@ describe('Data Logger instrument (#242)', () => {
     )
     // Printer chrome + tractor-feed paper.
     expect(html).toContain('dlog__paper')
-    expect(html).toContain('DMP-242')
-    expect(html).toContain('TEAR OFF')
+    expect(html).toContain('Save spreadsheet')
     // A strip-chart trace rendered for a series.
     expect(html).toContain('dlog__trace')
     // Printed value rows carry the short series names.

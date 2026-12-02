@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import './Plotter.css'
 import { parseLine } from './Plotter.parse'
 import { isTelemetry, parseTelemetry } from './instrument-telemetry'
@@ -73,7 +73,12 @@ interface Series {
 
 const decoder = new TextDecoder()
 
-export function Plotter(): JSX.Element {
+export function Plotter({
+  actions
+}: {
+  /** Extra buttons for the footer row, before Clear (Record this). */
+  actions?: ReactNode
+} = {}): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Legend mirror of the live series (name + colour) for React rendering. The
   // authoritative sample data lives in the ref so high-rate streams don't spam
@@ -430,25 +435,28 @@ export function Plotter(): JSX.Element {
           )}
         </div>
         {/* Inside the screen, so the card is no taller than the chart. */}
-        <button
-          type="button"
-          className="plotter__clear"
-          onClick={handleClear}
-          title="Clear the plot buffer"
-          aria-label="Clear the plot buffer"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path
-              d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          Clear
-        </button>
+        <div className="plotter__tools">
+          {actions}
+          <button
+            type="button"
+            className="plotter__clear"
+            onClick={handleClear}
+            title="Clear the plot buffer"
+            aria-label="Clear the plot buffer"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Clear
+          </button>
+        </div>
         {legend.length > 0 && (
           <div className="plotter__status" aria-live="polite">
             {status}

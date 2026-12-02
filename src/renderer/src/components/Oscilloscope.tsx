@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { InstrumentWindow, PhosphorScreen, SourceSlot, type FloatProps } from './InstrumentWindow'
 import { InstrumentRequirement } from './InstrumentRequirement'
+import { RecordThis } from './RecordThis'
 import {
   formatDuty,
   formatFreq,
@@ -80,6 +81,8 @@ export interface OscilloscopeProps {
   onClose?: () => void
   /** Floating-placement props (drag handlers + position); absent when docked. */
   float?: FloatProps
+  /** Show the Record this footer (the main window's cards, where the logger lives). */
+  recordable?: boolean
 }
 
 /** A short `GP<pin>` label for a connection's first pin (used in pills/labels). */
@@ -101,7 +104,8 @@ export function Oscilloscope({
   onToggleDock,
   docked = true,
   onClose,
-  float
+  float,
+  recordable = false
 }: OscilloscopeProps): JSX.Element {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [running, setRunning] = useState(true)
@@ -180,6 +184,7 @@ export function Oscilloscope({
       docked={docked}
       onClose={onClose}
       {...float}
+      footer={recordable ? <RecordThis source="scope" what="this signal" /> : undefined}
     >
       <PhosphorScreen className="osc__screen">
         <svg

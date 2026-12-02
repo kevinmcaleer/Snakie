@@ -16,6 +16,7 @@ import {
 import { Oscilloscope } from './Oscilloscope'
 import { Multimeter } from './Multimeter'
 import { Plotter } from './Plotter'
+import { RecordThis } from './RecordThis'
 import { PlaceholderInstrument } from './PlaceholderInstrument'
 import { GamepadInstrument } from './GamepadInstrument'
 import { RangeInstrument } from './RangeInstrument'
@@ -626,6 +627,7 @@ function renderInstrument(
         onSelectSource={(next) => args.onRetarget(next)}
         onToggleDock={args.onToggleDock}
         onClose={args.onClose}
+        recordable={args.docked}
       />
     )
   }
@@ -648,6 +650,7 @@ function renderInstrument(
       onSelectSource={(next) => args.onRetarget(next)}
       onToggleDock={args.onToggleDock}
       onClose={args.onClose}
+      recordable={args.docked}
     />
   )
 }
@@ -799,7 +802,7 @@ export function InstrumentDockRegion({
             onToggleDock={() => host.toggleSingletonDock('plotter')}
             onClose={() => onToggleVisible('plotter')}
           >
-            <Plotter />
+            <Plotter actions={<RecordThis source="plotter" inline />} />
           </InstrumentWindow>
         </DockItem>
       )}

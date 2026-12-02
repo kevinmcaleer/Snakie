@@ -1,10 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { InstrumentWindow, type FloatProps } from './InstrumentWindow'
 import { type InstrumentDef } from './instruments-registry'
-import { useTelemetryStream } from './instrument-telemetry-subscribe'
 import {
-  emptySession,
-  foldReading,
+  loggerSession,
+  loggerState,
+  setLoggerEverything,
+  startRecording,
+  stopRecording,
+  takeLoggerSheet,
+  toggleLoggerPick,
+  useLogger
+} from './logger-store'
+import {
+  LOG_SOURCES,
+  rowCount,
+  sourcesSeen,
   seriesKeys,
   seriesSamples,
   paperRows,
@@ -48,8 +58,8 @@ export interface DataLoggerProps {
   initialSession?: LogSession
 }
 
-/** How often the paper re-renders while recording (ms) — paint, not capture. */
-const PAINT_MS = 250
+/** The instruments that carry a Record this button; always in the list. */
+const RECORD_THIS_SOURCES = ['plotter', 'meter', 'scope']
 /** Printed-row cadence on the paper (ms of recording per printed line). */
 const PRINT_INTERVAL_MS = 1000
 /** Strip-chart box (viewBox units). */
@@ -66,41 +76,29 @@ export function DataLoggerInstrument({
   float,
   initialSession
 }: DataLoggerProps): JSX.Element {
-  // The recording session lives in a ref (high-rate capture must not re-render
-  // per sample); a paint tick bumps a few times a second to redraw the paper.
-  const sessionRef = useRef<LogSession>(initialSession ?? emptySession())
-  const startRef = useRef<number | null>(null)
-  const [recording, setRecording] = useState(false)
-  const [, setPaintTick] = useState(0)
-  // Bump each time we tear off, so a fresh empty session re-mounts cleanly.
-  const [sheet, setSheet] = useState(0)
-
-  useTelemetryStream(
-    useCallback(
-      (r) => {
-        if (!recording || startRef.current === null) return
-        foldReading(sessionRef.current, r, performance.now() - startRef.current)
-      },
-      [recording]
-    )
-  )
-
-  // Repaint the paper while recording.
-  useEffect(() => {
-    if (!recording) return
-    const id = window.setInterval(() => setPaintTick((t) => t + 1), PAINT_MS)
-    return () => window.clearInterval(id)
-  }, [recording])
+  // The recording lives in the shared logger store, so Record this on another
+  // instrument drives the same sheet and it keeps running while this card is
+  // closed. The store re-renders us a few times a second while it records.
+  const log = useLogger()
+  const recording = log.recording
+  const [nudge, setNudge] = useState<string | null>(null)
 
   const toggleRecord = useCallback((): void => {
-    setRecording((on) => {
-      if (!on && startRef.current === null) startRef.current = performance.now()
-      return !on
-    })
+    setNudge(null)
+    if (loggerState().recording) stopRecording()
+    else if (loggerState().picks !== 'all' && loggerState().picks.length === 0) {
+      setNudge('Tick something to record first, or Everything.')
+    } else startRecording()
   }, [])
 
   const tearOff = useCallback((): void => {
-    const csv = csvFor(sessionRef.current)
+    if (loggerSession().samples.length === 0) {
+      // Never a dead button: say what to do instead.
+      setNudge('Nothing recorded yet. Press Record, then run your program.')
+      return
+    }
+    setNudge(null)
+    const csv = csvFor(takeLoggerSheet())
     try {
       const stamp = new Date().toISOString().replace(/[:.]/g, '-')
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
@@ -111,24 +109,27 @@ export function DataLoggerInstrument({
       a.click()
       URL.revokeObjectURL(url)
     } catch {
-      // Download blocked (rare) — the session still resets below.
+      // Download blocked (rare): the sheet still starts fresh.
     }
-    sessionRef.current = emptySession()
-    startRef.current = null
-    setRecording(false)
-    setSheet((s) => s + 1)
   }, [])
 
-  const session = sessionRef.current
+  const session = initialSession ?? loggerSession()
+  const sheet = log.sheet
   const keys = seriesKeys(session)
   const hasData = session.samples.length > 0
   const duration = hasData ? session.samples[session.samples.length - 1].t : 0
   const rows = paperRows(session, PRINT_INTERVAL_MS)
-  const sourcePill = recording
-    ? `REC · ${keys.length} series · ${(duration / 1000).toFixed(0)}s`
-    : hasData
-      ? `${session.samples.length} samples`
-      : 'ready'
+  const rowTotal = initialSession ? rowCount(initialSession) : log.rows
+  const sourcePill = recording || hasData ? `${rowTotal} ${rowTotal === 1 ? 'row' : 'rows'}` : 'ready'
+  // The "What to record" list: the three instruments with a Record this button,
+  // plus any other instrument that is ticked or already has readings here.
+  const seen = sourcesSeen(session)
+  const options = LOG_SOURCES.filter(
+    (src) =>
+      RECORD_THIS_SOURCES.includes(src.id) ||
+      seen.includes(src.id) ||
+      (log.picks !== 'all' && log.picks.includes(src.id))
+  )
 
   // The empty state is NOT an early return: RECORD must always be reachable so
   // you can arm the logger BEFORE any telemetry arrives. The printer head is
@@ -149,27 +150,61 @@ export function DataLoggerInstrument({
         {/* The printer head: status lamp + the transport controls. */}
         <div className="dlog__head">
           <span className={`dlog__lamp${recording ? ' is-rec' : ''}`} aria-hidden="true" />
-          <span className="dlog__model">SNAKIE&nbsp;DMP-242</span>
           <div className="dlog__controls">
             <button
               type="button"
               className={`dlog__btn dlog__btn--rec${recording ? ' is-active' : ''}`}
               onClick={toggleRecord}
               aria-pressed={recording}
-              title={recording ? 'Pause recording' : 'Record telemetry'}
+              title={recording ? 'Stop recording' : 'Record what is ticked below'}
             >
-              {recording ? '❚❚ PAUSE' : '● REC'}
+              {recording ? '■ Stop' : hasData ? '● Record more' : '● Record'}
             </button>
             <button
               type="button"
               className="dlog__btn dlog__btn--tear"
               onClick={tearOff}
-              disabled={!hasData}
-              title="Tear off the page — export this session as CSV"
+              title="Save this sheet as a spreadsheet (CSV) and start a fresh one"
             >
-              ✂ TEAR OFF
+              Save spreadsheet
             </button>
           </div>
+        </div>
+
+        {/* What to record: Everything is all that the program sends; ticking an
+            instrument keeps just its readings (Record this ticks its own). */}
+        <div className="dlog__what" role="group" aria-label="What to record">
+          <span className="dlog__what-label">What to record</span>
+          <button
+            type="button"
+            className="dlog__pick"
+            aria-pressed={log.picks === 'all'}
+            onClick={() => {
+              setNudge(null)
+              setLoggerEverything(log.picks !== 'all')
+            }}
+          >
+            Everything
+          </button>
+          {options.map((src) => (
+            <button
+              key={src.id}
+              type="button"
+              className="dlog__pick"
+              aria-pressed={log.picks !== 'all' && log.picks.includes(src.id)}
+              onClick={() => {
+                setNudge(null)
+                toggleLoggerPick(src.id)
+              }}
+            >
+              {src.label}
+            </button>
+          ))}
+          {nudge && (
+            <span className="dlog__nudge" role="status">
+              {nudge}
+            </span>
+          )}
         </div>
 
         {/* Tractor-feed paper: sprocket holes down each edge, the strip-chart at
@@ -186,7 +221,8 @@ export function DataLoggerInstrument({
                   as a CSV.
                 </p>
                 <p className="dlog__hint-line">
-                  Press <strong>● REC</strong>, then stream some telemetry:
+                  Press <strong>Record this</strong> on the Plotter, or{' '}
+                  <strong>Record</strong> here, then run a program that sends readings:
                 </p>
                 <pre className="dlog__hint-code">
                   <code>{'import instruments as inst\n\ninst.plot(temp=t, light=l)\ninst.update()'}</code>
