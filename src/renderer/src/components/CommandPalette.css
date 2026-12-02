@@ -1,0 +1,264 @@
+/*
+ * Command palette (CommandPalette.tsx, #1460).
+ *
+ * Ordinary floating chrome in the Flat system: tokens only, so it reads on the
+ * parchment and the charcoal skin; a shadow because it floats; the selected
+ * row is the calm `--sel` chip; green only on the one button you press in the
+ * guidance view. Sized with the density tokens, so comfortable density gives
+ * 44px rows for touch.
+ */
+
+.cmdp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: max(8vh, 56px) 16px 16px;
+  background: var(--fl-scrim);
+}
+
+.cmdp {
+  display: flex;
+  flex-direction: column;
+  width: min(40rem, 100%);
+  max-height: min(32rem, calc(100vh - 6rem));
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--fl-border-strong, var(--border));
+  border-radius: 12px;
+  box-shadow: var(--fl-float-shadow, 0 8px 24px rgba(0, 0, 0, 0.25));
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+
+.cmdp__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmdp__glyph {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.cmdp__input {
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--d-control-h, 32px) + 12px);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(var(--d-btn-font) + 2px);
+}
+
+/* The search row is the focus: no second ring inside it. */
+.cmdp .cmdp__input:focus,
+.cmdp .cmdp__input:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border: 0;
+}
+
+.cmdp__input::placeholder {
+  color: var(--text-muted);
+}
+
+.cmdp__list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cmdp__head {
+  padding: 8px 8px 4px;
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cmdp__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--d-control-h, 32px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+:root[data-density='comfortable'] .cmdp__row {
+  min-height: 44px;
+}
+
+.cmdp__row--active {
+  background: var(--sel);
+  color: var(--sel-ink);
+  border-color: var(--sel-ring);
+}
+
+.cmdp__cat {
+  flex: none;
+  width: 6.5rem;
+  font-size: var(--d-btn-sm-font);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmdp__row--active .cmdp__cat,
+.cmdp__row--active .cmdp__sub {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.cmdp__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cmdp__title {
+  font-size: var(--d-btn-font);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmdp__title mark {
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--green);
+  text-underline-offset: 2px;
+}
+
+.cmdp__sub {
+  font-size: var(--d-btn-sm-font);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmdp__keys,
+.cmdp__foot kbd {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--d-status-font);
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+}
+
+.cmdp__row--active .cmdp__keys {
+  color: inherit;
+  border-color: var(--sel-ring);
+  background: transparent;
+}
+
+.cmdp__empty {
+  padding: 16px 8px;
+  font-size: var(--d-btn-font);
+  color: var(--text-muted);
+}
+
+.cmdp__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  font-size: var(--d-btn-sm-font);
+  color: var(--text-muted);
+}
+
+.cmdp__foot kbd {
+  margin-right: 4px;
+}
+
+.cmdp__foot-open {
+  margin-left: auto;
+}
+
+/* Read by screen readers, not shown. */
+.cmdp__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The guidance view: a command that can't run now, why, and what to do. */
+.cmdp__guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.cmdp__guide-kicker {
+  margin: 0;
+  font-size: var(--d-btn-sm-font);
+  color: var(--text-muted);
+}
+
+.cmdp__guide-title {
+  margin: 0;
+  font-size: calc(var(--d-btn-font) + 3px);
+  font-weight: 700;
+}
+
+.cmdp__guide-why {
+  margin: 0 0 8px;
+  font-size: var(--d-btn-font);
+  line-height: 1.45;
+}
+
+.cmdp__guide-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cmdp__guide-back {
+  margin-left: auto;
+}
+
+/* Phones: a sheet from the top, full width, and no keyboard legend (there is
+   no keyboard to press it on). */
+@media (max-width: 600px) {
+  .cmdp-overlay {
+    padding: 8px;
+  }
+  .cmdp {
+    max-height: calc(100dvh - 16px);
+  }
+  .cmdp__cat {
+    width: 4.5rem;
+  }
+  .cmdp__keys,
+  .cmdp__foot {
+    display: none;
+  }
+  .cmdp__row {
+    min-height: 44px;
+  }
+}

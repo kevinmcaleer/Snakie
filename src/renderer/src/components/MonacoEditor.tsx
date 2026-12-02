@@ -38,6 +38,7 @@ import { setActiveEditor, dispatchOpenFind } from './editorBridge'
 import { setFocusedIdentifier, setHoveredIdentifier } from './code-focus'
 import { CARET_MOVED_EVENT, type CaretMovedDetail } from '../lib/float-board'
 import { installEditorActions } from './editor-actions'
+import { trackPaletteEditor } from '../lib/command-palette'
 import { setCompletionDialect } from './micropython-completions'
 import { useHelpDialect } from '../hooks/useHelpDialect'
 import { validateFormat, formatKindForName } from './format-validate'
@@ -357,7 +358,12 @@ export function MonacoEditor(): JSX.Element {
     // Snakie's context-menu actions. The list lives in `editor-actions.ts` so
     // the blocks split's Python pane gets exactly the same menu — see the note
     // there for why it did not.
-    const actions = installEditorActions(editor, () => helpDialectRef.current)
+    const actions = [
+      ...installEditorActions(editor, () => helpDialectRef.current),
+      // The command palette (#1460) lists this editor's actions while it is
+      // the one last typed in, so Monaco's F1 palette isn't a second palette.
+      ...trackPaletteEditor(editor)
+    ]
 
     // Inline sprite thumbnails (#790): a `.spr` named in a string literal draws
     // itself beside the code, and clicking it opens that file in the Sprite

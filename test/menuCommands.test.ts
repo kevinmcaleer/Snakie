@@ -74,7 +74,8 @@ function deps(): {
     openSpriteEditor: () => rec.fired.push('openSpriteEditor'),
     openFind: () => rec.fired.push('openFind'),
     openSettings: () => rec.fired.push('openSettings'),
-    setDensity: (d: string) => rec.fired.push(`density:${d}`)
+    setDensity: (d: string) => rec.fired.push(`density:${d}`),
+    openCommandPalette: () => rec.fired.push('openCommandPalette')
   }
   return rec
 }
@@ -232,8 +233,14 @@ describe('menu state travelling back to the menu (#914)', () => {
   // whose break would be silent.
   it('AppShell publishes the menu state whenever any of it changes', () => {
     const shell = readFileSync('src/renderer/src/components/AppShell.tsx', 'utf8')
-    expect(shell).toMatch(/menu\.setState\(\s*menuStateFrom\(\{\s*workspace:\s*layout\.active/)
-    const at = shell.search(/menu\.setState\(/)
+    // The context is one memo (shared with the command palette, #1460), and
+    // the effect re-publishes whenever it changes.
+    expect(shell).toMatch(/menu\.setState\(menuStateFrom\(menuContext\)\)\s*\}, \[menuContext\]\)/)
+    const at = shell.search(/const menuContext = useMemo/)
+    expect(at).toBeGreaterThan(-1)
+    expect(shell.slice(at)).toMatch(
+      /^const menuContext = useMemo<MenuContext>\(\s*\(\) => \(\{\s*workspace:\s*layout\.active/
+    )
     const effect = shell.slice(at, shell.indexOf('])', at) + 2)
     // Every input re-publishes, or that part of the menu freezes at whatever it
     // was on first render: the workspace tick (#916), and since #915 the file

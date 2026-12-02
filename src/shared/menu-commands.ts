@@ -107,6 +107,7 @@ export type RendererMenuCommand =
   | 'help.whatsNew'
   | 'help.welcome'
   | 'help.chooseRole'
+  | 'view.commandPalette'
   | WorkspaceMenuCommand
   | DensityMenuCommand
   | RecentFolderMenuCommand
@@ -138,6 +139,7 @@ export const RENDERER_MENU_COMMANDS: readonly RendererMenuCommand[] = [
   'tools.spriteEditor',
   'tools.find',
   'tools.settings',
+  'view.commandPalette',
   ...WORKSPACE_IDS.map(workspaceMenuCommand),
   'help.welcome',
   'help.chooseRole',

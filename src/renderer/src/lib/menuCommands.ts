@@ -48,6 +48,8 @@ export interface MenuCommandDeps {
    *  to the renderer — `fs.openFolderDialog` is what turns a chosen directory
    *  into the workspace's `currentFolder` — so the menu only pulls the trigger. */
   openFolder: () => void
+  /** Open the command palette (#1460): every command, searchable. */
+  openCommandPalette: () => void
   /** Show the keyboard-shortcut cheatsheet (#920). The sheet is generated from
    *  the menu template, so this only has to raise it. */
   showShortcuts: () => void
@@ -168,7 +170,8 @@ export function menuCommandHandlers(
     'help.whatsNew': () => deps.showWhatsNew(),
     'help.welcome': () => deps.showWelcome(),
     'help.chooseRole': () => deps.chooseRole(),
-    'help.shortcuts': () => deps.showShortcuts()
+    'help.shortcuts': () => deps.showShortcuts(),
+    'view.commandPalette': () => deps.openCommandPalette()
   } as Record<RendererMenuCommand, () => void>
   // Derived from the slot list, like the workspaces below: the submenu's ids are
   // fixed and its labels come from the renderer's state, so a ninth slot is one
