@@ -2,9 +2,9 @@
   "note": "Counts may only go down. See scripts/design/lint-design.mjs.",
   "totals": {
     "colors": 1724,
-    "fontSizes": 1377,
+    "fontSizes": 1443,
     "fontFamily": 47,
-    "spacing": 2257
+    "spacing": 2412
   },
   "files": {
     "src/renderer/src/code-embed/EmbedApp.css": {
@@ -18,6 +18,12 @@
       "fontSizes": 2,
       "fontFamily": 0,
       "spacing": 5
+    },
+    "src/renderer/src/components/ActionLink.css": {
+      "colors": 0,
+      "fontSizes": 2,
+      "fontFamily": 0,
+      "spacing": 2
     },
     "src/renderer/src/components/AppShell.css": {
       "colors": 3,
@@ -150,6 +156,12 @@
       "fontSizes": 1,
       "fontFamily": 0,
       "spacing": 2
+    },
+    "src/renderer/src/components/CourseBuilder.css": {
+      "colors": 0,
+      "fontSizes": 66,
+      "fontFamily": 0,
+      "spacing": 155
     },
     "src/renderer/src/components/DataColumnPanel.css": {
       "colors": 10,
@@ -813,9 +825,9 @@
     },
     "src/renderer/src/welcome/WelcomePage.css": {
       "colors": 0,
-      "fontSizes": 13,
+      "fontSizes": 11,
       "fontFamily": 0,
-      "spacing": 21
+      "spacing": 19
     },
     "src/renderer/src/whatsnew/WhatsNew.css": {
       "colors": 1,

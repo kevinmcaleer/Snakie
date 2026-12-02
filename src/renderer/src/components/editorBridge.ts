@@ -50,6 +50,13 @@ export function dispatchOpenHelp(articleId: string): void {
   window.dispatchEvent(new CustomEvent<HelpEventDetail>(HELP_EVENT, { detail: { articleId } }))
 }
 
+/** Open the keyboard shortcuts sheet from anywhere (Help's "More" links, #1510). */
+export const SHORTCUTS_EVENT = 'snakie:show-shortcuts'
+
+export function dispatchShowShortcuts(): void {
+  window.dispatchEvent(new CustomEvent(SHORTCUTS_EVENT))
+}
+
 /** Cross-panel "open this side panel" event (#1392): the Welcome tab's action
  *  links open Learn, Packages, Files or Help this way. */
 export const OPEN_VIEW_EVENT = 'snakie:open-view'

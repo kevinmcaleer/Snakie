@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type JSX,
+  type ReactNode,
   type PointerEvent as ReactPointerEvent
 } from 'react'
 import { parsePins, PIN_TYPE_COLOR, PIN_TYPE_TAG } from './parse-pins'
@@ -233,13 +234,16 @@ export function MiniBoardView({
   isPython,
   onPopOut,
   onSummary,
-  fitBoth = false
+  fitBoth = false,
+  lead
 }: {
   source: string
   isPython: boolean
   /** Fit the whole board in a large viewer (#1404): at 1× it fits the width AND
    *  the height, and a run doesn't zoom in on the LED (it is already big). */
   fitBoth?: boolean
+  /** Shown first in the head row: the big viewer puts its Board / 3D toggle here. */
+  lead?: ReactNode
   /** Reports the board's name, whether it is simulated and its live LED, for
    *  the floating board's chip (#1403), which shows them without the board. */
   onSummary?: (summary: BoardSummary) => void
@@ -769,6 +773,7 @@ export function MiniBoardView({
   return (
     <section className="mini-board" aria-label="Board pins in use">
       <div className="mini-board__head">
+        {lead}
         {/* Pick the microcontroller right where its name shows. Broadcasts the
             choice (via main) so the full Board Viewer follows, and persists it. */}
         <select

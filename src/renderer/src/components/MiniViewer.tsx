@@ -30,28 +30,34 @@ export function MiniViewer({
   const { switchWorkspace } = useWorkspaceLayout()
   const [mode, setMode] = useLocalStorage<'board' | '3d'>('snakie.miniViewer.mode', 'board')
 
+  const seg = (
+    <div className="miniviewer__seg" role="group" aria-label="Mini viewer">
+      <button
+        type="button"
+        className={`miniviewer__seg-btn${mode === 'board' ? ' is-active' : ''}`}
+        aria-pressed={mode === 'board'}
+        onClick={() => setMode('board')}
+      >
+        Board
+      </button>
+      <button
+        type="button"
+        className={`miniviewer__seg-btn${mode === '3d' ? ' is-active' : ''}`}
+        aria-pressed={mode === '3d'}
+        onClick={() => setMode('3d')}
+      >
+        3D
+      </button>
+    </div>
+  )
+
+  // In the big viewer (the console's Board tab and the phone's sheet) the
+  // toggle shares the board's own row (picker, Virtual chip, pop-out) so the
+  // board gets that height back. In 3D it floats top-left over the scene.
   return (
-    <div className={`miniviewer miniviewer--${mode}`}>
-      <div className="miniviewer__head">
-        <div className="miniviewer__seg" role="group" aria-label="Mini viewer">
-          <button
-            type="button"
-            className={`miniviewer__seg-btn${mode === 'board' ? ' is-active' : ''}`}
-            aria-pressed={mode === 'board'}
-            onClick={() => setMode('board')}
-          >
-            Board
-          </button>
-          <button
-            type="button"
-            className={`miniviewer__seg-btn${mode === '3d' ? ' is-active' : ''}`}
-            aria-pressed={mode === '3d'}
-            onClick={() => setMode('3d')}
-          >
-            3D
-          </button>
-        </div>
-      </div>
+    <div className={`miniviewer miniviewer--${mode}${large ? ' miniviewer--large' : ''}`}>
+      {!large && <div className="miniviewer__head">{seg}</div>}
+      {large && mode === '3d' && <div className="miniviewer__head miniviewer__head--float">{seg}</div>}
       <div className="miniviewer__body">
         {/* Each mini viewer's own pop-out button switches to the matching full
             workspace (Board → Electronics, 3D → Build) — no standalone window. */}
@@ -60,6 +66,7 @@ export function MiniViewer({
             source={source}
             isPython={isPython}
             fitBoth={large}
+            lead={large ? seg : undefined}
             onPopOut={() => switchWorkspace('board')}
           />
         ) : (

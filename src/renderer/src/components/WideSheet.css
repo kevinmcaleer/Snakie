@@ -1,0 +1,125 @@
+/* The wide-screen console as a pull-up sheet (see WideSheet.tsx). Its rounded
+   top reaches WIDE_SHEET_OVERLAP (16px) up over the code, so the console's RRP
+   panel lets it out, and the console card fills the sheet. Dark in both skins,
+   like the phone's sheet and the console itself. */
+:root {
+  /* Ink on the sheet's dark bar, the same in both skins (the console stays dark). */
+  --wsheet-ink: #b9bdb2;
+  --wsheet-ink-hi: #eef0e8;
+  --wsheet-ink-on: #ffffff;
+  --wsheet-hover: rgba(255, 255, 255, 0.06);
+  --wsheet-on: rgba(255, 255, 255, 0.1);
+  --wsheet-line: rgba(255, 255, 255, 0.14);
+  --wsheet-grip: #6f7266;
+  --wsheet-grip-hi: #a7aa9d;
+  --wsheet-shadow: 0 -8px 24px rgba(30, 25, 10, 0.18), 0 -1px 4px rgba(30, 25, 10, 0.1);
+}
+.shell[data-size='wide'] .shell__vgroup > [data-panel-id]:last-of-type {
+  overflow: visible !important;
+  z-index: 2;
+}
+.wsheet {
+  position: absolute;
+  inset: -16px 0 0 0;
+}
+:root .shell[data-size='wide'] .wsheet > .region.region--shell {
+  inset: 0;
+  border: 1px solid var(--conbd, #2a2d24);
+  border-radius: 16px 16px 8px 8px;
+  background: var(--con, #14160f);
+  box-shadow: var(--wsheet-shadow);
+}
+/* The code card above closes its own bottom now the sheet floats over it. */
+:root .shell[data-size='wide'] .shell__editor-region {
+  border-bottom: 1px solid var(--shellbd);
+  border-radius: 8px;
+  /* The card runs on under the sheet's rounded top, but the editor stops at
+     the sheet, so a revealed or scrolled-to last line is never hidden. */
+  box-sizing: border-box;
+  padding-bottom: 16px;
+}
+
+/* The bar: the console's own header, dark, under a grip. Dragging it moves
+   the sheet, so it gets the grab cursor and keeps the browser from scrolling. */
+:root .shell[data-size='wide'] .wsheet .region--shell > .panel-header {
+  padding: 20px 12px 8px;
+  background: transparent;
+  border: 0;
+  color: var(--wsheet-ink);
+  cursor: grab;
+  touch-action: none;
+}
+.wsheet__grip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  width: 72px;
+  height: 18px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.wsheet__grip span {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--wsheet-grip);
+}
+.wsheet__grip:hover span,
+.wsheet__grip:focus-visible span {
+  background: var(--wsheet-grip-hi);
+}
+.wsheet__grip:focus-visible {
+  outline: 2px solid var(--sel-ring, #a7aa9d);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Tabs and controls on the dark bar, as on the phone's sheet. */
+:root .shell[data-size='wide'] .wsheet .region--shell .shell-actions .shell-toggle__btn {
+  color: var(--wsheet-ink);
+  background: transparent;
+  border-radius: 9px;
+}
+:root .shell[data-size='wide'] .wsheet .region--shell .shell-actions .shell-toggle__btn:hover {
+  color: var(--wsheet-ink-hi);
+  background: var(--wsheet-hover);
+}
+:root .shell[data-size='wide'] .wsheet .region--shell .shell-actions .shell-toggle__btn--active {
+  color: var(--wsheet-ink-on);
+  background: var(--wsheet-on);
+  font-weight: 700;
+}
+:root .shell[data-size='wide'] .wsheet .region--shell > .panel-header .shell-actions,
+:root .shell[data-size='wide'] .wsheet .region--shell .shell-actions .btn--ghost,
+:root .shell[data-size='wide'] .wsheet .region--shell .panel-collapse-btn,
+:root .shell[data-size='wide'] .wsheet .region--shell .shell-lint-toggle {
+  color: var(--wsheet-ink);
+}
+:root .shell[data-size='wide'] .wsheet .region--shell .shell-actions .btn--ghost:hover,
+:root .shell[data-size='wide'] .wsheet .region--shell .panel-collapse-btn:hover {
+  color: var(--wsheet-ink-hi);
+  background: var(--wsheet-hover);
+}
+:root .shell[data-size='wide'] .wsheet .region--shell .conn-control__select {
+  color: var(--wsheet-ink-hi);
+  background-color: var(--wsheet-hover);
+  border-color: var(--wsheet-line);
+}
+
+/* The floating board's bottom corners clear the sheet's rounded top. */
+.shell[data-size='wide'] .fboard-layer:not(.fboard-layer--compact) .fboard--br,
+.shell[data-size='wide'] .fboard-layer:not(.fboard-layer--compact) .fboard--bl,
+.shell[data-size='wide'] .fboard-layer:not(.fboard-layer--compact) .fboard-chip.fboard--br,
+.shell[data-size='wide'] .fboard-layer:not(.fboard-layer--compact) .fboard-chip.fboard--bl {
+  bottom: 28px;
+}
+.shell[data-size='wide'] .fboard-layer:not(.fboard-layer--compact) .fboard {
+  max-height: calc(100% - 68px);
+}

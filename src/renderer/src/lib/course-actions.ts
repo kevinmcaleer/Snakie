@@ -3,7 +3,6 @@
  * the QR code, and opening a course in the lessons panel.
  */
 import qrcode from 'qrcode-generator'
-import { krCourseZipUrl } from '../../../shared/kevsrobots-account'
 
 /** Save bytes as a download (works in the web app and in Electron's renderer). */
 export function downloadBytes(bytes: Uint8Array, filename: string, type = 'application/zip'): void {
@@ -91,14 +90,16 @@ export function rawGithubUrl(url: string): string {
   return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}` : url.trim()
 }
 
-/** Where a `?course=` value points, or null when it isn't one Snakie can open. */
+/**
+ * Where a `?course=` value points, or null when it isn't one Snakie can open.
+ * The value is the zip's own GitHub address, so any page that loads a course
+ * from it (a course player elsewhere, say) can use the same link.
+ */
 export function courseZipSource(value: string | null): { url: string; id: string } | null {
   const v = (value ?? '').trim()
   if (!v) return null
-  const kr = /^kr:([A-Za-z0-9_-]{3,32})$/.exec(v)
-  if (kr) return { url: krCourseZipUrl(kr[1]), id: `kr-${kr[1]}` }
   const url = rawGithubUrl(v)
-  if (/^https:\/\/(raw\.githubusercontent\.com|gist\.githubusercontent\.com|projects\.kevsrobots\.com)\//.test(url))
+  if (/^https:\/\/(raw\.githubusercontent\.com|gist\.githubusercontent\.com)\//.test(url))
     return { url, id: `link-${url.replace(/[^a-z0-9]+/gi, '-').slice(-40)}` }
   return null
 }
