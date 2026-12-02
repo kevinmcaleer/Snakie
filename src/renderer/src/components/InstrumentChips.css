@@ -1,0 +1,265 @@
+/* Live instrument chips in the console bar (direction A). The bar is dark in
+   both skins, like the instruments. Open chip = light chip; green is the live
+   LED and the + (something you can press); no amber. */
+:root {
+  --ichip-bg: #27231b;
+  --ichip-bg-hover: #322d23;
+  --ichip-ink: #f3ecdb;
+  --ichip-ink2: rgba(239, 230, 210, 0.8);
+  --ichip-line: rgba(239, 230, 210, 0.14);
+  --ichip-sel: #fbf6ea;
+  --ichip-sel-ink: #1f1a12;
+  --ichip-led: #7dff8a;
+  --ichip-led-halo: rgba(125, 255, 138, 0.18);
+  --ichip-led-off: #4a463c;
+  --ichip-led-off-sel: #b9b1a0;
+  --ichip-live-sel: #1d8150;
+  --ichip-go: #56c98b;
+  --ichip-go-line: rgba(86, 201, 139, 0.55);
+  --ichip-go-hover: rgba(86, 201, 139, 0.12);
+  --ichip-bench: #12100d;
+}
+.ichips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+  font-family: var(--font-ui, sans-serif);
+}
+.ichips::-webkit-scrollbar {
+  display: none;
+}
+.region--shell > .panel-header .shell-actions > .ichips {
+  flex: 0 1 auto;
+  min-width: 96px;
+  margin-left: auto;
+}
+/* One row: the chips scroll sideways before the bar wraps to a second line. */
+.wsheet .region--shell > .panel-header .shell-actions {
+  flex-wrap: nowrap;
+}
+/* Only the chips give way when the bar is tight, so Console, the board picker
+   and Disconnect never squash into each other. */
+.wsheet .region--shell > .panel-header .shell-actions > .shell-toggle,
+.wsheet .region--shell > .panel-header .shell-actions > .conn-control,
+.wsheet .region--shell > .panel-header .shell-actions > .panel-collapse-btn {
+  flex-shrink: 0;
+}
+.region--shell > .panel-header .shell-actions > .ichips + .panel-collapse-btn {
+  margin-left: 4px;
+}
+.ichip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--d-seg-h);
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ichip-line);
+  background: var(--ichip-bg);
+  color: var(--ichip-ink);
+  font: inherit;
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ichip:hover {
+  background: var(--ichip-bg-hover);
+}
+.ichip.is-sel {
+  background: var(--ichip-sel);
+  border-color: var(--ichip-sel);
+  color: var(--ichip-sel-ink);
+}
+.ichip:focus-visible,
+.ichips-cluster:focus-visible {
+  outline: 2px solid var(--ichip-sel);
+  outline-offset: 2px;
+}
+.ichip__val {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--d-btn-sm-font);
+  font-weight: 500;
+  opacity: 0.7;
+}
+.ichip__led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ichip-led-off);
+  flex: none;
+}
+.ichip__led.is-on {
+  background: var(--ichip-led);
+  box-shadow:
+    0 0 0 3px var(--ichip-led-halo),
+    0 0 9px var(--ichip-led);
+}
+.ichip.is-sel .ichip__led:not(.is-on) {
+  background: var(--ichip-led-off-sel);
+}
+.ichip__live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ichip-led);
+  flex: none;
+}
+.ichip.is-sel .ichip__live {
+  background: var(--ichip-live-sel);
+}
+.ichip--add {
+  border-style: dashed;
+  border-color: var(--ichip-go-line);
+  background: transparent;
+  color: var(--ichip-go);
+  padding: 0 8px;
+}
+/* The + stays at the end of the row however far the chips scroll. */
+.ichips > .ichip--add {
+  position: sticky;
+  right: 0;
+  background: var(--ichip-bg);
+}
+.ichips > .ichip--add:hover {
+  background: var(--ichip-bg-hover);
+}
+.ichip--add:hover {
+  background: var(--ichip-go-hover);
+}
+
+/* Phone: one button of live symbols where the Instruments tab was. */
+.ichips-cluster {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--ichip-line);
+  background: var(--ichip-bg);
+  color: var(--ichip-ink);
+  font: inherit;
+  font-size: var(--d-seg-font);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ichips-cluster.is-sel {
+  background: var(--ichip-sel);
+  border-color: var(--ichip-sel);
+  color: var(--ichip-sel-ink);
+}
+.ichips-cluster__g {
+  display: grid;
+  place-items: center;
+}
+.ichips-cluster__more {
+  font-size: var(--d-status-font);
+  opacity: 0.7;
+}
+
+/* The chips again, as the switcher above the cards in the phone's sheet. */
+.csheet__pane > .ichips--pane {
+  padding: 12px 12px 0;
+  flex: none;
+}
+
+/* Instruments beside the console's text (wide) and across the sheet (small). */
+.shell-split__main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+}
+.shell-split__instruments {
+  flex: 0 1 auto;
+  max-width: 62%;
+  min-height: 0;
+  display: flex;
+  border-left: 1px solid var(--ichip-line);
+  background: var(--ichip-bench);
+}
+.instr-dock.instr-dock--row {
+  width: auto;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ichip-bench);
+  display: flex;
+  overflow: auto;
+}
+.instr-dock--row > .instr-dock__stack {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  margin: 0;
+  overflow: visible;
+  flex: none;
+}
+.instr-dock--row .instr-dock__item {
+  flex: 0 0 320px;
+  width: 320px;
+  scroll-snap-align: start;
+}
+.instr-dock__none {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  max-width: 420px;
+  color: var(--ichip-ink2);
+  font-family: var(--font-ui, sans-serif);
+  font-size: var(--d-seg-font);
+}
+.instr-dock__none p {
+  margin: 0;
+}
+/* Phone: one card at a time, swipe for the next. */
+.shell[data-size='phone'] .instr-dock--row {
+  scroll-snap-type: x mandatory;
+}
+.shell[data-size='phone'] .instr-dock--row .instr-dock__item {
+  flex-basis: calc(100vw - 40px);
+  width: calc(100vw - 40px);
+}
+.csheet__pane--instruments {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.csheet__pane--instruments > .instr-dock--row {
+  flex: 1 1 auto;
+}
+
+/* Until each instrument has its own small card, the ones in the sheet lose
+   their repeat-the-value footer and get a shorter screen, so the common ones
+   fit beside the console at its middle stop. Taller ones scroll. */
+.instr-dock--row .instr__screen {
+  height: 120px;
+}
+.instr-dock--row .ledpanel__screen {
+  min-height: 96px;
+  height: 96px;
+}
+.instr-dock--row .ledpanel__readout,
+.instr-dock--row .servopanel__readout,
+.instr-dock--row .potmeter__readout,
+.instr-dock--row .enc__readout,
+.instr-dock--row .btnpanel__readout {
+  display: none;
+}
+.instr-dock--row .instr-dock__item .plotter .instr__screen.plotter__screen {
+  min-height: 170px;
+  height: 170px;
+}

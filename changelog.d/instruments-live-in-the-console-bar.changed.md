@@ -1,0 +1,1 @@
+- **Instruments live in the console bar as live chips and open inside the sheet beside the console; the right-hand instrument dock and rail are gone.** 

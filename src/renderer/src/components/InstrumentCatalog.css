@@ -289,7 +289,8 @@
 
   .icat__chip {
     flex: none;
-    height: 34px;
+    height: 44px;
+    border-radius: 22px;
   }
 
   .icat__suggest {

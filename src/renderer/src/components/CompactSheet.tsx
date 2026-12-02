@@ -30,7 +30,8 @@ export function CompactSheet({
   board,
   instruments,
   lesson,
-  lessonNav
+  lessonNav,
+  chips
 }: {
   tab: SheetTab
   onTab: (tab: SheetTab) => void
@@ -45,6 +46,9 @@ export function CompactSheet({
   lesson?: ReactNode
   /** Back / Next for the lesson, in the bar so they show at every stop. */
   lessonNav?: ReactNode
+  /** Live instrument chips. They stand where the Instruments tab was, and
+   *  pressing one shows the instruments pane. */
+  chips?: ReactNode
 }): JSX.Element {
   // Dragging the bar. The press may land on a tab: it only becomes a drag once
   // the finger has moved, and then the click that follows is swallowed, so a
@@ -124,7 +128,7 @@ export function CompactSheet({
           <span aria-hidden="true" />
         </button>
         <div className="csheet__tabs" role="tablist" aria-label="Sheet">
-          {TABS.filter((t) => t.id !== 'lesson' || lesson).map((t) => (
+          {TABS.filter((t) => (t.id !== 'lesson' || lesson) && (t.id !== 'instruments' || !chips)).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -136,13 +140,17 @@ export function CompactSheet({
               {t.label}
             </button>
           ))}
+          {tab !== 'lesson' && chips}
         </div>
         {/* Always in view on a phone while on the virtual board (#1398). */}
         {tab !== 'lesson' && <VirtualBadgeWhenVirtual />}
         {tab === 'lesson' && lesson ? lessonNav : null}
       </div>
       {tab !== 'console' && (
-        <div className={`csheet__pane${tab === 'lesson' ? ' csheet__pane--lesson' : ''}`} role="tabpanel">
+        <div
+          className={`csheet__pane${tab === 'lesson' ? ' csheet__pane--lesson' : ''}${tab === 'instruments' ? ' csheet__pane--instruments' : ''}`}
+          role="tabpanel"
+        >
           {tab === 'lesson' ? lesson : tab === 'board' ? board : instruments}
         </div>
       )}

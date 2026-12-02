@@ -1,4 +1,5 @@
 import {
+  Children,
   useCallback,
   useRef,
   useState,
@@ -389,13 +390,32 @@ export function AddInstrumentButton({
 export function InstrumentDock({
   header,
   children,
-  top
+  top,
+  row = false
 }: {
   header: ReactNode
   children: ReactNode
   /** Pinned content above the header row (e.g. the mini board view, #168). */
   top?: ReactNode
+  /** Inside the console sheet: the open instruments side by side, no heading.
+   *  With none open, the header (Browse all instruments) is the empty state. */
+  row?: boolean
 }): JSX.Element {
+  if (row) {
+    const empty = Children.toArray(children).length === 0
+    return (
+      <aside className={`instr-dock instr-dock--row${empty ? ' instr-dock--empty' : ''}`} aria-label="Instruments">
+        {empty ? (
+          <div className="instr-dock__none">
+            <p>No instruments open. Press one in the bar above, or pick from the full list.</p>
+            {header}
+          </div>
+        ) : (
+          <div className="instr-dock__stack">{children}</div>
+        )}
+      </aside>
+    )
+  }
   return (
     <aside className="instr-dock" aria-label="Instrument dock">
       {top}

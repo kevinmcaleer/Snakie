@@ -9,7 +9,8 @@
  *
  * Also checked: the board card never covers the Welcome heading, including for
  * someone who used Snakie before the quiet first open existed and still has the
- * Files panel and instrument dock open (the editor is narrow then).
+ * Files panel open (the editor is narrower then). The instrument dock that used
+ * to narrow it further is gone: instruments live in the console bar.
  *
  * Note for anyone testing by hand: Chrome's incognito windows share one
  * storage while any of them is open, so a second incognito window is not a
@@ -78,10 +79,10 @@ for (const size of SIZES) {
   })
 }
 
-test('returning user with Files and the dock open: the board card stays off Welcome', async ({ page }) => {
+test('returning user with Files open: the board card stays off Welcome', async ({ page }) => {
   await page.setViewportSize({ width: 1512, height: 864 })
   // Someone who used Snakie before the quiet first open: Snakie keys stored,
-  // no saved layout, so Files and the instrument dock open as they used to.
+  // no saved layout, so Files opens as it used to.
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e.seeded')) return
     localStorage.setItem('e2e.seeded', '1')
@@ -89,7 +90,8 @@ test('returning user with Files and the dock open: the board card stays off Welc
   })
   await openSnakie(page)
   await expect(page.getByRole('region', { name: 'Files' })).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Instrument dock' }).first()).toBeVisible()
+  // No instrument column beside the editor any more.
+  await expect(page.locator('.shell__dock')).toHaveCount(0)
   await expectWelcomeClearOfBoard(page)
 
   // A file tab in front: the card comes back.
