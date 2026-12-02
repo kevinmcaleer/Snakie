@@ -14,7 +14,10 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0 0.5rem;
+  /* The grip takes the top 14px; everything else in the bar (tabs, chips, the
+     Virtual chip) centres in the 40px under it, so they all line up. */
+  padding: 14px 0.5rem 0;
+  box-sizing: border-box;
   background: var(--con, var(--bg-elevated));
   border: 1px solid var(--conbd, var(--border));
   border-bottom: none;
@@ -53,7 +56,6 @@
 .csheet__tabs {
   display: flex;
   gap: 2px;
-  margin-top: 14px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -189,4 +191,30 @@
 .csheet__pane--lesson {
   top: 109px;
   overflow: hidden;
+}
+
+/* The console's pop-out button: in the bar's right end on a phone or tablet,
+   level with the tabs, instead of over the console's first line (Kev,
+   2026-12-02). The one inside the console is hidden at these sizes. */
+.csheet__popout {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--wsheet-ink);
+  background: transparent;
+  border: 1px solid var(--wsheet-line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.csheet__popout:hover {
+  color: var(--wsheet-ink-hi);
+  background: var(--wsheet-hover);
+}
+:root .shell:not([data-size='wide']) .shell-popout {
+  display: none;
 }

@@ -1,6 +1,7 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { SHEET_DRAG_SLOP, sheetBarPx, sheetRestAt, sheetSizeAt, sheetSnaps } from './sheet-snap'
 import { VirtualBadgeWhenVirtual } from './VirtualBadge'
+import { CONSOLE_POPOUT_EVENT } from './ShellPanel'
 import './CompactSheet.css'
 
 /** The pull-up sheet's tabs on small screens. `lesson` (#1416) is there only
@@ -144,6 +145,26 @@ export function CompactSheet({
         </div>
         {/* Always in view on a phone while on the virtual board (#1398). */}
         {tab !== 'lesson' && <VirtualBadgeWhenVirtual />}
+        {tab === 'console' && (
+          <button
+            type="button"
+            className="csheet__popout"
+            title="Pop out the console into its own window"
+            aria-label="Pop out console"
+            onClick={() => window.dispatchEvent(new CustomEvent(CONSOLE_POPOUT_EVENT))}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M6 3H3v10h10v-3M9.5 2.5H13.5V6.5M13 3 8 8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        )}
         {tab === 'lesson' && lesson ? lessonNav : null}
       </div>
       {tab !== 'console' && (
