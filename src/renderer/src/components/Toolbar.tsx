@@ -222,8 +222,8 @@ export function Toolbar({
     // Count it for the quiet first minute (#1361): the first run releases what
     // was held back, and a few runs later the coffee nudge may say thanks.
     recordRun()
-    // A program that feeds an instrument opens the console sheet even if it
-    // prints nothing (after recordRun, which gives this Run its turn to open it).
+    // Every Run opens the console sheet (after recordRun, which gives this Run
+    // its turn to open it).
     announceRunStart(source)
     // Raw-REPL streaming run — no source echo, no `===` paste framing (#612).
     window.api.device

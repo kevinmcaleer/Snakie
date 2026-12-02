@@ -560,10 +560,10 @@ export function AppShell(): JSX.Element {
     } else if (isSheetFolded(sheet, snaps, col)) setSheetSize(snaps[1], true)
   }, [setSheetSize, openPanel])
   // The console starts folded (#1361, Kev 2026-12-02): every session opens with
-  // the sheet down at its bar, so the code has the screen. The first time a Run
-  // makes the program print something, the sheet slides open (animated, so it
-  // reads as something you can pull down again) to the height you last left it
-  // at, or the middle stop. Every Run that prints opens it again, even if it was
+  // the sheet down at its bar, so the code has the screen. Pressing Run slides
+  // it open (animated, so it reads as something you can pull down again) to
+  // the height you last left it at, or the middle stop. Every Run opens it
+  // again, whether or not the program prints, even if it was
   // folded away before (Kev, 2026-12-02); a fold during a run is left alone.
   // Instrument data and REPL prompts don't count (lib/console-reveal.ts).
   const openTo = useRef<number | null>(null)

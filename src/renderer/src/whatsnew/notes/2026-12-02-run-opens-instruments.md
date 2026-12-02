@@ -1,3 +1,3 @@
-# Run opens the console for instrument programs
+# Every Run opens the console
 
-Press Run on a program that sends numbers to an instrument, such as the Plotter or Oscilloscope, and the console slides open even if the program never prints anything. Before, it only opened when the program printed.
+Press Run and the console slides open every time, even if your program never prints anything. Before, a program that only sent numbers to the Plotter or Oscilloscope left the console folded with its instruments hidden.
