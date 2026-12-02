@@ -686,6 +686,26 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
         </div>
       ) : (
         <div className="help__scroll" role="tree" aria-label="Help contents">
+          <div className="help__more help__more--top">
+            <button
+              type="button"
+              className="help__link"
+              onClick={() => openExternal(DOCS_URL)}
+              title={DOCS_URL}
+            >
+              Full documentation<span>docs.snakie.org ↗</span>
+            </button>
+            <button type="button" className="help__link" onClick={showWelcome}>
+              Welcome tour
+            </button>
+            <button type="button" className="help__link" onClick={openWhatsNew}>
+              What’s new
+            </button>
+            <button type="button" className="help__link" onClick={dispatchShowShortcuts}>
+              Keyboard shortcuts
+            </button>
+          </div>
+
           <div className="help__project">
             <button
               type="button"
@@ -786,30 +806,13 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
             )
           })}
 
-          <div className="help__more">
-            <button
-              type="button"
-              className="help__link"
-              onClick={() => openExternal(DOCS_URL)}
-              title={DOCS_URL}
-            >
-              Full documentation<span>docs.snakie.org ↗</span>
-            </button>
-            <button type="button" className="help__link" onClick={showWelcome}>
-              Welcome tour
-            </button>
-            <button type="button" className="help__link" onClick={openWhatsNew}>
-              What’s new
-            </button>
-            <button type="button" className="help__link" onClick={dispatchShowShortcuts}>
-              Keyboard shortcuts
-            </button>
-            {appVersion && (
+          {appVersion && (
+            <div className="help__more">
               <div className="help__version" title="App version">
                 Snakie {appVersion}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
     </div>

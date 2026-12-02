@@ -1,0 +1,1 @@
+- **Help's quick links sit at the top of the panel (#1508).** 

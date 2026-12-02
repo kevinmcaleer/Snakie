@@ -339,6 +339,13 @@
   padding-top: 8px;
   border-top: 1px solid var(--shellbd);
 }
+/* The quick links sit above the contents (Kev, 2026-12-02). */
+.help__more--top {
+  margin: 0 4px 8px;
+  padding: 0 0 8px;
+  border-top: 0;
+  border-bottom: 1px solid var(--shellbd);
+}
 .help__link {
   display: flex;
   align-items: center;
