@@ -1,0 +1,1 @@
+- **Problems panel text is readable on the dark console in both skins (#1377).** 

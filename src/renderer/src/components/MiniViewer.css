@@ -99,3 +99,35 @@
   font-size: 0.7rem;
   color: var(--txt3, var(--text-muted));
 }
+
+/* The big viewer (the console's Board tab, the phone's sheet): the Board / 3D
+   toggle shares the board's own row, picker beside it, Virtual chip and pop-out
+   at the right, so the board gets the height a second row took. In 3D the
+   toggle floats top-centre over the scene, clear of its view buttons. */
+.miniviewer--large {
+  position: relative;
+}
+.miniviewer--large .mini-board__head {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.miniviewer--large .mini-board__head .miniviewer__seg {
+  flex: none;
+}
+.miniviewer--large .mini-board__head .mini-board__open {
+  margin-left: auto;
+}
+.miniviewer--large .mini-board__head .vbadge + .mini-board__open {
+  margin-left: 0;
+}
+.miniviewer__head--float {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--con);
+}
