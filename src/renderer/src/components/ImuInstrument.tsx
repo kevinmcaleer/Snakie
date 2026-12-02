@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
 import { InstrumentRequirement } from './InstrumentRequirement'
@@ -97,6 +98,19 @@ export function ImuInstrument({
   const [channel, setChannel] = useState<string | null>(null)
   // The captured calibration offset; subtracting it "levels" the board locally.
   const [offset, setOffset] = useState<Euler>(NEUTRAL_EULER)
+
+  // The last orientation and the level offset survive undocking and docking again.
+  useInstrumentHandoff(
+    'imu',
+    () => ({ raw, hasData, mode, channel, offset }),
+    (s) => {
+      setRaw(s.raw)
+      setHasData(s.hasData)
+      setMode(s.mode)
+      setChannel(s.channel)
+      setOffset(s.offset)
+    }
+  )
 
   // Coalesce the (potentially fast) stream into a gentle re-render cadence: the
   // newest reading lands in a ref and a timer publishes it to state.

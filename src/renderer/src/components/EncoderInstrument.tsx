@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
 import {
@@ -141,6 +142,17 @@ export function useEncoderTelemetry(): EncoderTick | undefined {
   const lineBuf = useRef('')
   const last = useRef<{ count: number; at: number; pressed?: boolean } | null>(null)
   const pending = useRef<EncoderTick | null>(null)
+
+  // The count survives undocking and docking again.
+  useInstrumentHandoff<EncoderTick | null>(
+    'encoder',
+    () => tick ?? null,
+    (s) => {
+      if (!s) return
+      setTick(s)
+      last.current = { count: s.count, at: Date.now(), pressed: s.pressed }
+    }
+  )
 
   useEffect(() => {
     // `window.api` is absent outside Electron (tests/SSR); guard so the panel

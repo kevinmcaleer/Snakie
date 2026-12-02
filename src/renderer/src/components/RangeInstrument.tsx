@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { reporter } from '../lib/report-error'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
@@ -175,6 +176,25 @@ export function RangeInstrument({
   // Min valid distance seen this session (mm), for the readout's MIN cell.
   const [minMm, setMinMm] = useState<number | null>(null)
   const seqRef = useRef(0)
+
+  // The readings, the trail and the settings survive undocking and docking again.
+  useInstrumentHandoff(
+    'range',
+    () => ({ trig, echo, maxMm, unit, threshold, latest, history, trail, swept, minMm, seq: seqRef.current }),
+    (s) => {
+      setTrig(s.trig)
+      setEcho(s.echo)
+      setMaxMm(s.maxMm)
+      setUnit(s.unit)
+      setThreshold(s.threshold)
+      setLatest(s.latest)
+      setHistory(s.history)
+      setTrail(s.trail)
+      setSwept(s.swept)
+      setMinMm(s.minMm)
+      seqRef.current = s.seq
+    }
+  )
 
   // The passive `SNK DIST` subscription (singleton stream). Fold each reading into
   // the latest value + the appropriate accumulator. No-echo readings still update

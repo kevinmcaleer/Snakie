@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { reporter } from '../lib/report-error'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
@@ -161,6 +162,21 @@ export function BuzzerInstrument({
   const [playingIdx, setPlayingIdx] = useState<number | null>(null)
   // The melody snapshot shown on the staff (set when Play starts).
   const [staffNotes, setStaffNotes] = useState<Tone[]>([])
+
+  // The tune and the settings survive undocking and docking again.
+  useInstrumentHandoff(
+    'buzzer',
+    () => ({ pin, octave, noteMs, volume, melody, rtttl, staffNotes }),
+    (s) => {
+      setPin(s.pin)
+      setOctave(s.octave)
+      setNoteMs(s.noteMs)
+      setVolume(s.volume)
+      setMelody(s.melody)
+      setRtttl(s.rtttl)
+      setStaffNotes(s.staffNotes)
+    }
+  )
   // Drag-reorder state: the index being dragged (HTML5 drag).
   const [dragIdx, setDragIdx] = useState<number | null>(null)
 

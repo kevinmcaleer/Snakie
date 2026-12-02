@@ -12,6 +12,7 @@ import {
   formatSeconds,
   pwmConfig,
   sampleWavePath,
+  looksStepped,
   squareWavePath
 } from '../src/renderer/src/components/instrument-data'
 
@@ -176,10 +177,10 @@ describe('sampleWavePath', () => {
   })
 
   it('maps samples left to right, auto-scaling min→bottom and max→top', () => {
-    // 3 samples [0,1,2] over width 100, padY 10, height 100 → usable rows 10..90.
-    // min(0)→y90, max(2)→y10, mid(1)→y50. xStep = 100/2 = 50.
-    const d = sampleWavePath({ width: 100, height: 100, samples: [0, 1, 2], padY: 10 })
-    expect(d).toBe('M0 90 L50 50 L100 10')
+    // 5 samples over width 100, padY 10, height 100 → usable rows 10..90.
+    // min(0)→y90, max(4)→y10, mid(2)→y50. xStep = 100/4 = 25.
+    const d = sampleWavePath({ width: 100, height: 100, samples: [0, 1, 2, 3, 4], padY: 10 })
+    expect(d).toBe('M0 90 L25 70 L50 50 L75 30 L100 10')
   })
 
   it('centres a flat series (no divide-by-zero)', () => {
@@ -215,5 +216,25 @@ describe('format helpers', () => {
     expect(formatDuty(0.5)).toBe('50.0 %')
     expect(formatDuty(0.25)).toBe('25.0 %')
     expect(formatDuty(undefined)).toBe('—')
+  })
+})
+
+describe('square wave for on/off data', () => {
+  it('holds each level until the next sample', () => {
+    const d = sampleWavePath({ width: 100, height: 100, samples: [0, 1, 0], padY: 10 })
+    expect(d).toBe('M0 90 L50 90 L50 10 L100 10 L100 90')
+  })
+
+  it('keeps a joined-up line for a curve with many levels', () => {
+    const d = sampleWavePath({ width: 100, height: 100, samples: [0, 1, 2, 3, 4], padY: 10 })
+    expect(d.split(' L')).toHaveLength(5)
+  })
+
+  it('reads a few fixed levels as switching, many as a curve, one as neither', () => {
+    expect(looksStepped([0, 65535, 0, 65535])).toBe(true)
+    expect(looksStepped([0, 1, 2, 3])).toBe(true)
+    expect(looksStepped([0, 1, 2, 3, 4])).toBe(false)
+    expect(looksStepped([5, 5, 5])).toBe(false)
+    expect(looksStepped([1, 2, 3, 4, 5, 0, 1, 0, 1], 5)).toBe(true)
   })
 })

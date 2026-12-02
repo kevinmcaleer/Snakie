@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { reporter } from '../lib/report-error'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
@@ -74,6 +75,21 @@ export function MotorInstrument({
   const [standby, setStandby] = useState(false)
   // Applied powers as reported by the board (undefined until it speaks).
   const [applied, setApplied] = useState<{ a: number; b: number } | null>(null)
+
+  // The throttles as they were left survive undocking and docking again.
+  useInstrumentHandoff(
+    'motor',
+    () => ({ a, b, linked, master, trim, standby, applied }),
+    (s) => {
+      setA(s.a)
+      setB(s.b)
+      setLinked(s.linked)
+      setMaster(s.master)
+      setTrim(s.trim)
+      setStandby(s.standby)
+      setApplied(s.applied)
+    }
+  )
 
   const lastSend = useRef(0)
   const pending = useRef<string | null>(null)

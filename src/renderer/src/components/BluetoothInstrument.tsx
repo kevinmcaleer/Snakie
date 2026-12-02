@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useState, type CSSProperties } from 'react'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
 import { type InstrumentDef } from './instruments-registry'
@@ -65,6 +66,16 @@ export function BluetoothInstrument({
   const [devices, setDevices] = useState<BluetoothTelemetry[]>([])
   const [scanning, setScanning] = useState(false)
   const [scanned, setScanned] = useState(false)
+
+  // The devices found survive undocking and docking again.
+  useInstrumentHandoff(
+    'bluetooth',
+    () => ({ devices, scanned }),
+    (s) => {
+      setDevices(s.devices)
+      setScanned(s.scanned)
+    }
+  )
   // Shown when SCAN can't drive a scan — no board, or no Snakie program running
   // to service the trigger (then we offer to run the BLE demo). #149.
   const [prompt, setPrompt] = useState(false)

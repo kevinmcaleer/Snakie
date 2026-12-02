@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useEffect, useMemo, useState } from 'react'
 import { InstrumentWindow, PhosphorScreen, SourceSlot, type FloatProps } from './InstrumentWindow'
 import { InstrumentRequirement } from './InstrumentRequirement'
@@ -109,6 +110,15 @@ export function Oscilloscope({
 }: OscilloscopeProps): JSX.Element {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [running, setRunning] = useState(true)
+
+  // A stopped trace stays stopped across undocking and docking again.
+  useInstrumentHandoff(
+    `scope.${conn.variable}`,
+    () => ({ running }),
+    (s) => {
+      setRunning(s.running)
+    }
+  )
 
   // Static config from the constructor + the surrounding file, overridden by the
   // live duty/freq when the board is reporting them (a passive `read_pwm`).

@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { reporter } from '../lib/report-error'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
@@ -161,6 +162,27 @@ export function DisplayInstrument({
 
   // Push-mode editable rows (one line per textarea row).
   const [draft, setDraft] = useState<string>('Hello, Snakie!\nLine 2')
+
+  // The picture on the screen and the settings survive undocking and docking again.
+  useInstrumentHandoff(
+    'i2c-display',
+    () => ({ mode, geoId, sda, scl, addr, sck, mosi, dc, rst, cs, view, liveAddr, draft }),
+    (s) => {
+      setMode(s.mode)
+      setGeoId(s.geoId)
+      setSda(s.sda)
+      setScl(s.scl)
+      setAddr(s.addr)
+      setSck(s.sck)
+      setMosi(s.mosi)
+      setDc(s.dc)
+      setRst(s.rst)
+      setCs(s.cs)
+      setView(s.view)
+      setLiveAddr(s.liveAddr)
+      setDraft(s.draft)
+    }
+  )
   const [pushState, setPushState] = useState<'' | 'sending' | 'sent' | 'error'>('')
 
   useTelemetryStream(

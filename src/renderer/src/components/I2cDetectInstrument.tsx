@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
 import { type InstrumentDef } from './instruments-registry'
@@ -210,6 +211,17 @@ export function I2cDetectInstrument({
   // and any INSTALLED library part declaring that address — with an ADD button
   // that drops the part into the project (robot.yml) and pops the breadboard.
   const [inspect, setInspect] = useState<number | null>(null)
+
+  // The last scan and the pins chosen survive undocking and docking again.
+  useInstrumentHandoff(
+    'i2c-detect',
+    () => ({ sel, grid, inspect }),
+    (s) => {
+      setSel(s.sel)
+      setGrid(s.grid)
+      setInspect(s.inspect)
+    }
+  )
   const [libraries, setLibraries] = useState<PartLibraryWithParts[]>([])
   const [adding, setAdding] = useState<string | null>(null)
   const [addedId, setAddedId] = useState<string | null>(null)

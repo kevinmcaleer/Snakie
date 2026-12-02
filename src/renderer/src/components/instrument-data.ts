@@ -312,14 +312,40 @@ export function sampleWavePath(g: SampleGeometry): string {
   const yOf = (v: number): number =>
     flat ? yTop + usable / 2 : yBot - ((v - min) / span) * usable
 
+  // On/off style data holds each level until the next sample: a square wave.
+  const stepped = looksStepped(s)
   const parts: string[] = []
+  let prevY = 0
   for (let i = 0; i < s.length; i++) {
     const v = s[i]
     const x = round(i * xStep)
     const y = round(yOf(Number.isFinite(v) ? v : min))
+    if (i > 0 && stepped && y !== prevY) parts.push(`L${x} ${prevY}`)
     parts.push(`${i === 0 ? 'M' : 'L'}${x} ${y}`)
+    prevY = y
   }
   return parts.join(' ')
+}
+
+/** At most this many different levels reads as switching, not as a curve. */
+export const STEP_LEVELS = 4
+
+/**
+ * Whether a run of samples is switching between a few fixed levels (an LED
+ * going on and off, a PWM duty jumping between settings) rather than tracing a
+ * curve. Such data is drawn holding each level until the next sample, so on
+ * and off look like a square wave instead of a zigzag. A smooth signal (a sine,
+ * a sensor) has many levels and keeps its joined-up line.
+ */
+export function looksStepped(values: readonly number[], from = 0): boolean {
+  const seen = new Set<number>()
+  for (let i = Math.max(0, from); i < values.length; i++) {
+    const v = values[i]
+    if (!Number.isFinite(v)) continue
+    seen.add(v)
+    if (seen.size > STEP_LEVELS) return false
+  }
+  return seen.size >= 2
 }
 
 // --- Human-readable formatting (frequency / period) -------------------------

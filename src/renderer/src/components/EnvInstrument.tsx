@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useState, type CSSProperties } from 'react'
 import { InstrumentWindow, type FloatProps } from './InstrumentWindow'
 import { InstrumentRequirement } from './InstrumentRequirement'
@@ -162,6 +163,16 @@ export function EnvInstrument({
   // Potentiometer: the sole/first reporting channel "just works").
   const [readings, setReadings] = useState<Record<string, EnvReading>>(initialReadings ?? {})
   const [picked, setPicked] = useState<string>('env')
+
+  // The last readings survive undocking and docking again.
+  useInstrumentHandoff(
+    'env',
+    () => ({ readings, picked }),
+    (s) => {
+      setReadings(s.readings)
+      setPicked(s.picked)
+    }
+  )
 
   useTelemetryStream(
     useCallback((r) => {

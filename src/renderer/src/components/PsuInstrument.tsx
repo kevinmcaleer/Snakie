@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useState, type CSSProperties, type JSX } from 'react'
 import { InstrumentWindow, PhosphorScreen, type FloatProps } from './InstrumentWindow'
 import { type InstrumentDef } from './instruments-registry'
@@ -40,6 +41,17 @@ export function PsuInstrument({ def, onClose, docked = true, onToggleDock, float
   const [output, setOutput] = useState(false)
   const [setV, setSetV] = useState(5)
   const [limitA, setLimitA] = useState(1)
+
+  // The supply's settings survive undocking and docking again.
+  useInstrumentHandoff(
+    'psu',
+    () => ({ output, setV, limitA }),
+    (s) => {
+      setOutput(s.output)
+      setSetV(s.setV)
+      setLimitA(s.limitA)
+    }
+  )
 
   // Until the solver lands (#603), the delivered current is 0 with the output off,
   // else it "reads" the limit — enough to make the A display and CV/CC meaningful.

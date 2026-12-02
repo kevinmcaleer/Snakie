@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import {
   useCallback,
   useEffect,
@@ -118,6 +119,17 @@ export function FontInstrument({
   const [selected, setSelected] = useState(0x41)
   const [format, setFormat] = useState<FontExportFormat>('font-to-py')
   const [preview, setPreview] = useState(SAMPLE_TEXT)
+
+  // The character being drawn and the preview text survive undocking and docking again.
+  useInstrumentHandoff(
+    'font',
+    () => ({ selected, format, preview }),
+    (s) => {
+      setSelected(s.selected)
+      setFormat(s.format)
+      setPreview(s.preview)
+    }
+  )
   const [note, setNote] = useState<string | null>(null)
 
   // Park the working font so closing the panel (or the app) doesn't lose it.

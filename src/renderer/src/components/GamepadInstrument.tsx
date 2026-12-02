@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import {
   useCallback,
   useEffect,
@@ -131,6 +132,17 @@ export function GamepadInstrument({
 
   // --- Safety state ---------------------------------------------------------
   const [estop, setEstop] = useState(false)
+
+  // The mappings and the emergency stop survive undocking and docking again.
+  useInstrumentHandoff(
+    'gamepad',
+    () => ({ axisMappings, buttonMappings, estop }),
+    (s) => {
+      setAxisMappings(s.axisMappings)
+      setButtonMappings(s.buttonMappings)
+      setEstop(s.estop)
+    }
+  )
   // Deadman from the on-screen DRIVE pad (pointer held) OR the gamepad button.
   const [padDeadman, setPadDeadman] = useState(false)
 

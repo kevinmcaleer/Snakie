@@ -1,9 +1,11 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useState } from 'react'
 import { InstrumentWindow, type FloatProps } from './InstrumentWindow'
 import { type InstrumentDef } from './instruments-registry'
 import {
   loggerSession,
   loggerState,
+  seedLogger,
   setLoggerEverything,
   startRecording,
   stopRecording,
@@ -82,6 +84,23 @@ export function DataLoggerInstrument({
   const log = useLogger()
   const recording = log.recording
   const [nudge, setNudge] = useState<string | null>(null)
+
+  // The sheet lives in this window's store, so an undocked logger would open
+  // empty. The card hands the sheet over, and the new window carries on
+  // recording if it was. The main window keeps its own sheet throughout, so
+  // docking again shows the whole recording.
+  useInstrumentHandoff<{ samples: LogSession['samples']; recording: boolean; picks: 'all' | readonly string[] }>(
+    'logger',
+    () => ({ samples: loggerSession().samples, recording: loggerState().recording, picks: loggerState().picks }),
+    (s) => {
+      if (!Array.isArray(s.samples)) return
+      if (loggerSession().samples.length > 0 || loggerState().recording) return // this window has its own sheet
+      seedLogger({ samples: s.samples })
+      setLoggerEverything(s.picks === 'all')
+      if (s.picks !== 'all') for (const id of s.picks) toggleLoggerPick(id)
+      if (s.recording) startRecording()
+    }
+  )
 
   const toggleRecord = useCallback((): void => {
     setNudge(null)

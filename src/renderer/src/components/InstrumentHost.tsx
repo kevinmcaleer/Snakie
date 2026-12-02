@@ -1,3 +1,4 @@
+import { useInstrumentHandoff } from './instrument-handoff'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { parsePins, type UsedPins } from './parse-pins'
 import { buildValueProbe, parseProbeOutput, type LiveValue } from './board-values'
@@ -235,6 +236,21 @@ export function useTelemetryFeed(): TelemetryFeed {
   const feedRef = useRef<TelemetryFeed>(emptyFeed())
   const lineBuf = useRef('')
   const dirty = useRef(false)
+
+  // An undocked scope or meter opens with the trace and reading the main
+  // window already has, instead of waiting for the next one.
+  useInstrumentHandoff<TelemetryFeed>(
+    'telemetry-feed',
+    () => feedRef.current,
+    (saved) => {
+      const empty = (o: object): boolean => Object.keys(o).length === 0
+      const f = feedRef.current
+      if (!saved?.scope || !saved.meter || !saved.pwm || !saved.binds) return
+      if (!empty(f.scope) || !empty(f.meter) || !empty(f.pwm)) return // already live here
+      feedRef.current = saved
+      setSnapshot(saved)
+    }
+  )
 
   useEffect(() => {
     const unsubscribe = window.api.device.onData((chunk) => {
