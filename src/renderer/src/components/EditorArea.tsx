@@ -168,6 +168,15 @@ export function EditorArea({
     if (helpTab.active) setTabFocused(false)
   }, [helpTab.active, setTabFocused])
 
+  // Picking a lesson in the builder outline brings the lesson to the front.
+  const lessonFront = builder.tabFocused && builder.lesson ? builder.lesson.id : ''
+  useEffect(() => {
+    if (lessonFront) {
+      deactivateWelcome()
+      deactivateHelpTab()
+    }
+  }, [lessonFront])
+
   const floatBoard = useFloatBoard()
   const wide = useViewportSize() === 'wide'
   const showBoardButton = codeWorkspace && wide && floatBoard.mode === 'closed'
