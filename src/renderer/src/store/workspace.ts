@@ -63,6 +63,8 @@ import {
   restoreMode,
   markRestoreStart,
   markRestoreDone,
+  pathsToCarry,
+  sessionIsEmpty,
   type SessionStorage
 } from './session-restore'
 import {
@@ -747,12 +749,61 @@ export function WorkspaceProvider({ children }: { children: ReactNode }): JSX.El
   // overwrites the saved session before (or while) we reopen it.
   const hydrated = useRef(false)
 
-  // Persist the open LOCAL files whenever they change (#266), so the next launch
-  // can reopen them. Device files aren't persisted (they need a live board).
+  // Files from last session that couldn't be reopened YET: the web asks for a
+  // folder's access again on each visit, so until it is reopened its files are
+  // carried in the saved session instead of being dropped from it.
+  const carried = useRef<string[]>([])
+
+  // Persist the open LOCAL files (and unsaved buffers) whenever they change
+  // (#266), so the next launch can reopen them. Device files aren't persisted
+  // (they need a live board). Typing changes the files on every key, so the
+  // write waits for a pause, and is flushed when the page goes away.
+  const latestFiles = useRef(state)
+  latestFiles.current = state
+  const persistLatest = useRef<() => void>(() => undefined)
+  persistLatest.current = () => {
+    if (!hydrated.current) return
+    const { openFiles, activeId } = latestFiles.current
+    saveSession(window.localStorage, openFiles, activeId, carried.current)
+  }
   useEffect(() => {
     if (!hydrated.current) return
-    saveSession(window.localStorage, state.openFiles, state.activeId)
+    const t = setTimeout(() => persistLatest.current(), 300)
+    return () => clearTimeout(t)
   }, [state.openFiles, state.activeId])
+  useEffect(() => {
+    const flush = (): void => persistLatest.current()
+    window.addEventListener('pagehide', flush)
+    window.addEventListener('beforeunload', flush)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('beforeunload', flush)
+    }
+  }, [])
+
+  // A folder coming back (web: access granted again) brings its carried files
+  // back with it.
+  useEffect(() => {
+    const folder = state.currentFolder
+    if (!folder || carried.current.length === 0) return
+    const root = folder.replace(/[/\\]+$/, '')
+    const mine = carried.current.filter(
+      (p) => p === root || p.startsWith(root + '/') || p.startsWith(root + '\\')
+    )
+    if (mine.length === 0) return
+    carried.current = carried.current.filter((p) => !mine.includes(p))
+    void (async () => {
+      for (const path of mine) {
+        try {
+          await openFile('local', path)
+        } catch {
+          // Gone from the folder since — nothing to bring back.
+        }
+      }
+      persistLatest.current()
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on folder change only
+  }, [state.currentFolder])
 
   // Before an update reload/restart, snapshot every open tab — unsaved edits,
   // untitled buffers and board files included — so the next boot can put them
@@ -864,27 +915,67 @@ export function WorkspaceProvider({ children }: { children: ReactNode }): JSX.El
     if (snapshot) clearSnapshot(snapshotStorages())
 
     const session = boot.session
-    if (!session || session.paths.length === 0) {
+    if (!session || sessionIsEmpty(session)) {
       hydrated.current = true
       return
     }
 
     markRestoreStart(storage)
     void (async () => {
+      const failed: string[] = []
       for (const path of session.paths) {
         try {
           await openFile('local', path)
         } catch {
           // Missing / unreadable — skip this file, keep going.
+          failed.push(path)
         }
       }
+      // Unsaved buffers come back as they were left: unsaved.
+      let activeBufferId: string | null = null
+      // A new file must not reuse a restored buffer's `untitled-N` name.
+      for (const b of session.buffers ?? []) {
+        const m = /^untitled-(\d+)\./.exec(b.name)
+        if (m) untitledCounter = Math.max(untitledCounter, Number(m[1]))
+      }
+      ;(session.buffers ?? []).forEach((b, i) => {
+        untitledCounter += 1
+        const id = `local:untitled-${untitledCounter}`
+        dispatch({
+          type: 'add',
+          file: {
+            id,
+            source: 'local',
+            path: '',
+            name: b.name,
+            content: b.content,
+            dirty: true,
+            ...blocksFacts(b.content)
+          }
+        })
+        if (i === session.activeBuffer) activeBufferId = id
+      })
       // Re-activate the tab that was focused last session.
-      if (session.activePath) {
+      if (activeBufferId) {
+        dispatch({ type: 'setActive', id: activeBufferId })
+      } else if (session.activePath && !failed.includes(session.activePath)) {
         try {
           await openFile('local', session.activePath)
         } catch {
           // ignore
         }
+      }
+      // Files in a web folder that is waiting for access again are kept for
+      // when it is reopened, not dropped by the next save.
+      if (failed.length > 0) {
+        const fsx = window.api.fs as unknown as { reopenFolderName?: () => Promise<string | null> }
+        let pending: string | null = null
+        try {
+          pending = (await fsx.reopenFolderName?.()) ?? null
+        } catch {
+          pending = null
+        }
+        carried.current = pathsToCarry(failed, pending)
       }
       // Restore applied → allow future edits to persist, then disarm the guard
       // on the NEXT painted frame. If a restored file had crashed the renderer,

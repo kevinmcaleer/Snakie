@@ -4,6 +4,7 @@ import {
   WELCOME_KEY,
   readWelcomePrefs,
   shouldOpenWelcome,
+  welcomeAfterRestore,
   showsOnStartup,
   withStartup,
   withWin,
@@ -93,5 +94,15 @@ describe('Welcome content (#1391)', () => {
         expect(parseActionLink(m[1]), `${name}: ${m[1]}`).not.toBeNull()
       }
     }
+  })
+})
+
+describe('never an empty editor', () => {
+  it('Welcome opens when nothing came back, whatever the start-up box says', () => {
+    expect(welcomeAfterRestore({ openTabs: 0, openLink: false })).toBe(true)
+  })
+  it('not when tabs came back, or a shared link is opening', () => {
+    expect(welcomeAfterRestore({ openTabs: 2, openLink: false })).toBe(false)
+    expect(welcomeAfterRestore({ openTabs: 0, openLink: true })).toBe(false)
   })
 })

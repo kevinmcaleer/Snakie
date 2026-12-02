@@ -14,7 +14,7 @@ import { useFloatBoard } from '../lib/float-board'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { useCourseBuilder } from '../store/course-builder'
 import { IClose, IHat } from './course-icons'
-import { deactivateWelcome, useWelcome } from '../welcome/welcome-store'
+import { activateWelcome, deactivateWelcome, useWelcome } from '../welcome/welcome-store'
 import { deactivateHelpTab, useHelpTab } from '../help/help-tab-store'
 import { blurCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 
@@ -416,7 +416,7 @@ export function EditorArea({
               <BlocksStart />
             </Suspense>
           ) : (
-            <EditorPlaceholder text="Open a file to start editing" />
+            <EmptyEditor />
           )
         ) : showData ? (
           <Suspense fallback={<EditorPlaceholder text="Loading data view…" />}>
@@ -445,6 +445,32 @@ export function EditorArea({
         )}
       </div>
     </section>
+  )
+}
+
+/**
+ * What the editor shows with no tabs at all, which is now rare: Welcome comes
+ * to the front at launch and when the last tab closes, so this is only seen by
+ * someone who then closed Welcome too. It still offers the next step.
+ */
+function EmptyEditor(): JSX.Element {
+  const { newFile } = useWorkspace()
+  return (
+    <div className="editor-host">
+      <div className="editor-empty">
+        <div className="editor-empty__stack">
+          <span className="editor-empty__text">Nothing open. Start a new file, or pick one from Files.</span>
+          <div className="editor-empty__actions">
+            <button type="button" className="btn btn--primary" onClick={newFile}>
+              New file
+            </button>
+            <button type="button" className="btn" onClick={activateWelcome}>
+              Show Welcome
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 

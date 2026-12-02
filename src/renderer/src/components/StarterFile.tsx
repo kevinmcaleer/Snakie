@@ -10,22 +10,34 @@ import {
   starterSettled,
   starterUntouched
 } from '../store/starter-file'
-import { shouldOpenWelcome } from '../welcome/welcome-state'
+import { shouldOpenWelcome, welcomeAfterRestore } from '../welcome/welcome-state'
 import { getWelcome, openWelcome } from '../welcome/welcome-store'
+import { useWorkspaceLayout } from '../store/layout'
+import { useCourseBuilder } from '../store/course-builder'
+import { getHelpTab } from '../help/help-tab-store'
 
 /**
  * Opens the starter program on a brand-new user's first launch — see
  * store/starter-file.ts for when, and why only once — and the Welcome tab in
  * front of it (welcome/welcome-state.ts says when). Renders nothing.
+ *
+ * NEVER AN EMPTY EDITOR. A returning user gets back the tabs they had open
+ * (store/session-restore.ts); when there is nothing to give back, or they
+ * close their last tab, Welcome comes to the front instead of a blank editor:
+ * it has the blink program one tap away and their recent projects.
  */
 /** The longest Welcome waits for the starter to come to the front first. */
 const STARTER_FRONT_WAIT_MS = 5000
 
 export function StarterFile(): null {
   const { openFiles, openBuffer, activeId } = useWorkspace()
+  const layout = useWorkspaceLayout()
+  const lessonTabOpen = useCourseBuilder().tabOpen
   const tabs = useRef(openFiles.length)
   tabs.current = openFiles.length
   const ran = useRef(false)
+  // Has the launch (restore, starter, Welcome) finished deciding?
+  const started = useRef(false)
   const shown = useRef(false)
   // Has a file come to the front, as seen from an EFFECT? EditorArea takes the
   // front from Welcome in its own effect when the active file changes, and all
@@ -87,10 +99,28 @@ export function StarterFile(): null {
           })
         }
         openWelcome(true)
+      } else if (welcomeAfterRestore({ openTabs: tabs.current, openLink })) {
+        // A returning user with nothing to restore: Welcome, not a blank editor.
+        openWelcome(true)
       }
+      started.current = true
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on first mount
   }, [])
+
+  // Closing the last tab brings Welcome to the front rather than leaving a
+  // blank editor. The Blocks workspace has its own way in (BlocksStart), so it
+  // keeps that.
+  const lastCount = useRef(openFiles.length)
+  useEffect(() => {
+    const before = lastCount.current
+    lastCount.current = openFiles.length
+    if (!started.current || before === 0 || openFiles.length > 0) return
+    // Another tab (a lesson, a Help page) is still there to show.
+    if (layout.active === 'blocks' || lessonTabOpen || getHelpTab().open) return
+    if (!getWelcome().active) openWelcome(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on the tab count only
+  }, [openFiles.length])
 
   // The starter stays on offer until the user has done something with Snakie:
   // an untouched starter is gone after a reload (unsaved buffers are not
