@@ -2,17 +2,21 @@ import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from '
 import { SHEET_DRAG_SLOP, sheetBarPx, sheetRestAt, sheetSizeAt, sheetSnaps } from './sheet-snap'
 import { VirtualBadgeWhenVirtual } from './VirtualBadge'
 import { CONSOLE_POPOUT_EVENT } from './ShellPanel'
+import { AiBarSlot } from './AiBarSlot'
+import { ConsoleTabBadge } from './ConsoleTabBadge'
 import './CompactSheet.css'
 
 /** The pull-up sheet's tabs on small screens. `lesson` (#1416) is there only
  *  while a lesson is open. */
-export type SheetTab = 'lesson' | 'console' | 'board' | 'instruments'
+export type SheetTab = 'lesson' | 'console' | 'board' | 'instruments' | 'ai'
 
 const TABS: { id: SheetTab; label: string }[] = [
   { id: 'lesson', label: 'Lesson' },
   { id: 'console', label: 'Console' },
   { id: 'board', label: 'Board' },
-  { id: 'instruments', label: 'Instruments' }
+  { id: 'instruments', label: 'Instruments' },
+  // Ask AI (#1407): the chat shows in the console's place, like Console.
+  { id: 'ai', label: 'AI' }
 ]
 
 /**
@@ -32,7 +36,8 @@ export function CompactSheet({
   instruments,
   lesson,
   lessonNav,
-  chips
+  chips,
+  ai = false
 }: {
   tab: SheetTab
   onTab: (tab: SheetTab) => void
@@ -50,6 +55,8 @@ export function CompactSheet({
   /** Live instrument chips. They stand where the Instruments tab was, and
    *  pressing one shows the instruments pane. */
   chips?: ReactNode
+  /** Whether the Ask AI tab is there (AI isn't hidden). */
+  ai?: boolean
 }): JSX.Element {
   // Dragging the bar. The press may land on a tab: it only becomes a drag once
   // the finger has moved, and then the click that follows is swallowed, so a
@@ -129,7 +136,12 @@ export function CompactSheet({
           <span aria-hidden="true" />
         </button>
         <div className="csheet__tabs" role="tablist" aria-label="Sheet">
-          {TABS.filter((t) => (t.id !== 'lesson' || lesson) && (t.id !== 'instruments' || !chips)).map((t) => (
+          {TABS.filter(
+            (t) =>
+              (t.id !== 'lesson' || lesson) &&
+              (t.id !== 'instruments' || !chips) &&
+              (t.id !== 'ai' || ai)
+          ).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -138,13 +150,20 @@ export function CompactSheet({
               className={`csheet__tab${tab === t.id ? ' is-active' : ''}`}
               onClick={() => onTab(t.id)}
             >
+              {t.id === 'ai' && (
+                <span className="csheet__spark" aria-hidden="true">
+                  ✦{' '}
+                </span>
+              )}
               {t.label}
+              {t.id === 'console' && tab !== 'console' && <ConsoleTabBadge short />}
             </button>
           ))}
-          {tab !== 'lesson' && chips}
+          {tab !== 'lesson' && tab !== 'ai' && chips}
         </div>
         {/* Always in view on a phone while on the virtual board (#1398). */}
-        {tab !== 'lesson' && <VirtualBadgeWhenVirtual />}
+        {tab !== 'lesson' && tab !== 'ai' && <VirtualBadgeWhenVirtual />}
+        {tab === 'ai' && <AiBarSlot />}
         {tab === 'console' && (
           <button
             type="button"
@@ -167,7 +186,7 @@ export function CompactSheet({
         )}
         {tab === 'lesson' && lesson ? lessonNav : null}
       </div>
-      {tab !== 'console' && (
+      {tab !== 'console' && tab !== 'ai' && (
         <div
           className={`csheet__pane${tab === 'lesson' ? ' csheet__pane--lesson' : ''}${tab === 'instruments' ? ' csheet__pane--instruments' : ''}`}
           role="tabpanel"

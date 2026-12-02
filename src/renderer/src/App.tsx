@@ -28,7 +28,7 @@ function App(): JSX.Element {
         {/* The Ask AI right-pane exists on the web too since AI there is
             bring-your-own-key (#1407); the layout store maps sizes to it. */}
         {/* A brand-new user starts with the quiet first open (#1391). */}
-        <LayoutProvider chatPane quietStart={SESSION.firstSession}>
+        <LayoutProvider chatPane={false} quietStart={SESSION.firstSession}>
           <WorkspaceProvider>
             {/* What is highlighted in each half of the Files panel (#848).
                 Above SyncProvider because folder sync needs the device
