@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { isProgramText, shouldRevealConsole } from '../src/renderer/src/lib/console-reveal'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  announceRunStart,
+  isProgramText,
+  shouldRevealConsole
+} from '../src/renderer/src/lib/console-reveal'
 
 describe('the console opens on the program’s first words', () => {
   it('counts what the program prints', () => {
@@ -28,5 +32,25 @@ describe('the console opens on the program’s first words', () => {
     expect(shouldRevealConsole({ ...base, ranThisSession: false })).toBe(false)
     expect(shouldRevealConsole({ ...base, revealedThisRun: true })).toBe(false)
     expect(shouldRevealConsole({ ...base, sheetFolded: false })).toBe(false)
+  })
+
+  it('a Run that feeds an instrument opens the sheet without printing', () => {
+    const seen: unknown[] = []
+    const win = { dispatchEvent: (e: CustomEvent) => seen.push(e.detail) }
+    vi.stubGlobal('window', win)
+    vi.stubGlobal(
+      'CustomEvent',
+      class {
+        detail: unknown
+        constructor(_: string, init?: { detail?: unknown }) {
+          this.detail = init?.detail
+        }
+      }
+    )
+    announceRunStart('import instruments as inst\nwhile True:\n    inst.plot(1)\n')
+    expect(seen).toEqual([{ instruments: true }])
+    announceRunStart('print("hello")\n')
+    expect(seen).toHaveLength(1)
+    vi.unstubAllGlobals()
   })
 })

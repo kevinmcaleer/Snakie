@@ -13,7 +13,11 @@ import {
   hasRunThisSession,
   holdForFirstRun
 } from '../lib/first-minute'
-import { CONSOLE_TEXT_EVENT, shouldRevealConsole } from '../lib/console-reveal'
+import {
+  CONSOLE_TEXT_EVENT,
+  shouldRevealConsole,
+  type ConsoleTextDetail
+} from '../lib/console-reveal'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import { isPlotPrint } from './Plotter.parse'
 import {
@@ -578,7 +582,7 @@ export function AppShell(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, [])
   useEffect(() => {
-    const onText = (): void => {
+    const onText = (e: Event): void => {
       const group = vGroupRef.current
       const shell = shellRef.current
       if (!group || !shell) return
@@ -597,7 +601,10 @@ export function AppShell(): JSX.Element {
       revealedRef.current = true
       // Show the console itself, not the board or instruments tab.
       setBoardSheet(false)
-      if (compactRef.current) setSheetTab('console')
+      // Small screens show one tab at a time: a program that only feeds
+      // instruments opens on them, one that prints opens on the console.
+      const forInstruments = !!(e as CustomEvent<ConsoleTextDetail>).detail?.instruments
+      if (compactRef.current) setSheetTab(forInstruments ? 'instruments' : 'console')
       openPanel(shellRef)
       const target = Math.min(
         Math.max(openTo.current ?? snaps[1], snaps[1]),

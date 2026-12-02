@@ -5,7 +5,8 @@
  * The console sheet starts every session folded down to its bar, so the code
  * has the screen. When a Run makes the program say something, the sheet slides
  * open (animated, so it reads as something you can pull down again), on every
- * Run that prints, even if you folded it away before. Only text
+ * Run that prints or draws on an instrument, even if you folded it away
+ * before. Only text
  * a person would read counts: the instrument telemetry (`SNK …`) and control
  * echoes are already stripped before this sees anything, and the REPL's own
  * chatter (prompts, the soft-reboot banner, the simulator's stop notice) is
@@ -13,6 +14,8 @@
  *
  * Pure and DOM-free so the rule is a unit test (test/consoleReveal.test.ts).
  */
+
+import { instrumentsForProgram } from '../components/instruments-registry'
 
 /** Fired on `window` by the console when it shows text a person would read. */
 export const CONSOLE_TEXT_EVENT = 'snakie:console-text'
@@ -66,6 +69,29 @@ export function announceConsoleText(chunk: string): void {
   } catch {
     // No window (tests).
   }
+}
+
+/**
+ * A Run is starting. A program that draws on an instrument (`inst.plot`,
+ * `inst.scope`, …) opens the sheet too, even if it never prints: its chips and
+ * cards live there, and a Run that left the sheet folded looked like nothing
+ * had happened. Decided from the source, not the data stream, because the
+ * virtual board streams demo readings of its own.
+ */
+export function announceRunStart(source: string): void {
+  if (instrumentsForProgram(source).length === 0) return
+  try {
+    window.dispatchEvent(
+      new CustomEvent<ConsoleTextDetail>(CONSOLE_TEXT_EVENT, { detail: { instruments: true } })
+    )
+  } catch {
+    // No window (tests).
+  }
+}
+
+/** What opened the sheet: the program's words (no detail) or its instruments. */
+export interface ConsoleTextDetail {
+  instruments?: boolean
 }
 
 /**
