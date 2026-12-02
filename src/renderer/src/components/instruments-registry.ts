@@ -767,6 +767,9 @@ export function deriveInUse(source: string, isPython: boolean): Set<string> {
     const byHint = d.hints?.some((h) => hintMatches(lower, h)) ?? false
     if (byType || byHint) inUse.add(d.id)
   }
+  // A call into the `instruments` module names its instrument outright:
+  // `inst.plot(…)` is the Plotter, whatever pins the file does or doesn't use.
+  for (const id of instrumentsForProgram(source)) inUse.add(id)
   return inUse
 }
 

@@ -84,7 +84,7 @@ export function StandaloneInstrument({
       <InstrumentWindow
         name="Plotter"
         helpId="inst-plotter"
-        source="serial · live"
+        source="serial"
         docked
         onToggleDock={onDock}
         onClose={onDock}

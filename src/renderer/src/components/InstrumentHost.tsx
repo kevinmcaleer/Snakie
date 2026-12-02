@@ -794,7 +794,7 @@ export function InstrumentDockRegion({
           <InstrumentWindow
             name="Plotter"
             helpId="inst-plotter"
-            source="serial · live"
+            source="serial"
             docked
             onToggleDock={() => host.toggleSingletonDock('plotter')}
             onClose={() => onToggleVisible('plotter')}

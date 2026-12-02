@@ -24,20 +24,18 @@ describe('ServoInstrument render', () => {
     expect(html).toContain('>90°</text>')
   })
 
-  it('has the knob controls: slider, SWEEP, MIN/MAX/PIN, DETACH', () => {
-    expect(html).toContain('servopanel__slider')
-    expect(html).toContain('SWEEP')
-    expect(html).toContain('DETACH')
-    expect(html).toContain('>MIN<')
-    expect(html).toContain('>MAX<')
-    expect(html).toContain('>PIN<')
+  it('opens on Follow code, with By hand beside it', () => {
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Follow code</)
+    expect(html).toMatch(/aria-pressed="false"[^>]*>By hand</)
+    expect(html).toContain('Press Run to follow your code')
+    expect(html).toContain('1.50 ms') // 90° is a 1.5 ms pulse
   })
 
-  it('shows the readout (ANGLE / PULSE / RANGE) with the 90° = 1.5 ms pulse', () => {
-    expect(html).toContain('ANGLE')
-    expect(html).toContain('PULSE')
-    expect(html).toContain('RANGE')
-    expect(html).toContain('1.50 ms') // 90° → 1.5 ms
-    expect(html).toContain('0–180°')
+  it('has the slider and Sweep, never disabled, and keeps limits behind "Limits and pin"', () => {
+    expect(html).toContain('servopanel__slider')
+    expect(html).toContain('Sweep')
+    expect(html).not.toContain('disabled')
+    expect(html).toMatch(/aria-expanded="false"[^>]*>.*Limits and pin/)
+    expect(html).not.toContain('Detach')
   })
 })

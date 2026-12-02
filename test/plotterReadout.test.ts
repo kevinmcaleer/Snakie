@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { estimateHz, formatHz, sampleReadout } from '../src/renderer/src/components/Plotter.readout'
+import {
+  LIVE_WINDOW_MS,
+  estimateHz,
+  formatHz,
+  isLive,
+  plotterStatus,
+  sampleReadout
+} from '../src/renderer/src/components/Plotter.readout'
 
 describe('Plotter estimateHz', () => {
   it('returns 0 with fewer than two timestamps', () => {
@@ -51,5 +58,19 @@ describe('Plotter sampleReadout', () => {
   it('appends the rate when known', () => {
     expect(sampleReadout(120, 10)).toBe('120 samples · 10 Hz')
     expect(sampleReadout(50, 2)).toBe('50 samples · 2.0 Hz')
+  })
+})
+
+describe('live or idle', () => {
+  it('is live only while numbers keep arriving', () => {
+    expect(isLive([], 1000)).toBe(false)
+    expect(isLive([900], 1000)).toBe(true)
+    expect(isLive([900], 900 + LIVE_WINDOW_MS + 1)).toBe(false)
+  })
+
+  it('says idle, with what the chart shows or what to do next', () => {
+    expect(plotterStatus(true, 12)).toBe('Live')
+    expect(plotterStatus(false, 12)).toBe('Idle. Showing the last numbers.')
+    expect(plotterStatus(false, 0)).toBe('Idle. Print a number to plot it.')
   })
 })

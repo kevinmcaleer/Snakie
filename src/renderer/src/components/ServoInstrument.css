@@ -3,8 +3,7 @@
 .servopanel {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.55rem 0.6rem 0.6rem;
+  gap: 12px;
 }
 
 .servopanel__screen {
@@ -17,7 +16,7 @@
   /* Capped so the whole panel (dial + slider + min/max/pin + readout) fits the
      detached pop-out window without clipping the bottom controls. The SVG
      letterboxes (preserveAspectRatio) and the pointer→angle map stays correct. */
-  height: 150px;
+  height: 88px;
   touch-action: none;
   cursor: grab;
   /* Dragging the arm must not text-select the tick / angle labels in the SVG. */
@@ -96,13 +95,12 @@
   flex: 0 0 auto;
   min-width: 4.2rem;
   padding: 0.3rem 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--text, #d6dade);
-  background: var(--bg-sunken, #17181c);
-  border: 1px solid var(--border, #2c2e33);
+  font-family: var(--font-ui, sans-serif);
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  color: var(--ichip-ink);
+  background: var(--ichip-bg);
+  border: 1px solid var(--ichip-line);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -127,63 +125,53 @@
   flex: 1 1 0;
 }
 .servopanel__opt > span {
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.06em;
-  color: var(--text-muted, #9aa0a8);
+  font-family: var(--font-ui, sans-serif);
+  font-size: var(--d-btn-sm-font);
+  color: var(--ichip-ink2);
 }
 .servopanel__opt input {
   width: 100%;
   padding: 0.22rem 0.3rem;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text, #d6dade);
-  background: var(--bg-sunken, #17181c);
-  border: 1px solid var(--border, #2c2e33);
+  color: var(--ichip-ink);
+  background: var(--ichip-bg);
+  border: 1px solid var(--ichip-line);
   border-radius: 5px;
 }
 .servopanel__detach {
   flex: 0 0 auto;
   padding: 0.32rem 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--text-muted, #9aa0a8);
+  font-family: var(--font-ui, sans-serif);
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  color: var(--ichip-ink2);
   background: transparent;
-  border: 1px solid var(--border, #2c2e33);
+  border: 1px solid var(--ichip-line);
   border-radius: 5px;
   cursor: pointer;
 }
 .servopanel__detach:hover {
-  color: var(--text, #d6dade);
-  border-color: var(--text-muted, #565b63);
+  color: var(--ichip-ink);
+  border-color: var(--ichip-ink2);
 }
 
-.servopanel__readout {
+.servopanel__foot {
   display: flex;
-  align-items: stretch;
-  gap: 0.4rem;
+  align-items: center;
+  gap: 8px;
 }
-.servopanel__cell {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+.servopanel__foot > .imore {
+  flex: none;
+  margin-left: auto;
+  margin-right: -8px;
 }
-.servopanel__cell-lbl {
-  font-family: var(--font-mono);
-  font-size: 0.54rem;
-  letter-spacing: 0.08em;
-  color: var(--text-muted, #9aa0a8);
-}
-.servopanel__cell-val {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text, #d6dade);
-}
-.servopanel__div {
-  width: 1px;
-  background: var(--border, #2c2e33);
+.servopanel__caption {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-ui, sans-serif);
+  font-size: var(--d-btn-sm-font);
+  line-height: 1.35;
+  color: var(--ichip-ink2);
 }

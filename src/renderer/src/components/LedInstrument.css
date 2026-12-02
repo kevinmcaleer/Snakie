@@ -1,15 +1,12 @@
 /*
- * LED instrument body (#114) — the WRITE panel for digital / PWM / RGB / strip
- * outputs. Reuses the shared `InstrumentWindow` + `PhosphorScreen` chrome (in
- * `InstrumentWindow.css`); this file styles only the body: mode tabs, a glowing
- * "bulb" screen reflecting the optimistic output, the per-mode controls (rocker /
- * slider / colour picker / NeoPixel strip), and the standard 3-column readout
- * strip (MODE / VALUE / PIXELS).
+ * LED instrument body (#114). Reuses the shared `InstrumentWindow` chrome (in
+ * `InstrumentWindow.css`) and the Follow code switch and state line
+ * (`InstrumentFollow.css`); this file styles the bulb and the controls behind
+ * "Brightness and colour" (slider / colour picker / NeoPixel strip).
  *
  * Themed to the registry `led` accent via the `--accent` / `--accent-border`
- * custom properties set on `.ledpanel`; `--glow` carries the live output colour
- * so the bulb glows the current value. Dark / self-contained (no theme tokens) so
- * it reads identically in every theme. Fonts: JetBrains Mono.
+ * custom properties set on `.ledpanel`; `--glow` carries the output colour so
+ * the bulb is lit in the current value. Dark in both skins.
  */
 
 .ledpanel {
@@ -18,8 +15,8 @@
   --glow: #15171a;
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  gap: 12px;
+  font-family: var(--font-ui, sans-serif);
 }
 
 /* --- Mode tabs --- */
@@ -30,11 +27,10 @@
 
 .ledpanel__mode {
   flex: 1;
-  padding: 6px 0;
+  padding: 8px 0;
   font-family: inherit;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
   color: #6b7079;
   background: #15171a;
   border: 1px solid #26282b;
@@ -53,104 +49,25 @@
   background: color-mix(in srgb, var(--accent) 12%, #15171a);
 }
 
-/* --- The glowing bulb screen --- */
-.ledpanel__screen {
-  min-height: 116px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.ledpanel__bulb-wrap {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
+/* --- The bulb: flat, lit in the output's colour --- */
 .ledpanel__bulb {
-  width: 48px;
-  height: 48px;
+  flex: none;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 34%, color-mix(in srgb, var(--glow) 92%, #fff) 0%, var(--glow) 52%, #07090b 100%);
-  border: 1px solid rgba(0, 0, 0, 0.6);
-  box-shadow:
-    0 0 18px color-mix(in srgb, var(--glow) 70%, transparent),
-    0 0 6px color-mix(in srgb, var(--glow) 80%, transparent);
+  background: var(--glow);
+  border: 1px solid var(--ichip-line);
+}
+.ledpanel__bulb.is-lit {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--glow) 70%, transparent);
 }
 
-.ledpanel__bulb-label {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: color-mix(in srgb, var(--glow) 70%, #cdd2d8);
-  text-shadow: 0 0 6px color-mix(in srgb, var(--glow) 45%, transparent);
-}
-
-/* --- Per-mode controls --- */
+/* --- The rarely needed controls --- */
 .ledpanel__controls {
-  min-height: 56px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-/* Digital rocker switch. */
-.ledpanel__rocker {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  padding: 6px 14px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.ledpanel__rocker-track {
-  position: relative;
-  width: 52px;
-  height: 26px;
-  border-radius: 13px;
-  background: #15171a;
-  border: 1px solid #26282b;
-  transition: background 0.14s ease, border-color 0.14s ease;
-}
-
-.ledpanel__rocker--on .ledpanel__rocker-track {
-  background: color-mix(in srgb, var(--accent) 32%, #15171a);
-  border-color: var(--accent-border);
-}
-
-.ledpanel__rocker-knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #cdd2d8;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-  transition: transform 0.14s ease, background 0.14s ease;
-}
-
-.ledpanel__rocker--on .ledpanel__rocker-knob {
-  transform: translateX(26px);
-  background: var(--accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
-}
-
-.ledpanel__rocker-lbl {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #6b7079;
-}
-
-.ledpanel__rocker--on .ledpanel__rocker-lbl {
-  color: var(--accent);
 }
 
 /* PWM slider. */
@@ -163,10 +80,9 @@
 
 .ledpanel__slider-lbl,
 .ledpanel__color-lbl {
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #5a5f67;
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  color: var(--ichip-ink2);
   white-space: nowrap;
 }
 
@@ -250,11 +166,10 @@
 }
 
 .ledpanel__anim {
-  padding: 5px 10px;
+  padding: 4px 12px;
   font-family: inherit;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
   color: #6b7079;
   background: #15171a;
   border: 1px solid #26282b;
@@ -271,47 +186,4 @@
   color: var(--accent);
   border-color: var(--accent-border);
   background: color-mix(in srgb, var(--accent) 12%, #15171a);
-}
-
-/* --- Bottom 3-column readout strip (mirrors the placeholder/meter strips) --- */
-.ledpanel__readout {
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-  padding: 9px 4px;
-  border-radius: 8px;
-  background: #14160f;
-  border: 1px solid #2c3027;
-}
-
-.ledpanel__cell {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-}
-
-.ledpanel__cell-lbl {
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #5a5f67;
-}
-
-.ledpanel__cell-val {
-  font-size: 13px;
-  font-weight: 600;
-  color: color-mix(in srgb, var(--accent) 70%, #9aa0a8);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ledpanel__div {
-  width: 1px;
-  align-self: stretch;
-  background: #1c1f22;
 }

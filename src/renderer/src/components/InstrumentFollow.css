@@ -1,0 +1,90 @@
+/* Who is driving an output instrument: Follow code, or the person. Dark in both
+   skins, like the instruments. The current choice is the light chip. */
+.isrc {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--ichip-bench);
+  border: 1px solid var(--ichip-line);
+  font-family: var(--font-ui, sans-serif);
+}
+.isrc__btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--d-seg-h);
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ichip-ink);
+  font: inherit;
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* "Follow code" is the longest label, so it gets the most room. */
+.isrc__btn:first-child {
+  flex-grow: 1.6;
+}
+.isrc__btn:hover {
+  background: var(--ichip-bg-hover);
+}
+.isrc__btn.is-sel {
+  background: var(--ichip-sel);
+  color: var(--ichip-sel-ink);
+}
+.isrc__btn:focus-visible,
+.imore:focus-visible {
+  outline: 2px solid var(--ichip-sel);
+  outline-offset: 2px;
+}
+
+/* The state line shared by the small cards: a picture, a big value, a caption. */
+.istate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  font-family: var(--font-ui, sans-serif);
+  color: var(--ichip-ink);
+}
+.istate__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.istate__value {
+  font-size: calc(var(--d-btn-font) * 1.6);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.istate__caption {
+  font-size: var(--d-btn-sm-font);
+  line-height: 1.35;
+  color: var(--ichip-ink2);
+}
+
+/* Opens the rarely needed controls. */
+.imore {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--d-seg-h);
+  padding: 0 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ichip-go);
+  font-family: var(--font-ui, sans-serif);
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  cursor: pointer;
+}
+.imore:hover {
+  background: var(--ichip-go-hover);
+}
