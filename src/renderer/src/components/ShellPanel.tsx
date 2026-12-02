@@ -55,6 +55,9 @@ interface ShellPanelProps {
  * Both bodies (Terminal, Problems) stay mounted; the inactive one is hidden via
  * CSS so console scrollback survives toggling.
  */
+/** Asks the console to pop out into its own window (from the phone sheet's bar). */
+export const CONSOLE_POPOUT_EVENT = 'snakie:console-popout'
+
 export function ShellPanel({
   chatOpen = false,
   onCollapse,
@@ -98,6 +101,14 @@ export function ShellPanel({
     // output instead of starting blank.
     void window.api.console.open(getAll())
   }, [getAll])
+  // The phone/tablet sheet shows its own pop-out button in its bar.
+  useEffect(() => {
+    const on = (): void => {
+      if (!poppedOut) popOut()
+    }
+    window.addEventListener(CONSOLE_POPOUT_EVENT, on)
+    return () => window.removeEventListener(CONSOLE_POPOUT_EVENT, on)
+  }, [poppedOut, popOut])
   const redock = useCallback(() => {
     // Closing the window fires `console:closed`, which clears `poppedOut`.
     window.api.console.close()
