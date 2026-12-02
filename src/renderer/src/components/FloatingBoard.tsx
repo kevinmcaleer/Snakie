@@ -20,9 +20,11 @@ import {
   nearestCorner,
   setFloatBoard,
   useFloatBoard,
+  yieldToPage,
   type Box,
   type CaretMovedDetail
 } from '../lib/float-board'
+import { useWelcome } from '../welcome/welcome-store'
 import './FloatingBoard.css'
 
 const RobotDockPanel = lazy(() => import('./RobotDockPanel').then((m) => ({ default: m.RobotDockPanel })))
@@ -72,6 +74,25 @@ export function FloatingBoard({
   const [summary, setSummary] = useState<BoardSummary | null>(null)
   const layerRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLElement>(null)
+
+  // Keep clear of the Welcome tab (#1505): where the editor is too narrow for
+  // Welcome and the full card side by side, the card waits as a chip while
+  // Welcome is in front. One click on the chip still grows it.
+  const welcome = useWelcome()
+  const [layerWidth, setLayerWidth] = useState(0)
+  const [grownOverPage, setGrownOverPage] = useState(false)
+  useEffect(() => {
+    const el = layerRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    // The layer is inset 8px each side inside the editor panel.
+    const ro = new ResizeObserver(() => setLayerWidth(el.getBoundingClientRect().width + 16))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  useEffect(() => {
+    if (!welcome.active) setGrownOverPage(false)
+  }, [welcome.active])
+  const yielding = !compact && !grownOverPage && yieldToPage(welcome.active, layerWidth)
 
   // Clear the caret: flip to the corner above/below while the caret is under the
   // card's home spot, and go back once it has moved away.
@@ -134,7 +155,7 @@ export function FloatingBoard({
 
   if (mode === 'closed' && !peek) return null
   const shown = aside ? flipVertical(corner) : corner
-  const asChip = !peek && (mode === 'chip' || held)
+  const asChip = !peek && (mode === 'chip' || held || yielding)
 
   const board = (
     <MiniBoardView
@@ -155,7 +176,10 @@ export function FloatingBoard({
             type="button"
             className={`fboard-chip fboard--${shown}`}
             ref={cardRef as RefObject<HTMLButtonElement>}
-            onClick={() => setFB({ mode: 'card' })}
+            onClick={() => {
+              if (yielding) setGrownOverPage(true)
+              setFB({ mode: 'card' })
+            }}
             title="Show the board"
             aria-label={`Show the board${summary ? `: ${summary.name}` : ''}`}
           >

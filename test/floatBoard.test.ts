@@ -5,7 +5,9 @@ import {
   cornerForKey,
   flipVertical,
   nearestCorner,
-  parseFloatBoard
+  parseFloatBoard,
+  WELCOME_BESIDE_CARD_PX,
+  yieldToPage
 } from '../src/renderer/src/lib/float-board'
 import { shortBoardName } from '../src/renderer/src/components/FloatingBoard'
 
@@ -57,5 +59,20 @@ describe('floating board (#1403)', () => {
     expect(shortBoardName('Raspberry Pi Pico 2 W')).toBe('Pico 2 W')
     expect(shortBoardName('Adafruit Feather RP2040')).toBe('Feather RP2040')
     expect(shortBoardName(undefined)).toBe('Board')
+  })
+})
+
+describe('yieldToPage (#1505: the card stays off Welcome)', () => {
+  it('waits as a chip while Welcome is in front of a narrow editor', () => {
+    expect(yieldToPage(true, 620)).toBe(true)
+    expect(yieldToPage(true, WELCOME_BESIDE_CARD_PX - 1)).toBe(true)
+  })
+  it('shows the card where Welcome and the card fit side by side', () => {
+    expect(yieldToPage(true, WELCOME_BESIDE_CARD_PX)).toBe(false)
+    expect(yieldToPage(true, 1400)).toBe(false)
+  })
+  it('never yields to a code tab, or before the editor is measured', () => {
+    expect(yieldToPage(false, 620)).toBe(false)
+    expect(yieldToPage(true, 0)).toBe(false)
   })
 })

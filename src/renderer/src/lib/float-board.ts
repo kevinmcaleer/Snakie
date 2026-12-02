@@ -66,6 +66,24 @@ export function cornerForKey(corner: Corner, key: string): Corner {
   return corner
 }
 
+/**
+ * How wide the editor must be for the Welcome page and the full board card to
+ * sit side by side (#1505): the card is 340px plus its 12px inset, and the
+ * Welcome column needs ~400px beside it. Matches the `@container (min-width:
+ * 760px)` rule in WelcomePage.css that moves the column clear of the card.
+ */
+export const WELCOME_BESIDE_CARD_PX = 760
+
+/**
+ * Should the full card wait as a chip so it doesn't cover a page in front
+ * (the Welcome tab)? Only while that page is in front and the editor is too
+ * narrow for both, e.g. with the Files panel and instrument dock open. A
+ * running program (`peek`) still shows the card. (pure)
+ */
+export function yieldToPage(pageInFront: boolean, editorWidth: number): boolean {
+  return pageInFront && editorWidth > 0 && editorWidth < WELCOME_BESIDE_CARD_PX
+}
+
 export interface Box {
   left: number
   top: number
