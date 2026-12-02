@@ -89,3 +89,14 @@ describe('a dragged sheet rests where it is let go, drawn gently onto nearby sto
     expect(sheetRestAt(1, snaps, col)).toBe(snaps[0])
   })
 })
+
+describe('a folded sheet is one showing little more than its bar', () => {
+  it('counts a sliver above the bar stop as folded, half open as not', async () => {
+    const { isSheetFolded } = await import('../src/renderer/src/components/sheet-snap')
+    const col = 620
+    const snaps = sheetSnaps(col, 81) // the desktop bar is ~81px, not 64
+    expect(isSheetFolded(snaps[0], snaps, col)).toBe(true)
+    expect(isSheetFolded(snaps[0] + 5, snaps, col)).toBe(true)
+    expect(isSheetFolded(SHEET_MID, snaps, col)).toBe(false)
+  })
+})

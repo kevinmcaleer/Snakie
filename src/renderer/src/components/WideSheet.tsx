@@ -1,6 +1,8 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import {
   SHEET_DRAG_SLOP,
+  WIDE_SHEET_OVERLAP_PX,
+  sheetBarPx,
   nextSheetSnap,
   sheetSizeAt,
   sheetRestAt,
@@ -9,7 +11,7 @@ import {
 import './WideSheet.css'
 
 /** How far the sheet's rounded top reaches up over the code (px). */
-export const WIDE_SHEET_OVERLAP = 16
+export const WIDE_SHEET_OVERLAP = WIDE_SHEET_OVERLAP_PX
 
 /**
  * The wide-screen console as a pull-up sheet (Kev, 2026-12-01): the console's
@@ -45,16 +47,9 @@ export function WideSheet({
   } | null>(null)
   const draggedAt = useRef(0)
 
-  /** The bar: from the sheet's top edge to the bottom of its header. */
-  const barPx = (): number => {
-    const el = ref.current
-    const head = el?.querySelector('.panel-header')
-    if (!el || !head) return 64
-    return head.getBoundingClientRect().bottom - el.getBoundingClientRect().top - WIDE_SHEET_OVERLAP + 4
-  }
   const column = (): DOMRect | undefined =>
     ref.current?.closest('.shell__vgroup')?.getBoundingClientRect()
-  const snaps = (h: number): ReturnType<typeof sheetSnaps> => sheetSnaps(h, barPx())
+  const snaps = (h: number): ReturnType<typeof sheetSnaps> => sheetSnaps(h, sheetBarPx())
 
   const onDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (e.pointerType === 'mouse' && e.button !== 0) return

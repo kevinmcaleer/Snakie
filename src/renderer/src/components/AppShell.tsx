@@ -141,7 +141,7 @@ import { useViewportSize } from '../hooks/useViewportSize'
 import { CompactSheet, type SheetTab } from './CompactSheet'
 import { setFloatBoard } from '../lib/float-board'
 import { useLivePins } from '../store/sim-pins-live'
-import { isSheetMin, nextSheetSnap, sheetBarPx, sheetSnaps } from './sheet-snap'
+import { isSheetFolded, nextSheetSnap, sheetBarPx, sheetSnaps } from './sheet-snap'
 import { openCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 import { LessonSeeder } from './LessonSeeder'
 import { readSidePanelPx, SoloPanelResizer, writeSidePanelPx } from './side-panel-width'
@@ -546,10 +546,14 @@ export function AppShell(): JSX.Element {
   const raiseSheetIfMin = useCallback((): void => {
     const group = vGroupRef.current
     if (!group) return
-    const snaps = sheetSnaps(columnHeight(), sheetBarPx())
+    const col = columnHeight()
+    const snaps = sheetSnaps(col, sheetBarPx())
     const [, sheet = 0] = group.getLayout()
-    if (isSheetMin(sheet, snaps)) setSheetSize(snaps[1], true)
-  }, [setSheetSize])
+    if (shellRef.current?.isCollapsed()) {
+      openPanel(shellRef)
+      requestAnimationFrame(() => setSheetSize(snaps[1], true))
+    } else if (isSheetFolded(sheet, snaps, col)) setSheetSize(snaps[1], true)
+  }, [setSheetSize, openPanel])
   // The console starts folded (#1361, Kev 2026-12-02): every session opens with
   // the sheet down at its bar, so the code has the screen. The first time a Run
   // makes the program print something, the sheet slides open (animated, so it
@@ -566,7 +570,7 @@ export function AppShell(): JSX.Element {
       if (!group || !shell || shell.isCollapsed()) return
       const snaps = sheetSnaps(columnHeight(), sheetBarPx())
       const [, sheet = 0] = group.getLayout()
-      openTo.current = isSheetMin(sheet, snaps) ? null : sheet
+      openTo.current = isSheetFolded(sheet, snaps, columnHeight()) ? null : sheet
       setSheetSize(snaps[0], false)
     })
     return () => cancelAnimationFrame(raf)
@@ -577,9 +581,10 @@ export function AppShell(): JSX.Element {
       const group = vGroupRef.current
       const shell = shellRef.current
       if (!group || !shell) return
-      const snaps = sheetSnaps(columnHeight(), sheetBarPx())
+      const col = columnHeight()
+      const snaps = sheetSnaps(col, sheetBarPx())
       const [, sheet = 0] = group.getLayout()
-      const folded = shell.isCollapsed() || isSheetMin(sheet, snaps)
+      const folded = shell.isCollapsed() || isSheetFolded(sheet, snaps, col)
       if (
         !shouldRevealConsole({
           ranThisSession: hasRunThisSession(),
