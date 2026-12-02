@@ -15,6 +15,7 @@ import {
 import { PhosphorScreen } from './InstrumentWindow'
 import { PROGRAM_RUN_EVENT, type ProgramRunDetail } from './editorBridge'
 import { useInstrumentHandoff } from './instrument-handoff'
+import { looksStepped } from './instrument-data'
 
 /**
  * Serial Plotter (issue #21; reskinned for #103) — a skeuomorphic **strip-chart
@@ -302,14 +303,21 @@ export function Plotter(): JSX.Element {
         if (s.values.length === 0) continue
         // Blur-glow pass: a fat, soft, translucent stroke under the crisp line.
         const offset = maxLen - s.values.length
+        const from = Math.max(0, first - offset)
+        // On/off style data holds each level until the next reading: a square wave.
+        const stepped = looksStepped(s.values, from)
         const stroke = (): void => {
           ctx.beginPath()
-          const from = Math.max(0, first - offset)
+          let prevY = 0
           for (let i = from; i < s.values.length; i++) {
             const x = xOf(offset + i)
             const y = yOf(s.values[i])
             if (i === from) ctx.moveTo(x, y)
-            else ctx.lineTo(x, y)
+            else {
+              if (stepped) ctx.lineTo(x, prevY)
+              ctx.lineTo(x, y)
+            }
+            prevY = y
           }
           ctx.stroke()
         }
