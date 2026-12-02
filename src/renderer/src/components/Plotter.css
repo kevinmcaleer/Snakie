@@ -68,6 +68,10 @@
   gap: 11px;
   flex-wrap: wrap;
   max-width: calc(100% - 88px);
+}
+/* Record this shares the corner, so the legend wraps sooner. */
+.plotter__legend:has(~ .plotter__tools .recthis) {
+  max-width: calc(100% - 216px);
   font-size: 10px;
   font-weight: 600;
   pointer-events: none;
@@ -100,12 +104,19 @@
   left: 8px;
 }
 
-/* Clear sits in the screen's top-right corner, above the CRT overlays. */
-.plotter__clear {
+/* Record this and Clear sit in the screen's top-right corner, above the CRT
+   overlays. */
+.plotter__tools {
   position: absolute;
   right: 8px;
   top: 4px;
   z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plotter__clear {
   display: flex;
   align-items: center;
   justify-content: center;

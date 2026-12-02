@@ -13,7 +13,8 @@
  * DOM-free and Date-free: callers supply timestamps (ms since the session
  * started), so everything here is deterministic and testable.
  */
-import type { Telemetry } from './instrument-telemetry'
+import { isTelemetry, type Telemetry } from './instrument-telemetry'
+import { isPlotPrint, parseLine } from './Plotter.parse'
 
 /** One captured numeric sample. */
 export interface LogSample {
@@ -213,4 +214,119 @@ export function pointsFor(samples: LogSample[], durationMs: number, w: number, h
 /** Suggested tear-off filename (caller supplies the wall-clock stamp). */
 export function csvFilename(stamp: string): string {
   return `snakie-log-${stamp.replace(/[^0-9T-]/g, '').slice(0, 15)}.csv`
+}
+
+/**
+ * RECORD THIS: what a recording captures. `'all'` is everything the program
+ * sends (the logger's own Record button). A list names the instruments whose
+ * readings to keep, set by pressing Record this on those instruments or by the
+ * logger's "What to record" ticks.
+ */
+export type LogPicks = 'all' | readonly string[]
+
+/** An instrument whose readings can be recorded, and the series it owns. */
+export interface LogSource {
+  /** The instrument's registry id. */
+  id: string
+  /** Its name in the "What to record" list. */
+  label: string
+  /** The series key prefixes (`<kind>:`) that belong to it. */
+  prefixes: readonly string[]
+}
+
+export const LOG_SOURCES: readonly LogSource[] = [
+  { id: 'plotter', label: 'Plotter', prefixes: ['plot:'] },
+  { id: 'meter', label: 'Multimeter', prefixes: ['meter:'] },
+  { id: 'scope', label: 'Oscilloscope', prefixes: ['scope:', 'pwm:'] },
+  { id: 'imu', label: 'IMU', prefixes: ['imu:'] },
+  { id: 'env', label: 'Environment', prefixes: ['env:'] },
+  { id: 'range', label: 'Range finder', prefixes: ['dist:'] },
+  { id: 'encoder', label: 'Encoder', prefixes: ['enc:'] },
+  { id: 'button', label: 'Button', prefixes: ['btn:'] }
+]
+
+/** The instrument a series key belongs to, or undefined. */
+export function sourceForKey(key: string): string | undefined {
+  return LOG_SOURCES.find((s) => s.prefixes.some((p) => key.startsWith(p)))?.id
+}
+
+/** Is this series part of the recording? */
+export function keyWanted(key: string, picks: LogPicks): boolean {
+  if (picks === 'all') return true
+  const src = sourceForKey(key)
+  return src !== undefined && picks.includes(src)
+}
+
+/** Is this instrument part of the recording? */
+export function sourcePicked(id: string, picks: LogPicks): boolean {
+  return picks === 'all' || picks.includes(id)
+}
+
+/**
+ * Fold a reading into the session, keeping only the picked instruments'
+ * series. Returns how many samples were added.
+ */
+export function foldPicked(session: LogSession, r: Telemetry, t: number, picks: LogPicks): number {
+  let added = 0
+  for (const [key, value] of pairsForReading(r)) {
+    if (!Number.isFinite(value) || !keyWanted(key, picks)) continue
+    session.samples.push({ t, key, value })
+    added++
+  }
+  return added
+}
+
+/** Tick or untick one instrument. Unticking from `'all'` keeps the others. */
+export function togglePicked(picks: LogPicks, id: string): LogPicks {
+  const list = picks === 'all' ? LOG_SOURCES.map((s) => s.id) : [...picks]
+  return list.includes(id) ? list.filter((x) => x !== id) : [...list, id]
+}
+
+/** Add one instrument to the recording (no change when it is already in). */
+export function addPicked(picks: LogPicks, id: string): LogPicks {
+  return sourcePicked(id, picks) ? picks : [...(picks as readonly string[]), id]
+}
+
+/** Spreadsheet rows so far: one per distinct sample time. */
+export function rowCount(session: LogSession): number {
+  let n = 0
+  let last = NaN
+  for (const s of session.samples) {
+    if (s.t !== last) {
+      n++
+      last = s.t
+    }
+  }
+  return n
+}
+
+/** The instruments that have readings in the session, in LOG_SOURCES order. */
+export function sourcesSeen(session: LogSession): string[] {
+  const seen = new Set<string>()
+  for (const s of session.samples) {
+    const src = sourceForKey(s.key)
+    if (src) seen.add(src)
+  }
+  return LOG_SOURCES.filter((s) => seen.has(s.id)).map((s) => s.id)
+}
+
+/**
+ * A plain printed line as the Plotter reading it draws, or null.
+ *
+ * The Plotter graphs `print(level)` as well as `inst.plot(…)`, so recording
+ * the Plotter has to keep both. `strict` (used when recording Everything) only
+ * takes lines that are nothing but numbers, so prose with a number in it is
+ * not logged; with the Plotter picked by name, every line it would draw counts.
+ */
+export function printedPlotReading(rawLine: string, strict: boolean): Telemetry | null {
+  const line = rawLine.trim()
+  if (!line || isTelemetry(line)) return null
+  if (strict && !isPlotPrint(line)) return null
+  const parsed = parseLine(line)
+  if (parsed.length === 0) return null
+  let positional = 0
+  return {
+    kind: 'plot',
+    series: parsed.map((p) => ({ label: p.label ?? `series ${++positional}`, value: p.value }))
+  }
 }

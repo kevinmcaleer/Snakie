@@ -44,13 +44,6 @@
   }
 }
 
-.dlog__model {
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #6b6454;
-}
-
 .dlog__controls {
   margin-left: auto;
   display: flex;
@@ -206,4 +199,82 @@
   color: #33301f;
   white-space: pre;
   overflow-x: auto;
+}
+
+/* --- What to record (Record this) ------------------------------------------
+   A dark strip in the instrument window's own colours, under the printer head. */
+.dlog__what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  background: var(--panel2);
+  font-family: var(--font-ui);
+}
+.dlog__what-label {
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  color: var(--txt2);
+  margin-right: 4px;
+}
+.dlog__pick {
+  font-family: inherit;
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  padding: var(--d-btn-sm-pad-y) var(--d-btn-sm-pad-x);
+  border-radius: 4px;
+  border: 1px solid var(--shellbd);
+  background: transparent;
+  color: var(--txt2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dlog__pick::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border: 1.5px solid var(--txt3);
+  border-radius: 2px;
+  vertical-align: -1px;
+  font-size: var(--d-status-font);
+  line-height: 10px;
+  text-align: center;
+}
+/* Ticked: the calm selected chip, with a tick. */
+.dlog__pick[aria-pressed='true'] {
+  background: var(--card);
+  border-color: var(--txt3);
+  color: var(--head);
+}
+.dlog__pick[aria-pressed='true']::before {
+  content: '✓';
+  background: var(--head);
+  border-color: var(--head);
+  color: var(--panel2);
+}
+.dlog__pick:focus-visible,
+.dlog__btn:focus-visible {
+  outline: 2px solid var(--head);
+  outline-offset: 1px;
+}
+.dlog__nudge {
+  flex-basis: 100%;
+  font-size: var(--d-btn-sm-font);
+  color: var(--head);
+}
+.dlog__btn {
+  white-space: nowrap;
+}
+/* The one green action on the card: save what has been recorded. */
+.dlog__btn--tear {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary);
+}
+.dlog__btn--tear:hover:not(:disabled) {
+  background: var(--green);
+  opacity: 0.9;
 }

@@ -37,6 +37,7 @@ import { MiniViewer } from './MiniViewer'
 import { FloatingBoard } from './FloatingBoard'
 import { WideSheet } from './WideSheet'
 import { InstrumentChips } from './InstrumentChips'
+import { OPEN_INSTRUMENT_EVENT } from './logger-store'
 import { useTheme } from '../hooks/useTheme'
 import { Toolbar } from './Toolbar'
 import { ActivityBar, ActivityView, DESKTOP_ONLY_VIEWS } from './ActivityBar'
@@ -992,6 +993,22 @@ export function AppShell(): JSX.Element {
       setSheetTab('console')
     }
   }
+  // Record this (and Stop) ask for the Data logger to be on screen. Open it if
+  // it is closed, and bring the sheet's instruments into view either way.
+  const openInstrumentRef = useRef<(id: string) => void>(() => {})
+  openInstrumentRef.current = (id: string): void => {
+    if (visibility[id] !== true) toggleVisible(id)
+    revealSheetInstruments()
+    raiseSheetIfMin()
+  }
+  useEffect(() => {
+    const handler = (e: Event): void => {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id
+      if (id) openInstrumentRef.current(id)
+    }
+    window.addEventListener(OPEN_INSTRUMENT_EVENT, handler)
+    return () => window.removeEventListener(OPEN_INSTRUMENT_EVENT, handler)
+  }, [])
   const instrumentChips = (opts: { cluster?: boolean; pane?: boolean } = {}): JSX.Element => (
     <InstrumentChips
       vis={visibility}

@@ -12,6 +12,7 @@ import { useLivePins } from '../store/sim-pins-live'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { isVirtualPort } from '../../../shared/virtual-device'
 import { chipDefs, ledChipState } from './instrument-chips'
+import { useLogger } from './logger-store'
 import './InstrumentChips.css'
 
 /**
@@ -67,6 +68,7 @@ export function InstrumentChips({
   const virtual = status.state === 'connected' && isVirtualPort(status.path)
   const seen = ledChipState(live.pins.values())
   const led = seen ?? (virtual ? false : null)
+  const log = useLogger()
 
   const glyph = (def: InstrumentDef): JSX.Element =>
     def.id === 'led' && led !== null ? (
@@ -116,7 +118,14 @@ export function InstrumentChips({
     <div className={`ichips${pane ? ' ichips--pane' : ''}`} role="group" aria-label="Instruments">
       {defs.map((def) => {
         const open = showing && isVisible(vis, def.id)
-        const state = def.id === 'led' && led !== null ? (led ? 'On' : 'Off') : null
+        const state =
+          def.id === 'led' && led !== null
+            ? led
+              ? 'On'
+              : 'Off'
+            : def.id === 'logger' && (log.recording || log.rows > 0)
+              ? `${log.rows} ${log.rows === 1 ? 'row' : 'rows'}`
+              : null
         return (
           <button
             key={def.id}
@@ -134,6 +143,7 @@ export function InstrumentChips({
             {glyph(def)}
             <span className="ichip__name">{def.name}</span>
             {state && <span className="ichip__val">{state}</span>}
+            {def.id === 'logger' && log.recording && <span className="ichip__rec" aria-hidden="true" />}
             {/* Always there for an instrument the file uses, lit while it runs, so
                 Run and Stop don't change the chip's width. */}
             {used.has(def.id) && def.id !== 'led' && (
