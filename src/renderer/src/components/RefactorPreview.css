@@ -246,3 +246,53 @@
   display: flex;
   gap: 0.5rem;
 }
+
+/* "Show me how" (no rewrite): the steps and a small before/after example. */
+.refactor-guide__reason {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--d-row-font);
+  opacity: 0.75;
+}
+
+.refactor-guide__how {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--d-btn-font);
+  line-height: 1.45;
+}
+
+.refactor-guide__examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: auto;
+}
+
+.refactor-guide__example {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.refactor-guide__label {
+  font-family: var(--font-ui);
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+}
+
+.refactor-guide__example .refactor-diff {
+  min-height: 0;
+  padding: 0.25rem 0;
+}
+
+.refactor-guide__line {
+  grid-template-columns: 1fr;
+}
+
+.refactor-guide__actions {
+  justify-content: flex-end;
+}

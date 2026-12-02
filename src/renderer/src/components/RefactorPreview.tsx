@@ -3,8 +3,10 @@ import { useFocusTrap } from '../hooks/useFocusTrap'
 import { diffLines, diffStats } from '../../../shared/refactor/diff'
 import { dispatchOpenHelp } from './editorBridge'
 import {
+  REFACTOR_GUIDE_EVENT,
   REFACTOR_PREVIEW_EVENT,
   suppressPreview,
+  type RefactorGuideDetail,
   type RefactorPreviewDetail
 } from './refactor-bus'
 import { RefactorBenchmark } from './RefactorBenchmark'
@@ -24,9 +26,28 @@ import './RefactorPreview.css'
  * - **"Don't ask again"** per rule id, for the ones a user has come to trust.
  *
  * Mounted once near the app root; it listens for {@link REFACTOR_PREVIEW_EVENT}
- * and renders nothing until a refactoring is proposed.
+ * and renders nothing until a refactoring is proposed. It also listens for
+ * {@link REFACTOR_GUIDE_EVENT}: a hint Snakie will not rewrite (or could not
+ * rewrite safely here) gets a "Show me how" card with the steps and a small
+ * before/after example, so pressing a hint's button never leads nowhere.
  */
 export function RefactorPreview(): JSX.Element | null {
+  const [guide, setGuide] = useState<RefactorGuideDetail | null>(null)
+
+  useEffect(() => {
+    const onGuide = (event: Event): void => {
+      setGuide((event as CustomEvent<RefactorGuideDetail>).detail)
+    }
+    window.addEventListener(REFACTOR_GUIDE_EVENT, onGuide)
+    return () => window.removeEventListener(REFACTOR_GUIDE_EVENT, onGuide)
+  }, [])
+
+  if (guide) return <RefactorGuide detail={guide} onClose={() => setGuide(null)} />
+  return <RefactorDiffPreview />
+}
+
+/** The diff preview proper. */
+function RefactorDiffPreview(): JSX.Element | null {
   const [request, setRequest] = useState<RefactorPreviewDetail | null>(null)
   const [skipNextTime, setSkipNextTime] = useState(false)
   const dialogRef = useFocusTrap<HTMLDivElement>(!!request)
@@ -153,6 +174,94 @@ export function RefactorPreview(): JSX.Element | null {
               Apply
             </button>
           </div>
+        </footer>
+      </div>
+    </div>
+  )
+}
+
+/** The before/after example, as tinted code lines. */
+function GuideExample({ label, code, kind }: { label: string; code: string; kind: 'remove' | 'add' }): JSX.Element {
+  const lines = code.replace(/\n$/, '').split('\n')
+  return (
+    <figure className="refactor-guide__example">
+      <figcaption className="refactor-guide__label">{label}</figcaption>
+      <div className="refactor-diff">
+        {lines.map((line, i) => (
+          <div className={`refactor-diff__line refactor-guide__line refactor-diff__line--${kind}`} key={i}>
+            <code className="refactor-diff__text">{line || ' '}</code>
+          </div>
+        ))}
+      </div>
+    </figure>
+  )
+}
+
+/**
+ * "Show me how": the steps for a hint Snakie leaves to the author, with a small
+ * example of the change. Nothing here touches the file.
+ */
+function RefactorGuide({ detail, onClose }: { detail: RefactorGuideDetail; onClose: () => void }): JSX.Element {
+  const dialogRef = useFocusTrap<HTMLDivElement>(true)
+  const { guide } = detail
+  return (
+    <div
+      className="refactor-overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        className="refactor-modal refactor-guide"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={detail.title}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault()
+            onClose()
+          }
+        }}
+      >
+        <header className="refactor-modal__head">
+          <h2 className="refactor-modal__title">{detail.title}</h2>
+          <button
+            type="button"
+            className="refactor-modal__why"
+            onClick={() => dispatchOpenHelp(detail.helpArticle)}
+            title="Read why this matters"
+          >
+            Why?
+          </button>
+        </header>
+
+        <p className="refactor-modal__message">{detail.message}</p>
+
+        <p className="refactor-guide__reason">
+          {detail.reason === 'declined'
+            ? 'Snakie couldn\u2019t make this change safely on this line, so here is how to do it yourself.'
+            : 'This change needs a decision only you can make, so Snakie shows you how instead of changing your code.'}
+        </p>
+
+        {guide ? (
+          <>
+            <p className="refactor-guide__how">{guide.how}</p>
+            <div className="refactor-guide__examples">
+              <GuideExample label="Before" code={guide.before} kind="remove" />
+              <GuideExample label="After" code={guide.after} kind="add" />
+            </div>
+          </>
+        ) : (
+          <p className="refactor-guide__how">
+            Press Why? for the full explanation, with examples of how to fix it.
+          </p>
+        )}
+
+        <footer className="refactor-modal__actions refactor-guide__actions">
+          <button type="button" className="btn btn--primary" onClick={onClose} autoFocus>
+            Got it
+          </button>
         </footer>
       </div>
     </div>

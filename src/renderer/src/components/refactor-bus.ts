@@ -10,6 +10,7 @@
  * The one exception is a rule the user has explicitly ticked "don't ask again"
  * for; those preferences live in localStorage, per rule id.
  */
+import type { RuleGuide } from '../../../shared/refactor/guides'
 
 /** DOM event carrying a proposed rewrite to the preview modal. */
 export const REFACTOR_PREVIEW_EVENT = 'snakie:refactor-preview'
@@ -32,6 +33,52 @@ export interface RefactorPreviewDetail {
   editCount: number
   /** Commit the rewrite to the editor (single undo step). */
   onApply: () => void
+}
+
+/** DOM event asking the modal to show a rule's "Show me how" guide. */
+export const REFACTOR_GUIDE_EVENT = 'snakie:refactor-guide'
+
+/**
+ * A hint Snakie cannot rewrite for the user, shown as a recipe and a small
+ * before/after example instead of a diff — so the hint still leads somewhere.
+ */
+export interface RefactorGuideDetail {
+  ruleId: string
+  title: string
+  /** The hint as reported on this line. */
+  message: string
+  helpArticle: string
+  /** The recipe and example, when the rule has one. */
+  guide?: RuleGuide
+  /**
+   * `judgement`: the rule never rewrites (the fix needs the author's call).
+   * `declined`: the rule usually rewrites but could not prove it safe here.
+   */
+  reason: 'judgement' | 'declined'
+}
+
+/** Ask the modal to show how to follow a hint by hand. */
+export function dispatchRefactorGuide(detail: RefactorGuideDetail): void {
+  window.dispatchEvent(new CustomEvent<RefactorGuideDetail>(REFACTOR_GUIDE_EVENT, { detail }))
+}
+
+/**
+ * DOM event from the Problems panel: "fix this hint". The editor side owns the
+ * model, so it recomputes the rule at that position and previews the rewrite,
+ * or shows the guide when there is no safe rewrite.
+ */
+export const REFACTOR_FIX_EVENT = 'snakie:refactor-fix'
+
+export interface RefactorFixDetail {
+  ruleId: string
+  /** 1-based position of the hint, as the Problems panel row has it. */
+  line: number
+  column: number
+}
+
+/** Ask the editor to fix (or explain) the hint at a Problems-panel row. */
+export function dispatchRefactorFix(detail: RefactorFixDetail): void {
+  window.dispatchEvent(new CustomEvent<RefactorFixDetail>(REFACTOR_FIX_EVENT, { detail }))
 }
 
 /** Ask the preview modal to show a rewrite. */

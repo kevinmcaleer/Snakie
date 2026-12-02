@@ -29,11 +29,21 @@ import {
 import { ALL_RULES, safeRules } from '../../../shared/refactor/rules'
 import type { RefactorContext, RefactorOffer } from '../../../shared/refactor/types'
 import type { TextEdit } from '../../../shared/refactor/text'
+import { guideFor } from '../../../shared/refactor/guides'
 import { getCachedCapabilities } from '../lib/board-capabilities'
-import { dispatchRefactorPreview, isPreviewSuppressed } from './refactor-bus'
+import {
+  REFACTOR_FIX_EVENT,
+  dispatchRefactorGuide,
+  dispatchRefactorPreview,
+  isPreviewSuppressed,
+  type RefactorFixDetail
+} from './refactor-bus'
+import { REFACTOR_SOURCE } from './refactor-hints'
 
 /** Command id the code actions invoke. */
 const APPLY_COMMAND = 'snakie.refactor.apply'
+/** Command id for a hint's "Show me how" guide. */
+const GUIDE_COMMAND = 'snakie.refactor.guide'
 /** Command id for the "Tidy this file" bulk action (R7). */
 export const TIDY_COMMAND = 'snakie.refactor.tidy'
 
@@ -123,25 +133,54 @@ interface ApplyArgs {
   end: number
 }
 
+/** The editor showing `model`, if any. */
+function editorFor(monaco: typeof Monaco, model: Model): Monaco.editor.IStandaloneCodeEditor | undefined {
+  return monaco.editor.getEditors().find((e) => e.getModel() === model) as
+    | Monaco.editor.IStandaloneCodeEditor
+    | undefined
+}
+
+/**
+ * Show how to follow a hint by hand. Used for the hints that never rewrite, and
+ * as the fallback when a rewrite declines on this particular code, so pressing
+ * a hint's button always leads somewhere (never a silent no-op).
+ */
+function showGuide(offer: RefactorOffer, reason: 'judgement' | 'declined'): void {
+  dispatchRefactorGuide({
+    ruleId: offer.rule.id,
+    title: offer.match.title ?? offer.rule.title,
+    message: offer.match.message ?? offer.rule.message,
+    helpArticle: offer.rule.helpArticle,
+    guide: guideFor(offer.rule.id),
+    reason
+  })
+}
+
 /**
  * Run one refactoring: recompute it against the CURRENT buffer (the model may
  * have changed since the lightbulb appeared), then either preview it or, when
  * the user has opted out of previews for this rule, apply it straight away.
+ * A hint with no rewrite, or a rewrite that declines here, shows its guide.
  */
 function runRefactor(monaco: typeof Monaco, args: ApplyArgs): void {
   const model = monaco.editor.getModel(monaco.Uri.parse(args.uri))
   if (!model) return
-  const editor = monaco.editor
-    .getEditors()
-    .find((e) => e.getModel() === model) as Monaco.editor.IStandaloneCodeEditor | undefined
+  const editor = editorFor(monaco, model)
   if (!editor) return
 
   const ctx = contextForModel(model)
   if (!ctx) return
   const offer = findOffer(ctx, args.ruleId, args.start, args.end)
   if (!offer) return
+  if (offer.rule.hintOnly) {
+    showGuide(offer, 'judgement')
+    return
+  }
   const applied = applyOffer(offer, ctx)
-  if (!applied) return
+  if (!applied) {
+    showGuide(offer, 'declined')
+    return
+  }
 
   const commit = (): void => commitEdits(editor, model, applied.edits)
 
@@ -159,6 +198,42 @@ function runRefactor(monaco: typeof Monaco, args: ApplyArgs): void {
     safe: offer.rule.safe,
     editCount: applied.edits.length,
     onApply: commit
+  })
+}
+
+/**
+ * The Problems panel's Fix / Show me how button: find the hint's rule at that
+ * row in the active editor and run it exactly as the hover's quick fix does.
+ */
+function fixFromProblems(monaco: typeof Monaco, detail: RefactorFixDetail): void {
+  const editor = monaco.editor.getEditors()[0] as Monaco.editor.IStandaloneCodeEditor | undefined
+  const model = editor?.getModel()
+  if (!model) return
+  const at = model.getOffsetAt({ lineNumber: detail.line, column: detail.column })
+  runRefactor(monaco, { uri: model.uri.toString(), ruleId: detail.ruleId, start: at, end: at })
+}
+
+/** The label a hint's quick fix carries in the hover and the lightbulb. */
+export function quickFixTitle(offer: RefactorOffer): string {
+  const title = offer.match.title ?? offer.rule.title
+  return offer.rule.hintOnly ? `Show me how: ${title}` : title
+}
+
+/**
+ * Which of the refactoring hints under the cursor each offer answers. Matching
+ * on range AND message keeps two rules that flag the same span apart.
+ */
+function markerFor(
+  model: Model,
+  offer: RefactorOffer,
+  markers: readonly Monaco.editor.IMarkerData[]
+): Monaco.editor.IMarkerData | undefined {
+  const message = offer.match.message ?? offer.rule.message
+  return markers.find((m) => {
+    if (m.source !== REFACTOR_SOURCE || m.message !== message) return false
+    const start = model.getOffsetAt({ lineNumber: m.startLineNumber, column: m.startColumn })
+    const end = model.getOffsetAt({ lineNumber: m.endLineNumber, column: m.endColumn })
+    return offer.match.start <= end && start <= offer.match.end
   })
 }
 
@@ -202,12 +277,18 @@ export function registerRefactorCodeActions(monaco: typeof Monaco): Monaco.IDisp
   const applyCommand = monaco.editor.registerCommand(APPLY_COMMAND, (_accessor, args: ApplyArgs) => {
     runRefactor(monaco, args)
   })
+  const guideCommand = monaco.editor.registerCommand(GUIDE_COMMAND, (_accessor, args: ApplyArgs) => {
+    runRefactor(monaco, args)
+  })
   const tidyCommand = monaco.editor.registerCommand(TIDY_COMMAND, () => tidyFile(monaco))
+  const onFix = (event: Event): void =>
+    fixFromProblems(monaco, (event as CustomEvent<RefactorFixDetail>).detail)
+  window.addEventListener(REFACTOR_FIX_EVENT, onFix)
 
   const provider = monaco.languages.registerCodeActionProvider(
     'python',
     {
-      provideCodeActions(model, range) {
+      provideCodeActions(model, range, context) {
         const ctx = contextForModel(model)
         // A file that does not parse gets no refactorings at all (§2.6.1) —
         // the acceptance criterion "offers nothing when the file doesn't parse".
@@ -219,27 +300,50 @@ export function registerRefactorCodeActions(monaco: typeof Monaco): Monaco.IDisp
         })
         const end = model.getOffsetAt({ lineNumber: range.endLineNumber, column: range.endColumn })
         const offers = offersFor(ctx, ALL_RULES, { start, end })
+        // The Refactor… picker asks for `refactor` kinds only; everywhere else
+        // (the hover, the lightbulb, Cmd+.) a hint's own fix is a quick fix.
+        const refactorMenu = context.only?.startsWith('refactor') ?? false
+        const actions: Monaco.languages.CodeAction[] = []
 
-        const actions: Monaco.languages.CodeAction[] = offers
-          // A hint with no rewrite has nothing to offer the code-action menu; it
-          // shows up in the Problems panel instead.
-          .filter((o) => !o.rule.hintOnly)
-          .map((offer) => ({
+        for (const offer of offers) {
+          const args = {
+            uri: model.uri.toString(),
+            ruleId: offer.rule.id,
+            start: offer.match.start,
+            end: offer.match.end
+          } satisfies ApplyArgs
+          const marker = refactorMenu ? undefined : markerFor(model, offer, context.markers)
+
+          if (marker) {
+            // The hint under the cursor: answer "No quick fixes available"
+            // with a button. A rewrite opens its diff preview; a hint Snakie
+            // won't rewrite opens its "Show me how" guide.
+            actions.push({
+              title: quickFixTitle(offer),
+              kind: 'quickfix',
+              diagnostics: [marker],
+              isPreferred: !offer.rule.hintOnly,
+              command: {
+                id: offer.rule.hintOnly ? GUIDE_COMMAND : APPLY_COMMAND,
+                title: quickFixTitle(offer),
+                arguments: [args]
+              }
+            })
+            continue
+          }
+          // Not a reported hint here: a hint with no rewrite has nothing to
+          // offer the refactor menu.
+          if (offer.rule.hintOnly) continue
+          actions.push({
             title: offer.match.title ?? offer.rule.title,
             kind: offer.rule.kind === 'quickfix' ? 'quickfix' : `refactor.${offer.rule.category}`,
             command: {
               id: APPLY_COMMAND,
               title: offer.match.title ?? offer.rule.title,
-              arguments: [
-                {
-                  uri: model.uri.toString(),
-                  ruleId: offer.rule.id,
-                  start: offer.match.start,
-                  end: offer.match.end
-                } satisfies ApplyArgs
-              ]
+              arguments: [args]
             }
-          }))
+          })
+        }
 
         return { actions, dispose: () => {} }
       }
@@ -253,7 +357,9 @@ export function registerRefactorCodeActions(monaco: typeof Monaco): Monaco.IDisp
     dispose: () => {
       provider.dispose()
       applyCommand?.dispose()
+      guideCommand?.dispose()
       tidyCommand?.dispose()
+      window.removeEventListener(REFACTOR_FIX_EVENT, onFix)
     }
   }
 

@@ -23,15 +23,21 @@
  * it into the laptop" — and it is invisible in the code, because the same line
  * on a desktop costs nothing.
  *
- * **Hint only.** Deleting someone's debugging is not a refactoring, and the
- * right fix depends on what they were debugging: a `DEBUG` flag, a counter that
- * prints every hundredth pass, or a value logged to a list and dumped after the
- * run. So `apply` declines and the "Why?" article does the teaching.
+ * **The fix wraps the print in `if DEBUG:`** and, when the file has no
+ * module-level `DEBUG` yet, adds `DEBUG = False` after the imports, so the
+ * learner gets the pattern in one click and flips one word to see the prints
+ * again. It is `safe: false` (the prints go quiet, which is the point) so the
+ * preview always shows the diff and "Tidy this file" never batches it. It
+ * declines rather than guess when `DEBUG` already means something else here,
+ * when the print shares its line with other code, or when it spans a
+ * multi-line string that re-indenting would change.
  */
-import type { AnyNode, ForStmt, Stmt, WhileStmt } from '../ast'
+import type { AnyNode, ForStmt, Module, Stmt, WhileStmt } from '../ast'
 import { ancestors, enclosingLoop, unwrap, walk } from '../ast'
 import { callName, dottedName, literalNumber } from '../expr'
+import { bindingScopeFor, nameUses } from '../scope'
 import type { TextEdit } from '../text'
+import { lineEnd, lineStart } from '../text'
 import { defineRule } from '../types'
 import type { RefactorContext, RefactorMatch } from '../types'
 
@@ -107,7 +113,6 @@ export const gateDebugPrintRule = defineRule<GatePrintMatch>({
   severity: 'hint',
   helpArticle: 'refactor-gate-debug-print',
   safe: false,
-  hintOnly: true,
 
   detect(ctx: RefactorContext): RefactorMatch<GatePrintMatch>[] {
     const out: RefactorMatch<GatePrintMatch>[] = []
@@ -146,9 +151,89 @@ export const gateDebugPrintRule = defineRule<GatePrintMatch>({
     return out
   },
 
-  apply(): TextEdit[] | null {
-    // Removing or rewriting somebody's debugging is not a refactoring: only the
-    // author knows whether the answer is a flag, a counter or a log buffer.
-    return null
+  apply(match: RefactorMatch<GatePrintMatch>, ctx: RefactorContext): TextEdit[] | null {
+    const { stmt } = match.data
+    const { src, eol, indentUnit } = ctx
+
+    // The print must own its line: `x = 1; print(x)` or `if x: print(x)`
+    // would need the line split first, and that is not this rule's call.
+    const start = lineStart(src, stmt.start)
+    const indent = src.slice(start, stmt.start)
+    if (!/^[ \t]*$/.test(indent)) return null
+    const rest = src.slice(stmt.end, lineEnd(src, stmt.end)).replace(/\r?\n$/, '')
+    if (!/^[ \t]*(#.*)?$/.test(rest)) return null
+
+    // Re-indenting a print that spans lines is only safe inside brackets; a
+    // triple-quoted string would gain the extra indent in its text.
+    const text = src.slice(stmt.start, stmt.end)
+    if (text.includes('\n') && /"""|'''/.test(text)) return null
+
+    // `DEBUG` must be ours to use: a module-level flag (reuse it), or a name
+    // nothing in the file mentions yet (add it).
+    if (bindingScopeFor(stmt as AnyNode, FLAG).type !== 'Module') return null
+    const hasFlag = definesFlag(ctx.module)
+    if (!hasFlag && nameUses(ctx.module.body as AnyNode[]).some((u) => u.name === FLAG)) return null
+
+    const body = text.replace(/\r?\n/g, (nl) => nl + indentUnit)
+    const edits: TextEdit[] = [
+      {
+        start: stmt.start,
+        end: stmt.end,
+        newText: `if ${FLAG}:${eol}${indent}${indentUnit}${body}`
+      }
+    ]
+    if (!hasFlag) {
+      const insert = flagInsertion(ctx)
+      if (!insert) return null
+      edits.push(insert)
+    }
+    return edits
   }
 })
+
+/** The flag the fix introduces (and reuses, when the file already has it). */
+const FLAG = 'DEBUG'
+
+/** The line the fix adds when the file has no flag yet. */
+const FLAG_LINE = `${FLAG} = False  # True shows the debug prints again`
+
+/** Does the module already assign `DEBUG` at the top level? */
+function definesFlag(module: Module): boolean {
+  return module.body.some(
+    (s) =>
+      (s.type === 'Assign' && s.targets.some((t) => t.type === 'Name' && t.id === FLAG)) ||
+      (s.type === 'AnnAssign' && s.target.type === 'Name' && s.target.id === FLAG)
+  )
+}
+
+/**
+ * Where `DEBUG = False` goes: after the file's opening run of imports (and
+ * docstring), so it is defined before anything below can run; or above the
+ * first statement when there are no imports. Always the same edit for the same
+ * file, so several prints fixed in one batch add the flag once.
+ */
+function flagInsertion(ctx: RefactorContext): TextEdit | null {
+  const body = ctx.module.body
+  if (body.length === 0) return null
+  let lastImport: Stmt | null = null
+  for (const [i, s] of body.entries()) {
+    if (s.type === 'Import' || s.type === 'ImportFrom') {
+      lastImport = s
+      continue
+    }
+    const isDocstring =
+      i === 0 && s.type === 'ExprStmt' && unwrap(s.value).type === 'Constant'
+    if (!isDocstring) break
+  }
+  if (lastImport) {
+    const end = lineEnd(ctx.src, lastImport.end)
+    // A file whose last line is the import, with no newline after it.
+    if (end === ctx.src.length && !/\n$/.test(ctx.src)) {
+      return { start: end, end, newText: `${ctx.eol}${ctx.eol}${FLAG_LINE}${ctx.eol}` }
+    }
+    return { start: end, end, newText: `${ctx.eol}${FLAG_LINE}${ctx.eol}` }
+  }
+  const first = body[0]
+  const at = lineStart(ctx.src, first.start)
+  return { start: at, end: at, newText: `${FLAG_LINE}${ctx.eol}${ctx.eol}` }
+}
