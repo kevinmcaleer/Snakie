@@ -46,6 +46,21 @@
 /* Problems view scrolls independently of the terminal. */
 .shell-view--problems {
   overflow: auto;
+  /* The Problems list sits on the always-dark console, so it reads the console
+     inks in both skins. Re-pointing the skin tokens here keeps every rule below
+     (and the empty state) legible in the light skin too (#1377). */
+  --text: var(--con-ink);
+  --head: var(--con-ink);
+  --text-muted: var(--con-ink2);
+  --txt2: var(--con-ink2);
+  --txt3: var(--con-ink2);
+  --bg-sunken: var(--con-hover);
+  --border: var(--con-line);
+  --warn: var(--con-warn);
+  --danger-ink: var(--con-error);
+  --accent-ink: var(--con-link);
+  --accent: var(--con-link);
+  color: var(--con-ink);
 }
 
 /* Linting on/off toggle in the Shell header (shown on the Problems tab). */
@@ -119,7 +134,6 @@
 .problems__hint {
   margin: 0;
   font-size: 0.78rem;
-  opacity: 0.8;
 }
 
 .problems__hint code {
@@ -257,7 +271,6 @@
 .problems__source {
   flex: 0 0 auto;
   color: var(--text-muted);
-  opacity: 0.7;
   font-size: 0.72rem;
 }
 
