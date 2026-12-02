@@ -74,11 +74,26 @@ export function sheetSnapTarget(
   return Math.abs(size - from) >= Math.abs(next - nearest) * SHEET_THROW ? next : nearest
 }
 
-/** Tapping the grip steps the sheet up a stop, and from the top back to min. */
+/** How close (px) a released sheet must be to a stop to be drawn onto it. */
+export const SHEET_PULL_PX = 40
+
+/**
+ * Where a released DRAG rests (Kev, 2026-12-02): anywhere the sheet was let go,
+ * between min and top, except that near a stop it is drawn gently onto it.
+ * Dragging is freeform; the stops are magnets, not the only places to stop.
+ * Tapping the grip still steps between the stops ({@link nextSheetSnap}).
+ */
+export function sheetRestAt(size: number, snaps: SheetSnaps, columnPx: number): number {
+  const clamped = Math.max(snaps[0], Math.min(snaps[2], size))
+  const pull = columnPx > 0 ? (SHEET_PULL_PX / columnPx) * 100 : 5
+  const nearest = nearestSnap(clamped, snaps)
+  return Math.abs(nearest - clamped) <= pull ? nearest : clamped
+}
+
+/** Tapping the grip steps the sheet up to the next stop above where it is
+ *  (from anywhere a drag left it), and from the top back to min. */
 export function nextSheetSnap(size: number, snaps: SheetSnaps): number {
-  const at = sheetSnapTarget(size, 0, snaps)
-  const i = snaps.indexOf(at)
-  return snaps[(i + 1) % snaps.length]
+  return snaps.find((s) => s > size + 2) ?? snaps[0]
 }
 
 /** Is the sheet resting at (or within a hair of) its minimised stop? */

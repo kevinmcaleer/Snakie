@@ -6,6 +6,7 @@ import {
   nextSheetSnap,
   sheetSizeAt,
   sheetSnapTarget,
+  sheetRestAt,
   sheetSnaps
 } from '../src/renderer/src/components/sheet-snap'
 
@@ -63,5 +64,28 @@ describe('console sheet snap stops', () => {
     expect(isSheetMin(portrait[0], portrait)).toBe(true)
     expect(isSheetMin(landscape[0] + 1, landscape)).toBe(true)
     expect(isSheetMin(SHEET_MID, portrait)).toBe(false)
+  })
+})
+
+describe('a dragged sheet rests where it is let go, drawn gently onto nearby stops', () => {
+  const col = 800 // 40px = 5% of the column
+  const snaps = sheetSnaps(col)
+  it('stays anywhere between the stops', () => {
+    expect(sheetRestAt(60, snaps, col)).toBe(60)
+    expect(sheetRestAt(30, snaps, col)).toBe(30)
+  })
+  it('is drawn onto a stop it is near', () => {
+    expect(sheetRestAt(SHEET_MID + 4, snaps, col)).toBe(SHEET_MID)
+    expect(sheetRestAt(SHEET_TOP - 3, snaps, col)).toBe(SHEET_TOP)
+    expect(sheetRestAt(snaps[0] + 2, snaps, col)).toBe(snaps[0])
+  })
+  it('a tap from anywhere goes up to the next stop, and from the top to the bar', () => {
+    expect(nextSheetSnap(62, snaps)).toBe(SHEET_TOP)
+    expect(nextSheetSnap(30, snaps)).toBe(SHEET_MID)
+    expect(nextSheetSnap(SHEET_TOP, snaps)).toBe(snaps[0])
+  })
+  it('never goes past the top or below the bar', () => {
+    expect(sheetRestAt(95, snaps, col)).toBe(SHEET_TOP)
+    expect(sheetRestAt(1, snaps, col)).toBe(snaps[0])
   })
 })

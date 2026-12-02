@@ -3,7 +3,7 @@ import {
   SHEET_DRAG_SLOP,
   nextSheetSnap,
   sheetSizeAt,
-  sheetSnapTarget,
+  sheetRestAt,
   sheetSnaps
 } from './sheet-snap'
 import './WideSheet.css'
@@ -75,26 +75,35 @@ export function WideSheet({
       size: 0,
       from: size()
     }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
   }
-  const onMove = (e: ReactPointerEvent<HTMLDivElement>): void => {
+  // Moves and the release are followed on the WINDOW from the press on, so a
+  // quick flick that leaves the bar in one mouse event still drags (the sheet
+  // at its bar is only ~80px tall). No pointer capture, so a tap on the grip
+  // stays a click on the grip.
+  const onMove = (e: PointerEvent): void => {
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
     if (!d.moved) {
       if (Math.abs(e.clientY - d.y0) < SHEET_DRAG_SLOP) return
       d.moved = true
-      e.currentTarget.setPointerCapture?.(e.pointerId)
     }
+    e.preventDefault()
     d.size = sheetSizeAt(e.clientY, d.grab, d.column, snaps(d.column.height))
     onSize(d.size, false)
   }
-  const onUp = (e: ReactPointerEvent<HTMLDivElement>): void => {
+  const onUp = (e: PointerEvent): void => {
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
     drag.current = null
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
     if (!d.moved) return
     draggedAt.current = Date.now()
-    e.currentTarget.releasePointerCapture?.(e.pointerId)
-    onSize(sheetSnapTarget(d.size, e.clientY - d.y0, snaps(d.column.height), d.from), true)
+    onSize(sheetRestAt(d.size, snaps(d.column.height), d.column.height), true)
   }
   const step = (): void => {
     const col = column()
@@ -106,9 +115,6 @@ export function WideSheet({
       ref={ref}
       className="wsheet"
       onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
       onClickCapture={(e) => {
         // A drag that ends over a tab is not a click on it.
         if (Date.now() - draggedAt.current < 400) {

@@ -9,6 +9,7 @@ import {
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import {
   LEGACY_FIRST_SEEN,
+  RUN_RECORDED_EVENT,
   SESSION,
   hasRunThisSession,
   holdForFirstRun
@@ -553,7 +554,8 @@ export function AppShell(): JSX.Element {
   // the sheet down at its bar, so the code has the screen. The first time a Run
   // makes the program print something, the sheet slides open (animated, so it
   // reads as something you can pull down again) to the height you last left it
-  // at, or the middle stop. Once a session: fold it again and it stays folded.
+  // at, or the middle stop. Every Run that prints opens it again, even if it was
+  // folded away before (Kev, 2026-12-02); a fold during a run is left alone.
   // Instrument data and REPL prompts don't count (lib/console-reveal.ts).
   const openTo = useRef<number | null>(null)
   const revealedRef = useRef(false)
@@ -581,7 +583,7 @@ export function AppShell(): JSX.Element {
       if (
         !shouldRevealConsole({
           ranThisSession: hasRunThisSession(),
-          revealedThisSession: revealedRef.current,
+          revealedThisRun: revealedRef.current,
           sheetFolded: folded
         })
       )
@@ -598,8 +600,16 @@ export function AppShell(): JSX.Element {
       // Next frame, so an expand from fully collapsed has registered first.
       requestAnimationFrame(() => setSheetSize(target, true))
     }
+    // Each new Run gets its own turn to open it.
+    const onRun = (): void => {
+      revealedRef.current = false
+    }
     window.addEventListener(CONSOLE_TEXT_EVENT, onText)
-    return () => window.removeEventListener(CONSOLE_TEXT_EVENT, onText)
+    window.addEventListener(RUN_RECORDED_EVENT, onRun)
+    return () => {
+      window.removeEventListener(CONSOLE_TEXT_EVENT, onText)
+      window.removeEventListener(RUN_RECORDED_EVENT, onRun)
+    }
   }, [openPanel, setSheetSize])
 
   // Phones: opening the instrument catalogue (#1387) from the sheet folds the
@@ -2231,9 +2241,6 @@ export function AppShell(): JSX.Element {
                         }
                         boardShown={boardSheet}
                         onShowBoard={(shown) => (shown ? openBoardSheet() : setBoardSheet(false))}
-                        onCollapse={() => {
-                          if (!exitFocus()) toggle(shellRef)
-                        }}
                       />
                     ) : (
                       <WideSheet
@@ -2249,9 +2256,7 @@ export function AppShell(): JSX.Element {
                           }
                           boardShown={boardSheet}
                           onShowBoard={(shown) => (shown ? openBoardSheet() : setBoardSheet(false))}
-                          onCollapse={() => {
-                            if (!exitFocus()) toggle(shellRef)
-                          }}
+                          onTabPick={raiseSheetIfMin}
                         />
                       </WideSheet>
                     )}
