@@ -606,60 +606,72 @@
 
 /* --- Tier filter + card meta (#1440, #1438) --------------------------------
    The tier filter is a segmented row: the current one is the calm selected
-   chip, not green (green is for the Add button). */
+   chip, not green (green is for the Make a part button). The catalogue is a
+   light surface in both skins, so it gets its own light tokens. */
+:root {
+  --pcat-seg-bg: #f4f6f2;
+  --pcat-seg-line: #dcdfd8;
+  --pcat-ink-muted: #5b665f;
+  --pcat-ink: #1c2621;
+  --pcat-sel: #fffdf8;
+  --pcat-sel-ink: #24261f;
+  --pcat-sel-ring: #91825c;
+  --pcat-green: #1d8150;
+  --pcat-on-green: #ffffff;
+}
 .pcat__tiers {
   display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  background: #f4f6f2;
-  border: 1.5px solid #dcdfd8;
-  border-radius: 9px;
+  gap: 4px;
+  padding: 4px;
+  background: var(--pcat-seg-bg);
+  border: 1.5px solid var(--pcat-seg-line);
+  border-radius: 10px;
 }
 .pcat__tier {
-  min-height: 28px;
-  padding: 0 10px;
+  min-height: var(--d-seg-h);
+  padding: 0 12px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--d-seg-font);
   font-weight: 600;
-  color: #5b665f;
+  color: var(--pcat-ink-muted);
   background: transparent;
   border: 0;
   border-radius: 7px;
   cursor: pointer;
 }
 .pcat__tier:hover {
-  color: #1c2621;
+  color: var(--pcat-ink);
 }
 .pcat__tier.is-on {
-  color: #24261f;
-  background: #fffdf8;
-  box-shadow: inset 0 0 0 1px #91825c;
+  color: var(--pcat-sel-ink);
+  background: var(--pcat-sel);
+  box-shadow: inset 0 0 0 1px var(--pcat-sel-ring);
 }
 .pcat__tier:focus-visible {
-  outline: 2px solid #1d8150;
+  outline: 2px solid var(--pcat-green);
   outline-offset: 1px;
 }
 .pcat__card-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 8px;
 }
 .pcat__card-next {
-  margin-top: 3px;
-  font-size: 12px;
+  margin-top: 4px;
+  font-size: var(--d-btn-sm-font);
   line-height: 1.35;
-  color: #5b665f;
+  color: var(--pcat-ink-muted);
 }
-.pcat__empty-act {
+.pcat__empty-btn {
   margin-left: 4px;
-  min-height: 32px;
+  min-height: var(--d-control-h);
   padding: 0 12px;
   font: inherit;
   font-weight: 600;
-  color: #fff;
-  background: #1d8150;
+  color: var(--pcat-on-green);
+  background: var(--pcat-green);
   border: 0;
   border-radius: 8px;
   cursor: pointer;

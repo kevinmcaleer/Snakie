@@ -287,7 +287,7 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
                     You haven&apos;t made a part yet. Describe one you own and it will show here.{' '}
                     <button
                       type="button"
-                      className="pcat__empty-act"
+                      className="pcat__empty-btn"
                       onClick={() => {
                         onClose()
                         window.dispatchEvent(

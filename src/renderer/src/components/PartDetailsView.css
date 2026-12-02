@@ -426,8 +426,9 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin: 4px 0 0;
-  font-size: 12px;
-  color: #5b665f;
+  font-size: var(--d-btn-sm-font);
+  /* .pdt is a light surface in both skins, like the catalogue. */
+  color: var(--tier-light-local-ink);
 }
