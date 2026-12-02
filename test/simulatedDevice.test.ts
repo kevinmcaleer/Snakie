@@ -160,13 +160,13 @@ describe('SimulatedDevice lifecycle', () => {
     await dev.dispose()
   })
 
-  it('streams parseable SNK telemetry while connected', async () => {
+  it('invents no readings while connected: at most its READY heartbeat', async () => {
     const dev = new SimulatedDevice(new FakeRuntime())
     const chunks: string[] = []
     dev.on('data', (c) => chunks.push(c.toString('utf8')))
     await dev.connect()
 
-    // Wait for a couple of telemetry frames (interval ~120ms).
+    // Long enough for a couple of frames (interval ~120ms).
     await new Promise((r) => setTimeout(r, 300))
     await dev.disconnect()
 
@@ -174,8 +174,10 @@ describe('SimulatedDevice lifecycle', () => {
       .join('')
       .split(/\r?\n/)
       .filter((l) => l.startsWith('SNK'))
-    expect(lines.length).toBeGreaterThan(0)
-    for (const line of lines) expect(isTelemetry(line)).toBe(true)
+    for (const line of lines) {
+      expect(isTelemetry(line)).toBe(true)
+      expect(line).toContain('READY')
+    }
 
     await dev.dispose()
   })
@@ -204,7 +206,8 @@ describe('SimulatedDevice lifecycle', () => {
     const probe = `print('<<SNKV>>0:'+str(x))`
     const { stdout, stderr } = await dev.exec(probe)
     expect(stderr).toBe('')
-    expect(stdout).toContain('<<SNKV>>0:')
+    // No invented pin value: the probe is answered with nothing.
+    expect(stdout).toBe('')
 
     // A non-probe exec returns empty output (no traceback).
     expect((await dev.exec('1+1')).stdout).toBe('')
