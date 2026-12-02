@@ -621,17 +621,6 @@ export function AppShell(): JSX.Element {
       }
       if (beforeLearnSize.current === null) beforeLearnSize.current = size
       if (Math.abs(size - want) > 0.5) panel.resize(want)
-    } else if (activityView === 'help') {
-      // Help reads better at about 320px (#1510): widen a narrower panel, never
-      // shrink a wider one, and give the width back when Help closes.
-      if (panel.isCollapsed()) return
-      const size = panel.getSize()
-      const groupPx = document.querySelector('.shell__panels')?.getBoundingClientRect().width ?? 0
-      const want = groupPx > 0 ? Math.min(30, (320 / groupPx) * 100) : size
-      if (want > size + 0.5) {
-        if (beforeLearnSize.current === null) beforeLearnSize.current = size
-        panel.resize(want)
-      }
     } else if (beforeLearnSize.current !== null) {
       if (!panel.isCollapsed()) panel.resize(beforeLearnSize.current)
       beforeLearnSize.current = null
