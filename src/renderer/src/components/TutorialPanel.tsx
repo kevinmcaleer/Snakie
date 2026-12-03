@@ -15,7 +15,6 @@
 import { useEffect, useRef } from 'react'
 import { useTutorials } from '../store/tutorials'
 import { formatCourseLink, parseCourseLink, resolveLessonIndex } from '../lib/course-link'
-import { BuildChecklist } from './BuildChecklist'
 import { DemoProjectCard } from './DemoProjectCard'
 import { BlocksStarterCard } from './BlocksStarterCard'
 import { LessonView } from './LessonView'
@@ -92,7 +91,6 @@ export function TutorialPanel(): JSX.Element {
           <h1 className="tp__title">Learn Snakie</h1>
           <p className="tp__sub">Pick a project and follow along — each runs on the simulator, no hardware needed.</p>
         </div>
-        <BuildChecklist />
         {/* A working robot before any lesson: the fastest way to see that the
             three workspaces are one project (#483). */}
         {/* Blocks before the robot: the on-ramp is the first thing a beginner
