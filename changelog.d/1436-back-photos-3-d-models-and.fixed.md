@@ -1,0 +1,1 @@
+- **Back photos, 3-D models and long voltage values on the web part page (#1436).** 

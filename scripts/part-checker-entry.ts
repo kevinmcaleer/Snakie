@@ -3,3 +3,4 @@
 export * from '../src/shared/part-completeness'
 export * from '../src/shared/part-catalogue-check'
 export * from '../src/shared/part-catalogue-index'
+export * from '../src/shared/part-content-hash'

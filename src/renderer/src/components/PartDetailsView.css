@@ -162,7 +162,12 @@
   font-size: var(--cat-fs-xl);
   font-weight: 800;
   letter-spacing: -0.01em;
-  white-space: nowrap;
+  /* Short values stay on one line; a long one wraps inside its box rather
+     than running over the edge. */
+  overflow-wrap: anywhere;
+}
+.pdt__fact {
+  min-width: 0;
 }
 .pdt__fact span {
   font-size: var(--d-btn-sm-font);

@@ -22,6 +22,11 @@ const BUZZER = {
 } as unknown as PartDefinition
 
 describe('partGlance', () => {
+  it('moves a voltage aside into the label so a long value fits its box', () => {
+    const pi = { id: 'pi', name: 'Pi', voltage: '5V (GPIO 3.3V)', headers: [] } as unknown as PartDefinition
+    expect(partGlance(pi)[0]).toEqual({ value: '5 V', label: 'logic, GPIO 3.3 V' })
+  })
+
   it('leads with voltage, address, size and weight', () => {
     expect(partGlance(BUZZER)).toEqual([
       { value: '3.3 V', label: 'logic' },

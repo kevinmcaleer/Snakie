@@ -452,7 +452,17 @@ const mm = (v: number): string => (v >= 10 ? String(Math.round(v)) : num(v, 1))
 export function partGlance(part: PartDefinition, max = 4): PartGlance[] {
   const out: PartGlance[] = []
   const volts = text(part.voltage)
-  if (volts) out.push({ value: volts.replace(/(\d)\s*V\b/i, '$1 V'), label: 'logic' })
+  if (volts) {
+    // "5V (GPIO 3.3V)": the headline is the first figure, and the aside moves
+    // into the label, so a long value never spills out of its box.
+    const spaced = (t: string): string => t.replace(/(\d)\s*V\b/gi, '$1 V').trim()
+    const m = /^([^()]+?)\s*\(([^()]+)\)\s*$/.exec(volts)
+    out.push(
+      m
+        ? { value: spaced(m[1]), label: `logic, ${spaced(m[2])}` }
+        : { value: spaced(volts), label: 'logic' }
+    )
+  }
   const i2c = formatI2cAddresses(part)
   if (i2c) out.push({ value: i2c.split(', ')[0], label: i2c.includes(',') ? 'I²C address (or more)' : 'I²C address' })
   const d = part.dimensions

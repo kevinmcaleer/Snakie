@@ -106,6 +106,8 @@ export interface FetchedCommunityPart {
   id: string
   /** Every file that was downloaded, by path inside the part folder. */
   files: Record<string, Uint8Array>
+  /** The catalogue's fingerprint of the folder, when its index lists one. */
+  hash?: string
 }
 
 export interface CommunityFetchResult {
@@ -115,6 +117,8 @@ export interface CommunityFetchResult {
   parts: FetchedCommunityPart[]
   /** Parts that didn't download or didn't pass the check, with why. */
   skipped: { id: string; reason: string }[]
+  /** Parts the caller already holds at the catalogue's hash (not downloaded). */
+  unchanged?: string[]
   /** Set when the index itself couldn't be read. */
   error?: string
 }
@@ -137,23 +141,15 @@ export async function fetchCatalogueIndex(fetcher: CatalogueFetcher): Promise<Ca
   }
 }
 
-/**
- * Download every community part and check it with the catalogue's own checker.
- * `want` picks which files to download (the web skips 3-D models); the rest are
- * still passed to the checker by name so references to them stay valid.
- * `since` skips everything when the index hasn't changed.
- */
-export async function fetchCommunityParts(
+/** Download the given entries' files and check each part with the catalogue's checker. */
+async function fetchEntries(
   fetcher: CatalogueFetcher,
-  opts: { want?: (file: string) => boolean; since?: string } = {}
-): Promise<CommunityFetchResult> {
-  const index = await fetchCatalogueIndex(fetcher)
-  if (!index) return { ok: false, built: '', parts: [], skipped: [], error: "Couldn't read the parts catalogue." }
-  if (opts.since && index.built && opts.since === index.built) return { ok: true, built: index.built, parts: [], skipped: [] }
-  const want = opts.want ?? (() => true)
+  entries: CatalogueIndexEntry[],
+  want: (file: string) => boolean
+): Promise<{ parts: FetchedCommunityPart[]; skipped: { id: string; reason: string }[] }> {
   const parts: FetchedCommunityPart[] = []
   const skipped: { id: string; reason: string }[] = []
-  for (const entry of communityEntries(index)) {
+  for (const entry of entries) {
     try {
       const files: Record<string, Uint8Array> = {}
       const listed: CatalogueFile[] = []
@@ -179,10 +175,107 @@ export async function fetchCommunityParts(
         skipped.push({ id: entry.id, reason: check.problems[0]?.message ?? 'It did not pass the checks.' })
         continue
       }
-      parts.push({ id: entry.id, files })
+      parts.push(entry.hash ? { id: entry.id, files, hash: entry.hash } : { id: entry.id, files })
     } catch (err) {
       skipped.push({ id: entry.id, reason: (err as Error).message })
     }
   }
-  return { ok: true, built: index.built, parts, skipped }
+  return { parts, skipped }
+}
+
+/**
+ * Download every community part and check it with the catalogue's own checker.
+ * `want` picks which files to download (the web skips 3-D models); the rest are
+ * still passed to the checker by name so references to them stay valid.
+ * `since` skips everything when the index hasn't changed.
+ */
+export async function fetchCommunityParts(
+  fetcher: CatalogueFetcher,
+  opts: {
+    want?: (file: string) => boolean
+    since?: string
+    index?: CatalogueIndex | null
+    /** Parts already held, by id → hash: one whose hash still matches isn't
+     *  downloaded again, and comes back in `unchanged` instead. */
+    have?: Record<string, string>
+  } = {}
+): Promise<CommunityFetchResult> {
+  const index = opts.index !== undefined ? opts.index : await fetchCatalogueIndex(fetcher)
+  if (!index) return { ok: false, built: '', parts: [], skipped: [], error: "Couldn't read the parts catalogue." }
+  if (opts.since && index.built && opts.since === index.built) return { ok: true, built: index.built, parts: [], skipped: [] }
+  const have = opts.have ?? {}
+  const entries = communityEntries(index)
+  const same = (e: CatalogueIndexEntry): boolean => !!e.hash && have[e.id] === e.hash
+  const { parts, skipped } = await fetchEntries(fetcher, entries.filter((e) => !same(e)), opts.want ?? (() => true))
+  const unchanged = entries.filter(same).map((e) => e.id)
+  return { ok: true, built: index.built, parts, skipped, unchanged }
+}
+
+// --- Verified parts the catalogue has changed --------------------------------
+
+/**
+ * The Verified parts whose catalogue copy differs from the one Snakie ships.
+ *
+ * Verified parts ship inside Snakie, but people fix them in the catalogue (a
+ * back photo, a 3-D model, a pin name), and Kev reviews each fix when he merges
+ * it there. So the catalogue's copy wins: any verified entry whose `hash` isn't
+ * the bundled folder's hash is fetched. An entry without a hash (an index built
+ * before hashes existed) is left alone, so nothing changes until the catalogue
+ * says what it has.
+ */
+export function verifiedUpdateEntries(
+  index: CatalogueIndex,
+  bundled: Record<string, string>
+): CatalogueIndexEntry[] {
+  const out: CatalogueIndexEntry[] = []
+  const seen = new Set<string>()
+  for (const e of index.parts) {
+    if (!e || typeof e !== 'object' || e.tier !== 'verified') continue
+    if (typeof e.id !== 'string' || !PART_ID_PATTERN.test(e.id) || seen.has(e.id)) continue
+    if (typeof e.hash !== 'string' || e.hash === '' || bundled[e.id] === e.hash) continue
+    const files = Array.isArray(e.files)
+      ? e.files.filter((f): f is string => typeof f === 'string' && SAFE_FILE.test(f) && !f.includes('..'))
+      : []
+    if (!files.includes('parts.yml')) continue
+    seen.add(e.id)
+    out.push({ ...e, files: files.slice(0, CATALOGUE_LIMITS.files) })
+    if (out.length >= MAX_COMMUNITY_PARTS) break
+  }
+  return out
+}
+
+export interface VerifiedUpdateResult {
+  ok: boolean
+  /** Every verified part the catalogue has changed, by id, with its hash:
+   *  what a cached copy should match (one missing here is no longer an update). */
+  wanted: Record<string, string>
+  /** The ones downloaded this time (those `have` didn't already hold). */
+  parts: FetchedCommunityPart[]
+  skipped: { id: string; reason: string }[]
+  error?: string
+}
+
+/**
+ * Fetch the catalogue's newer copies of Verified parts. `bundled` is each
+ * shipped part's hash; `have` is what an earlier run already holds (by hash),
+ * so an unchanged part isn't downloaded twice.
+ */
+export async function fetchVerifiedUpdates(
+  fetcher: CatalogueFetcher,
+  bundled: Record<string, string>,
+  opts: {
+    want?: (file: string) => boolean
+    have?: Record<string, string>
+    index?: CatalogueIndex | null
+  } = {}
+): Promise<VerifiedUpdateResult> {
+  const index = opts.index !== undefined ? opts.index : await fetchCatalogueIndex(fetcher)
+  if (!index) return { ok: false, wanted: {}, parts: [], skipped: [], error: "Couldn't read the parts catalogue." }
+  const entries = verifiedUpdateEntries(index, bundled)
+  const wanted: Record<string, string> = {}
+  for (const e of entries) wanted[e.id] = e.hash as string
+  const have = opts.have ?? {}
+  const todo = entries.filter((e) => have[e.id] !== e.hash)
+  const { parts, skipped } = await fetchEntries(fetcher, todo, opts.want ?? (() => true))
+  return { ok: true, wanted, parts, skipped }
 }
