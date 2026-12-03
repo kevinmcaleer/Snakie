@@ -12,7 +12,7 @@
  * Seeding the starter code moved to {@link LessonSeeder}, mounted in the shell,
  * so it also happens when a phone reads the lesson in the bottom sheet.
  */
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTutorials } from '../store/tutorials'
 import { formatCourseLink, parseCourseLink, resolveLessonIndex } from '../lib/course-link'
 import { BuildChecklist } from './BuildChecklist'
@@ -39,8 +39,16 @@ export function TutorialPanel(): JSX.Element {
   // Keep the URL in step with where the user is, so the address bar is always a
   // shareable entry point (#483). `replaceState` — a lesson step is not a
   // navigation, and filling the back button with them would trap the user.
+  // A course link in the address on load is still waiting to be opened: don't
+  // wipe it before the restore below has read it (this effect runs first, while
+  // `course` is still null, which used to strip `#/learn/…` from class links).
+  const linkPending = useRef(typeof window !== 'undefined' && !!parseCourseLink(window.location.hash))
   useEffect(() => {
     if (typeof window === 'undefined' || !window.history?.replaceState) return
+    if (linkPending.current) {
+      if (!course) return
+      linkPending.current = false
+    }
     const hash = course ? formatCourseLink(course.id, lessonIndex >= 0 ? lessonIndex : null) : ''
     if (!hash && !window.location.hash.startsWith('#/learn/')) return
     if (window.location.hash === hash) return
@@ -55,10 +63,14 @@ export function TutorialPanel(): JSX.Element {
       const link = parseCourseLink(window.location.hash)
       if (!link) return
       const found = courses.find((c) => c.id === link.courseId)
-      if (!found) return
-      openCourse(found)
+      if (!found) {
+        linkPending.current = false
+        return
+      }
+      // Open straight at the lesson: `goto` reads the course from the last
+      // render, which is still the old one (null on load), so it did nothing.
       const idx = resolveLessonIndex(link, found.lessons.length)
-      if (idx !== null) goto(idx)
+      openCourse(found, idx ?? undefined)
     }
     apply()
     window.addEventListener('hashchange', apply)
