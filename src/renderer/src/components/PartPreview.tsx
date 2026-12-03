@@ -5,6 +5,7 @@ import { partHasRear, type PartDefinition } from '../../../shared/part'
 import { resolvedPins } from './part-editor.util'
 import { useCoinFlip } from '../hooks/useCoinFlip'
 import { partMeshRef, partPreviewModes, pinoutReading, type PartPreviewMode } from './part-details'
+import './catalogue-tokens.css'
 import './PartPreview.css'
 
 /**
@@ -52,6 +53,10 @@ export interface PartPreviewProps {
   pinout?: boolean
   /** Host class, for restating the `--ppv-*` chrome colours. */
   className?: string
+  /** Invite people to add a 3-D model when the part has none: a dashed "+ 3-D"
+   *  tab whose stage explains what a model unlocks, with a button that calls
+   *  this. Absent ⇒ no invitation (the Board Finder). */
+  onAddModel?: () => void
 }
 
 /** The two-headed arrow of a "turn the board over" control. */
@@ -97,7 +102,8 @@ export function PartPreview({
   part,
   libraryId,
   pinout = false,
-  className
+  className,
+  onAddModel
 }: PartPreviewProps): JSX.Element {
   // The parts folder is only knowable from the main process, and only the desktop
   // has one — the web build reports `''`, which resolves every mesh to nothing.
@@ -120,13 +126,16 @@ export function PartPreview({
     [part, partsFolder, libraryId]
   )
   const modes = useMemo(() => partPreviewModes(!!mesh), [mesh])
-  const [mode, setMode] = useState<PartPreviewMode>('board')
+  const [mode, setMode] = useState<PartPreviewMode | 'add-model'>('board')
+  // Only a part that declares NO model is missing one: on the web build a
+  // declared model can't resolve (no parts folder), and that isn't a gap.
+  const inviteModel = !!onAddModel && !part.mesh
   // A different part starts face-up on the board tab…
   useEffect(() => setMode('board'), [part.id])
   // …and a mode that is no longer on offer can never be left showing an empty
   // stage (the 3-D tab exists only while its mesh resolves).
   useEffect(() => {
-    if (!modes.includes(mode)) setMode('board')
+    if (mode !== 'add-model' && !modes.includes(mode)) setMode('board')
   }, [modes, mode])
 
   const { face, flipping, flipTo } = useCoinFlip()
@@ -157,6 +166,18 @@ export function PartPreview({
               {PREVIEW_LABELS[m]}
             </button>
           ))}
+          {inviteModel && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'add-model'}
+              className={`ppv__tab ppv__tab--add${mode === 'add-model' ? ' is-active' : ''}`}
+              onClick={() => setMode('add-model')}
+              title="This part has no 3-D model yet"
+            >
+              + 3-D
+            </button>
+          )}
         </span>
         <span className="ppv__tabs-spacer" />
         {/* Only offered when there IS a back — a single-sided part shouldn't
@@ -189,6 +210,21 @@ export function PartPreview({
           </div>
         )}
         {mode === 'schematic' && <PartSchematicView part={part} />}
+        {mode === 'add-model' && (
+          <div className="ppv__gap">
+            <svg className="ppv__gap-cube" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+              <path d="M32 6l24 13v26L32 58 8 45V19z M8 19l24 13 24-13 M32 32v26" />
+            </svg>
+            <h4 className="ppv__gap-title">No 3-D model of this board yet</h4>
+            <p className="ppv__gap-text">
+              With one, {part.name} shows up in Build and Animate, and anyone using it can check it
+              fits their robot.
+            </p>
+            <button type="button" className="ppv__gap-btn" onClick={onAddModel}>
+              Add a 3-D model
+            </button>
+          </div>
+        )}
         {mode === 'model' && mesh && (
           <Suspense fallback={<div className="ppv__stage-note">Loading the 3-D model…</div>}>
             {/* The stored orientation correction (#741) — shown the way the Part

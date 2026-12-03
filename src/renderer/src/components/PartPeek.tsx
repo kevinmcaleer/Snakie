@@ -4,6 +4,7 @@ import { partGlance, partKeyPins } from './part-details'
 import { runsMicroPython, WIRING_ONLY } from '../../../shared/part-community'
 import { partHasRearImage, type PartDefinition } from '../../../shared/part'
 import type { PartTier } from '../../../shared/part-tier'
+import './catalogue-tokens.css'
 import './PartPeek.css'
 
 /**

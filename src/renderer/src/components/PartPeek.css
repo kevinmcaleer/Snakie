@@ -1,27 +1,6 @@
 /* The peek card: stage two of the catalogue (grid → peek → full page). Floats
    over the grid with the one shadow Flat allows for floating things; on touch it
    is a bottom sheet. Unique `ppk__` BEM prefix. */
-:root {
-  /* Catalogue type sizes above the density tokens. */
-  --cat-fs-m: 15px;
-  --cat-fs-lede: 16.5px;
-  --cat-fs-l: 18px;
-  --cat-fs-xl: 20px;
-  /* The board stage stays dark in both skins, like every other board view. */
-  --cat-stage: #1b1e18;
-  --cat-stage-ink: #e4e7df;
-  --cat-stage-muted: #a6ab9e;
-  --cat-stage-line: #3a3f35;
-  --cat-stage-on: #31362c;
-  --cat-stage-ring: #697260;
-  /* Pin colours, as in the part editor: power red, ground charcoal, I²C blue,
-     anything else violet. */
-  --cat-pin-pwr: #c2412d;
-  --cat-pin-gnd: #3b3d36;
-  --cat-pin-i2c: #2f6fb5;
-  --cat-pin-io: #7a5cc4;
-  --cat-pin-ink: #ffffff;
-}
 
 .ppk {
   position: absolute;

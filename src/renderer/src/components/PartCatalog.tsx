@@ -1,22 +1,26 @@
 import { useRef, useLayoutEffect, useCallback, useMemo, useState, useEffect, type JSX } from 'react'
 import { groupByCategory } from './part-categories'
 import { PartFacetPanel } from './PartFacetPanel'
-import {
-  activeChips,
-  applyFilters,
-  buildFacets,
-  emptySelection,
-  toggleFacet
-} from './part-facets'
+import { activeChips, applyFilters, buildFacets, emptySelection, toggleFacet } from './part-facets'
 import { useCoinFlip } from '../hooks/useCoinFlip'
 import { PartDetailsView } from './PartDetailsView'
 import { PartPeek } from './PartPeek'
+import { ContributeSheet } from './PartContribute'
+import { inviteVerb, partsThatNeedYou } from './part-contribute'
 import { partHasRearImage } from '../../../shared/part'
-import { completenessSummary, partCompleteness } from '../../../shared/part-completeness'
+import {
+  completenessSummary,
+  partCompleteness,
+  type CompletenessItem
+} from '../../../shared/part-completeness'
 import { PART_TIERS, TIER_COPY, libraryTier, type PartTier } from '../../../shared/part-tier'
 import { runsMicroPython, WIRING_ONLY } from '../../../shared/part-community'
 import { CompletenessDots, PartTierChip } from './PartTierChip'
-import { OPEN_PART_EDITOR_EVENT, LOCAL_LIBRARY_ID, type OpenPartEditorDetail } from './part-editor-events'
+import {
+  OPEN_PART_EDITOR_EVENT,
+  LOCAL_LIBRARY_ID,
+  type OpenPartEditorDetail
+} from './part-editor-events'
 import type { PartDefinition } from '../../../shared/part'
 import type { PartLibraryWithParts } from '../../../preload/index.d'
 import './PartCatalog.css'
@@ -63,7 +67,15 @@ export interface CommunityStatus {
 
 const keyOf = (i: CatalogItem): string => `${i.libraryId}::${i.part.id}`
 
-export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, onClosed, community }: PartCatalogProps): JSX.Element {
+export function PartCatalog({
+  libraries,
+  onClose,
+  onAddMany,
+  origin,
+  closing,
+  onClosed,
+  community
+}: PartCatalogProps): JSX.Element {
   // The panel is inset from the viewport, so the button's viewport position has
   // to be re-expressed in the PANEL's own box before it can be a transform-origin.
   // Measured rather than assumed: the inset is a CSS margin, and reading it back
@@ -136,20 +148,28 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
     hoverTimer.current = leaveTimer.current = null
   }, [])
   useEffect(() => clearTimers, [clearTimers])
-  const openPeek = useCallback((item: CatalogItem, card: HTMLElement | null, sheet: boolean): void => {
-    clearTimers()
-    const panel = panelRef.current?.getBoundingClientRect()
-    const r = card?.getBoundingClientRect()
-    if (sheet || !panel || !r) {
-      setPeek({ item, anchor: null })
-      return
-    }
-    setPeek({
-      item,
-      anchor: { left: r.left - panel.left, top: r.top - panel.top, width: r.width, height: r.height },
-      bounds: { width: panel.width, height: panel.height }
-    })
-  }, [clearTimers])
+  const openPeek = useCallback(
+    (item: CatalogItem, card: HTMLElement | null, sheet: boolean): void => {
+      clearTimers()
+      const panel = panelRef.current?.getBoundingClientRect()
+      const r = card?.getBoundingClientRect()
+      if (sheet || !panel || !r) {
+        setPeek({ item, anchor: null })
+        return
+      }
+      setPeek({
+        item,
+        anchor: {
+          left: r.left - panel.left,
+          top: r.top - panel.top,
+          width: r.width,
+          height: r.height
+        },
+        bounds: { width: panel.width, height: panel.height }
+      })
+    },
+    [clearTimers]
+  )
   const closePeek = useCallback((): void => {
     clearTimers()
     setPeek(null)
@@ -169,13 +189,18 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
   // "Add to project" with nothing picked explains itself rather than sitting
   // greyed out (Kev's rule: never disable, guide to the next step).
   const [addHint, setAddHint] = useState(false)
+  // Adding a missing detail to a part (a model, a photo, pin names…): which part
+  // and which detail, while the sheet offering the ways to add it is open.
+  const [contrib, setContrib] = useState<{ item: CatalogItem; what: CompletenessItem } | null>(null)
 
   // De-dupe the libraries by id, and list LOCAL (user) libraries first so their
   // part wins a duplicate-id tie in the "All libraries" view.
   const libs = useMemo(() => {
     const byId = new Map<string, PartLibraryWithParts>()
     for (const l of libraries) if (!byId.has(l.id)) byId.set(l.id, l)
-    return [...byId.values()].sort((a, b) => (a.source === 'local' ? 0 : 1) - (b.source === 'local' ? 0 : 1))
+    return [...byId.values()].sort(
+      (a, b) => (a.source === 'local' ? 0 : 1) - (b.source === 'local' ? 0 : 1)
+    )
   }, [libraries])
 
   // Esc backs out one stage: the hint, then the peek, then a part's details,
@@ -185,29 +210,40 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return
-      if (addHint) setAddHint(false)
+      if (contrib) setContrib(null)
+      else if (addHint) setAddHint(false)
       else if (peek) closePeek()
       else if (details) closeDetails()
       else onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, details, closeDetails, peek, closePeek, addHint])
+  }, [onClose, details, closeDetails, peek, closePeek, addHint, contrib])
 
   // Every part across every library, flattened, carrying its library id + the
   // family/name the category grouping reads.
   const allItems = useMemo(
     () =>
       libs.flatMap((lib) =>
-        (lib.parts ?? []).map((part) => ({ libraryId: lib.id, part, family: part.family, name: part.name }))
+        (lib.parts ?? []).map((part) => ({
+          libraryId: lib.id,
+          part,
+          family: part.family,
+          name: part.name
+        }))
       ),
     [libs]
   )
 
   // How far to trust each library's parts (#1440): Verified / Community / Mine.
   const tierByLib = useMemo(() => new Map(libs.map((l) => [l.id, libraryTier(l)])), [libs])
-  const tierOf = useCallback((libId: string): PartTier => tierByLib.get(libId) ?? 'local', [tierByLib])
+  const tierOf = useCallback(
+    (libId: string): PartTier => tierByLib.get(libId) ?? 'local',
+    [tierByLib]
+  )
   const [tier, setTier] = useState<PartTier | 'all'>('all')
+  // "Needs help": only parts still missing something (#1436, mockup 3B).
+  const [needsHelp, setNeedsHelp] = useState(false)
 
   // The items for the chosen library — a single library, or (for 'all') every
   // library de-duped by part id so a part shared across libraries appears once.
@@ -219,8 +255,10 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
       const seen = new Set<string>()
       items = items.filter((i) => (seen.has(i.part.id) ? false : (seen.add(i.part.id), true)))
     }
-    return tier === 'all' ? items : items.filter((i) => tierOf(i.libraryId) === tier)
-  }, [allItems, libraryId, tier, tierOf])
+    if (tier !== 'all') items = items.filter((i) => tierOf(i.libraryId) === tier)
+    if (needsHelp) items = items.filter((i) => partCompleteness(i.part).missing.length > 0)
+    return items
+  }, [allItems, libraryId, tier, tierOf, needsHelp])
 
   const q = query.trim().toLowerCase()
   // Facets (#740) — type / manufacturer / tag, ANDed with the search box. This
@@ -242,6 +280,16 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
   // five parts across four headings, three of them holding a single card (#747).
   const filtering = q.length > 0 || activeChips(facetSel).length > 0
 
+  // "Parts that need you": shared parts still missing something people feel,
+  // on a shelf of their own at the top while browsing everything.
+  const needYou = useMemo(
+    () =>
+      !filtering && tier === 'all' && !needsHelp
+        ? partsThatNeedYou(visibleItems, (i) => tierOf(i.libraryId) === 'local')
+        : [],
+    [filtering, tier, needsHelp, visibleItems, tierOf]
+  )
+
   const toggle = (i: CatalogItem): void =>
     setSelected((prev) => {
       const next = new Set(prev)
@@ -251,7 +299,10 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
       return next
     })
 
-  const selectedItems = useMemo(() => allItems.filter((i) => selected.has(keyOf(i))), [allItems, selected])
+  const selectedItems = useMemo(
+    () => allItems.filter((i) => selected.has(keyOf(i))),
+    [allItems, selected]
+  )
 
   const add = (): void => {
     if (selectedItems.length === 0) {
@@ -268,6 +319,17 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
     window.dispatchEvent(
       new CustomEvent<OpenPartEditorDetail>(OPEN_PART_EDITOR_EVENT, {
         detail: { libraryId: LOCAL_LIBRARY_ID, part: null }
+      })
+    )
+  }
+
+  /** Open the user's own copy of a part in the part editor, to add what it lacks. */
+  const editCopy = (item: CatalogItem): void => {
+    setContrib(null)
+    onClose()
+    window.dispatchEvent(
+      new CustomEvent<OpenPartEditorDetail>(OPEN_PART_EDITOR_EVENT, {
+        detail: { libraryId: LOCAL_LIBRARY_ID, part: { ...item.part } }
       })
     )
   }
@@ -292,7 +354,10 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
     if (!peek) return
     const { item, anchor } = peek
     closePeek()
-    openDetails(item, anchor ? { x: anchor.left + anchor.width / 2, y: anchor.top + anchor.height / 2 } : null)
+    openDetails(
+      item,
+      anchor ? { x: anchor.left + anchor.width / 2, y: anchor.top + anchor.height / 2 } : null
+    )
   }
 
   return (
@@ -348,6 +413,15 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
                 {t === 'all' ? 'All' : TIER_COPY[t].filter}
               </button>
             ))}
+            <button
+              type="button"
+              className={`pcat__tier pcat__tier--help${needsHelp ? ' is-on' : ''}`}
+              aria-pressed={needsHelp}
+              title="Parts still missing something you could add: a 3-D model, a photo, pin names…"
+              onClick={() => setNeedsHelp((v) => !v)}
+            >
+              Needs help
+            </button>
           </div>
           <span className="pcat__spacer" />
           <span className="pcat__count" aria-live="polite">
@@ -363,14 +437,21 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
           >
             {selected.size === 0 ? 'Add to project →' : `Add ${selected.size} to project →`}
           </button>
-          <button type="button" className="pcat__close" onClick={onClose} aria-label="Close catalog" title="Close (Esc)">
+          <button
+            type="button"
+            className="pcat__close"
+            onClick={onClose}
+            aria-label="Close catalog"
+            title="Close (Esc)"
+          >
             ✕
           </button>
           {addHint && selected.size === 0 && (
             <div className="pcat__hint" role="status">
               <b>Nothing picked yet</b>
               <span>
-                Rest on a part (or tap it) and press <b>+ Add</b>, or tick a few corners. Then add them all at once.
+                Rest on a part (or tap it) and press <b>+ Add</b>, or tick a few corners. Then add
+                them all at once.
               </span>
               <span className="pcat__hint-acts">
                 <button type="button" className="pcat__hint-btn" onClick={() => setAddHint(false)}>
@@ -409,7 +490,11 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
                 </span>
               ))}
             </div>
-            <button type="button" className="pcat__tray-clear" onClick={() => setSelected(new Set())}>
+            <button
+              type="button"
+              className="pcat__tray-clear"
+              onClick={() => setSelected(new Set())}
+            >
               Clear
             </button>
           </div>
@@ -437,7 +522,11 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
             {filtered.length === 0 && (
               <div className="pcat__empty">
                 {query || activeChips(facetSel).length > 0 ? (
-                  query ? `No parts match “${query}”.` : 'No parts match these filters.'
+                  query ? (
+                    `No parts match “${query}”.`
+                  ) : (
+                    'No parts match these filters.'
+                  )
                 ) : tier === 'local' ? (
                   <>
                     You haven&apos;t made a part yet. Describe one you own and it will show here.{' '}
@@ -449,7 +538,8 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
                   'Fetching community parts from the parts catalogue…'
                 ) : tier === 'community' && community?.state === 'error' ? (
                   <>
-                    Snakie couldn&apos;t reach the parts catalogue. Check you&apos;re online, then try again.{' '}
+                    Snakie couldn&apos;t reach the parts catalogue. Check you&apos;re online, then
+                    try again.{' '}
                     <button type="button" className="pcat__empty-btn" onClick={community.retry}>
                       Try again
                     </button>
@@ -466,9 +556,75 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
             {filtering && filtered.length > 0 && (
               <div className="pcat__grid">
                 {filtered.map((item) => (
-                  <CatalogCard key={keyOf(item)} item={item} tier={tierOf(item.libraryId)} showType {...cardProps(item)} />
+                  <CatalogCard
+                    key={keyOf(item)}
+                    item={item}
+                    tier={tierOf(item.libraryId)}
+                    showType
+                    {...cardProps(item)}
+                  />
                 ))}
               </div>
+            )}
+            {needYou.length > 0 && (
+              <section className="pcon__shelf" aria-label="Parts that need you">
+                <div className="pcon__shelf-head">
+                  <h3 className="pcon__shelf-title">Parts that need you</h3>
+                  <span className="pcon__shelf-sub">
+                    Each one is missing something you could add, and you&apos;re credited on the
+                    part.
+                  </span>
+                  <button
+                    type="button"
+                    className="pcon__shelf-all"
+                    onClick={() => setNeedsHelp(true)}
+                  >
+                    See all that need help
+                  </button>
+                </div>
+                <div className="pcon__shelf-grid">
+                  {needYou.map(({ item, missing }) => (
+                    <div className="pcon__hcard" key={keyOf(item)}>
+                      <button
+                        type="button"
+                        className="pcon__hcard-ph"
+                        onClick={() => openDetails(item, null)}
+                        aria-label={`More about ${item.part.name}`}
+                      >
+                        {item.part.imageData ? (
+                          <img src={item.part.imageData} alt="" />
+                        ) : (
+                          <span
+                            className="pcat__card-noimg"
+                            style={{ background: item.part.pcbColor || '#2f6b4e' }}
+                            aria-hidden="true"
+                          >
+                            {(item.part.name || '?').slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                      </button>
+                      <div className="pcon__hcard-tx">
+                        <span className="pcon__hcard-name">{item.part.name}</span>
+                        <ul className="pcon__wants">
+                          {missing.slice(0, 3).map((m) => (
+                            <li key={m.id}>
+                              <span className="pcon__todo" aria-hidden="true" />
+                              {m.label}
+                            </li>
+                          ))}
+                        </ul>
+                        <button
+                          type="button"
+                          className="pcon__row-btn"
+                          onClick={() => setContrib({ item, what: missing[0] })}
+                        >
+                          {inviteVerb(missing[0].id)} {missing[0].label.toLowerCase()}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
             )}
             {!filtering &&
               shelves.map((shelf) => (
@@ -479,7 +635,12 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
                   </h3>
                   <div className="pcat__grid">
                     {shelf.items.map((item) => (
-                      <CatalogCard key={keyOf(item)} item={item} tier={tierOf(item.libraryId)} {...cardProps(item)} />
+                      <CatalogCard
+                        key={keyOf(item)}
+                        item={item}
+                        tier={tierOf(item.libraryId)}
+                        {...cardProps(item)}
+                      />
                     ))}
                   </div>
                 </section>
@@ -519,6 +680,17 @@ export function PartCatalog({ libraries, onClose, onAddMany, origin, closing, on
             onClosed={dropDetails}
             onClose={closeDetails}
             tier={tierOf(details.libraryId)}
+            onInvite={(what) => setContrib({ item: details, what })}
+          />
+        )}
+
+        {contrib && (
+          <ContributeSheet
+            key={`${keyOf(contrib.item)}:${contrib.what.id}`}
+            part={contrib.item.part}
+            item={contrib.what}
+            onClose={() => setContrib(null)}
+            onEditCopy={() => editCopy(contrib.item)}
           />
         )}
       </div>
@@ -599,7 +771,9 @@ function CatalogCard({
         if (rearImage) flipTo('front')
         onLeave()
       }}
-      onClick={(e) => onTap(e.currentTarget, lastPointer.current === 'touch' || lastPointer.current === 'pen')}
+      onClick={(e) =>
+        onTap(e.currentTarget, lastPointer.current === 'touch' || lastPointer.current === 'pen')
+      }
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return
         if (e.key === 'Enter') {
@@ -623,7 +797,14 @@ function CatalogCard({
         }}
       >
         <svg viewBox="0 0 24 24" className="pcat__check-tick" focusable="false" aria-hidden="true">
-          <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M5 12.5l4.2 4.2L19 7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </button>
       <div className="pcat__card-top">
@@ -633,7 +814,11 @@ function CatalogCard({
         {shown ? (
           <img src={shown} alt="" draggable={false} />
         ) : (
-          <span className="pcat__card-noimg" style={{ background: part.pcbColor || '#2f6b4e' }} aria-hidden="true">
+          <span
+            className="pcat__card-noimg"
+            style={{ background: part.pcbColor || '#2f6b4e' }}
+            aria-hidden="true"
+          >
             {(part.name || '?').slice(0, 2).toUpperCase()}
           </span>
         )}

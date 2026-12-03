@@ -565,6 +565,9 @@ button.pcat__add {
   border-radius: 7px;
   cursor: pointer;
 }
+.pcat__tier {
+  white-space: nowrap;
+}
 .pcat__tier:hover {
   color: var(--pcat-ink);
 }
@@ -817,5 +820,14 @@ button.pcat__add {
     right: 12px;
     left: 12px;
     width: auto;
+  }
+}
+
+/* Five filters don't fit a phone's width: the row scrolls rather than clipping
+   "Needs help" off the edge. */
+@media (max-width: 640px) {
+  .pcat__tiers {
+    max-width: 100%;
+    overflow-x: auto;
   }
 }

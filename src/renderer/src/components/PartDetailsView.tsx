@@ -4,6 +4,8 @@ import { PartTierChip } from './PartTierChip'
 import { TIER_COPY, type PartTier } from '../../../shared/part-tier'
 import { Markdown } from './Markdown'
 import { PartPreview } from './PartPreview'
+import { HelpFinish } from './PartContribute'
+import { partCompleteness, type CompletenessItem } from '../../../shared/part-completeness'
 import {
   partCodeExample,
   partCodeModule,
@@ -19,6 +21,7 @@ import {
   type PartDetailSection
 } from './part-details'
 import type { PartDefinition } from '../../../shared/part'
+import './catalogue-tokens.css'
 import './PartDetailsView.css'
 
 /**
@@ -63,6 +66,11 @@ export interface PartDetailsViewProps {
   onClosed?: () => void
   /** How far to trust the part (#1440). Absent ⇒ no trust line. */
   tier?: PartTier
+  /**
+   * Ask someone to add a missing detail (a 3-D model, the back photo, pin names…).
+   * Absent ⇒ no invitations: the gaps simply aren't mentioned.
+   */
+  onInvite?: (item: CompletenessItem) => void
 }
 
 export function PartDetailsView({
@@ -74,12 +82,15 @@ export function PartDetailsView({
   origin,
   closing,
   onClosed,
-  tier
+  tier,
+  onInvite
 }: PartDetailsViewProps): JSX.Element {
   const sections = useMemo(() => partDetailSections(part), [part])
   const glance = useMemo(() => partGlance(part), [part])
   const plugs = useMemo(() => partPlugs(part), [part])
   const example = useMemo(() => partCodeExample(part), [part])
+  const score = useMemo(() => partCompleteness(part), [part])
+  const missingModel = score.missing.find((m) => m.id === 'model-3d')
   const subtitle = [part.family, part.manufacturer, part.partNumber].filter(Boolean).join(' · ')
   const has = (id: PartDetailSection): boolean => sections.includes(id)
   const showCode = has('drivers') || !!example
@@ -103,7 +114,12 @@ export function PartDetailsView({
       aria-label={`${part.name} details`}
     >
       <header className="pdt__head">
-        <button type="button" className="pdt__back" onClick={onClose} title="Back to the parts (Esc)">
+        <button
+          type="button"
+          className="pdt__back"
+          onClick={onClose}
+          title="Back to the parts (Esc)"
+        >
           ← Parts
         </button>
         <span className="pdt__crumb">
@@ -130,7 +146,12 @@ export function PartDetailsView({
           <div className="pdt__stage-col">
             {/* The stage itself is shared with the Board Finder (#934), so a board
                 is turned over and read the same way wherever you meet it. */}
-            <PartPreview part={part} libraryId={libraryId} pinout />
+            <PartPreview
+              part={part}
+              libraryId={libraryId}
+              pinout
+              onAddModel={onInvite && missingModel ? () => onInvite(missingModel) : undefined}
+            />
           </div>
 
           <div className="pdt__info">
@@ -173,6 +194,7 @@ export function PartDetailsView({
               </button>
               {tier && <span className="pdt__trust">{TIER_COPY[tier].explain}</span>}
             </div>
+            {onInvite && <HelpFinish score={score} onInvite={onInvite} />}
           </div>
         </div>
 
