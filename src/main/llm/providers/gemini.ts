@@ -17,6 +17,8 @@ import {
   sanitizeCompletion
 } from './context'
 import type { CompleteArgs, Provider, ProviderInfo, StreamChatArgs } from './types'
+import type { LlmModelInfo } from '../types'
+import { geminiModelsFrom } from './models'
 
 const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta'
 
@@ -26,12 +28,16 @@ const COMPLETION_MAX_TOKENS = 64
 export const GEMINI_INFO: ProviderInfo = {
   id: 'gemini',
   label: 'Google Gemini',
+  // Gemini 2.0 Flash and 1.5 Pro are shut down. With a key set, the list
+  // refreshes from Gemini's models endpoint, so newer ones appear too.
   models: [
-    { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
-    { id: 'gemini-1.5-pro', label: 'Gemini 1.5 Pro' }
+    { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon' },
+    { id: 'gemini-4-neon', label: 'Gemini 4 Neon' },
+    { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
+    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' }
   ],
-  defaultModel: 'gemini-2.0-flash',
-  defaultCompletionModel: 'gemini-2.0-flash',
+  defaultModel: 'gemini-4-hydrogen',
+  defaultCompletionModel: 'gemini-3.5-flash-lite',
   keyHint: 'Google AI Studio API key',
   keyUrl: 'https://aistudio.google.com/app/apikey'
 }
@@ -179,8 +185,22 @@ async function safeErrorText(res: Response): Promise<string> {
   }
 }
 
+/** The text models this key can use (`GET /v1beta/models`). */
+async function listModels(apiKey: string, signal?: AbortSignal): Promise<LlmModelInfo[]> {
+  const res = await fetch(
+    `${BASE_URL}/models?pageSize=1000&key=${encodeURIComponent(apiKey)}`,
+    { signal }
+  )
+  if (!res.ok) {
+    const detail = await safeErrorText(res)
+    throw new Error(`Gemini models request failed (HTTP ${res.status})${detail ? `: ${detail}` : ''}`)
+  }
+  return geminiModelsFrom(await res.json())
+}
+
 export const geminiProvider: Provider = {
   info: GEMINI_INFO,
   streamChat,
-  complete
+  complete,
+  listModels
 }

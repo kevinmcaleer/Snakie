@@ -74,6 +74,7 @@ import type {
 import type {
   LlmCompleteRequest,
   LlmKeyStatus,
+  LlmModelInfo,
   LlmProviderInfo,
   LlmSendRequest,
   LlmStreamEvent
@@ -785,6 +786,9 @@ const llm = {
   /** The available LLM providers (metadata for the chat footer + key settings). */
   listProviders: (): Promise<LlmProviderInfo[]> =>
     unwrap(ipcRenderer.invoke('llm:listProviders')),
+  /** A provider's models, refreshed live with the stored key (hand-picked list as fallback). */
+  listModels: (providerId: string): Promise<LlmModelInfo[]> =>
+    unwrap(ipcRenderer.invoke('llm:listModels', providerId)),
   /** Whether a key is stored for `providerId`, and whether storage is OS-encrypted. */
   getKeyStatus: (providerId: string): Promise<LlmKeyStatus> =>
     unwrap(ipcRenderer.invoke('llm:getKeyStatus', providerId)),

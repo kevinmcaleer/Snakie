@@ -165,6 +165,7 @@ if (!w.api) {
     },
     llm: {
       listProviders: P([]),
+      listModels: P([]),
       getKeyStatus: P({ hasKey: false, secure: false }),
       setKey: P(undefined),
       saveKey: P(undefined),

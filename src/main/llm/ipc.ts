@@ -3,6 +3,8 @@
  *
  * Renderer-facing channels (all under `llm:`):
  *   - `llm:listProviders` → {@link LlmProviderInfo}[] — registry metadata for the UI.
+ *   - `llm:listModels` → {@link LlmModelInfo}[] — a provider's models, refreshed
+ *     live from the provider with the stored key (hand-picked list as fallback).
  *   - `llm:getKeyStatus`  → {@link LlmKeyStatus} for a given providerId.
  *   - `llm:setKey`        → store/clear a given provider's API key.
  *   - `llm:sendMessage`   → run a streaming completion against the request's
@@ -19,6 +21,7 @@ import { ipcMain, type WebContents } from 'electron'
 import type { IpcResult } from '../device/types'
 import { getKey, hasKey, isEncryptionAvailable, setKey } from './keyStore'
 import { DEFAULT_PROVIDER_ID, getProvider, listProviders } from './providers/registry'
+import { modelsFor } from './providers/models'
 import {
   clearCopilotTokenCache,
   pollCopilotDeviceFlow,
@@ -29,6 +32,7 @@ import {
 import type {
   LlmCompleteRequest,
   LlmKeyStatus,
+  LlmModelInfo,
   LlmProviderInfo,
   LlmSendRequest,
   LlmStreamEvent
@@ -41,6 +45,7 @@ const COPILOT_PROVIDER_ID = 'copilot'
 export const LLM_CHANNELS = {
   stream: 'llm:stream',
   listProviders: 'llm:listProviders',
+  listModels: 'llm:listModels',
   getKeyStatus: 'llm:getKeyStatus',
   setKey: 'llm:setKey',
   sendMessage: 'llm:sendMessage',
@@ -83,6 +88,14 @@ export function registerLlmIpc(getWebContents: () => WebContents | undefined): v
 
   ipcMain.handle(LLM_CHANNELS.listProviders, () =>
     wrap(async (): Promise<LlmProviderInfo[]> => listProviders())
+  )
+
+  ipcMain.handle(LLM_CHANNELS.listModels, (_e, providerId?: string) =>
+    wrap(async (): Promise<LlmModelInfo[]> => {
+      const provider = getProvider(providerId || DEFAULT_PROVIDER_ID)
+      if (!provider) return []
+      return modelsFor(provider, await getKey(provider.info.id))
+    })
   )
 
   ipcMain.handle(LLM_CHANNELS.getKeyStatus, (_e, providerId?: string) =>

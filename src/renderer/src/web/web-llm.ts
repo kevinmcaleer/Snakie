@@ -25,11 +25,13 @@
 import type {
   LlmCompleteRequest,
   LlmKeyStatus,
+  LlmModelInfo,
   LlmProviderInfo,
   LlmSendRequest,
   LlmStreamEvent
 } from '../../../main/llm/types'
 import type { Provider } from '../../../main/llm/providers/types'
+import { modelsFor } from '../../../main/llm/providers/models'
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -116,6 +118,12 @@ export function createWebLlmApi(deps: WebLlmDeps): Record<string, unknown> {
 
   return {
     listProviders: async (): Promise<LlmProviderInfo[]> => (await load()).map((p) => p.info),
+
+    listModels: async (providerId: string): Promise<LlmModelInfo[]> => {
+      const p = (await load()).find((x) => x.info.id === (providerId || DEFAULT_ID))
+      if (!p) return []
+      return modelsFor(p, keyFor(p.info.id))
+    },
 
     getKeyStatus: async (providerId: string): Promise<LlmKeyStatus> => {
       const id = providerId || DEFAULT_ID

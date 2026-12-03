@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { LlmKeyStatus, LlmProviderInfo } from '../../../preload/index.d'
+import type { LlmKeyStatus, LlmModelInfo, LlmProviderInfo } from '../../../preload/index.d'
+import { pickModel } from '../../../main/llm/providers/models'
 import {
   CHAT_PROVIDER_KEY,
   COMPLETION_ENABLED_KEY,
@@ -122,19 +123,49 @@ export function useChatProviders(): ChatProvidersStore {
   const completionEnabled = readStored<boolean>(COMPLETION_ENABLED_KEY, false)
   const completionModelByProvider = readStored<Record<string, string>>(COMPLETION_MODELS_KEY, {})
 
-  const provider = useMemo(
-    () => providers.find((p) => p.id === providerId) ?? providers[0],
-    [providers, providerId]
-  )
+  // Live model lists, per provider, fetched with the key once one is set, so
+  // new models appear without a Snakie update (hand-picked list until then).
+  const [liveModels, setLiveModels] = useState<Record<string, LlmModelInfo[]>>({})
 
-  const model = (provider && modelByProvider[provider.id]) || provider?.defaultModel || ''
+  const provider = useMemo(() => {
+    const p = providers.find((x) => x.id === providerId) ?? providers[0]
+    const live = p && liveModels[p.id]
+    return p && live && live.length > 0 ? { ...p, models: live } : p
+  }, [providers, providerId, liveModels])
+
+  const providerKeyed = provider?.id && keyStatus?.hasKey ? provider.id : null
+  useEffect(() => {
+    if (!providerKeyed || !window.api.llm.listModels) return
+    let live = true
+    // Re-check this provider's key: just after a provider switch, keyStatus
+    // can still describe the previous one.
+    void window.api.llm
+      .getKeyStatus(providerKeyed)
+      .then((status) => (status.hasKey ? window.api.llm.listModels(providerKeyed) : []))
+      .then((models) => {
+        if (live && models.length > 0) setLiveModels((m) => ({ ...m, [providerKeyed]: models }))
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [providerKeyed])
+
+  // A saved choice that the list no longer offers (a retired model) falls
+  // back to the provider's default rather than failing on every request.
+  const models = provider?.models ?? []
+  const model = provider
+    ? pickModel(modelByProvider[provider.id], models, provider.defaultModel)
+    : ''
   const effort = provider ? effortByProvider[provider.id] : undefined
   const speed = provider ? speedByProvider[provider.id] : undefined
-  const completionModel =
-    (provider && completionModelByProvider[provider.id]) ||
-    provider?.defaultCompletionModel ||
-    provider?.defaultModel ||
-    ''
+  const completionModel = provider
+    ? pickModel(
+        completionModelByProvider[provider.id],
+        models,
+        provider.defaultCompletionModel || provider.defaultModel
+      )
+    : ''
 
   const refreshKeyStatus = useCallback(async (): Promise<void> => {
     if (!provider) return
