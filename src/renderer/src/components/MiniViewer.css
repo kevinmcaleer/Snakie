@@ -103,7 +103,8 @@
 /* The big viewer (the console's Board tab, the phone's sheet): the Board / 3D
    toggle shares the board's own row, picker beside it, Virtual chip and pop-out
    at the right, so the board gets the height a second row took. In 3D the
-   toggle floats top-centre over the scene, clear of its view buttons. */
+   toggle floats over the scene at exactly the same spot (top-left, the board
+   row's padding), so switching views never moves it. */
 .miniviewer--large {
   position: relative;
 }
@@ -122,12 +123,32 @@
 }
 .miniviewer__head--float {
   position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
+  /* Same inset as .mini-board's padding, so the toggle lands on the same
+     pixels in both views. */
+  top: 0.4rem;
+  left: 0.5rem;
   z-index: 2;
   padding: 0;
   border: 0;
   border-radius: 10px;
   background: var(--con);
+}
+/* The 3D view's own Home and 3-D glasses buttons usually sit top-left; in the
+   big viewer that corner is the toggle's, so they join the pop-out at the
+   top-right (pop-out, Home, glasses, then the pose picker, right to left). */
+.miniviewer--large .robotview__minihome,
+.miniviewer--large .robotview__miniglasses {
+  left: auto;
+  top: 0.4rem;
+}
+.miniviewer--large .robotview__minihome {
+  right: calc(0.4rem + 30px);
+}
+.miniviewer--large .robotview__miniglasses {
+  right: calc(0.4rem + 60px);
+}
+.miniviewer--large .robotview__minipose {
+  top: 0.4rem;
+  right: calc(0.4rem + 90px);
+  max-width: min(9rem, calc(100% - 14rem));
 }
