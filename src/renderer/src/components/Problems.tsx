@@ -7,6 +7,24 @@ import { REFACTOR_SOURCE, diagnosticSources, mergeDiagnostics } from './refactor
 import { dispatchOpenHelp } from './editorBridge'
 import { dispatchRefactorFix } from './refactor-bus'
 import { ALL_RULES } from '../../../shared/refactor/rules'
+import { useLastError } from '../lib/error-card-store'
+import { useRole } from '../lib/role'
+import { setTipsShown, tipsHidden, useTipsShown } from '../lib/learner-tips'
+
+/** The `source` of the row for the last run's error (#1558). */
+export const RUN_SOURCE = 'run'
+
+/** "Tips are hidden while you learn", with the button that shows them (#1558). */
+function TipsNote(): JSX.Element {
+  return (
+    <p className="problems__hint problems__hint--tips">
+      Tips for tidier MicroPython are hidden while you learn.{' '}
+      <button type="button" className="problems__tips-btn" onClick={() => setTipsShown(true)}>
+        Show tips
+      </button>
+    </p>
+  )
+}
 
 /**
  * The button a refactoring hint's row carries: "Fix" when Snakie can rewrite
@@ -66,10 +84,29 @@ export function Problems(): JSX.Element {
   /** Sources the user has hidden. Empty means "show everything". */
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
 
-  const all = useMemo(
-    () => mergeDiagnostics(diagnostics, refactorHints),
-    [diagnostics, refactorHints]
-  )
+  const lastError = useLastError()
+  const hideTips = tipsHidden(useRole().role, useTipsShown())
+  const activeText = openFiles.find((f) => f.id === activeId)?.content ?? null
+  // The last run's error goes first (#1558): it is the problem that stopped the
+  // program, and it used to live only in the console's error card. Only while
+  // the open file is the program that ran, unchanged: after an edit the line
+  // may have moved, and the next Run checks again.
+  const runRow = useMemo<Diagnostic | null>(() => {
+    if (!lastError || lastError.fixed) return null
+    if (activeText == null || activeText.trimEnd() !== lastError.code.trimEnd()) return null
+    const { card } = lastError
+    return {
+      line: card.line ?? 1,
+      column: 1,
+      severity: 'error',
+      message: `${card.error}: ${card.title.replace(/`/g, '')}`,
+      source: RUN_SOURCE
+    }
+  }, [lastError, activeText])
+  const all = useMemo(() => {
+    const merged = mergeDiagnostics(diagnostics, refactorHints)
+    return runRow ? [runRow, ...merged] : merged
+  }, [diagnostics, refactorHints, runRow])
   const sources = useMemo(() => diagnosticSources(all), [all])
   const shown = useMemo(() => all.filter((d) => !hidden.has(d.source)), [all, hidden])
 
@@ -97,6 +134,7 @@ export function Problems(): JSX.Element {
     return (
       <div className="problems problems--empty">
         <p className="problems__empty-text">No problems</p>
+        {hideTips && <TipsNote />}
         {linterTool === 'none' && (
           <p className="problems__hint">
             Install <code>ruff</code> (<code>pip install ruff</code>) for Python linting.
@@ -196,6 +234,7 @@ export function Problems(): JSX.Element {
           })}
         </ul>
       )}
+      {hideTips && <TipsNote />}
     </div>
   )
 }

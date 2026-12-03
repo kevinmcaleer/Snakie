@@ -1,5 +1,5 @@
 /**
- * ROBOT BUILD CHECKLIST (#436) — the Learn panel's "Build a robot" card.
+ * ROBOT BUILD CHECKLIST (#436) — the Build panel's guide to a robot (moved from Learn in #1559).
  * =============================================================================
  *
  * Renders the eight-step robot build checklist above the course gallery. Live

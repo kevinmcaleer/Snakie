@@ -1,5 +1,5 @@
-/* Robot build checklist (#436) — the card at the top of the Learn panel's
-   gallery. Follows the Tutorials panel look: theme tokens throughout (reads in
+/* Robot build checklist (#436) — at the foot of the Build panel (#1559).
+   Theme tokens throughout (reads in
    both skins), the friendly learn sans for prose, mono only for the counter. */
 
 .bcl {
@@ -146,4 +146,9 @@
 /* Keep the trailing confetti icon (#549) on the text's optical line. */
 .bcl__congrats svg {
   vertical-align: -0.15em;
+}
+
+/* In the Build panel (#1559): the panel sets the side margins. */
+.robotbuild__dock .bcl {
+  margin: 12px 0 4px;
 }

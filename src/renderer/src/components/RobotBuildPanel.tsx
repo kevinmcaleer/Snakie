@@ -9,6 +9,7 @@ import type {
 } from './robot-assembly'
 import type { Vec3 } from './robot-build'
 import { principalAxisName } from './robot-build'
+import { BuildChecklist } from './BuildChecklist'
 import { toDisplay, toNative, unitLabel, normPin, type MovableType } from './robot-pose'
 import { boundJoint, type BindableServo } from './servo-bind'
 import { shouldAutoHide } from './pin-overlay'
@@ -885,6 +886,9 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
           ⬇ Export URDF
         </button>
       </div>
+      {/* The robot build checklist (#436) lives with the robot it guides
+          (#1559): it used to open the Learn panel, where it isn't a course. */}
+      <BuildChecklist />
       {partMenu}
     </aside>
   )

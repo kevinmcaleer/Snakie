@@ -51,49 +51,49 @@ export const BUILD_STEPS: readonly BuildStepDef[] = [
     id: 'board',
     title: 'Pick your board',
     hint: 'Choose the brain of your robot (like a Pico) on the breadboard.',
-    where: 'Board View',
+    where: 'Electronics',
     mode: 'live'
   },
   {
     id: 'servos',
     title: 'Add a servo',
     hint: 'Drag a servo (like the SG90) onto the breadboard from the parts list.',
-    where: 'Board View · Parts',
+    where: 'Electronics · Library',
     mode: 'live'
   },
   {
     id: 'meshes',
     title: 'Import a 3-D shape',
-    hint: 'Give your robot a body — import an STL file into the Robot View.',
-    where: 'Robot View',
+    hint: 'Give your robot a body: import an STL file in Build.',
+    where: 'Build · + STL / DAE',
     mode: 'live'
   },
   {
     id: 'joints',
     title: 'Create a joint',
     hint: 'Join two parts so one can move — pick two faces and add a joint.',
-    where: 'Robot View · Build',
+    where: 'Build · Add a joint',
     mode: 'live'
   },
   {
     id: 'bind',
     title: 'Connect a servo to a joint',
     hint: 'Tell Snakie which servo moves which joint, so wires and 3-D match up.',
-    where: 'Robot View · Bind servo',
+    where: 'Build · Servos',
     mode: 'live'
   },
   {
     id: 'poses',
     title: 'Save some poses',
     hint: 'Slide the joints until your robot looks cool, then save the pose with a name.',
-    where: 'Motion Studio · Poses',
+    where: 'Animate · Save pose',
     mode: 'live'
   },
   {
     id: 'code',
     title: 'Write your robot app',
     hint: 'Make a Python file that moves your servos — try exporting your poses to code.',
-    where: 'Editor',
+    where: 'Code',
     mode: 'observed'
   },
   {

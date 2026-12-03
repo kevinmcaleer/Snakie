@@ -356,6 +356,16 @@ export function CourseBuilderPanel(): JSX.Element | null {
           </button>
           <IHat />
           Course builder
+          {b.folded && (
+            <button
+              type="button"
+              className="cb-btn cb-btn--ghost cb-out__unfold"
+              onClick={() => b.setFolded(false)}
+              title="Write with room to spare, with a live pupil preview"
+            >
+              Full screen
+            </button>
+          )}
         </p>
         <div className="cb-out__titlerow">
           {titleEdit ? (

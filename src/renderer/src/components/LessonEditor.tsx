@@ -11,17 +11,22 @@
  * Starter code and the teacher-only answer code sit above the lesson. The
  * starter can be taken from the open editor tab as it is now.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useCourseBuilder } from '../store/course-builder'
 import { useWorkspace } from '../store/workspace'
 import { blocksToMarkdown, markdownToBlocks, quizDraftFrom, type LessonBlock } from '../../../shared/course-doc'
 import { parseQuiz } from '../../../shared/quiz'
-import { Markdown } from './Markdown'
 import { QuizFormDialog } from './QuizFormDialog'
 import { fileBytes, openLearnPanel, pickFile } from '../lib/course-actions'
+import { htmlToMarkdown, markdownToHtml } from '../lib/rich-text'
+import { highlightPython } from '../lib/py-highlight'
+import { dispatchRunSource } from './lesson-editor'
+import { MenuItem, PopMenu } from './CourseBuilderPanel'
+import { usePrompt } from './PromptModal'
 import { useViewportSize } from '../hooks/useViewportSize'
-import { IBack, ICode, IFile, IHat, ILink, IList, ILock, IPencil, IQuiz, IStar, IStep, IText, ITick, ITrash } from './course-icons'
+import { IBack, ICode, IFile, IHat, ILink, IList, ILock, IPencil, IPlus, IQuiz, IStar, IStep, IText, ITick, ITrash } from './course-icons'
 import './CourseBuilder.css'
+import './CourseBuilderPage.css'
 
 type Wrap = 'bold' | 'italic' | 'list' | 'link'
 
@@ -82,6 +87,74 @@ function AutoArea({
   )
 }
 
+/**
+ * Formatted text, edited in place (#1561): bold looks bold, a list is a list.
+ * Saved back to markdown on every keystroke (`lib/rich-text.ts`), so the lesson
+ * file stays plain text.
+ */
+function RichText({
+  value,
+  onChange,
+  label,
+  placeholder,
+  autoFocus,
+  onFocusEl
+}: {
+  value: string
+  onChange: (v: string) => void
+  label: string
+  placeholder: string
+  autoFocus?: boolean
+  onFocusEl?: (el: HTMLDivElement) => void
+}): JSX.Element {
+  const ref = useRef<HTMLDivElement | null>(null)
+  // The markdown this element last showed or wrote: our own edits don't re-render
+  // the HTML (that would throw the caret to the start).
+  const shown = useRef<string | null>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || value === shown.current) return
+    el.innerHTML = markdownToHtml(value)
+    shown.current = value
+  }, [value])
+  useEffect(() => {
+    if (autoFocus) ref.current?.focus()
+    // Only on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <div
+      ref={ref}
+      className="cb-rich"
+      contentEditable
+      suppressContentEditableWarning
+      role="textbox"
+      aria-multiline="true"
+      aria-label={label}
+      data-placeholder={placeholder}
+      spellCheck
+      onInput={() => {
+        const el = ref.current
+        if (!el) return
+        // A card emptied by the user keeps no stray <br>, so the hint shows again.
+        if (!el.textContent?.trim() && !el.querySelector('img')) el.innerHTML = ''
+        const md = htmlToMarkdown(el)
+        shown.current = md
+        onChange(md)
+      }}
+      onFocus={() => ref.current && onFocusEl?.(ref.current)}
+      onPaste={(e) => {
+        // Paste as plain text: a web page's styles have no place in a lesson.
+        e.preventDefault()
+        document.execCommand('insertText', false, e.clipboardData.getData('text/plain'))
+      }}
+    />
+  )
+}
+
+/** What the + between cards can add. */
+type InsertKind = 'text' | 'code' | 'quiz' | 'challenge' | 'teacher' | 'step'
+
 export function LessonEditor(): JSX.Element | null {
   const b = useCourseBuilder()
   const { openFiles, activeId } = useWorkspace()
@@ -96,6 +169,9 @@ export function LessonEditor(): JSX.Element | null {
   const [codeOpen, setCodeOpen] = useState<'code' | 'answer' | null>(null)
   const [codeNote, setCodeNote] = useState<string | null>(null)
   const activeArea = useRef<{ el: HTMLTextAreaElement; index: number } | null>(null)
+  const activeRich = useRef<HTMLDivElement | null>(null)
+  const [plusMenu, setPlusMenu] = useState<{ at: number; rect: DOMRect } | null>(null)
+  const prompt = usePrompt()
   const focusStep = useRef<number | null>(null)
   const stepRefs = useRef<Record<number, HTMLInputElement | null>>({})
 
@@ -138,6 +214,25 @@ export function LessonEditor(): JSX.Element | null {
     setEditing(null)
     setSel(null)
   }
+  /** Insert at a given place (the + between cards). */
+  const insertAtIndex = (at: number, block: LessonBlock, edit = true): void => {
+    const next = [...blocks]
+    next.splice(at, 0, block)
+    commit(next)
+    setSel(at)
+    if (block.kind === 'step') focusStep.current = at
+    else if (edit && block.kind !== 'quiz') setEditing(at)
+  }
+  const insertKind = (at: number, kind: InsertKind): void => {
+    setPlusMenu(null)
+    if (kind === 'quiz') return setQuizForm({ at, replace: false })
+    if (kind === 'step') return insertAtIndex(at, { kind: 'step', title: 'New step' })
+    if (kind === 'code') return insertAtIndex(at, { kind: 'code', lang: 'python', text: '' })
+    if (kind === 'teacher') return insertAtIndex(at, { kind: 'teacher', text: '' })
+    if (kind === 'challenge')
+      return insertAtIndex(at, { kind: 'text', text: 'Pick one. You can come back for the other.\n\n- **Easier:** \n- **Extension:** ' })
+    insertAtIndex(at, { kind: 'text', text: '' })
+  }
   const insertAt = (): number => (sel != null ? sel + 1 : editing != null ? editing + 1 : blocks.length)
   const insert = (block: LessonBlock, edit = true): void => {
     const at = insertAt()
@@ -149,6 +244,28 @@ export function LessonEditor(): JSX.Element | null {
     else if (edit && block.kind !== 'quiz') setEditing(at)
   }
   const wrap = (kind: Wrap): void => {
+    const r = activeRich.current
+    if (r && document.activeElement === r) {
+      if (kind === 'bold') document.execCommand('bold')
+      else if (kind === 'italic') document.execCommand('italic')
+      else if (kind === 'list') document.execCommand('insertUnorderedList')
+      else {
+        const s0 = window.getSelection()
+        const range = s0 && s0.rangeCount ? s0.getRangeAt(0).cloneRange() : null
+        void prompt('Link address', 'https://').then((url) => {
+          if (!url) return
+          r.focus()
+          const s1 = window.getSelection()
+          if (range && s1) {
+            s1.removeAllRanges()
+            s1.addRange(range)
+          }
+          if (range && !range.collapsed) document.execCommand('createLink', false, url)
+          else document.execCommand('insertHTML', false, `<a href="${url.replace(/"/g, '&quot;')}">${url.replace(/</g, '&lt;')}</a>`)
+        })
+      }
+      return
+    }
     const a = activeArea.current
     if (!a || !document.contains(a.el)) {
       const seed = kind === 'bold' ? '**bold text**' : kind === 'italic' ? '_text_' : kind === 'list' ? '- ' : '[link text](https://)'
@@ -299,44 +416,68 @@ export function LessonEditor(): JSX.Element | null {
       case 'text':
         return (
           <div className={`cb-textcard${isSel}`} key={i}>
-            {editing === i ? (
-              <AutoArea
-                autoFocus
-                label="Lesson text"
-                value={blk.text}
-                onChange={(v) => {
-                  // Keep empty text while typing; blocksToMarkdown drops it on save.
-                  const next = blocks.map((x, j) => (j === i ? { ...x, text: v } : x)) as LessonBlock[]
-                  setBlocks(next)
-                  const body = blocksToMarkdown(next)
-                  written.current = body
-                  b.updateLesson(lesson.id, { body })
-                }}
-                onFocus={(el) => {
-                  activeArea.current = { el, index: i }
-                  setSel(i)
-                }}
-                onBlur={() => window.setTimeout(() => setEditing((e) => (e === i ? null : e)), 120)}
-              />
-            ) : (
-              <div
-                className={`cb-textcard__view${blk.text.trim() ? '' : ' is-empty'}`}
-                role="button"
-                tabIndex={0}
-                aria-label="Edit this text"
-                onClick={() => setEditing(i)}
-                onKeyDown={(e) => e.key === 'Enter' && setEditing(i)}
-              >
-                {blk.text.trim() ? <Markdown source={blk.text} actions="remote" /> : <p>Type here…</p>}
-              </div>
-            )}
+            <RichText
+              label="Lesson text"
+              placeholder={i === 0 ? 'Say what pupils will make in this lesson…' : 'Write what pupils should do next…'}
+              value={blk.text}
+              autoFocus={editing === i}
+              onChange={(v) => {
+                // Keep empty text while typing; blocksToMarkdown drops it on save.
+                const next = blocks.map((x, j) => (j === i ? { ...x, text: v } : x)) as LessonBlock[]
+                setBlocks(next)
+                const body = blocksToMarkdown(next)
+                written.current = body
+                b.updateLesson(lesson.id, { body })
+              }}
+              onFocusEl={(el) => {
+                activeRich.current = el
+                setSel(i)
+              }}
+            />
           </div>
         )
       case 'code':
         return (
           <div className={`cb-block${isSel}`} key={i} onFocus={() => setSel(i)}>
-            {blockHead(<ICode />, 'Code', 'pupils get Put in editor and Run this', i)}
-            <AutoArea code className="cb-area cb-area--code" label="Code block" value={blk.text} onChange={(v) => setBlock(i, { text: v })} />
+            {blockHead(
+              <ICode />,
+              'Code',
+              'pupils get Put in editor and Run this',
+              i,
+              <button
+                type="button"
+                className="cb-btn"
+                title="Runs on your board, or the virtual board when none is plugged in. The builder folds to the side so you can watch."
+                onClick={() => {
+                  if (!blk.text.trim()) return setEditing(i)
+                  b.setFolded(true)
+                  dispatchRunSource(blk.text)
+                }}
+              >
+                ▶ Try it
+              </button>
+            )}
+            {editing === i || !blk.text.trim() ? (
+              <AutoArea
+                code
+                autoFocus={editing === i}
+                className="cb-area cb-area--code"
+                label="Code block"
+                value={blk.text}
+                onChange={(v) => setBlock(i, { text: v })}
+                onBlur={() => window.setTimeout(() => setEditing((e) => (e === i ? null : e)), 120)}
+              />
+            ) : (
+              <pre
+                className="cb-codeview"
+                role="button"
+                tabIndex={0}
+                aria-label="Edit this code"
+                onClick={() => setEditing(i)}
+                onKeyDown={(e) => e.key === 'Enter' && setEditing(i)}
+                dangerouslySetInnerHTML={{ __html: highlightPython(blk.text) }}
+              />
+            )}
           </div>
         )
       case 'quiz': {
@@ -397,29 +538,38 @@ export function LessonEditor(): JSX.Element | null {
           <div className={`cb-block cb-block--teach${isSel}`} key={i}>
             {blockHead(<IHat />, 'Teacher notes', 'pupils never see this', i)}
             <div className="cb-block__body">
-              {editing === i ? (
-                <AutoArea
-                  autoFocus
-                  label="Teacher notes"
-                  value={blk.text}
-                  onChange={(v) => setBlock(i, { text: v })}
-                  onFocus={(el) => {
-                    activeArea.current = { el, index: i }
-                    setSel(i)
-                  }}
-                  onBlur={() => window.setTimeout(() => setEditing((e) => (e === i ? null : e)), 120)}
-                />
-              ) : (
-                <div className="cb-teach-view" role="button" tabIndex={0} aria-label="Edit the teacher notes" onClick={() => setEditing(i)} onKeyDown={(e) => e.key === 'Enter' && setEditing(i)}>
-                  {blk.text.trim() ? <Markdown source={blk.text} actions="remote" /> : <p className="cb-doc__empty">Kit, timings, common mistakes, answers…</p>}
-                </div>
-              )}
+              <RichText
+                label="Teacher notes"
+                placeholder="Kit, timings, common mistakes, answers…"
+                value={blk.text}
+                autoFocus={editing === i}
+                onChange={(v) => setBlock(i, { text: v })}
+                onFocusEl={(el) => {
+                  activeRich.current = el
+                  setSel(i)
+                }}
+              />
             </div>
           </div>
         )
     }
     return null
   })
+
+  const plusRow = (at: number, last = false): JSX.Element => (
+    <div className={`cb-plus${last ? ' cb-plus--last' : ''}`}>
+      <button
+        type="button"
+        className="cb-plus__btn"
+        aria-label={last ? 'Add to the end of the lesson' : 'Add here'}
+        title="Add text, code, a quiz, a challenge, a teacher note or a new step here"
+        onClick={(e) => setPlusMenu({ at, rect: e.currentTarget.getBoundingClientRect() })}
+      >
+        <IPlus size={12} />
+        {last && <span>Add</span>}
+      </button>
+    </div>
+  )
 
   const n = b.open.lessons.length
   return (
@@ -506,13 +656,30 @@ export function LessonEditor(): JSX.Element | null {
                 b.updateLesson(lesson.id, { body: v })
               }}
             />
-          ) : blocks.length ? (
-            cards
           ) : (
-            <p className="cb-doc__empty">This lesson is empty. Start with New step or Text in the toolbar.</p>
+            <>
+              {!blocks.length && <p className="cb-doc__empty">This lesson is empty. Press Add, or use the toolbar.</p>}
+              {cards.map((c, i) => (
+                <Fragment key={i}>
+                  {i > 0 && plusRow(i)}
+                  {c}
+                </Fragment>
+              ))}
+              {plusRow(blocks.length, true)}
+            </>
           )}
         </div>
       </div>
+      {plusMenu && (
+        <PopMenu anchor={plusMenu.rect} onClose={() => setPlusMenu(null)} width={260}>
+          <MenuItem icon={<IText />} title="Text" hint="Words, lists and links" onClick={() => insertKind(plusMenu.at, 'text')} />
+          <MenuItem icon={<ICode />} title="Code" hint="Pupils get Put in editor and Run this" onClick={() => insertKind(plusMenu.at, 'code')} />
+          <MenuItem icon={<IQuiz />} title="Quiz" hint="A question with instant feedback" onClick={() => insertKind(plusMenu.at, 'quiz')} />
+          <MenuItem icon={<IStar />} title="Challenge" hint="An easier and a harder thing to try" onClick={() => insertKind(plusMenu.at, 'challenge')} />
+          <MenuItem icon={<IHat />} title="Teacher note" hint="Pupils never see this" onClick={() => insertKind(plusMenu.at, 'teacher')} />
+          <MenuItem icon={<IStep />} title="New step" hint="Pupils press Next to get here" onClick={() => insertKind(plusMenu.at, 'step')} />
+        </PopMenu>
+      )}
       {quizForm && (
         <QuizFormDialog
           initial={quizForm.replace ? quizDraftFrom((blocks[quizForm.at] as { text: string }).text) : null}

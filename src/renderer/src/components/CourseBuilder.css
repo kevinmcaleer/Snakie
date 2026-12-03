@@ -121,7 +121,7 @@
 
 /* ---- modals ---- */
 .cb-scrim { position: fixed; inset: 0; background: color-mix(in srgb, var(--text) 42%, transparent); z-index: 200; display: grid; place-items: center; padding: 16px; }
-.cb-modal { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--fl-float-shadow); width: 560px; max-width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; }
+.cb-modal { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--fl-float-shadow); width: 560px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; }
 .cb-modal--wide { width: 720px; }
 .cb-modal__head { display: flex; align-items: center; gap: 10px; padding: 16px 18px 12px; }
 .cb-modal__head h2 { margin: 0; font-size: 18px; color: var(--head); flex: 1; letter-spacing: -0.01em; }

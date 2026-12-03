@@ -64,6 +64,8 @@ interface TutorialsApi {
   steps: LessonStep[]
   /** This course's remembered progress (fresh when there is none). */
   progress: CourseProgress
+  /** Any course's remembered progress, or null if it was never started (#1560). */
+  progressOf: (id: string) => CourseProgress | null
   /** Open a course at its splash, or straight at a lesson (`at`). */
   openCourse: (course: Course, at?: number) => void
   /** Leave the splash: back to where you were, or lesson 1. */
@@ -117,6 +119,7 @@ export function TutorialsProvider({ children }: { children: ReactNode }): JSX.El
   })
 
   const progress = (course && progressMap[course.id]) || emptyProgress()
+  const progressOf = useCallback((id: string): CourseProgress | null => progressMap[id] ?? null, [progressMap])
 
   const patch = useCallback(
     (fn: (p: CourseProgress) => CourseProgress): void => {
@@ -215,6 +218,7 @@ export function TutorialsProvider({ children }: { children: ReactNode }): JSX.El
       stepIndex,
       steps,
       progress,
+      progressOf,
       openCourse,
       start,
       next,
@@ -228,7 +232,7 @@ export function TutorialsProvider({ children }: { children: ReactNode }): JSX.El
       teacher,
       setTeacher
     }),
-    [courses, course, lessonIndex, stepIndex, steps, progress, openCourse, start, next, prev, goto, gotoStep, close, answerQuiz, resetLessonCode, resetNonce, teacher, setTeacher]
+    [courses, course, lessonIndex, stepIndex, steps, progress, progressOf, openCourse, start, next, prev, goto, gotoStep, close, answerQuiz, resetLessonCode, resetNonce, teacher, setTeacher]
   )
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }
