@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { loadMeshObject, meshUpAxisFix, neutralMaterial } from './robot-mesh-load'
+import {
+  loadMeshObject,
+  meshObjectFromBytes,
+  meshUpAxisFix,
+  neutralMaterial
+} from './robot-mesh-load'
 import { meshRotationRadians, type MeshRotation } from '../../../shared/mesh-rotation'
 import type { MeshOffset } from '../../../shared/mesh-offset'
 import './PartMeshView.css'
@@ -50,6 +55,9 @@ export interface PartMeshViewProps {
    *  the rotation. Carried for consistency; see the note above about why a
    *  bounding-box-framed preview cannot show a translation. */
   offset?: MeshOffset | null
+  /** The file's bytes, when it isn't on disk yet (a model just picked or linked
+   *  to help finish a part). `path` then only names it, for its kind. */
+  bytes?: ArrayBuffer | null
 }
 
 type Phase = 'loading' | 'ready' | 'error'
@@ -59,7 +67,13 @@ const CAMERA_DISTANCE = 2.6
 /** Idle turntable speed (radians/second). Stops for good on first interaction. */
 const SPIN_RATE = 0.35
 
-export function PartMeshView({ path, label, rotation, offset }: PartMeshViewProps): JSX.Element {
+export function PartMeshView({
+  path,
+  label,
+  rotation,
+  offset,
+  bytes
+}: PartMeshViewProps): JSX.Element {
   const mountRef = useRef<HTMLDivElement | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   // Converted OUT HERE, so the effect depends on plain numbers rather than on
@@ -139,7 +153,11 @@ export function PartMeshView({ path, label, rotation, offset }: PartMeshViewProp
     }
     tick()
 
-    void loadMeshObject(path, { material: neutralMaterial() })
+    void (
+      bytes
+        ? Promise.resolve(meshObjectFromBytes(path, bytes))
+        : loadMeshObject(path, { material: neutralMaterial() })
+    )
       .then((obj) => {
         if (cancelled) return
         if (!obj) {
@@ -206,14 +224,16 @@ export function PartMeshView({ path, label, rotation, offset }: PartMeshViewProp
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [path, rx, ry, rz, ox, oy, oz])
+  }, [path, rx, ry, rz, ox, oy, oz, bytes])
 
   return (
     <div className="pmv">
       <div className="pmv__stage" ref={mountRef} role="img" aria-label={`3-D model of ${label}`} />
       {phase === 'loading' && <div className="pmv__note">Loading the 3-D model…</div>}
       {phase === 'error' && (
-        <div className="pmv__note pmv__note--error">This part&rsquo;s 3-D model could not be loaded.</div>
+        <div className="pmv__note pmv__note--error">
+          This part&rsquo;s 3-D model could not be loaded.
+        </div>
       )}
       {phase === 'ready' && <div className="pmv__hint">Drag to orbit · scroll to zoom</div>}
     </div>

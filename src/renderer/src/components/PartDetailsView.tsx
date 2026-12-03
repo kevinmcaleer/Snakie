@@ -1,11 +1,11 @@
-import { type CSSProperties, useMemo, type JSX } from 'react'
+import { type CSSProperties, useMemo, useState, type JSX } from 'react'
 import { runsMicroPython, WIRING_ONLY } from '../../../shared/part-community'
 import { PartTierChip } from './PartTierChip'
 import { TIER_COPY, type PartTier } from '../../../shared/part-tier'
 import { Markdown } from './Markdown'
 import { PartPreview } from './PartPreview'
 import { HelpFinish } from './PartContribute'
-import { partCompleteness, type CompletenessItem } from '../../../shared/part-completeness'
+import { partCompleteness, type CompletenessItemId } from '../../../shared/part-completeness'
 import {
   partCodeExample,
   partCodeModule,
@@ -67,10 +67,14 @@ export interface PartDetailsViewProps {
   /** How far to trust the part (#1440). Absent ⇒ no trust line. */
   tier?: PartTier
   /**
-   * Ask someone to add a missing detail (a 3-D model, the back photo, pin names…).
-   * Absent ⇒ no invitations: the gaps simply aren't mentioned.
+   * Invite the reader to add what the part is missing (a 3-D model, the back
+   * photo, pin names…), each answered in place. Off ⇒ the gaps aren't mentioned.
    */
-  onInvite?: (item: CompletenessItem) => void
+  invites?: boolean
+  /** Open with this missing detail's form already open (from the shelf). */
+  openInvite?: CompletenessItemId | null
+  /** Desktop only: finish it in your own copy in the part editor. */
+  onEditCopy?: () => void
 }
 
 export function PartDetailsView({
@@ -83,14 +87,17 @@ export function PartDetailsView({
   closing,
   onClosed,
   tier,
-  onInvite
+  invites,
+  openInvite,
+  onEditCopy
 }: PartDetailsViewProps): JSX.Element {
   const sections = useMemo(() => partDetailSections(part), [part])
   const glance = useMemo(() => partGlance(part), [part])
   const plugs = useMemo(() => partPlugs(part), [part])
   const example = useMemo(() => partCodeExample(part), [part])
   const score = useMemo(() => partCompleteness(part), [part])
-  const missingModel = score.missing.find((m) => m.id === 'model-3d')
+  const missingModel = score.missing.some((m) => m.id === 'model-3d')
+  const [inviteOpen, setInviteOpen] = useState<CompletenessItemId | null>(openInvite ?? null)
   const subtitle = [part.family, part.manufacturer, part.partNumber].filter(Boolean).join(' · ')
   const has = (id: PartDetailSection): boolean => sections.includes(id)
   const showCode = has('drivers') || !!example
@@ -150,7 +157,7 @@ export function PartDetailsView({
               part={part}
               libraryId={libraryId}
               pinout
-              onAddModel={onInvite && missingModel ? () => onInvite(missingModel) : undefined}
+              onAddModel={invites && missingModel ? () => setInviteOpen('model-3d') : undefined}
             />
           </div>
 
@@ -194,7 +201,15 @@ export function PartDetailsView({
               </button>
               {tier && <span className="pdt__trust">{TIER_COPY[tier].explain}</span>}
             </div>
-            {onInvite && <HelpFinish score={score} onInvite={onInvite} />}
+            {invites && (
+              <HelpFinish
+                part={part}
+                score={score}
+                open={inviteOpen}
+                onOpen={setInviteOpen}
+                onEditCopy={onEditCopy}
+              />
+            )}
           </div>
         </div>
 

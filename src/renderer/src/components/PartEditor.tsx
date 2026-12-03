@@ -62,7 +62,13 @@ import {
   partsClaimingAddress
 } from './i2c-known-devices'
 import { floodFillTransparent, removeBackgroundFromEdges, type RGBAImage } from './image-bg-remove'
-import { cropFromSelection, cropPixels, fitBoxToBoard, opaqueBounds, type NormSelection } from './image-crop'
+import {
+  cropFromSelection,
+  cropPixels,
+  fitBoxToBoard,
+  opaqueBounds,
+  type NormSelection
+} from './image-crop'
 import { rotateImage90 } from './image-rotate'
 import { opposite, rotateBreaksMesh, rotatePart, type RotateDir } from './part-rotate'
 import { bumpPatch } from '../../../shared/part-registry'
@@ -188,6 +194,9 @@ import {
   type StartPart
 } from './PartGuide'
 import { isPlaceholderPinName, partCompleteness } from '../../../shared/part-completeness'
+import { SuggestDetail } from './PartContribute'
+import { IS_WEB } from '../lib/env'
+import { MODEL_ITEM } from './part-contribute'
 import {
   applyPinRole,
   boardSizeForPins,
@@ -201,7 +210,9 @@ import './PartEditor.css'
 
 /** The 3-D view (#741) — lazy, so three.js and the STL/DAE parsers only load for
  *  the people who open the tab. */
-const PartMeshStage = lazy(() => import('./PartMeshStage').then((m) => ({ default: m.PartMeshStage })))
+const PartMeshStage = lazy(() =>
+  import('./PartMeshStage').then((m) => ({ default: m.PartMeshStage }))
+)
 type MeshMeasurement = import('./PartMeshStage').MeshMeasurement
 
 /** Per-capability bus/channel + signal controls shown when the capability is
@@ -491,7 +502,13 @@ const ICON: Record<string, JSX.Element> = {
   ),
   undo: (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M5 4L2 7l3 3" />
         <path d="M2 7h7.5A3.5 3.5 0 0 1 13 10.5v0A3.5 3.5 0 0 1 9.5 14H6" />
       </g>
@@ -499,7 +516,13 @@ const ICON: Record<string, JSX.Element> = {
   ),
   redo: (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M11 4l3 3-3 3" />
         <path d="M14 7H6.5A3.5 3.5 0 0 0 3 10.5v0A3.5 3.5 0 0 0 6.5 14H10" />
       </g>
@@ -515,7 +538,13 @@ const SHAPE_TOOL: Record<ComponentShapeKind, CanvasTool> = {
 }
 
 /** A small dropdown in the toolbar that arms a component-shape add tool. */
-function ShapesMenu({ tool, setTool }: { tool: CanvasTool; setTool: (t: CanvasTool) => void }): JSX.Element {
+function ShapesMenu({
+  tool,
+  setTool
+}: {
+  tool: CanvasTool
+  setTool: (t: CanvasTool) => void
+}): JSX.Element {
   const [open, setOpen] = useState(false)
   const active = tool === 'rect' || tool === 'circle' || tool === 'cpoly'
   return (
@@ -533,7 +562,13 @@ function ShapesMenu({ tool, setTool }: { tool: CanvasTool; setTool: (t: CanvasTo
       </button>
       {open && (
         <>
-          <button type="button" className="pe__menu-backdrop" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} />
+          <button
+            type="button"
+            className="pe__menu-backdrop"
+            aria-hidden="true"
+            tabIndex={-1}
+            onClick={() => setOpen(false)}
+          />
           <ul className="pe__menu-list" role="menu">
             {COMPONENT_SHAPES.map((k) => (
               <li key={k} role="none">
@@ -684,9 +719,9 @@ export function PartEditor({
   // photo's placement is kept with it, since a crop or a zoom-to-fit moves it, and
   // so is the face it belongs to: resetting must put back THAT face's photo.
   const [bgTol, setBgTol] = useState(32)
-  const [imageOriginal, setImageOriginal] = useState<{ side: PartSide; data: string; layer: ImageLayer } | undefined>(
-    undefined
-  )
+  const [imageOriginal, setImageOriginal] = useState<
+    { side: PartSide; data: string; layer: ImageLayer } | undefined
+  >(undefined)
   // Crop then knock out the background in one go (the usual reason to crop is a
   // product shot on white), on by default.
   const [cropRemovesBg, setCropRemovesBg] = useState(true)
@@ -752,7 +787,8 @@ export function PartEditor({
   // auto-bump the PATCH version when the part's content actually changed (#172).
   // Keyed by the canonical part minus its own version (version changes shouldn't
   // count as a content change, and a manual version edit is respected).
-  const partContentKey = (p: PartDefinition): string => JSON.stringify({ ...normalisePart(p), version: undefined })
+  const partContentKey = (p: PartDefinition): string =>
+    JSON.stringify({ ...normalisePart(p), version: undefined })
   const lastSavedRef = useRef<{ content: string; version?: string }>({
     content: partContentKey(initialSeedRef.current as PartDefinition),
     version: (initialSeedRef.current as PartDefinition).version
@@ -785,7 +821,9 @@ export function PartEditor({
     const img = new Image()
     img.onload = () => {
       if (cancelled) return
-      setImageNativeAspect(img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : null)
+      setImageNativeAspect(
+        img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : null
+      )
     }
     img.onerror = () => !cancelled && setImageNativeAspect(null)
     img.src = data
@@ -799,7 +837,11 @@ export function PartEditor({
   // captured it isn't overwritten by erases (which also patch `imageData`).
   useEffect(() => {
     if (part.imageData && imageOriginal === undefined)
-      setImageOriginal({ side: 'front', data: part.imageData, layer: faceImageLayer(part, 'front') })
+      setImageOriginal({
+        side: 'front',
+        data: part.imageData,
+        layer: faceImageLayer(part, 'front')
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [part.imageData, imageOriginal])
 
@@ -846,7 +888,10 @@ export function PartEditor({
   // hidden while its bytes are kept for later). Toggling patches the part.
   const visible: LayerVisibility = { ...DEFAULT_LAYERS, ...(part.layerVisibility ?? {}) }
   const setVisible: React.Dispatch<React.SetStateAction<LayerVisibility>> = (action) => {
-    const next = typeof action === 'function' ? (action as (v: LayerVisibility) => LayerVisibility)(visible) : action
+    const next =
+      typeof action === 'function'
+        ? (action as (v: LayerVisibility) => LayerVisibility)(visible)
+        : action
     patch({ layerVisibility: next })
   }
 
@@ -875,7 +920,10 @@ export function PartEditor({
         setVisible((v) => ({ ...v, image: true }))
         setSelection({ type: 'image' })
         setTool('select')
-        setStatus({ kind: 'info', text: 'Image added to the PCB layer — drag it / its corners to place + size it.' })
+        setStatus({
+          kind: 'info',
+          text: 'Image added to the PCB layer — drag it / its corners to place + size it.'
+        })
       }
     }
     reader.onerror = () => setStatus({ kind: 'error', text: 'Could not read that image.' })
@@ -992,7 +1040,8 @@ export function PartEditor({
   const setFaceImageAndLayer = (data: string, box: Partial<ImageLayer>): void => {
     setPart((d) => {
       const layer = { ...faceImageLayer(d, side), ...box }
-      if (side === 'rear') return { ...d, rear: { ...(d.rear ?? {}), imageData: data, imageLayer: layer } }
+      if (side === 'rear')
+        return { ...d, rear: { ...(d.rear ?? {}), imageData: data, imageLayer: layer } }
       return { ...d, imageData: data, imageLayer: layer }
     })
   }
@@ -1005,7 +1054,8 @@ export function PartEditor({
     const pixels = await loadPixels(src)
     if (!pixels) return setStatus({ kind: 'error', text: 'Could not process that image.' })
     const crop = cropFromSelection(faceImageLayer(part, side), sel, pixels.width, pixels.height)
-    if (!crop) return setStatus({ kind: 'info', text: 'Drag the box over the photo itself to crop it.' })
+    if (!crop)
+      return setStatus({ kind: 'info', text: 'Drag the box over the photo itself to crop it.' })
     const kept = cropPixels(pixels, crop.px)
     if (cropRemovesBg) removeBackgroundFromEdges(kept, bgTol)
     const out = pixelsToDataUrl(kept)
@@ -1039,7 +1089,11 @@ export function PartEditor({
     const pixels = await loadPixels(src)
     if (!pixels) return setStatus({ kind: 'error', text: 'Could not process that image.' })
     const bounds = opaqueBounds(pixels)
-    if (!bounds) return setStatus({ kind: 'info', text: 'The photo is fully transparent, so there is nothing to fit.' })
+    if (!bounds)
+      return setStatus({
+        kind: 'info',
+        text: 'The photo is fully transparent, so there is nothing to fit.'
+      })
     const trimmed = bounds.w < pixels.width || bounds.h < pixels.height
     const out = trimmed ? pixelsToDataUrl(cropPixels(pixels, bounds)) : src
     if (!out) return setStatus({ kind: 'error', text: 'Could not process that image.' })
@@ -1057,7 +1111,10 @@ export function PartEditor({
     const out = await processImage(faceImageData, (img) => removeBackgroundFromEdges(img, bgTol))
     if (out) {
       patchFaceImage(out)
-      setStatus({ kind: 'info', text: 'Removed the background from the image edges. Click leftover patches to erase them.' })
+      setStatus({
+        kind: 'info',
+        text: 'Removed the background from the image edges. Click leftover patches to erase them.'
+      })
     } else setStatus({ kind: 'error', text: 'Could not process that image.' })
   }
   /** Click-to-erase: flood-fill the background at a clicked board point. */
@@ -1102,14 +1159,19 @@ export function PartEditor({
     if (next && imageNativeAspect && imageNativeAspect > 0 && faceImageDataOf(part, side)) {
       const cur = faceImageLayer(part, side)
       // (w·boardAspect)/(h) === native  ⇒  h = w·boardAspect/native (box w/h ratio = boardAspect)
-      patch(withFaceImageLayer(part, side, { h: (cur.w * boardAspectOf(part)) / imageNativeAspect }))
+      patch(
+        withFaceImageLayer(part, side, { h: (cur.w * boardAspectOf(part)) / imageNativeAspect })
+      )
     }
   }
 
   // --- delete the selected object ------------------------------------------
   /** Drop any group left with no members after a delete (#690) — otherwise it
    *  lists in the Layers panel, selects nothing, and Delete appears to do nothing. */
-  const dropEmptyGroups = (d: PartDefinition): PartDefinition => ({ ...d, groups: pruneEmptyGroups(d) })
+  const dropEmptyGroups = (d: PartDefinition): PartDefinition => ({
+    ...d,
+    groups: pruneEmptyGroups(d)
+  })
 
   const deleteSelection = (): void => {
     const sel = selection
@@ -1146,32 +1208,36 @@ export function PartEditor({
     if (selGroup) {
       const ids = groupTreeIds(part.groups, groupRootId(part.groups, selGroup))
       const inTree = (g: string | undefined): boolean => !!g && ids.has(g)
-      setPart((d) => dropEmptyGroups({
-        ...d,
-        headers: d.headers
-          .map((h) => ({ ...h, pins: h.pins.filter((p) => !inTree(p.group)) }))
-          .filter((h) => h.pins.length > 0),
-        shapes: (d.shapes ?? []).filter((s) => !inTree(s.group)),
-        labels: (d.labels ?? []).filter((l) => !inTree(l.group)),
-        connectors: (d.connectors ?? []).filter((c) => !inTree(c.group)),
-        onboardLeds: (d.onboardLeds ?? []).filter((l) => !inTree(l.group)),
-        buttons: (d.buttons ?? []).filter((b) => !inTree(b.group)),
-        mountingHoles: (d.mountingHoles ?? []).filter((h) => !inTree(h.group)),
-        groups: (d.groups ?? []).filter((g) => !ids.has(g.id))
-      }))
+      setPart((d) =>
+        dropEmptyGroups({
+          ...d,
+          headers: d.headers
+            .map((h) => ({ ...h, pins: h.pins.filter((p) => !inTree(p.group)) }))
+            .filter((h) => h.pins.length > 0),
+          shapes: (d.shapes ?? []).filter((s) => !inTree(s.group)),
+          labels: (d.labels ?? []).filter((l) => !inTree(l.group)),
+          connectors: (d.connectors ?? []).filter((c) => !inTree(c.group)),
+          onboardLeds: (d.onboardLeds ?? []).filter((l) => !inTree(l.group)),
+          buttons: (d.buttons ?? []).filter((b) => !inTree(b.group)),
+          mountingHoles: (d.mountingHoles ?? []).filter((h) => !inTree(h.group)),
+          groups: (d.groups ?? []).filter((g) => !ids.has(g.id))
+        })
+      )
       setSelection(null)
       return
     }
     if (sel.type === 'pin') {
-      setPart((d) => dropEmptyGroups({
-        ...d,
-        headers: d.headers
-          .map((h, i) => ({
-            ...h,
-            pins: h.pins.filter((_, j) => !(i === sel.hi && j === sel.pi))
-          }))
-          .filter((h) => h.pins.length > 0)
-      }))
+      setPart((d) =>
+        dropEmptyGroups({
+          ...d,
+          headers: d.headers
+            .map((h, i) => ({
+              ...h,
+              pins: h.pins.filter((_, j) => !(i === sel.hi && j === sel.pi))
+            }))
+            .filter((h) => h.pins.length > 0)
+        })
+      )
     } else if (sel.type === 'hole') {
       patch({ mountingHoles: (part.mountingHoles ?? []).filter((_, i) => i !== sel.index) })
     } else if (sel.type === 'mount') {
@@ -1224,17 +1290,28 @@ export function PartEditor({
       const ids = groupTreeIds(part.groups, groupRootId(part.groups, selGroup))
       const inTree = (g: string | undefined): boolean => !!g && ids.has(g)
       patch({
-        headers: part.headers.map((h) => ({ ...h, pins: h.pins.map((p) => (inTree(p.group) ? shiftPin(p) : p)) })),
+        headers: part.headers.map((h) => ({
+          ...h,
+          pins: h.pins.map((p) => (inTree(p.group) ? shiftPin(p) : p))
+        })),
         shapes: (part.shapes ?? []).map((s) => (inTree(s.group) ? translateShape(s, dx, dy) : s)),
-        labels: (part.labels ?? []).map((l) => (inTree(l.group) ? { ...l, x: clamp(l.x + dx), y: clamp(l.y + dy) } : l))
+        labels: (part.labels ?? []).map((l) =>
+          inTree(l.group) ? { ...l, x: clamp(l.x + dx), y: clamp(l.y + dy) } : l
+        )
       })
       return
     }
     // A loose single item.
     if (sel.type === 'shape') {
-      patch({ shapes: (part.shapes ?? []).map((s, i) => (i === sel.index ? translateShape(s, dx, dy) : s)) })
+      patch({
+        shapes: (part.shapes ?? []).map((s, i) => (i === sel.index ? translateShape(s, dx, dy) : s))
+      })
     } else if (sel.type === 'label') {
-      patch({ labels: (part.labels ?? []).map((l, i) => (i === sel.index ? { ...l, x: clamp(l.x + dx), y: clamp(l.y + dy) } : l)) })
+      patch({
+        labels: (part.labels ?? []).map((l, i) =>
+          i === sel.index ? { ...l, x: clamp(l.x + dx), y: clamp(l.y + dy) } : l
+        )
+      })
     } else if (sel.type === 'pin') {
       patch({
         headers: part.headers.map((h, hi) => ({
@@ -1303,7 +1380,9 @@ export function PartEditor({
     let id = `mount-${n}`
     while (used.has(id)) id = `mount-${++n}`
     const nextIndex = part.mounts?.length ?? 0
-    setPart((d) => applyImprint(d, ref, { lib, part: ref.id ?? '' }, { id, x: 0.5, y: 0.5, label: ref.name }))
+    setPart((d) =>
+      applyImprint(d, ref, { lib, part: ref.id ?? '' }, { id, x: 0.5, y: 0.5, label: ref.name })
+    )
     setSelection({ type: 'mount', index: nextIndex })
   }
   const reimprint = (mountId: string, patchPlacement: Partial<MountPlacement>): void =>
@@ -1344,7 +1423,8 @@ export function PartEditor({
     const onKey = (e: KeyboardEvent): void => {
       const el = document.activeElement as HTMLElement | null
       const tag = el?.tagName
-      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable
+      const typing =
+        tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable
       const mod = e.metaKey || e.ctrlKey
       if (mod && (e.key === 'z' || e.key === 'Z')) {
         if (typing) return
@@ -1372,7 +1452,12 @@ export function PartEditor({
         return
       }
       // Arrow keys nudge the selected item / group (#632); Shift = a coarser step.
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowLeft' ||
+        e.key === 'ArrowRight'
+      ) {
         if (typing || !selection || mod) return
         e.preventDefault()
         const step = e.shiftKey ? 0.02 : 0.005
@@ -1424,14 +1509,22 @@ export function PartEditor({
     const fromLib = openedLibId
     const fromId = openedId
     if (!fromId) {
-      setStatus({ kind: 'error', text: 'This part has not been saved yet, so there is nothing on disk to reload.' })
+      setStatus({
+        kind: 'error',
+        text: 'This part has not been saved yet, so there is nothing on disk to reload.'
+      })
       return
     }
     try {
       const libs = await window.api.parts.listLibraries()
-      const fresh = libs.find((l) => l.id === fromLib)?.parts.find((p) => sanitisePartId(p.id) === sanitisePartId(fromId))
+      const fresh = libs
+        .find((l) => l.id === fromLib)
+        ?.parts.find((p) => sanitisePartId(p.id) === sanitisePartId(fromId))
       if (!fresh) {
-        setStatus({ kind: 'error', text: `"${fromId}" is no longer in ${fromLib} on disk. Close the editor and pick a part from the Parts panel.` })
+        setStatus({
+          kind: 'error',
+          text: `"${fromId}" is no longer in ${fromLib} on disk. Close the editor and pick a part from the Parts panel.`
+        })
         return
       }
       const seed = withShapesFromFeatures(withPinPositions(fresh))
@@ -1440,7 +1533,10 @@ export function PartEditor({
       setSelection(null)
       lastSavedRef.current = { content: partContentKey(seed), version: seed.version }
       sourceHashRef.current = fresh.sourceHash
-      setStatus({ kind: 'info', text: `Reloaded "${fresh.name}" (v${fresh.version ?? '?'}) from disk. Re-apply your edit and save again.` })
+      setStatus({
+        kind: 'info',
+        text: `Reloaded "${fresh.name}" (v${fresh.version ?? '?'}) from disk. Re-apply your edit and save again.`
+      })
     } catch (e) {
       setStatus({ kind: 'error', text: `Could not reload the part: ${(e as Error).message}` })
     }
@@ -1482,7 +1578,9 @@ export function PartEditor({
     // Only auto-bump an EDIT of an already-saved/opened part; a brand-new part's
     // first save keeps its authored version (openedId is null until first save).
     const nextVersion =
-      contentChanged && versionUntouched && openedId !== null ? bumpPatch(clean.version) : clean.version
+      contentChanged && versionUntouched && openedId !== null
+        ? bumpPatch(clean.version)
+        : clean.version
     // `helpText`/`imageData` are runtime-only (normalisePart strips them); re-add
     // them so the main process can write help.md / the image asset out on save.
     // `sourceHash` is runtime-only for the same reason and comes from the REF,
@@ -1527,7 +1625,10 @@ export function PartEditor({
                 kind: 'error',
                 text: `Saved "${clean.name}" to ${res.libraryId ?? libId} (v${nextVersion}) — but its 3-D model "${res.missingMesh}" is not in the part folder. Re-link it in the 3-D tab, or it will show as a plain block in Build.`
               }
-            : { kind: 'ok', text: `Saved "${clean.name}" to ${res.libraryId ?? libId} (v${nextVersion}).` }
+            : {
+                kind: 'ok',
+                text: `Saved "${clean.name}" to ${res.libraryId ?? libId} (v${nextVersion}).`
+              }
         )
         onSaved(res.libraryId ?? libId, res.id ?? clean.id)
       } else if (res?.conflict) {
@@ -1535,7 +1636,9 @@ export function PartEditor({
         // only safe next step is to look at what is actually on disk (#750).
         setStatus({
           kind: 'error',
-          text: res.error ?? `"${clean.id}" changed on disk since you opened it — reload it from disk, then re-apply your edit.`,
+          text:
+            res.error ??
+            `"${clean.id}" changed on disk since you opened it — reload it from disk, then re-apply your edit.`,
           action: { label: 'Reload from disk', run: () => void reloadFromDisk() }
         })
       } else {
@@ -1554,9 +1657,11 @@ export function PartEditor({
   const [panelMode, setPanelMode] = useState<'guide' | 'advanced' | 'pins'>('guide')
   // A new part opens on "how would you like to start?".
   const [startOpen, setStartOpen] = useState<boolean>(isNew || !initial)
-  const [coach, setCoach] = useState<{ step?: string; text: string; action?: { label: string; run: () => void } } | null>(
-    null
-  )
+  const [coach, setCoach] = useState<{
+    step?: string
+    text: string
+    action?: { label: string; run: () => void }
+  } | null>(null)
   // Pins whose role the author picked by hand: renaming them keeps the chip.
   const [roleChosen, setRoleChosen] = useState<Set<string>>(() => new Set())
   // Clicking pins onto a photo: each click adds a pin and opens its card.
@@ -1568,14 +1673,19 @@ export function PartEditor({
     () => part.headers.flatMap((h, hi) => h.pins.map((_, pi) => ({ hi, pi }))),
     [part.headers]
   )
-  const selPin = selection?.type === 'pin' ? part.headers[selection.hi]?.pins[selection.pi] : undefined
+  const selPin =
+    selection?.type === 'pin' ? part.headers[selection.hi]?.pins[selection.pi] : undefined
   const selPinIndex =
-    selection?.type === 'pin' ? pinOrder.findIndex((p) => p.hi === selection.hi && p.pi === selection.pi) : -1
+    selection?.type === 'pin'
+      ? pinOrder.findIndex((p) => p.hi === selection.hi && p.pi === selection.pi)
+      : -1
   const pinKey = (hi: number, pi: number): string => `${hi}:${pi}`
   const updatePin = (hi: number, pi: number, fn: (p: PartPin) => PartPin): void =>
     setPart((d) => ({
       ...d,
-      headers: d.headers.map((h, i) => (i !== hi ? h : { ...h, pins: h.pins.map((p, j) => (j === pi ? fn(p) : p)) }))
+      headers: d.headers.map((h, i) =>
+        i !== hi ? h : { ...h, pins: h.pins.map((p, j) => (j === pi ? fn(p) : p)) }
+      )
     }))
 
   /** Start editing a fresh part: new undo history, no file behind it yet. */
@@ -1667,7 +1777,9 @@ export function PartEditor({
     }
     if (res.imageData) await startFromPhoto(res.imageData, base)
     else {
-      loadSeed(withShapesFromFeatures(withPinPositions({ ...blankPart(), name: '', headers: [], ...base })))
+      loadSeed(
+        withShapesFromFeatures(withPinPositions({ ...blankPart(), name: '', headers: [], ...base }))
+      )
       setStartOpen(false)
     }
     if (info.pinNames?.length) {
@@ -1704,7 +1816,10 @@ export function PartEditor({
     setTool('select')
     setCoach(null)
     setFitSignal((n) => n + 1)
-    setStatus({ kind: 'ok', text: `Added ${pins.length} pin${pins.length === 1 ? '' : 's'}. Tap one to change it.` })
+    setStatus({
+      kind: 'ok',
+      text: `Added ${pins.length} pin${pins.length === 1 ? '' : 's'}. Tap one to change it.`
+    })
   }
   const pickFacePhoto = (face: PartSide): void => {
     const go = (): void => photoInputRef.current?.click()
@@ -1744,7 +1859,9 @@ export function PartEditor({
 
   const completeness = partCompleteness(part)
   const pinCount = pinOrder.length
-  const named = pinOrder.filter(({ hi, pi }) => !isPlaceholderPinName(part.headers[hi]?.pins[pi]?.name)).length
+  const named = pinOrder.filter(
+    ({ hi, pi }) => !isPlaceholderPinName(part.headers[hi]?.pins[pi]?.name)
+  ).length
   const has = (id: string): boolean => completeness.items.find((i) => i.id === id)?.done ?? false
   const applies = (id: string): boolean => completeness.items.some((i) => i.id === id)
   const guideItems: GuideItem[] = [
@@ -1753,12 +1870,16 @@ export function PartEditor({
       label: 'Name',
       sub: part.name.trim() || 'What is printed on it, or what the shop calls it',
       done: !!part.name.trim(),
-      action: part.name.trim() ? undefined : { label: 'Name it', run: () => titleRef.current?.focus() }
+      action: part.name.trim()
+        ? undefined
+        : { label: 'Name it', run: () => titleRef.current?.focus() }
     },
     {
       id: 'pins',
       label: 'Pins',
-      sub: pinCount ? `${pinCount} pin${pinCount === 1 ? '' : 's'}` : 'Click them on the photo, or type their names',
+      sub: pinCount
+        ? `${pinCount} pin${pinCount === 1 ? '' : 's'}`
+        : 'Click them on the photo, or type their names',
       done: pinCount > 0,
       action: {
         label: pinCount ? 'Retype' : faceImageData ? 'Click them' : 'Add pins',
@@ -1776,7 +1897,10 @@ export function PartEditor({
           {
             id: 'pin-names',
             label: 'What each pin does',
-            sub: named === pinCount ? 'Every pin has a name and a job' : `${named} of ${pinCount} named`,
+            sub:
+              named === pinCount
+                ? 'Every pin has a name and a job'
+                : `${named} of ${pinCount} named`,
             done: named === pinCount,
             action: {
               label: named === pinCount ? 'Check' : 'Name pins',
@@ -1793,7 +1917,10 @@ export function PartEditor({
       label: 'A photo or drawing',
       sub: has('photo-front') ? 'Front photo added' : 'So people recognise it on the bench',
       done: has('photo-front'),
-      action: { label: has('photo-front') ? 'Replace' : 'Add photo', run: () => pickFacePhoto('front') }
+      action: {
+        label: has('photo-front') ? 'Replace' : 'Add photo',
+        run: () => pickFacePhoto('front')
+      }
     },
     {
       id: 'description',
@@ -1861,7 +1988,14 @@ export function PartEditor({
             min={1}
             step={0.1}
             value={part.dimensions?.width ?? ''}
-            onChange={(e) => patch({ dimensions: { width: Number(e.target.value) || 0, height: part.dimensions?.height ?? 0 } })}
+            onChange={(e) =>
+              patch({
+                dimensions: {
+                  width: Number(e.target.value) || 0,
+                  height: part.dimensions?.height ?? 0
+                }
+              })
+            }
             aria-label="Width in millimetres"
           />
           <span>×</span>
@@ -1871,7 +2005,14 @@ export function PartEditor({
             min={1}
             step={0.1}
             value={part.dimensions?.height ?? ''}
-            onChange={(e) => patch({ dimensions: { width: part.dimensions?.width ?? 0, height: Number(e.target.value) || 0 } })}
+            onChange={(e) =>
+              patch({
+                dimensions: {
+                  width: part.dimensions?.width ?? 0,
+                  height: Number(e.target.value) || 0
+                }
+              })
+            }
             aria-label="Height in millimetres"
           />
           <span className="pg-muted">mm</span>
@@ -1941,7 +2082,9 @@ export function PartEditor({
 
   const startParts: StartPart[] = useMemo(
     () =>
-      partLibs.flatMap((l) => (l.parts ?? []).map((p) => ({ libraryId: l.id, libraryName: l.name, part: p }))),
+      partLibs.flatMap((l) =>
+        (l.parts ?? []).map((p) => ({ libraryId: l.id, libraryName: l.name, part: p }))
+      ),
     [partLibs]
   )
 
@@ -1958,7 +2101,9 @@ export function PartEditor({
           placeholder="Name this part"
           aria-label="Part name"
           size={Math.max(8, Math.min(28, (part.name || 'Name this part').length + 1))}
-          onChange={(e) => patch({ name: e.target.value, id: sanitisePartId(e.target.value) || part.id })}
+          onChange={(e) =>
+            patch({ name: e.target.value, id: sanitisePartId(e.target.value) || part.id })
+          }
         />
         {/* #633: the Standard library is a DEVELOPER save target — writing to it
             edits the seeder-managed copy and strands the part on an old schema
@@ -1967,7 +2112,11 @@ export function PartEditor({
         <div className="pe__libsel" title={saveHint}>
           <span>in</span>
           {targets.length > 1 ? (
-            <select value={libId} onChange={(e) => setLibId(e.target.value)} aria-label="Library to save into">
+            <select
+              value={libId}
+              onChange={(e) => setLibId(e.target.value)}
+              aria-label="Library to save into"
+            >
               {targets.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}
@@ -2020,10 +2169,20 @@ export function PartEditor({
           </button>
         </div>
         <div className="pe__bar-actions">
-          <button type="button" className="pe__btn" onClick={() => setStartOpen(true)} title="Start a new part">
+          <button
+            type="button"
+            className="pe__btn"
+            onClick={() => setStartOpen(true)}
+            title="Start a new part"
+          >
             New
           </button>
-          <button type="button" className="pe__btn pe__btn--primary" onClick={save} title="Save this part">
+          <button
+            type="button"
+            className="pe__btn pe__btn--primary"
+            onClick={save}
+            title="Save this part"
+          >
             Save
           </button>
         </div>
@@ -2046,38 +2205,100 @@ export function PartEditor({
             {/* Canvas takes the lion's share on the LEFT */}
             <div className="pe__canvaspane">
               <div className="pe__toolbar">
-                <button type="button" className={`pe__iconbtn${tool === 'select' ? ' is-active' : ''}`} onClick={() => setTool('select')} title="Select & move objects" aria-label="Select">
+                <button
+                  type="button"
+                  className={`pe__iconbtn${tool === 'select' ? ' is-active' : ''}`}
+                  onClick={() => setTool('select')}
+                  title="Select & move objects"
+                  aria-label="Select"
+                >
                   {ICON.select}
                 </button>
-                <button type="button" className={`pe__iconbtn${tool === 'move' ? ' is-active' : ''}`} onClick={() => setTool('move')} title="Pan (drag); scroll to zoom" aria-label="Pan">
+                <button
+                  type="button"
+                  className={`pe__iconbtn${tool === 'move' ? ' is-active' : ''}`}
+                  onClick={() => setTool('move')}
+                  title="Pan (drag); scroll to zoom"
+                  aria-label="Pan"
+                >
                   {ICON.pan}
                 </button>
-                <button type="button" className="pe__iconbtn" onClick={() => setFitSignal((n) => n + 1)} title="Fit / reset the view" aria-label="Fit">
+                <button
+                  type="button"
+                  className="pe__iconbtn"
+                  onClick={() => setFitSignal((n) => n + 1)}
+                  title="Fit / reset the view"
+                  aria-label="Fit"
+                >
                   {ICON.fit}
                 </button>
                 <span className="pe__divider" />
-                <button type="button" className="pe__iconbtn" onClick={() => void rotateBoard('ccw')} title="Rotate the board 90° left" aria-label="Rotate left">
+                <button
+                  type="button"
+                  className="pe__iconbtn"
+                  onClick={() => void rotateBoard('ccw')}
+                  title="Rotate the board 90° left"
+                  aria-label="Rotate left"
+                >
                   {ICON.rotateLeft}
                 </button>
-                <button type="button" className="pe__iconbtn" onClick={() => void rotateBoard('cw')} title="Rotate the board 90° right" aria-label="Rotate right">
+                <button
+                  type="button"
+                  className="pe__iconbtn"
+                  onClick={() => void rotateBoard('cw')}
+                  title="Rotate the board 90° right"
+                  aria-label="Rotate right"
+                >
                   {ICON.rotateRight}
                 </button>
                 <span className="pe__divider" />
-                <button type="button" className="pe__iconbtn" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
+                <button
+                  type="button"
+                  className="pe__iconbtn"
+                  onClick={undo}
+                  disabled={!canUndo}
+                  title="Undo (Ctrl+Z)"
+                  aria-label="Undo"
+                >
                   {ICON.undo}
                 </button>
-                <button type="button" className="pe__iconbtn" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+                <button
+                  type="button"
+                  className="pe__iconbtn"
+                  onClick={redo}
+                  disabled={!canRedo}
+                  title="Redo (Ctrl+Shift+Z)"
+                  aria-label="Redo"
+                >
                   {ICON.redo}
                 </button>
                 <span className="pe__divider" />
                 <ShapesMenu tool={tool} setTool={setTool} />
-                <button type="button" className={`pe__iconbtn${tool === 'text' ? ' is-active' : ''}`} onClick={() => setTool('text')} title="Add a text label" aria-label="Text">
+                <button
+                  type="button"
+                  className={`pe__iconbtn${tool === 'text' ? ' is-active' : ''}`}
+                  onClick={() => setTool('text')}
+                  title="Add a text label"
+                  aria-label="Text"
+                >
                   {ICON.text}
                 </button>
-                <button type="button" className={`pe__iconbtn${tool === 'hole' ? ' is-active' : ''}`} onClick={() => setTool('hole')} title="Add a mounting hole" aria-label="Mounting hole">
+                <button
+                  type="button"
+                  className={`pe__iconbtn${tool === 'hole' ? ' is-active' : ''}`}
+                  onClick={() => setTool('hole')}
+                  title="Add a mounting hole"
+                  aria-label="Mounting hole"
+                >
                   {ICON.hole}
                 </button>
-                <button type="button" className={`pe__iconbtn${tool === 'button' ? ' is-active' : ''}`} onClick={() => setTool('button')} title="Add a push-button" aria-label="Push-button">
+                <button
+                  type="button"
+                  className={`pe__iconbtn${tool === 'button' ? ' is-active' : ''}`}
+                  onClick={() => setTool('button')}
+                  title="Add a push-button"
+                  aria-label="Push-button"
+                >
                   {ICON.button}
                 </button>
               </div>
@@ -2093,8 +2314,8 @@ export function PartEditor({
                   tool={tool}
                   selection={selection}
                   groupSelect={groupSelect ?? undefined}
-                deleteRequest={deleteRequest ?? undefined}
-                onGroupDuplicated={selectGroup}
+                  deleteRequest={deleteRequest ?? undefined}
+                  onGroupDuplicated={selectGroup}
                   onChange={setPart}
                   peek={peek}
                   onSelect={(sel) => {
@@ -2109,28 +2330,75 @@ export function PartEditor({
                   resetSignal={fitSignal}
                   side={side}
                 />
-                {(
+                {
                   <button
                     type="button"
                     className="pe__flip"
                     onClick={flipBoard}
                     disabled={flipping}
-                    title={side === 'front' ? 'Show the back of the board' : 'Show the front of the board'}
-                    aria-label={side === 'front' ? 'Show the back of the board' : 'Show the front of the board'}
+                    title={
+                      side === 'front'
+                        ? 'Show the back of the board'
+                        : 'Show the front of the board'
+                    }
+                    aria-label={
+                      side === 'front'
+                        ? 'Show the back of the board'
+                        : 'Show the front of the board'
+                    }
                   >
                     <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
                       {/* A board seen edge-on, mid-turn, with the arrows that got it there. */}
-                      <ellipse cx="8" cy="8" rx="3" ry="6.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
-                      <path d="M2.2 4.4A6.6 6.6 0 0 1 8 1.4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                      <path d="M13.8 11.6A6.6 6.6 0 0 1 8 14.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                      <path d="M1.2 2.2l1 2.4 2.4-1" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M14.8 13.8l-1-2.4-2.4 1" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                      <ellipse
+                        cx="8"
+                        cy="8"
+                        rx="3"
+                        ry="6.4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                      />
+                      <path
+                        d="M2.2 4.4A6.6 6.6 0 0 1 8 1.4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M13.8 11.6A6.6 6.6 0 0 1 8 14.6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M1.2 2.2l1 2.4 2.4-1"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M14.8 13.8l-1-2.4-2.4 1"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
                     </svg>
                     <span>{side === 'front' ? 'Flip to back' : 'Flip to front'}</span>
                   </button>
-                )}
+                }
                 {coach && (
-                  <CoachHint step={coach.step} text={coach.text} onClose={() => setCoach(null)} action={coach.action} />
+                  <CoachHint
+                    step={coach.step}
+                    text={coach.text}
+                    onClose={() => setCoach(null)}
+                    action={coach.action}
+                  />
                 )}
                 {selPin && selection?.type === 'pin' && panelMode !== 'advanced' && (
                   <PinCard
@@ -2138,10 +2406,20 @@ export function PartEditor({
                     index={selPinIndex}
                     total={pinOrder.length}
                     roleChosen={roleChosen.has(pinKey(selection.hi, selection.pi))}
-                    nextLabel={photoPins ? 'Next pin' : selPinIndex === pinOrder.length - 1 ? 'Finish' : 'Next pin'}
+                    nextLabel={
+                      photoPins
+                        ? 'Next pin'
+                        : selPinIndex === pinOrder.length - 1
+                          ? 'Finish'
+                          : 'Next pin'
+                    }
                     onRename={(name) =>
                       updatePin(selection.hi, selection.pi, (p) => {
-                        const next = renamePinWithGuess(p, name, roleChosen.has(pinKey(selection.hi, selection.pi)))
+                        const next = renamePinWithGuess(
+                          p,
+                          name,
+                          roleChosen.has(pinKey(selection.hi, selection.pi))
+                        )
                         if (!photoPins) return next
                         // A pin clicked onto a photo is numbered by click order, not
                         // given a made-up GPIO (a sensor's VIN is not GPIO 0).
@@ -2351,7 +2629,9 @@ export function PartEditor({
           onCopy={copyFromPart}
           onProduct={(res) => void startFromProduct(res)}
           onTypePins={() => {
-            loadSeed(withShapesFromFeatures(withPinPositions({ ...blankPart(), name: '', headers: [] })))
+            loadSeed(
+              withShapesFromFeatures(withPinPositions({ ...blankPart(), name: '', headers: [] }))
+            )
             setStartOpen(false)
             setPinsDraft('')
             setPanelMode('pins')
@@ -2460,9 +2740,18 @@ function LayersPanel({
   // Pin list sort (#…): click a column header to sort by it; `col: null` is the
   // default insertion order. Clicking the active column toggles asc ⇄ desc.
   type PinSortCol = 'number' | 'type' | 'gpio'
-  const [pinSort, setPinSort] = useState<{ col: PinSortCol | null; dir: 'asc' | 'desc' }>({ col: null, dir: 'asc' })
+  const [pinSort, setPinSort] = useState<{ col: PinSortCol | null; dir: 'asc' | 'desc' }>({
+    col: null,
+    dir: 'asc'
+  })
   const cyclePinSort = (col: PinSortCol | null): void =>
-    setPinSort((s) => (col === null ? { col: null, dir: 'asc' } : s.col === col ? { col, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'asc' }))
+    setPinSort((s) =>
+      col === null
+        ? { col: null, dir: 'asc' }
+        : s.col === col
+          ? { col, dir: s.dir === 'asc' ? 'desc' : 'asc' }
+          : { col, dir: 'asc' }
+    )
   const pins = resolvedPins(part)
   const roleOrder: Record<string, number> = { io: 0, pwr: 1, gnd: 2, other: 3 }
   // Sort the Pins list. col=null keeps insertion order; 'number'/'gpio' put pins
@@ -2501,7 +2790,13 @@ function LayersPanel({
   const addLed = (kind: OnboardLed['kind'] = 'single'): void => {
     const next = [
       ...onboardLeds,
-      { kind, x: 0.5, y: 0.5, sizeMm: DEFAULT_LED_MM[kind], z: nextItemZ(part) } as (typeof onboardLeds)[number]
+      {
+        kind,
+        x: 0.5,
+        y: 0.5,
+        sizeMm: DEFAULT_LED_MM[kind],
+        z: nextItemZ(part)
+      } as (typeof onboardLeds)[number]
     ]
     patch({ onboardLeds: next })
     setSelection({ type: 'led', index: next.length - 1 })
@@ -2518,7 +2813,14 @@ function LayersPanel({
   const addShape = (): void => {
     const next = [
       ...shapes,
-      { kind: 'rect', x: 0.4, y: 0.42, w: 0.2, h: 0.16, z: nextItemZ(part) } as (typeof shapes)[number]
+      {
+        kind: 'rect',
+        x: 0.4,
+        y: 0.42,
+        w: 0.2,
+        h: 0.16,
+        z: nextItemZ(part)
+      } as (typeof shapes)[number]
     ]
     patch({ shapes: next })
     setSelection({ type: 'shape', index: next.length - 1 })
@@ -2548,7 +2850,11 @@ function LayersPanel({
       }
       case 'button': {
         const b = buttons[it.index]
-        return { name: b.label || `Button ${it.index + 1}`, sub: 'button', sel: { type: 'button', index: it.index } }
+        return {
+          name: b.label || `Button ${it.index + 1}`,
+          sub: 'button',
+          sel: { type: 'button', index: it.index }
+        }
       }
       case 'led': {
         const l = onboardLeds[it.index]
@@ -2560,11 +2866,19 @@ function LayersPanel({
               : l.kind === 'power'
                 ? 'PWR'
                 : 'LED'
-        return { name: `${l.label || word} ${it.index + 1}`, sub: l.kind, sel: { type: 'led', index: it.index } }
+        return {
+          name: `${l.label || word} ${it.index + 1}`,
+          sub: l.kind,
+          sel: { type: 'led', index: it.index }
+        }
       }
       case 'connector': {
         const c = connectors[it.index]
-        return { name: `${c.label || connectorDefaultName(c)} ${it.index + 1}`, sub: `${c.pins.length}-pin`, sel: { type: 'connector', index: it.index } }
+        return {
+          name: `${c.label || connectorDefaultName(c)} ${it.index + 1}`,
+          sub: `${c.pins.length}-pin`,
+          sel: { type: 'connector', index: it.index }
+        }
       }
     }
   }
@@ -2585,7 +2899,8 @@ function LayersPanel({
     setDragRow(null)
     setDragOver(null)
   }
-  const toggleVis = (key: keyof LayerVisibility): void => setVisible((v) => ({ ...v, [key]: !v[key] }))
+  const toggleVis = (key: keyof LayerVisibility): void =>
+    setVisible((v) => ({ ...v, [key]: !v[key] }))
   const eye = (key: keyof LayerVisibility): JSX.Element => (
     <input
       type="checkbox"
@@ -2698,11 +3013,19 @@ function LayersPanel({
 
   /** Eye + padlock for one ITEM row. */
   const itemFlags = (item: HierItem, what: string): JSX.Element | null =>
-    flagRow(nodeById.get(`${item.kind}:${item.index}`), (flag, value) => patch(withItemFlag(part, item, flag, value)), what)
+    flagRow(
+      nodeById.get(`${item.kind}:${item.index}`),
+      (flag, value) => patch(withItemFlag(part, item, flag, value)),
+      what
+    )
 
   /** Eye + padlock for one GROUP row. */
   const groupFlags = (groupId: string, what: string): JSX.Element | null =>
-    flagRow(nodeById.get(`group:${groupId}`), (flag, value) => patch(withGroupFlag(part, groupId, flag, value)), what)
+    flagRow(
+      nodeById.get(`group:${groupId}`),
+      (flag, value) => patch(withGroupFlag(part, groupId, flag, value)),
+      what
+    )
   /** The root group the current selection belongs to, if any (#691). A canvas
    *  click on a grouped item selects the whole group, so this lights that row. */
   const selectedGroupRoot = useMemo(() => {
@@ -2749,7 +3072,8 @@ function LayersPanel({
     const { name, sub, sel } = describe(it)
     const active =
       it.kind === 'shape'
-        ? (selection?.type === 'shape' || selection?.type === 'shape-vertex') && selection.index === it.index
+        ? (selection?.type === 'shape' || selection?.type === 'shape-vertex') &&
+          selection.index === it.index
         : selEq(sel)
     const inGroup = inSelGroup(itemGroupOf(part, it.kind, it.index))
     return (
@@ -2759,11 +3083,22 @@ function LayersPanel({
         style={{ paddingLeft: `${0.5 + depth * 0.85}rem` }}
       >
         {itemFlags({ kind: it.kind, index: it.index }, name)}
-        <button type="button" className="pe__flatname" disabled={locked.components} onClick={() => setSelection(sel)}>
+        <button
+          type="button"
+          className="pe__flatname"
+          disabled={locked.components}
+          onClick={() => setSelection(sel)}
+        >
           <span className="pe__item-name">{name}</span>
         </button>
         <span className="pe__flathelp">{sub}</span>
-        <button type="button" className="pe__trash" onClick={() => removeItem(it.kind, it.index)} title={`Remove ${name}`} aria-label={`Remove ${name}`}>
+        <button
+          type="button"
+          className="pe__trash"
+          onClick={() => removeItem(it.kind, it.index)}
+          title={`Remove ${name}`}
+          aria-label={`Remove ${name}`}
+        >
           <TrashIcon size={13} />
         </button>
       </li>
@@ -2801,14 +3136,27 @@ function LayersPanel({
       }`}
       style={depth ? { paddingLeft: `${0.4 + depth * 0.7}rem` } : undefined}
     >
-      {itemFlags({ kind: 'pin', index: flatPin.get(`${rp.hi}-${rp.pi}`) ?? -1 }, rp.pin.name || 'pin')}
-      <button type="button" className="pe__flatname" onClick={() => setSelection({ type: 'pin', hi: rp.hi, pi: rp.pi })}>
+      {itemFlags(
+        { kind: 'pin', index: flatPin.get(`${rp.hi}-${rp.pi}`) ?? -1 },
+        rp.pin.name || 'pin'
+      )}
+      <button
+        type="button"
+        className="pe__flatname"
+        onClick={() => setSelection({ type: 'pin', hi: rp.hi, pi: rp.pi })}
+      >
         <span className="pe__item-name">{rp.pin.name || '(pin)'}</span>
       </button>
-      <span className="pe__flatnum" title={typeof rp.pin.number === 'number' ? `Board pin ${rp.pin.number}` : 'No board number'}>
+      <span
+        className="pe__flatnum"
+        title={typeof rp.pin.number === 'number' ? `Board pin ${rp.pin.number}` : 'No board number'}
+      >
         {typeof rp.pin.number === 'number' ? rp.pin.number : ''}
       </span>
-      <span className="pe__flatnum" title={typeof rp.pin.gpio === 'number' ? `GPIO ${rp.pin.gpio}` : 'No GPIO'}>
+      <span
+        className="pe__flatnum"
+        title={typeof rp.pin.gpio === 'number' ? `GPIO ${rp.pin.gpio}` : 'No GPIO'}
+      >
         {typeof rp.pin.gpio === 'number' ? rp.pin.gpio : ''}
       </span>
       {rp.pin.side === 'rear' && (
@@ -2829,7 +3177,11 @@ function LayersPanel({
         style={depth ? { paddingLeft: `${0.4 + depth * 0.7}rem` } : undefined}
       >
         {itemFlags({ kind: 'hole', index }, `hole ${index + 1}`)}
-        <button type="button" className="pe__flatname" onClick={() => setSelection({ type: 'hole', index })}>
+        <button
+          type="button"
+          className="pe__flatname"
+          onClick={() => setSelection({ type: 'hole', index })}
+        >
           <span className="pe__item-name">Hole {index + 1}</span>
         </button>
         <span className="pe__flathelp">⌀{h?.diameter}mm</span>
@@ -2847,8 +3199,14 @@ function LayersPanel({
         className={`pe__flatrow pe__flatrow--mount${selEq({ type: 'mount', index }) ? ' is-active' : ''}`}
         style={depth ? { paddingLeft: `${0.4 + depth * 0.7}rem` } : undefined}
       >
-        <button type="button" className="pe__flatname" onClick={() => setSelection({ type: 'mount', index })}>
-          <span className="pe__item-name">{m?.label || m?.footprint || `Footprint ${index + 1}`}</span>
+        <button
+          type="button"
+          className="pe__flatname"
+          onClick={() => setSelection({ type: 'mount', index })}
+        >
+          <span className="pe__item-name">
+            {m?.label || m?.footprint || `Footprint ${index + 1}`}
+          </span>
         </button>
         <span className="pe__flathelp">{m?.footprint}</span>
         {m && footprintOps && (
@@ -2934,7 +3292,13 @@ function LayersPanel({
                 aria-label={`Rename ${node.label}`}
               >
                 <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
-                  <path d="M8.2 1.3l2.5 2.5-6 6-3 .5.5-3z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                  <path
+                    d="M8.2 1.3l2.5 2.5-6 6-3 .5.5-3z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinejoin="round"
+                  />
                 </svg>
               </button>
             </>
@@ -2961,13 +3325,32 @@ function LayersPanel({
               aria-expanded={housingMenu === gid}
             >
               <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
-                <rect x="1.5" y="4" width="9" height="5.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.2" />
-                <path d="M4 4V2.2M8 4V2.2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                <rect
+                  x="1.5"
+                  y="4"
+                  width="9"
+                  height="5.5"
+                  rx="1"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+                <path
+                  d="M4 4V2.2M8 4V2.2"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
               </svg>
             </button>
             {housingMenu === gid && (
               <>
-                <button type="button" className="pe__addback" aria-label="Close" onClick={() => setHousingMenu(null)} />
+                <button
+                  type="button"
+                  className="pe__addback"
+                  aria-label="Close"
+                  onClick={() => setHousingMenu(null)}
+                />
                 <div className="pe__addmenu pe__addmenu--housing" role="menu">
                   {PART_CONNECTOR_KINDS.map((k) => (
                     <button
@@ -3052,11 +3435,21 @@ function LayersPanel({
           >
             ⧉
           </button>
-          <button type="button" className="pe__group-ungroup" onClick={() => ungroupNode(gid)} title="Ungroup" aria-label="Ungroup">
+          <button
+            type="button"
+            className="pe__group-ungroup"
+            onClick={() => ungroupNode(gid)}
+            title="Ungroup"
+            aria-label="Ungroup"
+          >
             ⊟
           </button>
         </div>
-        {open && <ul className="pe__flat pe__flat--nested" role="list">{node.children.map((c) => hierRow(c, depth + 1))}</ul>}
+        {open && (
+          <ul className="pe__flat pe__flat--nested" role="list">
+            {node.children.map((c) => hierRow(c, depth + 1))}
+          </ul>
+        )}
       </li>
     )
   }
@@ -3067,14 +3460,19 @@ function LayersPanel({
     const isComponents = node.bucket === 'components'
     // Pins keep their sort: order the bucket's rows the way the columns say.
     const order = isPins
-      ? sortedPins.filter((rp) => !rp.pin.group).map((rp) => `pin:${flatPin.get(`${rp.hi}-${rp.pi}`) ?? -1}`)
+      ? sortedPins
+          .filter((rp) => !rp.pin.group)
+          .map((rp) => `pin:${flatPin.get(`${rp.hi}-${rp.pi}`) ?? -1}`)
       : null
     const kids = order
       ? order.map((id) => node.children.find((c) => c.id === id)).filter((c): c is LayerNode => !!c)
       : node.children
     return (
       <li key={node.id} className="pe__grouprow">
-        <div className={`pe__flatrow pe__flatrow--bucket${isPins && tool === 'pin' ? ' is-active' : ''}`} style={{ paddingLeft: `${0.5 + depth * 0.85}rem` }}>
+        <div
+          className={`pe__flatrow pe__flatrow--bucket${isPins && tool === 'pin' ? ' is-active' : ''}`}
+          style={{ paddingLeft: `${0.5 + depth * 0.85}rem` }}
+        >
           <button
             type="button"
             className="pe__flatcaret"
@@ -3089,28 +3487,120 @@ function LayersPanel({
           <span className="pe__layer-count">{node.children.length}</span>
           {isComponents && (
             <div className="pe__addwrap">
-              <button type="button" className={`pe__chip pe__chip--add${addOpen ? ' is-active' : ''}`} onClick={() => setAddOpen((o) => !o)} aria-expanded={addOpen} aria-haspopup="menu" title="Add a part">
+              <button
+                type="button"
+                className={`pe__chip pe__chip--add${addOpen ? ' is-active' : ''}`}
+                onClick={() => setAddOpen((o) => !o)}
+                aria-expanded={addOpen}
+                aria-haspopup="menu"
+                title="Add a part"
+              >
                 ＋ Add
               </button>
               {addOpen && (
                 <>
                   <div className="pe__addback" onClick={() => setAddOpen(false)} aria-hidden />
                   <div className="pe__addmenu" role="menu">
-                    <button type="button" role="menuitem" onClick={() => { setAddOpen(false); setTool('button') }} title="Click the board to place a push-button">Button</button>
-                    <button type="button" role="menuitem" onClick={() => { setAddOpen(false); addLed() }} title="Add an onboard LED (set LED / RGB / NeoPixel + GPIO in the inspector)">LED</button>
-                    <button type="button" role="menuitem" onClick={() => { setAddOpen(false); addShape() }} title="Add a component body (a grey rectangle — an IC/regulator/connector)">Component</button>
-                    <button type="button" role="menuitem" onClick={() => { setAddOpen(false); addConnector('qwiic') }} title="Add a QWIIC / STEMMA QT socket (switch kind in the inspector)">Connector</button>
-                    <button type="button" role="menuitem" onClick={() => { setAddOpen(false); addConnector('grove', 'i2c') }} title="Add a Grove port (pick I2C / UART / digital / analog in the inspector)">Grove port</button>
-                    <button type="button" role="menuitem" onClick={() => { setAddOpen(false); addConnector('dupont') }} title="Add a 3-way servo / DuPont header (Signal · V+ · GND) — a real housing, so a servo lead can cable to it">Servo header</button>
-                    <button type="button" role="menuitem" onClick={() => { setAddOpen(false); addConnector('terminal') }} title="Add a green screw terminal block (set how many terminals in the inspector)">Terminal block</button>
-                    <button type="button" role="menuitem" onClick={() => { setAddOpen(false); setTool('pin') }} title="Click the board to place a pin">Pin</button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAddOpen(false)
+                        setTool('button')
+                      }}
+                      title="Click the board to place a push-button"
+                    >
+                      Button
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAddOpen(false)
+                        addLed()
+                      }}
+                      title="Add an onboard LED (set LED / RGB / NeoPixel + GPIO in the inspector)"
+                    >
+                      LED
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAddOpen(false)
+                        addShape()
+                      }}
+                      title="Add a component body (a grey rectangle — an IC/regulator/connector)"
+                    >
+                      Component
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAddOpen(false)
+                        addConnector('qwiic')
+                      }}
+                      title="Add a QWIIC / STEMMA QT socket (switch kind in the inspector)"
+                    >
+                      Connector
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAddOpen(false)
+                        addConnector('grove', 'i2c')
+                      }}
+                      title="Add a Grove port (pick I2C / UART / digital / analog in the inspector)"
+                    >
+                      Grove port
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAddOpen(false)
+                        addConnector('dupont')
+                      }}
+                      title="Add a 3-way servo / DuPont header (Signal · V+ · GND) — a real housing, so a servo lead can cable to it"
+                    >
+                      Servo header
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAddOpen(false)
+                        addConnector('terminal')
+                      }}
+                      title="Add a green screw terminal block (set how many terminals in the inspector)"
+                    >
+                      Terminal block
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAddOpen(false)
+                        setTool('pin')
+                      }}
+                      title="Click the board to place a pin"
+                    >
+                      Pin
+                    </button>
                   </div>
                 </>
               )}
             </div>
           )}
           {node.bucket === 'holes' && (
-            <button type="button" className={`pe__chip pe__chip--add${tool === 'hole' ? ' is-active' : ''}`} onClick={() => setTool('hole')} title="Click the board to add a mounting hole (pins can't sit in holes)">
+            <button
+              type="button"
+              className={`pe__chip pe__chip--add${tool === 'hole' ? ' is-active' : ''}`}
+              onClick={() => setTool('hole')}
+              title="Click the board to add a mounting hole (pins can't sit in holes)"
+            >
               ＋
             </button>
           )}
@@ -3133,11 +3623,32 @@ function LayersPanel({
               >
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
                   <rect x="4" y="0.5" width="4" height="3" rx="0.6" fill="currentColor" />
-                  <rect x="4" y="4.5" width="4" height="3" rx="0.6" fill="currentColor" opacity="0.7" />
-                  <rect x="4" y="8.5" width="4" height="3" rx="0.6" fill="currentColor" opacity="0.5" />
+                  <rect
+                    x="4"
+                    y="4.5"
+                    width="4"
+                    height="3"
+                    rx="0.6"
+                    fill="currentColor"
+                    opacity="0.7"
+                  />
+                  <rect
+                    x="4"
+                    y="8.5"
+                    width="4"
+                    height="3"
+                    rx="0.6"
+                    fill="currentColor"
+                    opacity="0.5"
+                  />
                 </svg>
               </button>
-              <button type="button" className={`pe__chip pe__chip--add${tool === 'pin' ? ' is-active' : ''}`} onClick={() => setTool('pin')} title="Click the board to add a pin">
+              <button
+                type="button"
+                className={`pe__chip pe__chip--add${tool === 'pin' ? ' is-active' : ''}`}
+                onClick={() => setTool('pin')}
+                title="Click the board to add a pin"
+              >
                 ＋
               </button>
             </>
@@ -3150,21 +3661,56 @@ function LayersPanel({
                 : node.bucket === 'mounts'
                   ? selection?.type === 'mount'
                   : selection != null &&
-                    ['shape', 'shape-vertex', 'label', 'button', 'led', 'connector'].includes(selection.type)
+                    ['shape', 'shape-vertex', 'label', 'button', 'led', 'connector'].includes(
+                      selection.type
+                    )
           )}
         </div>
-        {open && isPins && kids.length > 1 && (() => {
-          const arrow = (col: PinSortCol): string => (pinSort.col === col ? (pinSort.dir === 'asc' ? ' ▲' : ' ▼') : '')
-          const cls = (col: PinSortCol | null): string => `pe__pin-col${pinSort.col === col ? ' is-sorted' : ''}`
-          return (
-            <div className="pe__pin-cols" role="row">
-              <button type="button" className={`${cls(null)} pe__pin-col--name`} onClick={() => cyclePinSort(null)} title="Sort in the order pins were added">Pin</button>
-              <button type="button" className={`${cls('number')} pe__pin-col--num`} onClick={() => cyclePinSort('number')} title="Sort by board pin number">#{arrow('number')}</button>
-              <button type="button" className={`${cls('gpio')} pe__pin-col--num`} onClick={() => cyclePinSort('gpio')} title="Sort by GPIO number">GP{arrow('gpio')}</button>
-              <button type="button" className={`${cls('type')} pe__pin-col--type`} onClick={() => cyclePinSort('type')} title="Sort by pin type">Type{arrow('type')}</button>
-            </div>
-          )
-        })()}
+        {open &&
+          isPins &&
+          kids.length > 1 &&
+          (() => {
+            const arrow = (col: PinSortCol): string =>
+              pinSort.col === col ? (pinSort.dir === 'asc' ? ' ▲' : ' ▼') : ''
+            const cls = (col: PinSortCol | null): string =>
+              `pe__pin-col${pinSort.col === col ? ' is-sorted' : ''}`
+            return (
+              <div className="pe__pin-cols" role="row">
+                <button
+                  type="button"
+                  className={`${cls(null)} pe__pin-col--name`}
+                  onClick={() => cyclePinSort(null)}
+                  title="Sort in the order pins were added"
+                >
+                  Pin
+                </button>
+                <button
+                  type="button"
+                  className={`${cls('number')} pe__pin-col--num`}
+                  onClick={() => cyclePinSort('number')}
+                  title="Sort by board pin number"
+                >
+                  #{arrow('number')}
+                </button>
+                <button
+                  type="button"
+                  className={`${cls('gpio')} pe__pin-col--num`}
+                  onClick={() => cyclePinSort('gpio')}
+                  title="Sort by GPIO number"
+                >
+                  GP{arrow('gpio')}
+                </button>
+                <button
+                  type="button"
+                  className={`${cls('type')} pe__pin-col--type`}
+                  onClick={() => cyclePinSort('type')}
+                  title="Sort by pin type"
+                >
+                  Type{arrow('type')}
+                </button>
+              </div>
+            )
+          })()}
         {open && (
           <ul className={`pe__flat pe__flat--nested${isPins ? ' pe__flat--pins' : ''}`} role="list">
             {/* No groups anywhere ⇒ the component stack is still drag-reorderable,
@@ -3174,7 +3720,8 @@ function LayersPanel({
                   const { name, sub, sel } = describe(it)
                   const active =
                     it.kind === 'shape'
-                      ? (selection?.type === 'shape' || selection?.type === 'shape-vertex') && selection.index === it.index
+                      ? (selection?.type === 'shape' || selection?.type === 'shape-vertex') &&
+                        selection.index === it.index
                       : selEq(sel)
                   return (
                     <li
@@ -3192,13 +3739,25 @@ function LayersPanel({
                         setDragOver(null)
                       }}
                     >
-                      <span className="pe__grip" aria-hidden title="Drag to reorder (top = on top)">⋮⋮</span>
+                      <span className="pe__grip" aria-hidden title="Drag to reorder (top = on top)">
+                        ⋮⋮
+                      </span>
                       {itemFlags({ kind: it.kind, index: it.index }, name)}
-                      <button type="button" className="pe__flatname" onClick={() => setSelection(sel)}>
+                      <button
+                        type="button"
+                        className="pe__flatname"
+                        onClick={() => setSelection(sel)}
+                      >
                         <span className="pe__item-name">{name}</span>
                       </button>
                       <span className="pe__flathelp">{sub}</span>
-                      <button type="button" className="pe__trash" onClick={() => removeItem(it.kind, it.index)} title={`Remove ${name}`} aria-label={`Remove ${name}`}>
+                      <button
+                        type="button"
+                        className="pe__trash"
+                        onClick={() => removeItem(it.kind, it.index)}
+                        title={`Remove ${name}`}
+                        aria-label={`Remove ${name}`}
+                      >
                         <TrashIcon size={13} />
                       </button>
                     </li>
@@ -3222,7 +3781,14 @@ function LayersPanel({
         layerTree.find((n) => n.bucket === b) ?? {
           id: `bucket:${b}`,
           kind: 'bucket',
-          label: b === 'components' ? 'Components' : b === 'pins' ? 'Pins' : b === 'holes' ? 'Mounting holes' : 'Footprints',
+          label:
+            b === 'components'
+              ? 'Components'
+              : b === 'pins'
+                ? 'Pins'
+                : b === 'holes'
+                  ? 'Mounting holes'
+                  : 'Footprints',
           bucket: b,
           children: [],
           hidden: false,
@@ -3310,172 +3876,211 @@ function LayersPanel({
 
       {variant !== 'board' && (
         <>
-      {/* ONE hierarchy (#…). Groups sit at the top and may mix kinds — a Grove
+          {/* ONE hierarchy (#…). Groups sit at the top and may mix kinds — a Grove
           connector with its contacts, a servo header's S/V/G trio — and whatever
           is ungrouped falls into a kind bucket, so a 78-pad board stays
           navigable. Every row carries its own eye + padlock; the toggle writes
           that row's OWN flag, so un-hiding a group restores exactly what was
           showing before. */}
-      <ul className="pe__flat pe__flat--hier" role="list">
-        {panelNodes.map((n) => hierRow(n, 0))}
-      </ul>
+          <ul className="pe__flat pe__flat--hier" role="list">
+            {panelNodes.map((n) => hierRow(n, 0))}
+          </ul>
 
-      {/* Background image — PINNED to the bottom of the stack (painted under every
+          {/* Background image — PINNED to the bottom of the stack (painted under every
           part). Pick / replace, a background eraser + a remover live here (#132). */}
-      <div className="pe__layer pe__layer--bg">
-        <div className="pe__layer-head">
-          {eye('image')}
-          {lock('image')}
-          <span className="pe__layer-name">Background</span>
-          <span className="pe__flatspacer" />
-          {faceImageData && (
-            <div className="pe__addwrap">
+          <div className="pe__layer pe__layer--bg">
+            <div className="pe__layer-head">
+              {eye('image')}
+              {lock('image')}
+              <span className="pe__layer-name">Background</span>
+              <span className="pe__flatspacer" />
+              {faceImageData && (
+                <div className="pe__addwrap">
+                  <button
+                    type="button"
+                    className={`pe__chip${bgMenuOpen || tool === 'erasebg' || tool === 'crop' ? ' is-active' : ''}`}
+                    onClick={() => setBgMenuOpen((o) => !o)}
+                    aria-expanded={bgMenuOpen}
+                    aria-haspopup="menu"
+                    title="Crop the photo, remove its background, zoom it to fit"
+                  >
+                    BG ▾
+                  </button>
+                  {bgMenuOpen && (
+                    <>
+                      <div
+                        className="pe__addback"
+                        onClick={() => setBgMenuOpen(false)}
+                        aria-hidden
+                      />
+                      <div className="pe__bgmenu" role="menu">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={tool === 'crop' ? 'is-active' : ''}
+                          onClick={() => {
+                            setTool(tool === 'crop' ? 'select' : 'crop')
+                            setBgMenuOpen(false) // close so the canvas is free to drag on
+                          }}
+                          title="Then drag a box over the part of the photo you want to keep"
+                        >
+                          {tool === 'crop' ? '✓ Crop: drag a box (on)' : 'Crop to a box…'}
+                        </button>
+                        <label
+                          className="pe__bgcheck"
+                          title="Remove the white (or plain) background from what the crop keeps"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={cropRemovesBg}
+                            onChange={(e) => setCropRemovesBg(e.target.checked)}
+                          />
+                          <span>Remove background after crop</span>
+                        </label>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            onZoomToFit()
+                            setBgMenuOpen(false)
+                          }}
+                          title="Trim the transparent margin and scale the photo to fill the board"
+                        >
+                          Zoom to fit
+                        </button>
+                        <hr className="pe__bgmenu-sep" />
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            onAutoRemoveBg()
+                          }}
+                          title="Flood-fill the background inward from every edge"
+                        >
+                          Auto remove (from edges)
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={tool === 'erasebg' ? 'is-active' : ''}
+                          onClick={() => {
+                            setTool(tool === 'erasebg' ? 'select' : 'erasebg')
+                            setBgMenuOpen(false) // close so the canvas is clickable for erasing
+                          }}
+                          title="Then click a background patch on the image to erase it"
+                        >
+                          {tool === 'erasebg' ? '✓ Click to erase (on)' : 'Click to erase a spot'}
+                        </button>
+                        <label className="pe__bgtol">
+                          <span>Tolerance</span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={120}
+                            step={1}
+                            value={bgTol}
+                            onChange={(e) => setBgTol(Number(e.target.value))}
+                          />
+                          <span className="pe__bgtol-val">{bgTol}</span>
+                        </label>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={!canResetBg}
+                          onClick={() => {
+                            onResetBg()
+                          }}
+                          title="Restore the original image (undo all erasing)"
+                        >
+                          Reset image
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
               <button
                 type="button"
-                className={`pe__chip${bgMenuOpen || tool === 'erasebg' || tool === 'crop' ? ' is-active' : ''}`}
-                onClick={() => setBgMenuOpen((o) => !o)}
-                aria-expanded={bgMenuOpen}
-                aria-haspopup="menu"
-                title="Crop the photo, remove its background, zoom it to fit"
+                className="pe__chip"
+                onClick={() => fileInputRef.current?.click()}
+                title={
+                  faceImageData
+                    ? `Replace the ${side === 'rear' ? 'back' : 'board'} photo`
+                    : `Add a ${side === 'rear' ? 'photo of the back' : 'board photo'}`
+                }
               >
-                BG ▾
+                {faceImageData ? 'Replace' : '＋'}
               </button>
-              {bgMenuOpen && (
-                <>
-                  <div className="pe__addback" onClick={() => setBgMenuOpen(false)} aria-hidden />
-                  <div className="pe__bgmenu" role="menu">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className={tool === 'crop' ? 'is-active' : ''}
-                      onClick={() => {
-                        setTool(tool === 'crop' ? 'select' : 'crop')
-                        setBgMenuOpen(false) // close so the canvas is free to drag on
-                      }}
-                      title="Then drag a box over the part of the photo you want to keep"
-                    >
-                      {tool === 'crop' ? '✓ Crop: drag a box (on)' : 'Crop to a box…'}
-                    </button>
-                    <label className="pe__bgcheck" title="Remove the white (or plain) background from what the crop keeps">
-                      <input type="checkbox" checked={cropRemovesBg} onChange={(e) => setCropRemovesBg(e.target.checked)} />
-                      <span>Remove background after crop</span>
-                    </label>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        onZoomToFit()
-                        setBgMenuOpen(false)
-                      }}
-                      title="Trim the transparent margin and scale the photo to fill the board"
-                    >
-                      Zoom to fit
-                    </button>
-                    <hr className="pe__bgmenu-sep" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        onAutoRemoveBg()
-                      }}
-                      title="Flood-fill the background inward from every edge"
-                    >
-                      Auto remove (from edges)
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className={tool === 'erasebg' ? 'is-active' : ''}
-                      onClick={() => {
-                        setTool(tool === 'erasebg' ? 'select' : 'erasebg')
-                        setBgMenuOpen(false) // close so the canvas is clickable for erasing
-                      }}
-                      title="Then click a background patch on the image to erase it"
-                    >
-                      {tool === 'erasebg' ? '✓ Click to erase (on)' : 'Click to erase a spot'}
-                    </button>
-                    <label className="pe__bgtol">
-                      <span>Tolerance</span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={120}
-                        step={1}
-                        value={bgTol}
-                        onChange={(e) => setBgTol(Number(e.target.value))}
-                      />
-                      <span className="pe__bgtol-val">{bgTol}</span>
-                    </label>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      disabled={!canResetBg}
-                      onClick={() => {
-                        onResetBg()
-                      }}
-                      title="Restore the original image (undo all erasing)"
-                    >
-                      Reset image
-                    </button>
-                  </div>
-                </>
+              {faceImageData && (
+                <button
+                  type="button"
+                  className="pe__trash"
+                  onClick={removeImage}
+                  title={`Remove the ${side === 'rear' ? 'back' : 'front'} photo`}
+                  aria-label={`Remove the ${side === 'rear' ? 'back' : 'front'} photo`}
+                >
+                  <TrashIcon size={13} />
+                </button>
               )}
             </div>
-          )}
-          <button
-            type="button"
-            className="pe__chip"
-            onClick={() => fileInputRef.current?.click()}
-            title={
-              faceImageData
-                ? `Replace the ${side === 'rear' ? 'back' : 'board'} photo`
-                : `Add a ${side === 'rear' ? 'photo of the back' : 'board photo'}`
-            }
-          >
-            {faceImageData ? 'Replace' : '＋'}
-          </button>
-          {faceImageData && (
-            <button type="button" className="pe__trash" onClick={removeImage} title={`Remove the ${side === 'rear' ? 'back' : 'front'} photo`} aria-label={`Remove the ${side === 'rear' ? 'back' : 'front'} photo`}>
-              <TrashIcon size={13} />
-            </button>
-          )}
-        </div>
-        {tool === 'erasebg' && <p className="pe__hint pe__hint--muted">Erase mode: click a background patch on the image. Adjust Tolerance if it takes too much / too little.</p>}
-        {tool === 'crop' && (
-          <p className="pe__hint pe__hint--muted">
-            Crop mode: drag a box over the part of the photo to keep.
-            {cropRemovesBg ? ' Its background is removed too (Tolerance sets how much).' : ''}
-          </p>
-        )}
-        <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style={{ display: 'none' }} onChange={onPickImage} />
-      </div>
-
+            {tool === 'erasebg' && (
+              <p className="pe__hint pe__hint--muted">
+                Erase mode: click a background patch on the image. Adjust Tolerance if it takes too
+                much / too little.
+              </p>
+            )}
+            {tool === 'crop' && (
+              <p className="pe__hint pe__hint--muted">
+                Crop mode: drag a box over the part of the photo to keep.
+                {cropRemovesBg ? ' Its background is removed too (Tolerance sets how much).' : ''}
+              </p>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              style={{ display: 'none' }}
+              onChange={onPickImage}
+            />
+          </div>
         </>
       )}
 
       {variant === 'board' && (
         <>
-      {/* PCB body (outline + fill) — its own toggle so board-less parts (motors)
+          {/* PCB body (outline + fill) — its own toggle so board-less parts (motors)
           can hide it independently of the photo. Buttons + the background image now
           live in the flat Parts list above (#132). */}
-      <div className={`pe__layer pe__layer--pcb${tool === 'shape' ? ' is-active' : ''}`}>
-        <div className="pe__layer-head">
-          {eye('pcb')}
-          <span className="pe__layer-name">PCB</span>
-        </div>
-        <div className="pe__layer-tools">
-          <select className="pe__chip-select" value={part.shape?.kind ?? 'rect'} onChange={(e) => setShape(e.target.value as 'rect' | 'polygon')} title="Board outline shape">
-            <option value="rect">Rectangle</option>
-            <option value="polygon">Polygon</option>
-          </select>
-          {part.shape?.kind === 'polygon' && (
-            <button type="button" className={`pe__chip${tool === 'shape' ? ' is-active' : ''}`} onClick={() => setTool('shape')} title="Drag the polygon vertices (or click an edge to add one)">
-              Edit shape
-            </button>
-          )}
-        </div>
-      </div>
-      <p className="pe__hint pe__hint--muted">PCB on the bottom; holes cut through it; pins &amp; parts on top.</p>
+          <div className={`pe__layer pe__layer--pcb${tool === 'shape' ? ' is-active' : ''}`}>
+            <div className="pe__layer-head">
+              {eye('pcb')}
+              <span className="pe__layer-name">PCB</span>
+            </div>
+            <div className="pe__layer-tools">
+              <select
+                className="pe__chip-select"
+                value={part.shape?.kind ?? 'rect'}
+                onChange={(e) => setShape(e.target.value as 'rect' | 'polygon')}
+                title="Board outline shape"
+              >
+                <option value="rect">Rectangle</option>
+                <option value="polygon">Polygon</option>
+              </select>
+              {part.shape?.kind === 'polygon' && (
+                <button
+                  type="button"
+                  className={`pe__chip${tool === 'shape' ? ' is-active' : ''}`}
+                  onClick={() => setTool('shape')}
+                  title="Drag the polygon vertices (or click an edge to add one)"
+                >
+                  Edit shape
+                </button>
+              )}
+            </div>
+          </div>
+          <p className="pe__hint pe__hint--muted">
+            PCB on the bottom; holes cut through it; pins &amp; parts on top.
+          </p>
         </>
       )}
     </section>
@@ -3665,7 +4270,12 @@ function Inspector(props: InspectorProps): JSX.Element {
               step="0.1"
               value={part.dimensions?.width ?? ''}
               onChange={(e) =>
-                patch({ dimensions: { width: Number(e.target.value) || 0, height: part.dimensions?.height ?? 0 } })
+                patch({
+                  dimensions: {
+                    width: Number(e.target.value) || 0,
+                    height: part.dimensions?.height ?? 0
+                  }
+                })
               }
             />
           </label>
@@ -3676,7 +4286,12 @@ function Inspector(props: InspectorProps): JSX.Element {
               step="0.1"
               value={part.dimensions?.height ?? ''}
               onChange={(e) =>
-                patch({ dimensions: { width: part.dimensions?.width ?? 0, height: Number(e.target.value) || 0 } })
+                patch({
+                  dimensions: {
+                    width: part.dimensions?.width ?? 0,
+                    height: Number(e.target.value) || 0
+                  }
+                })
               }
             />
           </label>
@@ -3696,7 +4311,10 @@ function Inspector(props: InspectorProps): JSX.Element {
         {part.shape?.kind !== 'polygon' && <CornerRadiusFields part={part} patch={patch} />}
         <label className="pe__field">
           <span>Onboard LED pin</span>
-          <select value={part.ledLabel ?? ''} onChange={(e) => patch({ ledLabel: e.target.value || undefined })}>
+          <select
+            value={part.ledLabel ?? ''}
+            onChange={(e) => patch({ ledLabel: e.target.value || undefined })}
+          >
             <option value="">None</option>
             {!props.names.includes('LED') && <option value="LED">LED</option>}
             {props.names.map((n) => (
@@ -3927,13 +4545,13 @@ function CornerRadiusFields({
       <p className="pe__hint pe__hint--muted">
         {mmApplies ? (
           <>
-            Drawing at <strong>{mm} mm</strong> — the slider above is ignored while this is
-            set. Clear it to go back to the fraction.
+            Drawing at <strong>{mm} mm</strong> — the slider above is ignored while this is set.
+            Clear it to go back to the fraction.
           </>
         ) : mmSet ? (
           <span className="pe__addr-warn">
-            Set the board&rsquo;s dimensions for millimetres to apply — drawing at the slider
-            value meanwhile.
+            Set the board&rsquo;s dimensions for millimetres to apply — drawing at the slider value
+            meanwhile.
           </span>
         ) : (
           <>A PCB is specified in millimetres; set that and it wins over the slider.</>
@@ -4001,8 +4619,8 @@ function DriversSection({
     <section className="pe__section">
       <h3 className="pe__h">Drivers</h3>
       <p className="pe__hint">
-        Files this part NEEDS on the board. Placing the part offers to install them —
-        nothing is copied without consent.
+        Files this part NEEDS on the board. Placing the part offers to install them — nothing is
+        copied without consent.
       </p>
 
       {drivers.length > 0 && (
@@ -4036,7 +4654,9 @@ function DriversSection({
                         {/* A hand-edited yaml can carry an id the catalog doesn't
                             know — keep it selectable so the row isn't silently
                             rewritten, and let the warning below say why it's dead. */}
-                        {!moduleById(modId) && <option value={modId}>{modId || '(none)'} — unknown</option>}
+                        {!moduleById(modId) && (
+                          <option value={modId}>{modId || '(none)'} — unknown</option>
+                        )}
                         {MODULES.map((m) => (
                           <option key={m.id} value={m.id}>
                             {m.name} (import {m.importName})
@@ -4218,8 +4838,8 @@ function RailsSection({
     <section className="pe__section">
       <h3 className="pe__h">Rails</h3>
       <p className="pe__hint">
-        Pins joined by a trace INSIDE the part — a power bus feeding every header, a
-        shared ground. Wire one and the rest go live with it.
+        Pins joined by a trace INSIDE the part — a power bus feeding every header, a shared ground.
+        Wire one and the rest go live with it.
       </p>
 
       {rails.length > 0 && (
@@ -4260,7 +4880,9 @@ function RailsSection({
                       className="pe__rail-add"
                       value=""
                       aria-label={`Add a pin to ${rail.name || 'this rail'}`}
-                      onChange={(e) => e.target.value && set(toggleRailPin(rails, i, e.target.value))}
+                      onChange={(e) =>
+                        e.target.value && set(toggleRailPin(rails, i, e.target.value))
+                      }
                     >
                       <option value="">+ pin</option>
                       {names
@@ -4295,7 +4917,11 @@ function RailsSection({
         </table>
       )}
 
-      <button type="button" className="pe__add pe__add--inline" onClick={() => set(addRail(rails, ""))}>
+      <button
+        type="button"
+        className="pe__add pe__add--inline"
+        onClick={() => set(addRail(rails, ''))}
+      >
         + Rail
       </button>
     </section>
@@ -4349,7 +4975,11 @@ function ElectricalSection({
         step={step}
         value={el[key] ?? ''}
         placeholder={hint}
-        onChange={(e) => setEl({ [key]: e.target.value === '' ? undefined : Number(e.target.value) } as Partial<PartElectrical>)}
+        onChange={(e) =>
+          setEl({
+            [key]: e.target.value === '' ? undefined : Number(e.target.value)
+          } as Partial<PartElectrical>)
+        }
       />
     </label>
   )
@@ -4419,7 +5049,9 @@ function ElectricalSection({
             {num('dropoutV', 'Dropout (V)')}
           </div>
           {num('maxCurrentA', 'Max current (A)')}
-          <p className="pe__hint">Holds the output rail at its voltage, drawn from the input rail (only when powered).</p>
+          <p className="pe__hint">
+            Holds the output rail at its voltage, drawn from the input rail (only when powered).
+          </p>
         </>
       )}
 
@@ -4486,7 +5118,11 @@ function ElectricalSection({
 
       {model === 'switch' && terminals('Pin A', 'Pin B')}
 
-      {model === 'passive' && <p className="pe__hint">No electrical behaviour — the part is drawn but wires pass through it.</p>}
+      {model === 'passive' && (
+        <p className="pe__hint">
+          No electrical behaviour — the part is drawn but wires pass through it.
+        </p>
+      )}
     </section>
   )
 }
@@ -4522,14 +5158,18 @@ function DetailsSection({
         <input
           type="text"
           value={part.name}
-          onChange={(e) => patch({ name: e.target.value, id: sanitisePartId(e.target.value) || part.id })}
+          onChange={(e) =>
+            patch({ name: e.target.value, id: sanitisePartId(e.target.value) || part.id })
+          }
           placeholder="VL53L0X ToF"
         />
       </label>
       <p className="pe__hint">
         Saves as <code>{fileId || '—'}/parts.yml</code>
       </p>
-      {detailsOpen && <DetailsFields part={part} patch={patch} propRows={propRows} setProps={setProps} />}
+      {detailsOpen && (
+        <DetailsFields part={part} patch={patch} propRows={propRows} setProps={setProps} />
+      )}
     </section>
   )
 }
@@ -4558,7 +5198,14 @@ function SliderField({
     <label className="pe__field">
       <span>{label}</span>
       <div className="pe__slider">
-        <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} />
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => set(Number(e.target.value))}
+        />
         <input
           className="pe__slider-num"
           type="number"
@@ -4610,7 +5257,13 @@ function TextStyleRow({
   align?: TextAlign
   wrap?: boolean
   showWrap?: boolean
-  onChange: (p: { bold?: boolean; italic?: boolean; underline?: boolean; align?: TextAlign; wrap?: boolean }) => void
+  onChange: (p: {
+    bold?: boolean
+    italic?: boolean
+    underline?: boolean
+    align?: TextAlign
+    wrap?: boolean
+  }) => void
 }): JSX.Element {
   const a: TextAlign = align ?? 'center'
   const btn = (
@@ -4637,10 +5290,14 @@ function TextStyleRow({
       <div className="pe__tbtns">
         {btn(!!bold, 'B', 'Bold', () => onChange({ bold: !bold }), { fontWeight: 700 })}
         {btn(!!italic, 'I', 'Italic', () => onChange({ italic: !italic }), { fontStyle: 'italic' })}
-        {btn(!!underline, 'U', 'Underline', () => onChange({ underline: !underline }), { textDecoration: 'underline' })}
+        {btn(!!underline, 'U', 'Underline', () => onChange({ underline: !underline }), {
+          textDecoration: 'underline'
+        })}
         <span className="pe__tsep" />
         {btn(a === 'left', alignIcon('left'), 'Align left', () => onChange({ align: 'left' }))}
-        {btn(a === 'center', alignIcon('center'), 'Align centre', () => onChange({ align: 'center' }))}
+        {btn(a === 'center', alignIcon('center'), 'Align centre', () =>
+          onChange({ align: 'center' })
+        )}
         {btn(a === 'right', alignIcon('right'), 'Align right', () => onChange({ align: 'right' }))}
         {showWrap && (
           <>
@@ -4671,7 +5328,8 @@ function SelectionInspector({
       <section className="pe__section">
         <h3 className="pe__h">Inspector</h3>
         <p className="pe__hint">
-          Use a tool to add a <strong>pin</strong>, <strong>hole</strong> or <strong>label</strong>, or pick
+          Use a tool to add a <strong>pin</strong>, <strong>hole</strong> or <strong>label</strong>,
+          or pick
           <strong> Select</strong> and click an object on the canvas to edit it here.
         </p>
       </section>
@@ -4681,14 +5339,24 @@ function SelectionInspector({
   const num = (label: string, value: number, on: (v: number) => void, step = 0.01): JSX.Element => (
     <label className="pe__num">
       <span>{label}</span>
-      <input type="number" step={step} value={Number.isFinite(value) ? value : 0} onChange={(e) => on(Number(e.target.value))} />
+      <input
+        type="number"
+        step={step}
+        value={Number.isFinite(value) ? value : 0}
+        onChange={(e) => on(Number(e.target.value))}
+      />
     </label>
   )
 
   // A size field shown in millimetres: `norm` is a 0..1 fraction of `dimMm` (the
   // board's real dimension). Edits convert mm back to the stored fraction. With no
   // board dimension it degrades to the raw fraction so nothing breaks.
-  const mmSize = (label: string, norm: number, dimMm: number | undefined, onNorm: (n: number) => void): JSX.Element =>
+  const mmSize = (
+    label: string,
+    norm: number,
+    dimMm: number | undefined,
+    onNorm: (n: number) => void
+  ): JSX.Element =>
     dimMm && dimMm > 0
       ? num(`${label} (mm)`, Math.round(norm * dimMm * 10) / 10, (mm) => onNorm(mm / dimMm), 0.5)
       : num(label, norm, onNorm)
@@ -4704,7 +5372,9 @@ function SelectionInspector({
         setPart((d) => ({
           ...d,
           headers: d.headers.map((h, i) =>
-            i === selection.hi ? { ...h, pins: h.pins.map((pp, j) => (j === selection.pi ? { ...pp, ...p } : pp)) } : h
+            i === selection.hi
+              ? { ...h, pins: h.pins.map((pp, j) => (j === selection.pi ? { ...pp, ...p } : pp)) }
+              : h
           )
         }))
       // Break this pin's servo-header group apart so its pads move individually.
@@ -4721,13 +5391,19 @@ function SelectionInspector({
       }
       const toggleCap = (c: PartPinCapability): void => {
         const has = pin.capabilities?.includes(c)
-        updatePin({ capabilities: has ? (pin.capabilities ?? []).filter((x) => x !== c) : [...(pin.capabilities ?? []), c] })
+        updatePin({
+          capabilities: has
+            ? (pin.capabilities ?? []).filter((x) => x !== c)
+            : [...(pin.capabilities ?? []), c]
+        })
       }
       const setSignal = (cap: keyof PartPinSignals, value: string): void => {
         const signals: Record<string, string> = { ...(pin.signals ?? {}) }
         if (value) signals[cap] = value
         else delete signals[cap]
-        updatePin({ signals: Object.keys(signals).length ? (signals as PartPinSignals) : undefined })
+        updatePin({
+          signals: Object.keys(signals).length ? (signals as PartPinSignals) : undefined
+        })
       }
       const setBus = (cap: keyof PartPinBuses, value: number | undefined): void => {
         const buses: Record<string, number> = { ...(pin.buses ?? {}) }
@@ -4740,11 +5416,18 @@ function SelectionInspector({
           <div className="pe__row">
             <label className="pe__field">
               <span>Name</span>
-              <input type="text" value={pin.name} onChange={(e) => updatePin({ name: e.target.value })} />
+              <input
+                type="text"
+                value={pin.name}
+                onChange={(e) => updatePin({ name: e.target.value })}
+              />
             </label>
             <label className="pe__field">
               <span>Type</span>
-              <select value={pin.type} onChange={(e) => updatePin({ type: e.target.value as PartPinType })}>
+              <select
+                value={pin.type}
+                onChange={(e) => updatePin({ type: e.target.value as PartPinType })}
+              >
                 {PIN_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {PIN_TYPE_LABEL[t]}
@@ -4756,20 +5439,39 @@ function SelectionInspector({
           <div className="pe__row">
             <label className="pe__field">
               <span>Board pin #</span>
-              <input type="number" value={pin.number ?? ''} onChange={(e) => updatePin({ number: e.target.value === '' ? undefined : Number(e.target.value) })} />
+              <input
+                type="number"
+                value={pin.number ?? ''}
+                onChange={(e) =>
+                  updatePin({ number: e.target.value === '' ? undefined : Number(e.target.value) })
+                }
+              />
             </label>
             {pin.type === 'io' && (
               <label className="pe__field">
                 <span>GPIO</span>
-                <input type="number" value={pin.gpio ?? ''} onChange={(e) => updatePin({ gpio: e.target.value === '' ? undefined : Number(e.target.value) })} />
+                <input
+                  type="number"
+                  value={pin.gpio ?? ''}
+                  onChange={(e) =>
+                    updatePin({ gpio: e.target.value === '' ? undefined : Number(e.target.value) })
+                  }
+                />
               </label>
             )}
           </div>
           {pin.type === 'io' && (
             <div className="pe__caps">
               {CAPABILITIES.map((c) => (
-                <label key={c} className={`pe__cap${pin.capabilities?.includes(c) ? ' is-on' : ''}`}>
-                  <input type="checkbox" checked={!!pin.capabilities?.includes(c)} onChange={() => toggleCap(c)} />
+                <label
+                  key={c}
+                  className={`pe__cap${pin.capabilities?.includes(c) ? ' is-on' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={!!pin.capabilities?.includes(c)}
+                    onChange={() => toggleCap(c)}
+                  />
                   {CAPABILITY_LABEL[c]}
                 </label>
               ))}
@@ -4777,45 +5479,47 @@ function SelectionInspector({
           )}
           {/* Bus/channel number + signal per ticked capability — ONE ROW EACH so
               the labels + dropdowns don't clash (I2C0 SDA, SPI1 SCK, ADC2, PWM A). */}
-          {pin.type === 'io' &&
-            PIN_CAP_CONFIG.some((o) => pin.capabilities?.includes(o.cap)) && (
-              <div className="pe__signals">
-                {PIN_CAP_CONFIG.filter((o) => pin.capabilities?.includes(o.cap)).map((o) => (
-                  <div key={o.cap} className="pe__row">
-                    {o.bus && (
-                      <label className="pe__field">
-                        <span>
-                          {o.label} {o.bus}
-                        </span>
-                        <input
-                          type="number"
-                          value={pin.buses?.[o.cap as keyof PartPinBuses] ?? ''}
-                          onChange={(e) =>
-                            setBus(o.cap as keyof PartPinBuses, e.target.value === '' ? undefined : Number(e.target.value))
-                          }
-                        />
-                      </label>
-                    )}
-                    {o.signals && (
-                      <label className="pe__field">
-                        <span>{o.label} signal</span>
-                        <select
-                          value={pin.signals?.[o.cap as keyof PartPinSignals] ?? ''}
-                          onChange={(e) => setSignal(o.cap as keyof PartPinSignals, e.target.value)}
-                        >
-                          <option value="">—</option>
-                          {o.signals.map((v) => (
-                            <option key={v} value={v}>
-                              {v}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+          {pin.type === 'io' && PIN_CAP_CONFIG.some((o) => pin.capabilities?.includes(o.cap)) && (
+            <div className="pe__signals">
+              {PIN_CAP_CONFIG.filter((o) => pin.capabilities?.includes(o.cap)).map((o) => (
+                <div key={o.cap} className="pe__row">
+                  {o.bus && (
+                    <label className="pe__field">
+                      <span>
+                        {o.label} {o.bus}
+                      </span>
+                      <input
+                        type="number"
+                        value={pin.buses?.[o.cap as keyof PartPinBuses] ?? ''}
+                        onChange={(e) =>
+                          setBus(
+                            o.cap as keyof PartPinBuses,
+                            e.target.value === '' ? undefined : Number(e.target.value)
+                          )
+                        }
+                      />
+                    </label>
+                  )}
+                  {o.signals && (
+                    <label className="pe__field">
+                      <span>{o.label} signal</span>
+                      <select
+                        value={pin.signals?.[o.cap as keyof PartPinSignals] ?? ''}
+                        onChange={(e) => setSignal(o.cap as keyof PartPinSignals, e.target.value)}
+                      >
+                        <option value="">—</option>
+                        {o.signals.map((v) => (
+                          <option key={v} value={v}>
+                            {v}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
           <label className="pe__field">
             <span>Pad shape</span>
             <select
@@ -4849,7 +5553,10 @@ function SelectionInspector({
           {/* Suppress the silk annotation for the repeated V+/GND rows of a servo /
               DuPont header block — the pad + its role stay, only the label is hidden
               (the shared legend / photo carries the +/− marking). */}
-          <label className="pe__field" style={{ flexDirection: 'row', alignItems: 'center', gap: '0.4rem' }}>
+          <label
+            className="pe__field"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: '0.4rem' }}
+          >
             <input
               type="checkbox"
               checked={pin.labelHidden === true}
@@ -4860,7 +5567,12 @@ function SelectionInspector({
           {/* Part of a servo-header group → offer to break it apart (the pads then
               move individually). Shown only for grouped pins. */}
           {pin.group && (
-            <button type="button" className="pe__btn" onClick={ungroup} title="Break this servo header into individual pins">
+            <button
+              type="button"
+              className="pe__btn"
+              onClick={ungroup}
+              title="Break this servo header into individual pins"
+            >
               Ungroup servo header
             </button>
           )}
@@ -4884,8 +5596,21 @@ function SelectionInspector({
                   onClick={() => updatePin({ rotation: (rot + 90) % 360 })}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M20 11a8 8 0 1 0-2.3 5.6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                    <path d="M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path
+                      d="M20 11a8 8 0 1 0-2.3 5.6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M20 4v5h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                 </button>
                 <button
@@ -4896,8 +5621,20 @@ function SelectionInspector({
                   onClick={() => updatePin({ rotation: (rot + 180) % 360 })}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 3v18" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2 2" />
-                    <path d="M8 8l-4 4 4 4M16 8l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path
+                      d="M12 3v18"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeDasharray="2 2"
+                    />
+                    <path
+                      d="M8 8l-4 4 4 4M16 8l4 4-4 4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                 </button>
                 <span className="pe__pinrot-deg">{rot}°</span>
@@ -4911,11 +5648,18 @@ function SelectionInspector({
           {/* Manual label placement: the label is dragged on the canvas; offer a
               reset once it's been moved off its default spot. */}
           {pin.labelOffset && (
-            <button type="button" className="pe__btn pe__btn--sm" onClick={() => updatePin({ labelOffset: undefined })} title="Move this pin's label back to its default position">
+            <button
+              type="button"
+              className="pe__btn pe__btn--sm"
+              onClick={() => updatePin({ labelOffset: undefined })}
+              title="Move this pin's label back to its default position"
+            >
               Reset label position
             </button>
           )}
-          <p className="pe__hint pe__hint--muted">Drag a pin&apos;s label on the canvas to place it by hand.</p>
+          <p className="pe__hint pe__hint--muted">
+            Drag a pin&apos;s label on the canvas to place it by hand.
+          </p>
         </>
       )
     }
@@ -4924,7 +5668,11 @@ function SelectionInspector({
     if (hole) {
       title = 'Mounting hole'
       const upd = (p: Partial<MountingHole>): void =>
-        patch({ mountingHoles: (part.mountingHoles ?? []).map((h, i) => (i === selection.index ? { ...h, ...p } : h)) })
+        patch({
+          mountingHoles: (part.mountingHoles ?? []).map((h, i) =>
+            i === selection.index ? { ...h, ...p } : h
+          )
+        })
       body = (
         <div className="pe__row">
           {num('x', hole.x, (v) => upd({ x: v }))}
@@ -4938,7 +5686,9 @@ function SelectionInspector({
     if (mount) {
       title = 'Footprint mount'
       const upd = (p: Partial<PartMount>): void =>
-        patch({ mounts: (part.mounts ?? []).map((m, i) => (i === selection.index ? { ...m, ...p } : m)) })
+        patch({
+          mounts: (part.mounts ?? []).map((m, i) => (i === selection.index ? { ...m, ...p } : m))
+        })
       const ref = mount.ref ? footprintOps.resolveRefPart(mount.ref.lib, mount.ref.part) : null
       const pinCount = (part.headers ?? []).reduce(
         (n, h) => n + h.pins.filter((p) => p.derived === mount.id).length,
@@ -4958,7 +5708,9 @@ function SelectionInspector({
           <div className="pe__field">
             <span>Source board</span>
             <div className="pe__mounts-src">
-              <span className="pe__mounts-srcname">{ref?.name ?? mount.ref?.part ?? '— none —'}</span>
+              <span className="pe__mounts-srcname">
+                {ref?.name ?? mount.ref?.part ?? '— none —'}
+              </span>
               {mount.ref && (
                 <button
                   type="button"
@@ -4976,8 +5728,8 @@ function SelectionInspector({
             <p className="pe__hint">Source board not installed — its pins can’t be re-synced.</p>
           )}
           <p className="pe__hint">
-            Footprint <code>{mount.footprint || '—'}</code> · {pinCount} pins · read-only (edit the source board to
-            change them).
+            Footprint <code>{mount.footprint || '—'}</code> · {pinCount} pins · read-only (edit the
+            source board to change them).
           </p>
           <div className="pe__row">
             {num('x', mount.x, (v) => footprintOps.moveFootprint(mount.id, v, mount.y))}
@@ -4986,7 +5738,11 @@ function SelectionInspector({
               <span>Rotation</span>
               <select
                 value={mount.rotation ?? 0}
-                onChange={(e) => footprintOps.reimprint(mount.id, { rotation: Number(e.target.value) || undefined })}
+                onChange={(e) =>
+                  footprintOps.reimprint(mount.id, {
+                    rotation: Number(e.target.value) || undefined
+                  })
+                }
               >
                 <option value={0}>0°</option>
                 <option value={90}>90°</option>
@@ -5003,20 +5759,32 @@ function SelectionInspector({
     if (btn) {
       title = 'Button'
       const upd = (p: Partial<PartButton>): void =>
-        patch({ buttons: (part.buttons ?? []).map((b, i) => (i === selection.index ? { ...b, ...p } : b)) })
+        patch({
+          buttons: (part.buttons ?? []).map((b, i) => (i === selection.index ? { ...b, ...p } : b))
+        })
       body = (
         <>
           <label className="pe__field">
             <span>Label</span>
-            <input type="text" value={btn.label} onChange={(e) => upd({ label: e.target.value })} placeholder="e.g. BOOT" />
+            <input
+              type="text"
+              value={btn.label}
+              onChange={(e) => upd({ label: e.target.value })}
+              placeholder="e.g. BOOT"
+            />
           </label>
-          <label className="pe__field" title="The GPIO a user button is wired to, so the Blocks pin dropdowns can offer it. Leave blank for BOOT / RESET.">
+          <label
+            className="pe__field"
+            title="The GPIO a user button is wired to, so the Blocks pin dropdowns can offer it. Leave blank for BOOT / RESET."
+          >
             <span>GPIO</span>
             <input
               type="number"
               value={btn.gpio ?? ''}
               placeholder="none"
-              onChange={(e) => upd({ gpio: e.target.value === '' ? undefined : Number(e.target.value) })}
+              onChange={(e) =>
+                upd({ gpio: e.target.value === '' ? undefined : Number(e.target.value) })
+              }
             />
           </label>
           <div className="pe__row">
@@ -5038,10 +5806,19 @@ function SelectionInspector({
               ? 'Power indicator LED'
               : 'Onboard LED'
       const upd = (p: Partial<OnboardLed>): void =>
-        patch({ onboardLeds: (part.onboardLeds ?? []).map((l, i) => (i === selection.index ? { ...l, ...p } : l)) })
+        patch({
+          onboardLeds: (part.onboardLeds ?? []).map((l, i) =>
+            i === selection.index ? { ...l, ...p } : l
+          )
+        })
       const updRgb = (ch: 'r' | 'g' | 'b', v: number | undefined): void =>
         upd({ rgb: { ...(led.rgb ?? {}), [ch]: v } })
-      const gpioField = (label: string, value: number | undefined, on: (v: number | undefined) => void, ph?: string): JSX.Element => (
+      const gpioField = (
+        label: string,
+        value: number | undefined,
+        on: (v: number | undefined) => void,
+        ph?: string
+      ): JSX.Element => (
         <label className="pe__field">
           <span>{label}</span>
           <input
@@ -5057,7 +5834,10 @@ function SelectionInspector({
           <div className="pe__row">
             <label className="pe__field">
               <span>Type</span>
-              <select value={led.kind} onChange={(e) => upd({ kind: e.target.value as OnboardLed['kind'] })}>
+              <select
+                value={led.kind}
+                onChange={(e) => upd({ kind: e.target.value as OnboardLed['kind'] })}
+              >
                 <option value="single">LED</option>
                 <option value="rgb">RGB</option>
                 <option value="neopixel">NeoPixel</option>
@@ -5103,7 +5883,11 @@ function SelectionInspector({
               {gpioField('GPIO', led.gpio, (v) => upd({ gpio: v }))}
               <label className="pe__field">
                 <span>Colour</span>
-                <input type="color" value={led.color ?? '#39d353'} onChange={(e) => upd({ color: e.target.value })} />
+                <input
+                  type="color"
+                  value={led.color ?? '#39d353'}
+                  onChange={(e) => upd({ color: e.target.value })}
+                />
               </label>
             </div>
           )}
@@ -5112,7 +5896,11 @@ function SelectionInspector({
               <div className="pe__row">
                 <label className="pe__field">
                   <span>Colour</span>
-                  <input type="color" value={led.color ?? '#39d353'} onChange={(e) => upd({ color: e.target.value })} />
+                  <input
+                    type="color"
+                    value={led.color ?? '#39d353'}
+                    onChange={(e) => upd({ color: e.target.value })}
+                  />
                 </label>
               </div>
               {/* No GPIO field: nothing drives a power LED. Saying so beats leaving
@@ -5133,7 +5921,9 @@ function SelectionInspector({
                   <input
                     type="number"
                     value={led.rgb?.[ch] ?? ''}
-                    onChange={(e) => updRgb(ch, e.target.value === '' ? undefined : Number(e.target.value))}
+                    onChange={(e) =>
+                      updRgb(ch, e.target.value === '' ? undefined : Number(e.target.value))
+                    }
                   />
                 </label>
               ))}
@@ -5157,7 +5947,11 @@ function SelectionInspector({
     if (conn) {
       title = CONN_KIND_TITLE[conn.kind]
       const upd = (p: Partial<PartConnector>): void =>
-        patch({ connectors: (part.connectors ?? []).map((c, i) => (i === selection.index ? { ...c, ...p } : c)) })
+        patch({
+          connectors: (part.connectors ?? []).map((c, i) =>
+            i === selection.index ? { ...c, ...p } : c
+          )
+        })
       const updPin = (pi: number, p: Partial<PartPin>): void =>
         upd({ pins: conn.pins.map((pp, j) => (j === pi ? { ...pp, ...p } : pp)) })
       const updBus = (pi: number, v: number | undefined): void => {
@@ -5200,7 +5994,11 @@ function SelectionInspector({
                   value={conn.pins.length}
                   onChange={(e) =>
                     upd({
-                      pins: resizeContacts(conn.pins, Number(e.target.value), conn.kind === 'terminal' ? 'T' : 'P')
+                      pins: resizeContacts(
+                        conn.pins,
+                        Number(e.target.value),
+                        conn.kind === 'terminal' ? 'T' : 'P'
+                      )
                     })
                   }
                 />
@@ -5318,7 +6116,11 @@ function SelectionInspector({
                     type="number"
                     value={p.gpio ?? ''}
                     aria-label={`Contact ${pi + 1} GPIO`}
-                    onChange={(e) => updPin(pi, { gpio: e.target.value === '' ? undefined : Number(e.target.value) })}
+                    onChange={(e) =>
+                      updPin(pi, {
+                        gpio: e.target.value === '' ? undefined : Number(e.target.value)
+                      })
+                    }
                   />
                 ) : (
                   <span className="pe__contact-gap" />
@@ -5330,7 +6132,9 @@ function SelectionInspector({
                     value={p.buses?.i2c ?? ''}
                     aria-label={`Contact ${pi + 1} I2C bus`}
                     title="I²C bus number"
-                    onChange={(e) => updBus(pi, e.target.value === '' ? undefined : Number(e.target.value))}
+                    onChange={(e) =>
+                      updBus(pi, e.target.value === '' ? undefined : Number(e.target.value))
+                    }
                   />
                 )}
                 {/* Capabilities, on a second line for `io` contacts only (#677).
@@ -5378,9 +6182,11 @@ function SelectionInspector({
       const upd = (p: Partial<ComponentShape>): void =>
         patch({ shapes: (part.shapes ?? []).map((s, i) => (i === si ? { ...s, ...p } : s)) })
       const used = collectUsedColors(part)
-      const colour = (val: string | undefined, fallback: string, on: (v: string) => void): JSX.Element => (
-        <SwatchPicker value={val} fallback={fallback} used={used} onChange={on} />
-      )
+      const colour = (
+        val: string | undefined,
+        fallback: string,
+        on: (v: string) => void
+      ): JSX.Element => <SwatchPicker value={val} fallback={fallback} used={used} onChange={on} />
       body = (
         <>
           <label className="pe__field">
@@ -5404,7 +6210,13 @@ function SelectionInspector({
             </label>
             <label className="pe__field">
               <span>Width</span>
-              <input type="number" step="0.5" min="0" value={shp.strokeWidth ?? 1} onChange={(e) => upd({ strokeWidth: Number(e.target.value) })} />
+              <input
+                type="number"
+                step="0.5"
+                min="0"
+                value={shp.strokeWidth ?? 1}
+                onChange={(e) => upd({ strokeWidth: Number(e.target.value) })}
+              />
             </label>
           </div>
           <div className="pe__row">
@@ -5412,9 +6224,12 @@ function SelectionInspector({
             {num('y', shp.y, (v) => upd({ y: v }))}
             {/* Size shown in mm (a fraction of the board's real dimensions) so equal
                 w/h is a true square; falls back to the raw fraction with no board size. */}
-            {shp.kind === 'rect' && mmSize('w', shp.w ?? 0.2, part.dimensions?.width, (v) => upd({ w: v }))}
-            {shp.kind === 'rect' && mmSize('h', shp.h ?? 0.15, part.dimensions?.height, (v) => upd({ h: v }))}
-            {shp.kind === 'circle' && mmSize('r', shp.r ?? 0.08, part.dimensions?.width, (v) => upd({ r: v }))}
+            {shp.kind === 'rect' &&
+              mmSize('w', shp.w ?? 0.2, part.dimensions?.width, (v) => upd({ w: v }))}
+            {shp.kind === 'rect' &&
+              mmSize('h', shp.h ?? 0.15, part.dimensions?.height, (v) => upd({ h: v }))}
+            {shp.kind === 'circle' &&
+              mmSize('r', shp.r ?? 0.08, part.dimensions?.width, (v) => upd({ r: v }))}
           </div>
           {shp.kind === 'rect' && (
             <SliderField
@@ -5468,7 +6283,9 @@ function SelectionInspector({
     if (lbl) {
       title = 'Label'
       const upd = (p: Partial<PartLabel>): void =>
-        patch({ labels: (part.labels ?? []).map((l, i) => (i === selection.index ? { ...l, ...p } : l)) })
+        patch({
+          labels: (part.labels ?? []).map((l, i) => (i === selection.index ? { ...l, ...p } : l))
+        })
       body = (
         <>
           <label className="pe__field">
@@ -5517,7 +6334,11 @@ function SelectionInspector({
     if (v) {
       title = `Vertex ${selection.index + 1}`
       const upd = (p: Partial<{ x: number; y: number }>): void =>
-        patch({ polygon: (part.polygon ?? []).map((pt, i) => (i === selection.index ? { ...pt, ...p } : pt)) })
+        patch({
+          polygon: (part.polygon ?? []).map((pt, i) =>
+            i === selection.index ? { ...pt, ...p } : pt
+          )
+        })
       body = (
         <div className="pe__row">
           {num('x', v.x, (val) => upd({ x: val }))}
@@ -5538,7 +6359,14 @@ function SelectionInspector({
           {num('w', layer.w, (v) => setImageLayer({ w: v }))}
           {num('h', layer.h, (v) => setImageLayer({ h: v }))}
         </div>
-        <SliderField label="Opacity" value={layer.opacity ?? 1} min={0.1} max={1} step={0.05} onChange={(v) => setImageLayer({ opacity: v })} />
+        <SliderField
+          label="Opacity"
+          value={layer.opacity ?? 1}
+          min={0.1}
+          max={1}
+          step={0.05}
+          onChange={(v) => setImageLayer({ opacity: v })}
+        />
         <button
           type="button"
           className={`pe__togglebtn${lockImageAspect ? ' is-active' : ''}`}
@@ -5557,7 +6385,12 @@ function SelectionInspector({
     <section className="pe__section pe__section--sel">
       <h3 className="pe__h">
         {title}
-        <button type="button" className="pe__add pe__add--danger" onClick={deleteSelection} title="Delete the selected object">
+        <button
+          type="button"
+          className="pe__add pe__add--danger"
+          onClick={deleteSelection}
+          title="Delete the selected object"
+        >
           Delete
         </button>
       </h3>
@@ -5674,12 +6507,22 @@ function DetailsFields({
     <>
       <label className="pe__field">
         <span>Description</span>
-        <input type="text" value={part.description ?? ''} onChange={(e) => patch({ description: e.target.value })} placeholder="Time-of-flight distance sensor" />
+        <input
+          type="text"
+          value={part.description ?? ''}
+          onChange={(e) => patch({ description: e.target.value })}
+          placeholder="Time-of-flight distance sensor"
+        />
       </label>
       <div className="pe__row">
         <label className="pe__field">
           <span>Manufacturer</span>
-          <input type="text" value={part.manufacturer ?? ''} onChange={(e) => patch({ manufacturer: e.target.value })} placeholder="Pimoroni" />
+          <input
+            type="text"
+            value={part.manufacturer ?? ''}
+            onChange={(e) => patch({ manufacturer: e.target.value })}
+            placeholder="Pimoroni"
+          />
         </label>
         <label className="pe__field">
           <span>Family</span>
@@ -5707,14 +6550,21 @@ function DetailsFields({
           onChange={(e) => patch({ family: e.target.checked ? 'Microcontroller' : '' })}
         />
         <span>
-          This part is a <strong>microcontroller board</strong> — it appears in the Board Viewer&rsquo;s board selector.
+          This part is a <strong>microcontroller board</strong> — it appears in the Board
+          Viewer&rsquo;s board selector.
         </span>
       </label>
-      <TagsField tags={part.tags ?? []} onChange={(tags) => patch({ tags: tags.length ? tags : undefined })} />
+      <TagsField
+        tags={part.tags ?? []}
+        onChange={(tags) => patch({ tags: tags.length ? tags : undefined })}
+      />
       <div className="pe__row">
         <label className="pe__field">
           <span>Package</span>
-          <select value={part.package ?? 'THT'} onChange={(e) => patch({ package: e.target.value as PartDefinition['package'] })}>
+          <select
+            value={part.package ?? 'THT'}
+            onChange={(e) => patch({ package: e.target.value as PartDefinition['package'] })}
+          >
             {PACKAGES.map((p) => (
               <option key={p} value={p}>
                 {p}
@@ -5724,21 +6574,41 @@ function DetailsFields({
         </label>
         <label className="pe__field">
           <span>Pin spacing (mm)</span>
-          <input type="number" step="0.01" value={part.pinSpacing ?? 2.54} onChange={(e) => patch({ pinSpacing: Number(e.target.value) || 2.54 })} />
+          <input
+            type="number"
+            step="0.01"
+            value={part.pinSpacing ?? 2.54}
+            onChange={(e) => patch({ pinSpacing: Number(e.target.value) || 2.54 })}
+          />
         </label>
       </div>
       <div className="pe__row">
         <label className="pe__field">
           <span>Voltage</span>
-          <input type="text" value={part.voltage ?? ''} onChange={(e) => patch({ voltage: e.target.value })} placeholder="3.3V" />
+          <input
+            type="text"
+            value={part.voltage ?? ''}
+            onChange={(e) => patch({ voltage: e.target.value })}
+            placeholder="3.3V"
+          />
         </label>
         <label className="pe__field">
           <span>Part #</span>
-          <input type="text" value={part.partNumber ?? ''} onChange={(e) => patch({ partNumber: e.target.value })} placeholder="SC0918" />
+          <input
+            type="text"
+            value={part.partNumber ?? ''}
+            onChange={(e) => patch({ partNumber: e.target.value })}
+            placeholder="SC0918"
+          />
         </label>
         <label className="pe__field">
           <span>Version</span>
-          <input type="text" value={part.version ?? ''} onChange={(e) => patch({ version: e.target.value })} placeholder="1.0.0" />
+          <input
+            type="text"
+            value={part.version ?? ''}
+            onChange={(e) => patch({ version: e.target.value })}
+            placeholder="1.0.0"
+          />
         </label>
       </div>
 
@@ -5773,14 +6643,17 @@ function DetailsFields({
 
       <h4 className="pe__subh">Mini-help (markdown)</h4>
       <p className="pe__hint">
-        Bundled <strong>offline</strong> help — a quick overview, how to use it, and links. Shown in the Board View&rsquo;s
-        help panel when this part is placed. Plain markdown; saved as <code>help.md</code> alongside the part.
+        Bundled <strong>offline</strong> help — a quick overview, how to use it, and links. Shown in
+        the Board View&rsquo;s help panel when this part is placed. Plain markdown; saved as{' '}
+        <code>help.md</code> alongside the part.
       </p>
       <textarea
         className="pe__help-edit"
         value={part.helpText ?? ''}
         onChange={(e) => patch({ helpText: e.target.value })}
-        placeholder={'## Overview\n\nWhat this board is and does.\n\n## Using it\n\n- how to wire it\n- example code\n\n## Links\n\n- [Datasheet](https://…)'}
+        placeholder={
+          '## Overview\n\nWhat this board is and does.\n\n## Using it\n\n- how to wire it\n- example code\n\n## Links\n\n- [Datasheet](https://…)'
+        }
         rows={8}
         spellCheck={false}
       />
@@ -5799,9 +6672,30 @@ function DetailsFields({
       </h4>
       {propRows.map(([k, v], i) => (
         <div className="pe__row pe__subitem" key={i}>
-          <input className="pe__grow" type="text" value={k} placeholder="key" onChange={(e) => setProps(propRows.map((p, j) => (j === i ? [e.target.value, p[1]] : p)))} />
-          <input className="pe__grow" type="text" value={v} placeholder="value" onChange={(e) => setProps(propRows.map((p, j) => (j === i ? [p[0], e.target.value] : p)))} />
-          <button type="button" className="pe__icon pe__icon--danger" onClick={() => setProps(propRows.filter((_, j) => j !== i))} title="Delete property">
+          <input
+            className="pe__grow"
+            type="text"
+            value={k}
+            placeholder="key"
+            onChange={(e) =>
+              setProps(propRows.map((p, j) => (j === i ? [e.target.value, p[1]] : p)))
+            }
+          />
+          <input
+            className="pe__grow"
+            type="text"
+            value={v}
+            placeholder="value"
+            onChange={(e) =>
+              setProps(propRows.map((p, j) => (j === i ? [p[0], e.target.value] : p)))
+            }
+          />
+          <button
+            type="button"
+            className="pe__icon pe__icon--danger"
+            onClick={() => setProps(propRows.filter((_, j) => j !== i))}
+            title="Delete property"
+          >
             ✕
           </button>
         </div>
@@ -5819,7 +6713,8 @@ function DetailsFields({
       </h4>
       <p className="pe__hint">
         Where this part (a foot or wheel) touches the floor, in its own frame. Travels with the part
-        across projects and feeds the balance support-polygon when it&rsquo;s placed on a robot (#569).
+        across projects and feeds the balance support-polygon when it&rsquo;s placed on a robot
+        (#569).
       </p>
       {(part.contacts ?? []).map((pt, i) => (
         <div className="pe__row pe__subitem" key={i}>
@@ -5873,7 +6768,10 @@ function SchematicPanels({
     ? part.schematic.pins.map((sp) => ({ name: sp.pin, side: sp.side, order: sp.order }))
     : resolvedPins(part).map((rp) => ({ name: rp.pin.name, side: rp.edge, order: rp.pi }))
 
-  const setMapping = (index: number, p: Partial<{ side: PartHeader['edge']; order: number }>): void => {
+  const setMapping = (
+    index: number,
+    p: Partial<{ side: PartHeader['edge']; order: number }>
+  ): void => {
     const next = rows.map((row, i) => (i === index ? { ...row, ...p } : row))
     patch({
       schematic: {
@@ -5888,19 +6786,24 @@ function SchematicPanels({
       <section className="pe__section">
         <h3 className="pe__h">Schematic</h3>
         <p className="pe__hint">
-          Define the pins in the Breadboard view, then place each on a side of the symbol. Connect pads ↔ pins
-          with the table below; the symbol updates live on the right.
+          Define the pins in the Breadboard view, then place each on a side of the symbol. Connect
+          pads ↔ pins with the table below; the symbol updates live on the right.
         </p>
       </section>
       <section className="pe__section">
         <h3 className="pe__h">Pad ↔ pin table</h3>
-        {rows.length === 0 && <p className="pe__hint">No pins yet — add some in the Breadboard view.</p>}
+        {rows.length === 0 && (
+          <p className="pe__hint">No pins yet — add some in the Breadboard view.</p>
+        )}
         {rows.map((row, i) => (
           <div className="pe__row pe__subitem" key={i}>
             <span className="pe__grow pe__padname">{row.name}</span>
             <label className="pe__num">
               <span>side</span>
-              <select value={row.side} onChange={(e) => setMapping(i, { side: e.target.value as PartHeader['edge'] })}>
+              <select
+                value={row.side}
+                onChange={(e) => setMapping(i, { side: e.target.value as PartHeader['edge'] })}
+              >
                 {PART_EDGES.map((edge) => (
                   <option key={edge} value={edge}>
                     {edge}
@@ -5910,7 +6813,11 @@ function SchematicPanels({
             </label>
             <label className="pe__num">
               <span>order</span>
-              <input type="number" value={row.order} onChange={(e) => setMapping(i, { order: Number(e.target.value) || 0 })} />
+              <input
+                type="number"
+                value={row.order}
+                onChange={(e) => setMapping(i, { order: Number(e.target.value) || 0 })}
+              />
             </label>
           </div>
         ))}
@@ -5923,7 +6830,11 @@ function SchematicPanels({
 
 /** The three axes, in the order the orientation controls list them. */
 const MESH_AXES: { axis: MeshAxis; label: string; hint: string }[] = [
-  { axis: 'x', label: 'X', hint: 'Tip forward / back — the usual fix for a model standing on its face' },
+  {
+    axis: 'x',
+    label: 'X',
+    hint: 'Tip forward / back — the usual fix for a model standing on its face'
+  },
   { axis: 'y', label: 'Y', hint: 'Roll left / right — the usual fix for one lying on its side' },
   { axis: 'z', label: 'Z', hint: 'Spin about the up axis — turn the board to face the right way' }
 ]
@@ -6022,7 +6933,10 @@ function ModelView({
       return
     }
     if (!part.id?.trim()) {
-      onNotify({ kind: 'error', text: 'Give the part an id first — the model is copied into its folder.' })
+      onNotify({
+        kind: 'error',
+        text: 'Give the part an id first — the model is copied into its folder.'
+      })
       return
     }
     setBusy(true)
@@ -6047,7 +6961,9 @@ function ModelView({
           ? inferMeshUnits(res.maxDim)
           : undefined
       patch(units ? { mesh: res.filename, meshUnits: units } : { mesh: res.filename })
-      const sized = units ? ` It measures ${units === 'mm' ? 'millimetres' : 'metres'} — change that under Units if it looks wrong.` : ''
+      const sized = units
+        ? ` It measures ${units === 'mm' ? 'millimetres' : 'metres'} — change that under Units if it looks wrong.`
+        : ''
       onNotify({
         kind: 'ok',
         text: res.reused
@@ -6086,7 +7002,10 @@ function ModelView({
   const snap = (): void => {
     const bounds = measured?.boundsMm
     if (!bounds) {
-      onNotify({ kind: 'error', text: 'Snapping needs the model measured — wait for the 3-D view to load it.' })
+      onNotify({
+        kind: 'error',
+        text: 'Snapping needs the model measured — wait for the 3-D view to load it.'
+      })
       return
     }
     patch({ meshOffset: snapOffsetFor(bounds, anchor) })
@@ -6118,7 +7037,12 @@ function ModelView({
                 <span className="pe__grow pe__padname">{part.mesh}</span>
               </div>
               <div className="pe__row">
-                <button type="button" className="pe__btn" disabled={busy} onClick={() => void link(true)}>
+                <button
+                  type="button"
+                  className="pe__btn"
+                  disabled={busy}
+                  onClick={() => void link(true)}
+                >
                   Replace…
                 </button>
                 <button type="button" className="pe__btn" disabled={busy} onClick={unlink}>
@@ -6133,11 +7057,21 @@ function ModelView({
                 </p>
               )}
             </>
+          ) : IS_WEB ? (
+            <>
+              {/* No parts folder on the web to copy a model into, so instead of
+                  a dead end: send it to the parts catalogue, for everyone. */}
+              <p className="pe__hint">
+                Have a model of this board? Send it to the parts catalogue and it&apos;s added for
+                everyone.
+              </p>
+              <SuggestDetail part={part} item={MODEL_ITEM} />
+            </>
           ) : (
             <>
               <p className="pe__hint">
-                No model linked. Picking one <strong>copies it into this part’s own folder</strong>, so the
-                model travels with the part when it is zipped, committed or published.
+                No model linked. Picking one <strong>copies it into this part’s own folder</strong>,
+                so the model travels with the part when it is zipped, committed or published.
               </p>
               <div className="pe__row">
                 <button
@@ -6162,7 +7096,8 @@ function ModelView({
                 value={part.meshScale !== undefined ? 'custom' : (part.meshUnits ?? 'auto')}
                 onChange={(e) => {
                   const v = e.target.value
-                  if (v === 'custom') patch({ meshScale: part.meshScale ?? 0.001, meshUnits: undefined })
+                  if (v === 'custom')
+                    patch({ meshScale: part.meshScale ?? 0.001, meshUnits: undefined })
                   else if (v === 'mm' || v === 'm') patch({ meshUnits: v, meshScale: undefined })
                   else patch({ meshUnits: undefined, meshScale: undefined })
                 }}
@@ -6217,9 +7152,9 @@ function ModelView({
         <section className="pe__section">
           <h3 className="pe__h">Orientation</h3>
           <p className="pe__hint">
-            Snakie’s convention is <strong>Z up</strong>, board flat in X/Y, underside resting on the grid.
-            Turn the model until it sits that way. Your file is never rewritten — the rotation is stored on
-            the part and applied everywhere the model is used.
+            Snakie’s convention is <strong>Z up</strong>, board flat in X/Y, underside resting on
+            the grid. Turn the model until it sits that way. Your file is never rewritten — the
+            rotation is stored on the part and applied everywhere the model is used.
           </p>
           {MESH_AXES.map(({ axis, label, hint }) => (
             <div className="pe__row pe__subitem" key={axis} title={hint}>
@@ -6272,9 +7207,9 @@ function ModelView({
         <section className="pe__section">
           <h3 className="pe__h">Position</h3>
           <p className="pe__hint">
-            An STL’s origin is wherever the exporter left it — often a corner of the build plate. Move the
-            model until it sits where the part needs it. The offset is applied <strong>after</strong> the
-            rotation, so a nudge always travels along the axis you press.
+            An STL’s origin is wherever the exporter left it — often a corner of the build plate.
+            Move the model until it sits where the part needs it. The offset is applied{' '}
+            <strong>after</strong> the rotation, so a nudge always travels along the axis you press.
           </p>
 
           <div className="pe__row pe__subitem">
@@ -6331,14 +7266,19 @@ function ModelView({
           ))}
 
           <p className="pe__hint">
-            Or pick the feature that belongs at the origin — one end of each axis, or its middle. Three
-            picks name any <strong>corner</strong>, <strong>edge</strong>, <strong>face</strong> or the{' '}
-            <strong>centre</strong>. Snakie does the arithmetic; it never guesses which one you meant.
+            Or pick the feature that belongs at the origin — one end of each axis, or its middle.
+            Three picks name any <strong>corner</strong>, <strong>edge</strong>,{' '}
+            <strong>face</strong> or the <strong>centre</strong>. Snakie does the arithmetic; it
+            never guesses which one you meant.
           </p>
           {MESH_MOVE_AXES.map(({ axis, label }) => (
             <div className="pe__row pe__subitem" key={`anchor-${axis}`}>
               <span className="pe__padname">{label}</span>
-              <div className="pe__meshsteps" role="group" aria-label={`Which end of ${label} snaps`}>
+              <div
+                className="pe__meshsteps"
+                role="group"
+                aria-label={`Which end of ${label} snaps`}
+              >
                 {ANCHOR_PICKS.map(({ value, label: pick }) => {
                   const on = anchor[OFFSET_AXIS_INDEX[axis]] === value
                   return (

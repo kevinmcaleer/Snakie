@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   WEB_AI_ORIGINS,
+  webGithubOrigins,
   WEB_CONNECT_ORIGINS,
   webCanFetch,
   webConnectSrc,
@@ -61,11 +62,12 @@ describe('where a web page may fetch from', () => {
     const directive = webConnectSrc()
     expect(directive.startsWith("connect-src 'self' ")).toBe(true)
     // (plus the AI providers Ask AI calls with the person's own key, #1407,
-    // which are not download sources).
+    // and GitHub for sending part fixes, #1441: neither is a download source).
     expect(directive.split(' ').slice(1)).toEqual([
       "'self'",
       ...WEB_CONNECT_ORIGINS,
-      ...WEB_AI_ORIGINS
+      ...WEB_AI_ORIGINS,
+      ...webGithubOrigins()
     ])
     for (const origin of WEB_AI_ORIGINS) expect(webCanFetch(`${origin}/x`)).toBe(false)
   })
@@ -250,7 +252,10 @@ describe('the web packages API', () => {
   it('honours an explicit install target', async () => {
     const device = fakeDevice()
     stubWindow(device)
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('x = 1\n', { status: 200 })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('x = 1\n', { status: 200 }))
+    )
     const api = createWebPackagesApi()
     const install = api.install as (
       name: string,
@@ -283,7 +288,10 @@ describe('the web packages API', () => {
   it('carries the advanced-option notes the desktop carries', async () => {
     const device = fakeDevice()
     stubWindow(device)
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('x = 1\n', { status: 200 })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('x = 1\n', { status: 200 }))
+    )
     const api = createWebPackagesApi()
     const install = api.install as (
       name: string,

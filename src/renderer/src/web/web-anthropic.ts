@@ -71,9 +71,7 @@ async function failure(res: Response): Promise<Error> {
   } catch {
     /* no body */
   }
-  return new Error(
-    `Anthropic request failed (HTTP ${res.status})${detail ? `: ${detail}` : ''}`
-  )
+  return new Error(`Anthropic request failed (HTTP ${res.status})${detail ? `: ${detail}` : ''}`)
 }
 
 /** The stop reason a chunk of the event stream carries, if any. (pure) */

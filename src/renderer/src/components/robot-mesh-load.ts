@@ -81,6 +81,24 @@ export async function loadStlGeometry(
 }
 
 /**
+ * Load a mesh someone has only just picked or linked — bytes in memory, not a
+ * file in a part's folder — so it can be previewed before it is sent anywhere
+ * (helping finish a part on the web, where there is no folder). `name` only
+ * decides the kind, by its extension.
+ */
+export function meshObjectFromBytes(name: string, bytes: ArrayBuffer): THREE.Object3D | null {
+  try {
+    const kind = meshKind(name)
+    if (kind === 'stl') return new THREE.Mesh(new STLLoader().parse(bytes), neutralMaterial())
+    if (kind === 'dae')
+      return new ColladaLoader().parse(new TextDecoder().decode(bytes), '')?.scene ?? null
+    return null
+  } catch {
+    return null
+  }
+}
+
+/**
  * The largest span of the mesh at `path`, or `undefined` when it can't be
  * measured — a kind we don't parse, or an unreadable/undecodable file. Feed the
  * result to `meshImportScale(…, span)`, which turns it into a scale; `undefined`
