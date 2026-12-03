@@ -198,7 +198,6 @@
 
 /* The Welcome tab in the strip. */
 .editor-tab--welcome .editor-tab__label,
-.editor-tab--learn .editor-tab__label,
 .editor-tab--help .editor-tab__label {
   font-family: var(--font-ui);
   font-weight: 600;
@@ -208,7 +207,6 @@
 }
 
 .editor-tab--welcome svg,
-.editor-tab--learn svg,
 .editor-tab--help svg {
   color: var(--green);
 }

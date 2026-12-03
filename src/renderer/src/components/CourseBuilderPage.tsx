@@ -32,7 +32,7 @@ import './CourseBuilderPage.css'
 
 type Pane = 'lessons' | 'write' | 'preview'
 
-export function CourseBuilderPage({ onClose, inTab }: { onClose: () => void; inTab?: boolean }): JSX.Element | null {
+export function CourseBuilderPage({ onClose }: { onClose: () => void }): JSX.Element | null {
   const b = useCourseBuilder()
   const compact = useViewportSize() !== 'wide'
   const [pane, setPane] = useState<Pane>('write')
@@ -48,7 +48,7 @@ export function CourseBuilderPage({ onClose, inTab }: { onClose: () => void; inT
   return (
     <div className="cbp" role="region" aria-label={`Course builder: ${b.open.title}`} data-pane={compact ? pane : undefined}>
       <div className="cbp__bar">
-        {!inTab && <LearnBack onClose={onClose} />}
+        <LearnBack onClose={onClose} />
         {compact ? (
           <span className="cbp__tabs" role="tablist" aria-label="Builder">
             {(['lessons', 'write', 'preview'] as const).map((p) => (
