@@ -15,7 +15,7 @@ import { MenuItem, PopMenu } from './CourseBuilderPanel'
 import { ICopy, IHat, IPlus, IZip } from './course-icons'
 import './CourseBuilder.css'
 
-async function readCourseZip(): Promise<ReturnType<typeof courseFromZip> | { error: string } | null> {
+export async function readCourseZip(): Promise<ReturnType<typeof courseFromZip> | { error: string } | null> {
   const f = await pickFile('.zip,application/zip')
   if (!f) return null
   try {

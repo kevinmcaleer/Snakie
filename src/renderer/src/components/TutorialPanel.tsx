@@ -2,12 +2,13 @@
  * TUTORIAL panel (#479) — the Learn view in the left sidebar.
  * =============================================================================
  *
- * The whole tutorial experience, docked in the activity-bar "Learn" view (no more
- * floating dialog / full-window overlay). Three states, driven by the tutorials
- * store:
- *   - no course chosen  → the course GALLERY (tiles grouped by track)
- *   - a course, splash  → the intro SPLASH card
+ * The lesson side of Learn, docked in the activity-bar "Learn" view. The course
+ * gallery and a course's splash moved to the full-screen {@link LearnPage}
+ * (#1560), which AppShell shows over the workspace whenever Learn is open and
+ * no lesson is; starting a lesson folds Learn back into this panel:
  *   - a course, lesson  → the LESSON, one step at a time ({@link LessonView}, #1416)
+ *   - the course builder (#1422)
+ * This panel also keeps the address bar in step with the lesson (#483).
  *
  * Seeding the starter code moved to {@link LessonSeeder}, mounted in the shell,
  * so it also happens when a phone reads the lesson in the bottom sheet.
@@ -15,24 +16,15 @@
 import { useEffect, useRef } from 'react'
 import { useTutorials } from '../store/tutorials'
 import { formatCourseLink, parseCourseLink, resolveLessonIndex } from '../lib/course-link'
-import { DemoProjectCard } from './DemoProjectCard'
-import { BlocksStarterCard } from './BlocksStarterCard'
 import { LessonView } from './LessonView'
 import { CourseBuilderPanel } from './CourseBuilderPanel'
-import { OpenCourseZipButton, TeacherCoursesCard } from './TeacherCoursesCard'
 import { useCourseBuilder } from '../store/course-builder'
-import type { CourseTrack } from '../lib/courses'
-import { CourseIcon } from './ui-icons'
+import { openLearnPanel } from '../lib/course-actions'
 import './Tutorials.css'
-
-const TRACK_LABEL: Record<CourseTrack, string> = {
-  beginner: 'Start here',
-  robotics: 'Robotics on the breadboard',
-  urdf: 'Build a robot in 3-D'
-}
+import './LearnPage.css'
 
 export function TutorialPanel(): JSX.Element {
-  const { courses, course, lessonIndex, progress, openCourse, start, goto, close } = useTutorials()
+  const { courses, course, lessonIndex, openCourse } = useTutorials()
   const builder = useCourseBuilder()
 
   // Keep the URL in step with where the user is, so the address bar is always a
@@ -82,99 +74,19 @@ export function TutorialPanel(): JSX.Element {
   // ── The course builder (#1422), unless previewing as a pupil ─────────────
   if (builder.open && !builder.previewing) return <CourseBuilderPanel />
 
-  // ── Gallery: pick a course ────────────────────────────────────────────────
-  if (!course) {
-    const tracks: CourseTrack[] = ['beginner', 'robotics', 'urdf']
+  // ── Not in a lesson: Learn is the full-screen page (#1560) ───────────────
+  // The gallery and a course's splash live on {@link LearnPage}, over the
+  // workspace. This panel only shows them for a moment while that opens.
+  if (lessonIndex < 0) {
     return (
-      <div className="tp">
-        <div className="tp__intro">
-          <h1 className="tp__title">Learn Snakie</h1>
-          <p className="tp__sub">Pick a project and follow along — each runs on the simulator, no hardware needed.</p>
-        </div>
-        {/* A working robot before any lesson: the fastest way to see that the
-            three workspaces are one project (#483). */}
-        {/* Blocks before the robot: the on-ramp is the first thing a beginner
-            should meet, and it needs no hardware at all (#1016). */}
-        <BlocksStarterCard />
-        <DemoProjectCard />
-        {courses.length === 0 && <p className="tp__empty">No tutorials are bundled in this build yet.</p>}
-        {tracks.map((t) => {
-          const list = courses.filter((c) => c.track === t)
-          if (!list.length) return null
-          return (
-            <section key={t} className="tp__section">
-              <h2 className="tp__section-title">{TRACK_LABEL[t]}</h2>
-              <div className="tp__grid">
-                {list.map((c) => (
-                  <button
-                    key={c.id}
-                    className="tp__card"
-                    style={{ '--accent': c.accent } as React.CSSProperties}
-                    onClick={() => openCourse(c)}
-                  >
-                    <span className="tp__card-emoji" aria-hidden>
-                      <CourseIcon emoji={c.emoji} size={30} />
-                    </span>
-                    <span className="tp__card-body">
-                      <span className="tp__card-title">{c.title}</span>
-                      <span className="tp__card-desc">{c.description}</span>
-                      <span className="tp__card-meta">{c.lessons.length} lessons</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )
-        })}
-        {/* A course a teacher shared as a zip (#1428), then the builder (#1422). */}
-        <OpenCourseZipButton />
-        <TeacherCoursesCard />
+      <div className="tp tp--behind">
+        <p>Learn opens full screen. Start a lesson and it sits here, beside your code.</p>
+        <button type="button" className="lp__link" onClick={openLearnPanel}>
+          Show Learn
+        </button>
       </div>
     )
   }
 
-  // ── A lesson: one step at a time (#1416) ──────────────────────────────────
-  if (lessonIndex >= 0) return <LessonView variant="panel" />
-
-  // ── A course is open: its splash ──────────────────────────────────────────
-  const accent = { '--accent': course.accent } as React.CSSProperties
-  const resumeAt = progress.lesson > 0 || progress.step > 0 ? progress.lesson : -1
-
-  return (
-    <div className="tp" style={accent}>
-      <header className="tp__bar">
-        <span className="tp__bar-emoji" aria-hidden>
-          {course.emoji}
-        </span>
-        <span className="tp__bar-title">{course.title}</span>
-        <button className="tp__all" onClick={close} title="All tutorials" aria-label="Back to all tutorials">
-          ☰ All
-        </button>
-      </header>
-
-      {lessonIndex === -1 ? (
-        <div className="tp__splash">
-          <div className="tp__splash-emoji" aria-hidden>
-            {course.emoji}
-          </div>
-          <h2 className="tp__splash-title">{course.title}</h2>
-          <p className="tp__splash-desc">{course.description}</p>
-          <p className="tp__splash-meta">{course.lessons.length} lessons</p>
-          <ol className="tp__toc" aria-label="Lessons in this course">
-            {course.lessons.map((l, i) => (
-              <li key={i}>
-                <button className="tp__toc-item" onClick={() => goto(i)}>
-                  <span className="tp__toc-num">{i + 1}</span>
-                  <span className="tp__toc-name">{l.title}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <button className="tp__start" onClick={start}>
-            {resumeAt >= 0 ? `Carry on: lesson ${resumeAt + 1} →` : 'Start →'}
-          </button>
-        </div>
-      ) : null}
-    </div>
-  )
+  return <LessonView variant="panel" />
 }

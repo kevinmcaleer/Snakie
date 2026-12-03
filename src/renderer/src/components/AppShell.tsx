@@ -138,6 +138,7 @@ import { BoardLibChip, type BoardLibOffer } from './BoardLibChip'
 import { PARTS_CHANGED_EVENT } from './PartsPanel'
 import { isElectron, isMac as platformIsMac } from '../lib/platform'
 import { TutorialPanel } from './TutorialPanel'
+import { LearnPage } from './LearnPage'
 import {
   requiredPartModules,
   missingImports as computeMissingImports,
@@ -673,6 +674,16 @@ export function AppShell(): JSX.Element {
   // the layout: it is a reading position, not a preference.
   const builder = useCourseBuilder()
   const lessonWriting = builder.tabFocused && !!builder.lesson
+  // Learn is a full-screen page over the workspace whenever it is open and no
+  // lesson is (#1560): the course list and a course's splash get room, and
+  // starting a lesson folds Learn back into the side panel beside the code.
+  const learnShown = activityView === 'learn' && (soloWorkspace ? soloLessonOpen : !filesCollapsed)
+  const learnFull = learnShown && tutorials.lessonIndex < 0 && !(builder.open && !builder.previewing)
+  const closeLearn = useCallback((): void => {
+    if (soloRef.current) layout.setCollapsed('files', true)
+    else filesRef.current?.collapse()
+    setMenuOpen(false)
+  }, [layout])
   const lessonWritingRef = useRef(lessonWriting)
   lessonWritingRef.current = lessonWriting
   const shellBeforeWriting = useRef<boolean | null>(null)
@@ -750,6 +761,11 @@ export function AppShell(): JSX.Element {
   const phoneRef = useRef(phone)
   phoneRef.current = phone
   const [menuOpen, setMenuOpen] = useState(false)
+  // The full-screen Learn page (#1560) is the whole view on a phone: put the
+  // menu rail away so it doesn't sit over the page's left edge.
+  useEffect(() => {
+    if (learnFull) setMenuOpen(false)
+  }, [learnFull])
   setMenuOpenRef.current = setMenuOpen
   useEffect(() => {
     if (!phone) setMenuOpen(false)
@@ -2715,6 +2731,7 @@ export function AppShell(): JSX.Element {
               )}
             </div>
           )}
+          {learnFull && <LearnPage onClose={closeLearn} />}
         </div>
 
       </div>

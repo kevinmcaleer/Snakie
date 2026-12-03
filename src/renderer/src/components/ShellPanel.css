@@ -240,7 +240,7 @@
 
 /* "Tips are hidden while you learn" (#1558). The console is dark in both skins. */
 .problems__hint--tips {
-  padding: 0.45rem 0.6rem;
+  padding: 8px;
   color: var(--con-ink2);
 }
 

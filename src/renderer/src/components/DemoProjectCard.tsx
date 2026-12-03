@@ -23,7 +23,7 @@ import { reporter } from '../lib/report-error'
  * and refuses to write over an existing `servo-arm` folder. A demo that silently
  * ate someone's work would be a poor introduction.
  */
-export function DemoProjectCard(): JSX.Element {
+export function useDemoProject(): { open: () => Promise<void>; busy: boolean; error: string | null } {
   const { openFolderPath, openFile } = useWorkspace()
   const { switchWorkspace } = useWorkspaceLayout()
   const [busy, setBusy] = useState(false)
@@ -61,6 +61,11 @@ export function DemoProjectCard(): JSX.Element {
     }
   }, [openFolderPath, openFile, switchWorkspace])
 
+  return { open, busy, error }
+}
+
+export function DemoProjectCard(): JSX.Element {
+  const { open, busy, error } = useDemoProject()
   return (
     <section className="tp__section">
       <h2 className="tp__section-title">Start with a working robot</h2>

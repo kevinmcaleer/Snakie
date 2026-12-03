@@ -20,7 +20,11 @@ import './BlocksStarterCard.css'
  * the user pressed a button labelled "draw a square in blocks", so the blocks
  * workspace is what they asked for.
  */
-export function BlocksStarterCard(): JSX.Element {
+export function useBlocksStarter(): {
+  start: (name: string, workspace: unknown) => void
+  busy: string | null
+  error: string | null
+} {
   const { openBuffer } = useWorkspace()
   const { switchWorkspace } = useWorkspaceLayout()
   const [busy, setBusy] = useState<string | null>(null)
@@ -47,7 +51,11 @@ export function BlocksStarterCard(): JSX.Element {
     },
     [busy, openBuffer, switchWorkspace]
   )
+  return { start, busy, error }
+}
 
+export function BlocksStarterCard(): JSX.Element {
+  const { start, busy, error } = useBlocksStarter()
   return (
     <section className="blocks-starter-card" aria-label="Start with blocks">
       <div className="blocks-starter-card__head">

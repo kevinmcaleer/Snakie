@@ -1,0 +1,276 @@
+/* The full-screen Learn page (#1560). Flat: no gradients, a shadow only on the
+   floating menu; green = press me, the chosen goal chip is the calm --sel chip. */
+
+:root {
+  --lp-fs-display: 28px;
+  --lp-fs-display-sm: 24px;
+  --lp-fs-h2: 17px;
+  --lp-fs-lg: 15.5px;
+  --lp-fs-sub: 15px;
+  --lp-fs-md: 14px;
+  --lp-fs-body: 13.5px;
+  --lp-fs-sm: 12.5px;
+  --lp-fs-xs: 12px;
+  --lp-fs-icon: 26px;
+  --lp-fs-icon-xl: 44px;
+}
+
+.lp {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+
+.lp__wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+.lp__wrap--narrow { max-width: 760px; }
+
+.lp__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.lp__grow { flex: 1; min-width: 0; }
+.lp__title { margin: 0; font-size: var(--lp-fs-display); font-weight: 700; letter-spacing: -0.01em; }
+.lp__sub { margin: 8px 0 0; color: var(--txt2); font-size: var(--lp-fs-sub); }
+
+.lp__search {
+  width: min(300px, 40vw);
+  min-height: var(--d-control-h, 36px);
+  padding: 0 12px;
+  border: 1px solid var(--border-control, var(--border));
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--lp-fs-md);
+}
+.lp__close {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--txt2);
+  cursor: pointer;
+}
+.lp__close:hover { background: var(--panel2); color: var(--text); }
+
+.lp__section { margin-top: 28px; }
+.lp__h2 { margin: 0; font-size: var(--lp-fs-h2); font-weight: 700; }
+.lp__h2sub { margin: 4px 0 12px; color: var(--txt2); font-size: var(--lp-fs-body); }
+
+.lp__chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.lp__chip {
+  min-height: 34px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--lp-fs-body);
+  cursor: pointer;
+}
+.lp__chip:hover { border-color: var(--sel-ring); }
+.lp__chip[aria-pressed='true'] {
+  background: var(--sel);
+  color: var(--sel-ink);
+  border-color: var(--sel-ring);
+  font-weight: 600;
+}
+
+.lp__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+}
+.lp__teach {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.lp__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.lp__course { cursor: pointer; }
+.lp__course:hover { border-color: var(--accent, var(--sel-ring)); }
+.lp__card-ic { font-size: var(--lp-fs-icon); line-height: 1; }
+.lp__card-title { font-size: var(--lp-fs-lg); font-weight: 700; }
+.lp__card-desc { margin: 0; color: var(--txt2); font-size: var(--lp-fs-body); line-height: 1.45; }
+.lp__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--txt3);
+  font-size: var(--lp-fs-sm);
+}
+.lp__tag {
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--panel2);
+  color: var(--txt2);
+  font-size: var(--lp-fs-xs);
+  font-weight: 600;
+}
+.lp__bar {
+  display: inline-block;
+  width: 70px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel2);
+  overflow: hidden;
+}
+.lp__bar i { display: block; height: 100%; background: var(--success); }
+
+.lp__resume {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.lp__row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.lp__row--wrap { flex-wrap: wrap; margin-top: 8px; }
+.lp__hat { color: var(--txt2); display: grid; }
+.lp__flag {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--greenpill);
+  color: var(--greentext);
+  font-size: var(--lp-fs-sm);
+  font-weight: 600;
+}
+.lp__flag--all { background: var(--panel2); color: var(--txt2); }
+.lp__dots { display: flex; gap: 4px; }
+.lp__dots i { width: 18px; height: 5px; border-radius: 3px; background: var(--panel2); }
+.lp__dots i.on { background: var(--success); }
+.lp__new { border-style: dashed; }
+.lp__links { font-size: var(--lp-fs-body); color: var(--txt3); }
+
+.lp__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--d-control-h, 36px);
+  padding: 0 16px;
+  border: 1px solid var(--border-control, var(--border));
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--lp-fs-md);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lp__btn:hover { border-color: var(--sel-ring); }
+.lp__btn--sm { min-height: 30px; padding: 0 12px; font-size: var(--lp-fs-sm); }
+.lp__btn--go { background: var(--green); border-color: var(--green); color: var(--fl-on-primary); }
+.lp__btn--go:hover { border-color: var(--green); filter: brightness(1.06); }
+
+.lp__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--greentext);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lp__link:hover { text-decoration: underline; }
+
+.lp__empty { color: var(--txt2); font-size: var(--lp-fs-md); }
+.lp__err { margin: 4px 0 0; color: var(--danger-ink); font-size: var(--lp-fs-sm); }
+.lp__note { margin-left: 12px; color: var(--txt2); }
+
+.lp__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--txt2);
+  font-size: var(--lp-fs-body);
+}
+.lp__foot code { font-family: var(--font-mono); font-size: var(--lp-fs-sm); }
+
+/* A course's splash */
+.lp__splash { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.lp__splash-ic { font-size: var(--lp-fs-icon-xl); line-height: 1; margin-bottom: 8px; }
+.lp__start { margin: 16px 0 4px; min-height: 44px; font-size: var(--lp-fs-sub); }
+.lp__toc { list-style: none; margin: 8px 0 0; padding: 0; width: 100%; }
+.lp__toc li + li { border-top: 1px solid var(--line); }
+.lp__toc-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 8px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--lp-fs-md);
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.lp__toc-item:hover { background: var(--panel2); }
+.lp__toc-num {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--panel2);
+  color: var(--txt2);
+  font-size: var(--lp-fs-sm);
+  font-weight: 700;
+}
+
+/* The side panel, while Learn is full screen behind it. */
+.tp--behind { padding: 16px; color: var(--txt2); font-size: var(--lp-fs-body); }
+
+@media (max-width: 640px) {
+  .lp__wrap { padding: 20px 16px 32px; }
+  .lp__top { flex-wrap: wrap; }
+  .lp__search { order: 3; width: 100%; }
+  .lp__resume { flex-wrap: wrap; }
+  .lp__title { font-size: var(--lp-fs-display-sm); }
+}

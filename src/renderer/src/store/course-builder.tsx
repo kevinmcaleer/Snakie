@@ -112,7 +112,7 @@ interface CourseBuilderApi {
   /** Add a course (new, a copy, or from a zip) and open it. */
   addCourse: (doc: CourseDoc) => void
   deleteCourse: (id: string) => void
-  update: (fn: (doc: CourseDoc) => CourseDoc, opts?: { quiet?: boolean }) => void
+  update: (fn: (doc: CourseDoc) => CourseDoc, opts?: { quiet?: boolean; id?: string }) => void
   selectLesson: (id: string) => void
   addLesson: () => void
   updateLesson: (id: string, patch: Partial<CourseLessonDoc>) => void
@@ -168,11 +168,13 @@ export function CourseBuilderProvider({ children }: { children: ReactNode }): JS
   }, [])
 
   const update = useCallback(
-    (fn: (doc: CourseDoc) => CourseDoc, opts: { quiet?: boolean } = {}) => {
-      if (!openId) return
+    (fn: (doc: CourseDoc) => CourseDoc, opts: { quiet?: boolean; id?: string } = {}) => {
+      // `id`: change a course that isn't open (the Learn page moves a flag, #1560).
+      const target = opts.id ?? openId
+      if (!target) return
       commit((list) =>
         list.map((c) => {
-          if (c.id !== openId) return c
+          if (c.id !== target) return c
           const next = fn(c)
           return {
             ...next,
