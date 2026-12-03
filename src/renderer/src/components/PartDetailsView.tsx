@@ -5,7 +5,10 @@ import { TIER_COPY, type PartTier } from '../../../shared/part-tier'
 import { Markdown } from './Markdown'
 import { PartPreview } from './PartPreview'
 import {
+  partCodeExample,
   partCodeModule,
+  partGlance,
+  partPlugs,
   partDetailSections,
   partDocLinks,
   partDriverRows,
@@ -19,7 +22,7 @@ import type { PartDefinition } from '../../../shared/part'
 import './PartDetailsView.css'
 
 /**
- * THE FULL-SIZED PART DETAILS VIEW (#748).
+ * THE PART PAGE (#748) — stage three of grid → peek → full page.
  * =============================================================================
  *
  * Opened from a card's hover disclosure in the full-screen catalog, closed from
@@ -74,7 +77,13 @@ export function PartDetailsView({
   tier
 }: PartDetailsViewProps): JSX.Element {
   const sections = useMemo(() => partDetailSections(part), [part])
+  const glance = useMemo(() => partGlance(part), [part])
+  const plugs = useMemo(() => partPlugs(part), [part])
+  const example = useMemo(() => partCodeExample(part), [part])
   const subtitle = [part.family, part.manufacturer, part.partNumber].filter(Boolean).join(' · ')
+  const has = (id: PartDetailSection): boolean => sections.includes(id)
+  const showCode = has('drivers') || !!example
+  const sheet = has('specs') || has('tags') || has('links')
 
   return (
     <section
@@ -94,27 +103,17 @@ export function PartDetailsView({
       aria-label={`${part.name} details`}
     >
       <header className="pdt__head">
-        <div className="pdt__titles">
-          <h2 className="pdt__title">{part.name}</h2>
-          {subtitle && <p className="pdt__sub">{subtitle}</p>}
-          {tier && (
-            <p className="pdt__tier">
-              <PartTierChip tier={tier} /> <span>{TIER_COPY[tier].explain}</span>
-            </p>
-          )}
-          {!runsMicroPython(part) && <p className="pdt__tier">{WIRING_ONLY}</p>}
-        </div>
-        <button
-          type="button"
-          className={`pdt__select${selected ? ' is-on' : ''}`}
-          onClick={onToggleSelected}
-          aria-pressed={selected}
-          title={
-            selected ? 'Remove this part from the selection' : 'Add this part to the selection'
-          }
-        >
-          {selected ? '✓ Selected' : '+ Select'}
+        <button type="button" className="pdt__back" onClick={onClose} title="Back to the parts (Esc)">
+          ← Parts
         </button>
+        <span className="pdt__crumb">
+          {part.family && <>{part.family} › </>}
+          <b>{part.name}</b>
+        </span>
+        <span className="pdt__spacer" />
+        <span className="pdt__esc">
+          <kbd>Esc</kbd> back to parts
+        </span>
         <button
           type="button"
           className="pdt__close"
@@ -126,18 +125,75 @@ export function PartDetailsView({
         </button>
       </header>
 
-      <div className="pdt__body">
-        <div className="pdt__stage-col">
-          {/* The stage itself is shared with the Board Finder (#934), so a board
-              is turned over and read the same way wherever you meet it. */}
-          <PartPreview part={part} libraryId={libraryId} pinout />
+      <div className="pdt__scroll">
+        <div className="pdt__hero">
+          <div className="pdt__stage-col">
+            {/* The stage itself is shared with the Board Finder (#934), so a board
+                is turned over and read the same way wherever you meet it. */}
+            <PartPreview part={part} libraryId={libraryId} pinout />
+          </div>
+
+          <div className="pdt__info">
+            <p className="pdt__meta">
+              {tier && <PartTierChip tier={tier} />}
+              {subtitle && <span className="pdt__sub">{subtitle}</span>}
+            </p>
+            <h2 className="pdt__title">{part.name}</h2>
+            {part.description && <p className="pdt__lede">{part.description}</p>}
+            {glance.length > 0 && (
+              <div className="pdt__glance">
+                {glance.map((g) => (
+                  <div className="pdt__fact" key={g.label}>
+                    <b>{g.value}</b>
+                    <span>{g.label}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {plugs.length > 0 && (
+              <p className="pdt__plugs">
+                <span className="pdt__plugs-lab">Plugs in with</span>
+                {plugs.map((p) => (
+                  <span className="pdt__plug" key={p}>
+                    {p}
+                  </span>
+                ))}
+              </p>
+            )}
+            {!runsMicroPython(part) && <p className="pdt__note">{WIRING_ONLY}</p>}
+            <div className="pdt__ctas">
+              <button
+                type="button"
+                className={`pdt__select${selected ? ' is-on' : ''}`}
+                onClick={onToggleSelected}
+                aria-pressed={selected}
+                title={selected ? 'Take it out of your picks' : 'Add it to your picks at the top'}
+              >
+                {selected ? '✓ Picked' : '+ Add'}
+              </button>
+              {tier && <span className="pdt__trust">{TIER_COPY[tier].explain}</span>}
+            </div>
+          </div>
         </div>
 
-        <div className="pdt__info-col">
-          {part.description && <p className="pdt__lede">{part.description}</p>}
-          {sections.map((id) => (
-            <Section key={id} id={id} part={part} />
-          ))}
+        <div className="pdt__more">
+          {showCode && (
+            <div className="pdt__panel">
+              <h3 className="pdt__panel-head">Code it</h3>
+              {example && <pre className="pdt__example">{example}</pre>}
+              {has('drivers') && <Section id="drivers" part={part} />}
+            </div>
+          )}
+          {has('help') && <Section id="help" part={part} />}
+          {has('works-with') && <Section id="works-with" part={part} />}
+          {sheet && (
+            <details className="pdt__panel pdt__sheet">
+              <summary className="pdt__panel-head">Full spec sheet</summary>
+              {has('specs') && <Section id="specs" part={part} />}
+              {has('tags') && <Section id="tags" part={part} />}
+              {has('links') && <Section id="links" part={part} />}
+            </details>
+          )}
         </div>
       </div>
     </section>
@@ -156,8 +212,7 @@ function Section({
   switch (id) {
     case 'specs':
       return (
-        <div className="pdt__panel">
-          <h3 className="pdt__panel-head">Specifications</h3>
+        <div className="pdt__sub-panel">
           <dl className="pdt__specs">
             {partSpecRows(part).map((row) => (
               <div className="pdt__spec" key={row.label}>
@@ -170,8 +225,7 @@ function Section({
       )
     case 'tags':
       return (
-        <div className="pdt__panel">
-          <h3 className="pdt__panel-head">Tags</h3>
+        <div className="pdt__sub-panel">
           <div className="pdt__tags">
             {partTagList(part).map((t) => (
               <span className="pdt__tag" key={t}>
@@ -185,8 +239,7 @@ function Section({
       const rows = partDriverRows(part)
       const mod = partCodeModule(part)
       return (
-        <div className="pdt__panel">
-          <h3 className="pdt__panel-head">Driver</h3>
+        <div className="pdt__sub-panel">
           {mod && (
             <p className="pdt__import">
               Imported as <code className="pdt__code">{mod}</code>
@@ -209,7 +262,7 @@ function Section({
     case 'works-with':
       return (
         <div className="pdt__panel">
-          <h3 className="pdt__panel-head">Works with</h3>
+          <h3 className="pdt__panel-head">Works well with</h3>
           {/* Listed, not installed: the catalog is where a part is CHOSEN. Pushing
               a driver onto the board from here would install for a part that isn't
               in the project yet — the docked panel's "Works with" does that, on a
@@ -226,8 +279,7 @@ function Section({
       )
     case 'links':
       return (
-        <div className="pdt__panel">
-          <h3 className="pdt__panel-head">Links</h3>
+        <div className="pdt__sub-panel">
           <ul className="pdt__links">
             {partDocLinks(part).map((l) => (
               <li key={l.href}>
@@ -250,7 +302,7 @@ function Section({
     case 'help':
       return (
         <div className="pdt__panel pdt__panel--help">
-          <h3 className="pdt__panel-head">Guide</h3>
+          <h3 className="pdt__panel-head">Good to know</h3>
           <Markdown source={partHelpBody(part)} className="pdt__md" />
         </div>
       )
