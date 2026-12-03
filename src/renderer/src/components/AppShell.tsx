@@ -24,6 +24,7 @@ import {
   appliedHorizontal,
   coerceWorkspaceId,
   useWorkspaceLayout,
+  WORKSPACE_PICK_EVENT,
   type WorkspaceId
 } from '../store/layout'
 
@@ -775,6 +776,42 @@ export function AppShell(): JSX.Element {
   useEffect(() => {
     if (learnFull || builderFull) setMenuOpen(false)
   }, [learnFull, builderFull])
+  // The way back from full-screen Learn (Kev, 2026-12-03). Esc returns to the
+  // workspace (not while typing: the builder is all text boxes, and Esc in the
+  // search box clears it). Picking a workspace in the toolbar means "show me
+  // that", so it closes Learn too, in the workspace being left and, as each
+  // workspace remembers its own side panel, in the one being opened.
+  const pageOpenRef = useRef(false)
+  pageOpenRef.current = learnFull || builderFull
+  const closeAfterSwitch = useRef(false)
+  useEffect(() => {
+    if (!learnFull) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      const el = e.target as HTMLElement | null
+      if (el?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return
+      closeLearn()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [learnFull, closeLearn])
+  useEffect(() => {
+    const onPick = (): void => {
+      if (!pageOpenRef.current) return
+      closeLearn()
+      closeAfterSwitch.current = true
+    }
+    window.addEventListener(WORKSPACE_PICK_EVENT, onPick)
+    return () => window.removeEventListener(WORKSPACE_PICK_EVENT, onPick)
+  }, [closeLearn])
+  useEffect(() => {
+    if (!closeAfterSwitch.current) return
+    closeAfterSwitch.current = false
+    const id = requestAnimationFrame(() => {
+      if (pageOpenRef.current) closeLearn()
+    })
+    return () => cancelAnimationFrame(id)
+  }, [layout.active, closeLearn])
   setMenuOpenRef.current = setMenuOpen
   useEffect(() => {
     if (!phone) setMenuOpen(false)

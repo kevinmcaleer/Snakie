@@ -24,7 +24,7 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 4px 8px 4px 16px;
+  padding: 4px 16px 4px 8px;
   border-bottom: 1px solid var(--line);
 }
 .cbp__hint { color: var(--txt3); font-size: var(--cbp-fs-sm); }

@@ -17,7 +17,7 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useTutorials } from '../store/tutorials'
 import { useCourseBuilder, docFromBundled, courseFromDoc } from '../store/course-builder'
-import { useWorkspaceLayout } from '../store/layout'
+import { useWorkspaceLayout, WORKSPACE_INFO } from '../store/layout'
 import { useRole } from '../lib/role'
 import { classLink } from '../lib/role'
 import { pupilCopy, slugify, type CourseDoc } from '../../../shared/course-doc'
@@ -32,7 +32,7 @@ import {
   resumeCourses
 } from '../lib/learn-page'
 import { CourseIcon } from './ui-icons'
-import { ICopy, IClose, IHat, IPlus, IZip } from './course-icons'
+import { ICopy, IHat, IPlus, IZip } from './course-icons'
 import { MenuItem, PopMenu } from './CourseBuilderPanel'
 import { readCourseZip } from './TeacherCoursesCard'
 import { useDemoProject } from './DemoProjectCard'
@@ -47,6 +47,32 @@ const TRACK_TAG: Record<Course['track'], string> = {
   beginner: 'Start here',
   robotics: 'Breadboard',
   urdf: '3D'
+}
+
+/**
+ * The way back to the workspace underneath (Kev, 2026-12-03: the × by the search
+ * box was easy to miss). Names where it goes, and Esc does the same.
+ */
+export function LearnBack({ onClose }: { onClose: () => void }): JSX.Element {
+  const layout = useWorkspaceLayout()
+  const where = layout.blocksBoth ? 'Blocks and Code' : WORKSPACE_INFO[layout.active].label
+  return (
+    <button type="button" className="lp-back" onClick={onClose} title="Back to your work (Esc)">
+      <span aria-hidden>‹</span> Back<span className="lp-back__where"> to {where}</span>
+    </button>
+  )
+}
+
+function LearnBar({ onClose }: { onClose: () => void }): JSX.Element {
+  return (
+    <div className="lp__topbar">
+      <LearnBack onClose={onClose} />
+      <span className="lp__grow" />
+      <kbd className="lp__kbd" aria-hidden>
+        Esc
+      </kbd>
+    </div>
+  )
 }
 
 export function LearnPage({ onClose }: { onClose: () => void }): JSX.Element {
@@ -76,6 +102,7 @@ function LearnHome({ onClose }: { onClose: () => void }): JSX.Element {
   const sections = learnSections(role)
   return (
     <div className="lp" role="region" aria-label="Learn">
+      <LearnBar onClose={onClose} />
       <div className="lp__wrap">
         <header className="lp__top">
           <div className="lp__grow">
@@ -90,9 +117,6 @@ function LearnHome({ onClose }: { onClose: () => void }): JSX.Element {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <button type="button" className="lp__close" onClick={onClose} aria-label="Close Learn" title="Close Learn">
-            <IClose />
-          </button>
         </header>
 
         {sections.map((s) => {
@@ -523,14 +547,11 @@ function CourseSplash({ onClose }: { onClose: () => void }): JSX.Element | null 
   const resumeAt = progress.lesson > 0 || progress.step > 0 ? progress.lesson : -1
   return (
     <div className="lp" role="region" aria-label={course.title} style={{ '--accent': course.accent } as CSSProperties}>
+      <LearnBar onClose={onClose} />
       <div className="lp__wrap lp__wrap--narrow">
         <header className="lp__top">
           <button type="button" className="lp__btn lp__btn--sm" onClick={close}>
             ‹ All courses
-          </button>
-          <span className="lp__grow" />
-          <button type="button" className="lp__close" onClick={onClose} aria-label="Close Learn" title="Close Learn">
-            <IClose />
           </button>
         </header>
         <div className="lp__splash">
