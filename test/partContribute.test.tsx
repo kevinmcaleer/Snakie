@@ -131,7 +131,7 @@ describe('HelpFinish', () => {
   it('opens a 3-D model as a file picker or a link, with one Send, in place', () => {
     const out = finish('model-3d')
     expect(out).toContain('Choose a model file')
-    expect(out).toMatch(/accept="\.stl,\.dae/)
+    expect(out).toMatch(/accept="\.stl,\.glb/)
     expect(out).toContain('or paste a link')
     expect(out).toContain('Draw one in BetterCAD')
     expect(out).toMatch(/class="pcon__go"[^>]*>Send</)

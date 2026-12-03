@@ -1,0 +1,14 @@
+# Snakie's GitHub sign-in helper (Snakie#1441). See README.md.
+name = "snakie-github-auth"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# Fill in the Client ID from your GitHub OAuth app (it is public).
+GITHUB_CLIENT_ID = ""
+REDIRECT_URI = "https://app.snakie.org/auth/callback"
+ALLOWED_ORIGINS = "https://app.snakie.org"
+
+# GITHUB_CLIENT_SECRET is NOT here: set it with
+#   npx wrangler secret put GITHUB_CLIENT_SECRET

@@ -74,7 +74,9 @@ export interface WebPartMeshes {
   libraryId: string
   urls: Record<string, string>
   /** Injected for tests; the page's `fetch` otherwise. */
-  fetch?: (url: string) => Promise<{ ok: boolean; status: number; arrayBuffer(): Promise<ArrayBuffer> }>
+  fetch?: (
+    url: string
+  ) => Promise<{ ok: boolean; status: number; arrayBuffer(): Promise<ArrayBuffer> }>
 }
 
 type PickedFile = { name: string; getFile(): Promise<File> }
@@ -219,7 +221,10 @@ export function createWebRobotApi(
           touched = true
         }
         if (patch.linkMass?.link) {
-          model.linkMass = { ...(model.linkMass ?? {}), [patch.linkMass.link]: { source: patch.linkMass.source } }
+          model.linkMass = {
+            ...(model.linkMass ?? {}),
+            [patch.linkMass.link]: { source: patch.linkMass.source }
+          }
           model.version = model.version ?? 1
           touched = true
         }
@@ -241,7 +246,11 @@ export function createWebRobotApi(
           }
         }
         if (touched) {
-          const out = robotToYaml({ ...def, parts, robot: Object.keys(model).length ? model : undefined })
+          const out = robotToYaml({
+            ...def,
+            parts,
+            robot: Object.keys(model).length ? model : undefined
+          })
           if (hasFolder(folder)) await queuedWrite(robotYmlPath(folder), out)
           else window.localStorage.setItem(LS_KEY, out)
           for (const cb of subs) cb()
@@ -310,9 +319,7 @@ export function createWebRobotApi(
       let picked: PickedFile
       try {
         const [fh] = await picker({
-          types: [
-            { description: 'Mesh', accept: { 'application/octet-stream': ['.stl', '.dae'] } }
-          ]
+          types: [{ description: 'Mesh', accept: { 'application/octet-stream': ['.stl', '.dae'] } }]
         })
         picked = fh
       } catch {

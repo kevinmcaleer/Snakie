@@ -87,7 +87,8 @@ async function readRecentMap(db: IDBDatabase): Promise<[string, unknown][]> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readonly')
     const req = tx.objectStore(STORE).get(RECENT_KEY)
-    req.onsuccess = () => resolve(Array.isArray(req.result) ? (req.result as [string, unknown][]) : [])
+    req.onsuccess = () =>
+      resolve(Array.isArray(req.result) ? (req.result as [string, unknown][]) : [])
     req.onerror = () => reject(req.error)
   })
 }

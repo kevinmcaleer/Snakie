@@ -418,3 +418,26 @@ button.pcon__go {
 .pcon__alone .pcon__form {
   margin-left: 0;
 }
+
+/* Desktop sign-in: the code to type on GitHub, big enough to read across. */
+.pcon__code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  background: var(--sel);
+  border: 1px solid var(--sel-ring);
+  border-radius: 8px;
+  font-size: var(--d-btn-sm-font);
+  color: var(--sel-ink);
+}
+.pcon__code-value {
+  font-family: var(--font-mono);
+  font-size: var(--cat-fs-l);
+  letter-spacing: 0.1em;
+}
+.pcon__sent--done {
+  color: var(--text);
+  font-weight: 600;
+}

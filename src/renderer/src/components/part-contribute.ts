@@ -171,7 +171,7 @@ export function inviteField(id: CompletenessItemId): InviteField {
 
 /** The file picker's filter for an item that takes a file. */
 export function inviteAccept(field: InviteField): string | undefined {
-  if (field === 'model') return '.stl,.dae,model/stl'
+  if (field === 'model') return '.stl,.glb,.dae,model/stl'
   if (field === 'photo') return 'image/*'
   return undefined
 }

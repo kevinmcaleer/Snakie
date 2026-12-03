@@ -17,6 +17,7 @@ import {
   suggestionUrl
 } from './part-contribute'
 import { meshKind } from './robot-mesh'
+import type { GhDeviceCode, GhSent, GhStatus } from '../../../shared/github-account'
 import './catalogue-tokens.css'
 import './PartContribute.css'
 
@@ -230,13 +231,74 @@ function FinishForm({
   const note = field === 'size' ? sizeNote(w, h) : takesFile ? link.trim() : text.trim()
   const ready = !!note || !!file
 
+  const gh = useGithub()
+  const [busy, setBusy] = useState<null | 'signing-in' | 'sending'>(null)
+  const [code, setCode] = useState<GhDeviceCode | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [sentTo, setSentTo] = useState<GhSent | null>(null)
+
+  /** The file to send: the one picked, or the model a link was fetched as. */
+  const fileToSend = async (): Promise<{ name: string; bytes: Uint8Array } | undefined> => {
+    if (file) return { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }
+    if (linkBytes && field === 'model') {
+      const name = decodeURIComponent(
+        rawLink(link).split(/[?#]/)[0].split('/').pop() || 'model.stl'
+      )
+      return { name, bytes: new Uint8Array(linkBytes) }
+    }
+    return undefined
+  }
+
+  const sendSignedIn = async (): Promise<void> => {
+    const api = window.api?.github
+    if (!api) return
+    let status = gh.status
+    if (!status?.signedIn) {
+      setBusy('signing-in')
+      const started = await api.startSignIn()
+      if (!started.ok) throw new Error(started.error)
+      if (started.value) setCode(started.value)
+      const done = await api.finishSignIn()
+      setCode(null)
+      if (!done.ok) throw new Error(done.error)
+      status = done.value
+      gh.set(status)
+    }
+    setBusy('sending')
+    const res = await api.sendPartFix({
+      partId: part.id,
+      partName: part.name,
+      itemId: item.id,
+      itemLabel: item.label,
+      note,
+      file: await fileToSend()
+    })
+    if (!res.ok) {
+      if (res.signedOut) gh.set({ signedIn: false, available: true })
+      throw new Error(res.error)
+    }
+    setSentTo(res.value)
+  }
+
   const send = (): void => {
+    if (busy) return
     if (!ready) {
       // Never a dead button: say what's needed instead.
       setNudge(true)
       if (takesFile) inputRef.current?.click()
       return
     }
+    setProblem(null)
+    if (gh.status?.available) {
+      void sendSignedIn()
+        .catch((err: unknown) => setProblem(err instanceof Error ? err.message : String(err)))
+        .finally(() => {
+          setBusy(null)
+          setCode(null)
+        })
+      return
+    }
+    // Sign-in isn't set up in this build: the prefilled page on GitHub.
     open(suggestionUrl(part, item, note, file?.name))
     setSent(true)
   }
@@ -283,7 +345,7 @@ function FinishForm({
             {file ? (
               <b>{file.name}</b>
             ) : (
-              <>{field === 'model' ? 'STL or DAE, or drop it here' : 'or drop it here'}</>
+              <>{field === 'model' ? 'STL or GLB, or drop it here' : 'or drop it here'}</>
             )}
           </span>
           <label className="pcon__or-link">
@@ -383,6 +445,36 @@ function FinishForm({
             : 'Type it in above, then press Send.'}
         </p>
       )}
+      {code && (
+        <div className="pcon__code" role="status">
+          <span>Type this code on the GitHub page that just opened:</span>
+          <b className="pcon__code-value">{code.userCode}</b>
+          <button
+            type="button"
+            className="pcon__text-btn"
+            onClick={() => open(code.verificationUri)}
+          >
+            Open the page again
+          </button>
+        </div>
+      )}
+      {busy === 'signing-in' && !code && (
+        <p className="pcon__sent">Finish signing in in the GitHub window…</p>
+      )}
+      {busy === 'sending' && <p className="pcon__sent">Sending it to the parts catalogue…</p>}
+      {problem && (
+        <p className="pcon__nudge" role="alert">
+          {problem}
+        </p>
+      )}
+      {sentTo && (
+        <p className="pcon__sent pcon__sent--done" role="status">
+          Sent, thank you! Kev will look at it soon.{' '}
+          <button type="button" className="pcon__text-btn" onClick={() => open(sentTo.url)}>
+            {sentTo.kind === 'pull' ? 'See your pull request' : 'See your suggestion'}
+          </button>
+        </p>
+      )}
       {sent && (
         <p className="pcon__sent" role="status">
           {file
@@ -393,6 +485,16 @@ function FinishForm({
 
       <div className="pcon__foot">
         <span className="pcon__foot-note">
+          {gh.status?.signedIn && gh.status.user ? (
+            <>
+              Sends from <b>@{gh.status.user.login}</b> on GitHub.{' '}
+              <button type="button" className="pcon__text-btn" onClick={() => void gh.signOut()}>
+                Sign out
+              </button>{' '}
+            </>
+          ) : gh.status?.available ? (
+            <>The first time, you sign in with GitHub. </>
+          ) : null}
           Kev checks every suggestion, and you&apos;re credited on the part.
           {field === 'model' && (
             <>
@@ -413,7 +515,13 @@ function FinishForm({
           )}
         </span>
         <button type="button" className="pcon__go" onClick={send}>
-          {sent ? 'Send again' : 'Send'}
+          {busy === 'signing-in'
+            ? 'Signing in…'
+            : busy === 'sending'
+              ? 'Sending…'
+              : sent || sentTo
+                ? 'Send again'
+                : 'Send'}
         </button>
       </div>
     </div>
@@ -437,4 +545,31 @@ export function SuggestDetail({
       <FinishForm part={part} item={item} />
     </div>
   )
+}
+
+/** Whether GitHub sign-in is available here, and who is signed in. */
+function useGithub(): {
+  status: GhStatus | null
+  set: (s: GhStatus) => void
+  signOut: () => Promise<void>
+} {
+  const [status, setStatus] = useState<GhStatus | null>(null)
+  useEffect(() => {
+    let live = true
+    void window.api?.github
+      ?.status()
+      .then((s) => live && setStatus(s))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [])
+  return {
+    status,
+    set: setStatus,
+    signOut: async () => {
+      await window.api?.github?.signOut()
+      setStatus((s) => (s ? { ...s, signedIn: false, user: undefined } : s))
+    }
+  }
 }

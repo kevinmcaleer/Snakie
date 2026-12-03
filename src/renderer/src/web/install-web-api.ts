@@ -21,6 +21,7 @@ import { createWebPartsApi, webPartMeshes } from './web-parts'
 import { INSTRUMENTS_PY, SNAKIE_PY, TURTLE_PY } from './web-lib-sources'
 import { createWebFeedbackApi, captureTabScreenshot } from './web-feedback'
 import { createWebKevsrobotsApi } from './web-kevsrobots'
+import { createWebGithubApi } from './web-github'
 import { createWebModulesApi } from './web-modules'
 import { createWebPackagesApi } from './web-packages'
 import { createWebLlmApi } from './web-llm'
@@ -51,13 +52,15 @@ export function installWebApi(kind: WebWindowKind = 'main'): boolean {
   // be a second simulator (and a real board's serial port can't be shared across
   // browser contexts anyway). It runs on the EDITOR window's api instead — see
   // web-instruments.ts.
-  if (kind === 'instrument') return installWebInstrumentWindow(instrumentKeyFromHash(window.location.hash))
+  if (kind === 'instrument')
+    return installWebInstrumentWindow(instrumentKeyFromHash(window.location.hash))
   // Same for the console popup (#810): it reads and writes the SAME board as the
   // editor tab, through that tab's api — see web-console.ts.
   if (kind === 'console') return installWebConsoleWindow()
   // Report the real app version (injected from package.json by vite.web.config) so
   // the status bar shows it — the fallback returns '' (no Electron `app.getVersion`).
-  const version = (import.meta.env as unknown as { VITE_SNAKIE_VERSION?: string }).VITE_SNAKIE_VERSION ?? ''
+  const version =
+    (import.meta.env as unknown as { VITE_SNAKIE_VERSION?: string }).VITE_SNAKIE_VERSION ?? ''
   w.api.appVersion = (async () => version) as unknown as Window['api']['appVersion']
   // Real bug reporting (#513): submissions post straight to the feedback API
   // (key baked in at build time; CSP allowlists the endpoint), and diagnostics
@@ -68,6 +71,8 @@ export function installWebApi(kind: WebWindowKind = 'main'): boolean {
   // Optional Sign in with kevsrobots + Send to kevsrobots (#1310): popup sign-in,
   // then the projects API straight from the page (CSP allowlists both hosts).
   w.api.kevsrobots = createWebKevsrobotsApi() as unknown as Window['api']['kevsrobots']
+  // Optional Sign in with GitHub, to send part fixes to the parts catalogue (#1441).
+  w.api.github = createWebGithubApi() as unknown as Window['api']['github']
   // The modules-changed broadcast is Electron IPC on desktop; on the web the
   // fallback stubs made it a silent no-op, so a driver/instruments install
   // never refreshed the Packages panel's ON BOARD list or the device tree.
@@ -150,7 +155,10 @@ export function installWebApi(kind: WebWindowKind = 'main'): boolean {
   if ('showDirectoryPicker' in window || opfsFallbackAvailable()) {
     const fs = createWebFsApi()
     w.api.fs = fs as unknown as Window['api']['fs']
-    w.api.robot = createWebRobotApi(fs as unknown as WebRobotFs, webPartMeshes()) as unknown as Window['api']['robot']
+    w.api.robot = createWebRobotApi(
+      fs as unknown as WebRobotFs,
+      webPartMeshes()
+    ) as unknown as Window['api']['robot']
     // "Compile to .mpy" (#970). mpy-cross is WebAssembly, so the browser can run
     // it as well as the main process can — it was only ever wired to one of
     // them. Gated with the fs backend on purpose: a compile reads a `.py` from

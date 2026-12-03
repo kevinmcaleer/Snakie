@@ -13,7 +13,12 @@
  */
 import { VIRTUAL_PORT_PATH } from '../../../shared/virtual-device'
 import { createWebDeviceApi } from './web-device'
-import { createWebSerialBackend, webSerialSupported, WEBSERIAL_PICK, WEBSERIAL_PREFIX } from './web-serial'
+import {
+  createWebSerialBackend,
+  webSerialSupported,
+  WEBSERIAL_PICK,
+  WEBSERIAL_PREFIX
+} from './web-serial'
 
 type Backend = Record<string, unknown>
 type Fn = (...a: unknown[]) => unknown
@@ -30,7 +35,8 @@ export function createWebDeviceRouter(): Record<string, unknown> {
   // Which backend owns the current connection. Defaults to sim (status/no-ops).
   let active: Backend = sim
 
-  const isSerialPath = (p: string): boolean => p === WEBSERIAL_PICK || p.startsWith(WEBSERIAL_PREFIX)
+  const isSerialPath = (p: string): boolean =>
+    p === WEBSERIAL_PICK || p.startsWith(WEBSERIAL_PREFIX)
 
   return {
     listPorts: async (): Promise<Port[]> => {
@@ -48,7 +54,8 @@ export function createWebDeviceRouter(): Record<string, unknown> {
     connect: async (path: string): Promise<void> => {
       const next = isSerialPath(path) ? serial : sim
       // Drop any existing connection on the OTHER backend first.
-      if (active !== next) await (call(active, 'disconnect') as Promise<unknown>).catch(() => undefined)
+      if (active !== next)
+        await (call(active, 'disconnect') as Promise<unknown>).catch(() => undefined)
       active = next
       await call(next, 'connect', path)
     },
@@ -74,7 +81,8 @@ export function createWebDeviceRouter(): Record<string, unknown> {
     eval: async (code: string) => call(active, 'eval', code),
     sendData: async (data: string) => call(active, 'sendData', data),
     runProgram: async (code: string) => call(active, 'runProgram', code),
-    sendControl: async (target: string, payload?: string) => call(active, 'sendControl', target, payload),
+    sendControl: async (target: string, payload?: string) =>
+      call(active, 'sendControl', target, payload),
     interrupt: async () => call(active, 'interrupt'),
     softReset: async () => call(active, 'softReset'),
     listDir: async (p = '/') => call(active, 'listDir', p),

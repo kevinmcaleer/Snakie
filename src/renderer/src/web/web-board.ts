@@ -80,7 +80,10 @@ function makeBus(): {
 function bridgeRobotChanges(bus: ReturnType<typeof makeBus>): void {
   const w = window as typeof window & { api?: Record<string, unknown> }
   const robot = w.api?.robot as
-    | { save?: (...args: unknown[]) => Promise<unknown>; onChanged?: (cb: () => void) => () => void }
+    | {
+        save?: (...args: unknown[]) => Promise<unknown>
+        onChanged?: (cb: () => void) => () => void
+      }
     | undefined
   if (!robot?.save) return
   const local = new Set<() => void>()
@@ -159,7 +162,8 @@ export function installWebBoardMain(): void {
     // Broadcast too: after an editor reload the handle is stale, but an
     // orphaned popup still hears the channel and closes itself.
     bus.post({ t: 'close' })
-    if (popup && !popup.closed) popup.close() // its pagehide broadcasts 'closed'
+    if (popup && !popup.closed)
+      popup.close() // its pagehide broadcasts 'closed'
     else emit(closedListeners) // stale handle — still reset the toolbar state
     popup = null
   }

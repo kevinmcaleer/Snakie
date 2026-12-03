@@ -46,11 +46,7 @@ import type {
   PackageInfo
 } from '../shared/packages/types'
 import type { ModuleInstallPlan, ModulePlanFile } from '../main/modules/resolve'
-import {
-  importProbeSnippet,
-  MODULE_PRESENT,
-  type ModuleDef
-} from '../shared/modules-catalog'
+import { importProbeSnippet, MODULE_PRESENT, type ModuleDef } from '../shared/modules-catalog'
 import {
   discoverSnippet,
   emptyDiscovery,
@@ -63,14 +59,8 @@ import { writeFailureMessage } from '../shared/install-messages'
 import type { RuntimeInfo } from '../shared/dialect'
 import { deviceDirsFor } from '../shared/mip-resolve'
 import { writeAtomically, type AtomicOps } from '../shared/atomic-write'
-import {
-  installPlanMessage,
-  type InstallFileProgress
-} from '../shared/install-file-progress'
-import type {
-  CopilotDeviceCode,
-  CopilotPollResult
-} from '../main/llm/providers/copilotAuth'
+import { installPlanMessage, type InstallFileProgress } from '../shared/install-file-progress'
+import type { CopilotDeviceCode, CopilotPollResult } from '../main/llm/providers/copilotAuth'
 import type {
   LlmCompleteRequest,
   LlmKeyStatus,
@@ -114,7 +104,13 @@ import type { BundledPartStatus } from '../shared/bundled-seed'
 import type { RobotDefinition, RobotPart } from '../shared/robot'
 import type { InstrumentWindowPayload } from '../shared/instrument-window'
 import type { BugReportPayload, BugReportResult } from '../main/feedback/ipc'
-import type { KevsrobotsApi, KrNewProject, KrSendRobot, KrSendWiring } from '../shared/kevsrobots-account'
+import type {
+  KevsrobotsApi,
+  KrNewProject,
+  KrSendRobot,
+  KrSendWiring
+} from '../shared/kevsrobots-account'
+import type { GhPartFix, GithubApi } from '../shared/github-account'
 
 /** The active-file snapshot the main renderer streams to the Board View window. */
 export interface BoardSourcePayload {
@@ -239,7 +235,8 @@ const device = {
   sendData: (data: string): Promise<void> => unwrap(ipcRenderer.invoke('device:sendData', data)),
   /** Run a whole user PROGRAM, streaming only its output — no source echo / paste
    *  `===` framing (#612). Output arrives via the device data stream. */
-  runProgram: (code: string): Promise<void> => unwrap(ipcRenderer.invoke('device:runProgram', code)),
+  runProgram: (code: string): Promise<void> =>
+    unwrap(ipcRenderer.invoke('device:runProgram', code)),
   /**
    * Write an IDE→board control line (issue #115): `SNKCMD <target> <payload>\n`.
    * The WRITE counterpart of the `SNK …` telemetry — the on-device `control`
@@ -334,8 +331,7 @@ const device = {
  */
 const fs = {
   /** Show the native "open folder" dialog. Resolves to the path or null. */
-  openFolderDialog: (): Promise<string | null> =>
-    unwrap(ipcRenderer.invoke('fs:openFolderDialog')),
+  openFolderDialog: (): Promise<string | null> => unwrap(ipcRenderer.invoke('fs:openFolderDialog')),
   /** Show the native "open file" dialog (optionally filtered). Resolves to the
    *  chosen path, or null if cancelled. */
   openFileDialog: (opts?: {
@@ -364,9 +360,7 @@ const fs = {
     unwrap(ipcRenderer.invoke('fs:writeFile', path, contents)),
   /** Write raw bytes to a file (binary PBM / `.spr` sprite exports). */
   writeFileBytes: (path: string, bytes: Uint8Array): Promise<void> =>
-    unwrap(
-      ipcRenderer.invoke('fs:writeFileBase64', path, Buffer.from(bytes).toString('base64'))
-    ),
+    unwrap(ipcRenderer.invoke('fs:writeFileBase64', path, Buffer.from(bytes).toString('base64'))),
   /** Create a directory (recursive). */
   mkdir: (path: string): Promise<void> => unwrap(ipcRenderer.invoke('fs:mkdir', path)),
   /** Rename / move a path. */
@@ -475,8 +469,7 @@ async function writeFilesToBoard(
       // bytes channel, never the text one: a `.mpy` that took the string route
       // would be silently corrupted by the UTF-8 round-trip and land as a file
       // that imports as garbage.
-      const bytes =
-        file.encoding === 'base64' ? Buffer.from(file.contents, 'base64') : null
+      const bytes = file.encoding === 'base64' ? Buffer.from(file.contents, 'base64') : null
       // All-or-nothing (#864): the file arrives under a temporary name and is
       // moved into place once it is whole, so an interrupted install leaves
       // debris rather than a truncated module that imports as a SyntaxError.
@@ -524,8 +517,7 @@ async function writeFilesToBoard(
  */
 const packages = {
   /** Curated discovery list of popular MicroPython libraries (offline-safe). */
-  topPackages: (): Promise<PackageInfo[]> =>
-    unwrap(ipcRenderer.invoke('packages:topPackages')),
+  topPackages: (): Promise<PackageInfo[]> => unwrap(ipcRenderer.invoke('packages:topPackages')),
   /** Search PyPI + the curated set for `query`. Degrades to curated offline. */
   search: (query: string): Promise<PackageInfo[]> =>
     unwrap(ipcRenderer.invoke('packages:search', query)),
@@ -546,9 +538,7 @@ const packages = {
     emit({ name, state: 'running', message: `Downloading ${name}…` })
     let plan: InstallPlan
     try {
-      plan = await unwrap<InstallPlan>(
-        ipcRenderer.invoke('packages:install', name, options ?? {})
-      )
+      plan = await unwrap<InstallPlan>(ipcRenderer.invoke('packages:install', name, options ?? {}))
     } catch (err) {
       // Main already composed the explanation (it knows WHY the download
       // failed); pass it through rather than restating it as "install failed".
@@ -784,8 +774,7 @@ const modules = {
  */
 const llm = {
   /** The available LLM providers (metadata for the chat footer + key settings). */
-  listProviders: (): Promise<LlmProviderInfo[]> =>
-    unwrap(ipcRenderer.invoke('llm:listProviders')),
+  listProviders: (): Promise<LlmProviderInfo[]> => unwrap(ipcRenderer.invoke('llm:listProviders')),
   /** A provider's models, refreshed live with the stored key (hand-picked list as fallback). */
   listModels: (providerId: string): Promise<LlmModelInfo[]> =>
     unwrap(ipcRenderer.invoke('llm:listModels', providerId)),
@@ -839,8 +828,7 @@ const llm = {
  */
 const firmware = {
   /** Best-effort board detection from serial VID/PID and UF2 boot drives. */
-  detectBoards: (): Promise<BoardCandidate[]> =>
-    unwrap(ipcRenderer.invoke('firmware:detect')),
+  detectBoards: (): Promise<BoardCandidate[]> => unwrap(ipcRenderer.invoke('firmware:detect')),
   /** Probe for the external esptool prerequisite (presence + version). */
   checkEsptool: (): Promise<EsptoolInfo> => unwrap(ipcRenderer.invoke('firmware:esptool')),
 
@@ -928,15 +916,13 @@ const git = {
   diff: (file: string, staged?: boolean): Promise<GitDiff> =>
     unwrap(ipcRenderer.invoke('git:diff', file, staged)),
   /** Current branch name (undefined when detached / no commits). */
-  currentBranch: (): Promise<string | undefined> =>
-    unwrap(ipcRenderer.invoke('git:currentBranch')),
+  currentBranch: (): Promise<string | undefined> => unwrap(ipcRenderer.invoke('git:currentBranch')),
   /** The `origin` remote's URL, or null (#1310: the project's GitHub link). */
   originUrl: (): Promise<string | null> => unwrap(ipcRenderer.invoke('git:originUrl')),
   /** List local branches plus the current one. */
   listBranches: (): Promise<GitBranchList> => unwrap(ipcRenderer.invoke('git:listBranches')),
   /** Check out an existing branch. */
-  checkout: (branch: string): Promise<void> =>
-    unwrap(ipcRenderer.invoke('git:checkout', branch)),
+  checkout: (branch: string): Promise<void> => unwrap(ipcRenderer.invoke('git:checkout', branch)),
   /** Push the current branch to its upstream. */
   push: (): Promise<GitRemoteResult> => unwrap(ipcRenderer.invoke('git:push')),
   /** Pull from the upstream of the current branch. */
@@ -1041,7 +1027,8 @@ const board = {
   /** Relay the active-file snapshot to the board window. Fire-and-forget. */
   update: (payload: BoardSourcePayload): void => ipcRenderer.send('board:update', payload),
   /** Pull the latest buffered snapshot on mount (covers the open-time race). */
-  requestSource: (): Promise<BoardSourcePayload | null> => ipcRenderer.invoke('board:requestSource'),
+  requestSource: (): Promise<BoardSourcePayload | null> =>
+    ipcRenderer.invoke('board:requestSource'),
   /** Subscribe to the streamed active-file payload. Returns an unsubscribe fn. */
   onSource: (cb: (payload: BoardSourcePayload) => void): (() => void) => {
     const listener = (_e: IpcRendererEvent, payload: BoardSourcePayload): void => cb(payload)
@@ -1094,8 +1081,7 @@ const board = {
   saveUserBoard: (def: BoardDefinition): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('board:saveUserBoard', def),
   /** Delete a user board file by id (no-op if it doesn't exist). */
-  deleteUserBoard: (id: string): Promise<void> =>
-    ipcRenderer.invoke('board:deleteUserBoard', id)
+  deleteUserBoard: (id: string): Promise<void> => ipcRenderer.invoke('board:deleteUserBoard', id)
 }
 
 /**
@@ -1112,8 +1098,7 @@ const instruments = {
    * board-view window's PWM scope / ADC meter launchers; the main process relays
    * it to the main window's {@link instruments.onOpen}.
    */
-  open: (payload: InstrumentOpenPayload): void =>
-    ipcRenderer.send('instruments:open', payload),
+  open: (payload: InstrumentOpenPayload): void => ipcRenderer.send('instruments:open', payload),
   /**
    * Subscribe (in the MAIN window) to relayed "open instrument" requests.
    * Returns an unsubscribe function. Mirrors `board.onSource`.
@@ -1291,8 +1276,7 @@ export interface DriverSourceResult {
  */
 const parts = {
   /** Installed libraries + their parts (image assets inlined as data URLs). */
-  listLibraries: (): Promise<PartLibraryWithParts[]> =>
-    ipcRenderer.invoke('parts:listLibraries'),
+  listLibraries: (): Promise<PartLibraryWithParts[]> => ipcRenderer.invoke('parts:listLibraries'),
   /** Reveal `<userData>/parts` in the OS file manager (creates it if missing). */
   openPartsFolder: (): Promise<void> => ipcRenderer.invoke('parts:openPartsFolder'),
   /** The absolute path of `<userData>/parts` — shown in the Part Editor so a saved
@@ -1320,7 +1304,10 @@ const parts = {
     ipcRenderer.invoke('parts:deletePart', { libraryId, partId }),
   /** DEV: promote a microcontroller board part into the Standard Boards library
    *  (and, when unpackaged, mirror it into the bundled repo copy so it ships). */
-  promoteToStandard: (libraryId: string, partId: string): Promise<PartsWriteResult & { shipped?: boolean }> =>
+  promoteToStandard: (
+    libraryId: string,
+    partId: string
+  ): Promise<PartsWriteResult & { shipped?: boolean }> =>
     ipcRenderer.invoke('parts:promoteToStandard', { libraryId, partId }),
   /** DEV: publish the Standard library to GitHub (bump version + commit + push). */
   publishStandard: (message?: string): Promise<PartsWriteResult & { version?: string }> =>
@@ -1371,7 +1358,8 @@ const parts = {
    */
   /** Read a shop's product page (name, photo, maker, pin names) to start a new
    *  part from. Main fetches it, so the shop's CORS rules don't apply. */
-  fetchProductPage: (url: string): Promise<ProductPageResult> => ipcRenderer.invoke('parts:fetchProductPage', url),
+  fetchProductPage: (url: string): Promise<ProductPageResult> =>
+    ipcRenderer.invoke('parts:fetchProductPage', url),
   /** Fetch the community parts from the catalogue (#1440) into their own
    *  library. `changed` says whether to reload the parts list. Never rejects. */
   syncCommunity: (): Promise<{ ok: boolean; changed: boolean; count: number; error?: string }> =>
@@ -1430,8 +1418,10 @@ const robot = {
   /** Load the project's robot.yml (empty definition if none exists). */
   load: (folder?: string): Promise<RobotDefinition> => ipcRenderer.invoke('robot:load', folder),
   /** Save the robot definition. Resolves to {ok,error} — never rejects. */
-  save: (folder: string | undefined, def: RobotDefinition): Promise<{ ok: boolean; error?: string }> =>
-    ipcRenderer.invoke('robot:save', { folder, def }),
+  save: (
+    folder: string | undefined,
+    def: RobotDefinition
+  ): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('robot:save', { folder, def }),
   /** Import an STL/DAE mesh into the robot's `<urdf-folder>/meshes/` (#309).
    *  Without `src`, a native picker chooses the file; with `src` (an absolute path)
    *  that file is copied straight in — used to pull a URDF's own out-of-project
@@ -1499,6 +1489,18 @@ const robot = {
 
 // Minimal, typed API exposed to the renderer. This establishes the IPC
 // pattern that later feature work will extend.
+/**
+ * Sign in with GitHub (#1441): optional, only for sending part fixes to the
+ * parts catalogue. Device flow and every GitHub call run in main.
+ */
+const github: GithubApi = {
+  status: () => ipcRenderer.invoke('github:status'),
+  startSignIn: () => ipcRenderer.invoke('github:startSignIn'),
+  finishSignIn: () => ipcRenderer.invoke('github:finishSignIn'),
+  signOut: () => ipcRenderer.invoke('github:signOut'),
+  sendPartFix: (fix: GhPartFix) => ipcRenderer.invoke('github:sendPartFix', fix)
+}
+
 /**
  * Sign in with kevsrobots (#1310): optional, only for sending wiring to a
  * kevsrobots project. Sign-in runs in main (loopback redirect, tokens in the
@@ -1603,19 +1605,22 @@ const api = {
   feedback,
   /** Optional Sign in with kevsrobots + Send to kevsrobots (#1310). */
   kevsrobots,
+  /** Optional Sign in with GitHub + send part fixes (#1441). */
+  github,
   /** Open an http(s) URL externally in the default browser. */
-  openExternal: (url: string): Promise<void> =>
-    ipcRenderer.invoke('app:openExternal', url),
+  openExternal: (url: string): Promise<void> => ipcRenderer.invoke('app:openExternal', url),
   /**
    * `snakie://open…` links from "Open in Snakie" (kevsrobots.com#581): each is
    * the `?…` and `#…` the web app would read from its address bar.
    */
   openLinks: {
     /** Links that arrived before the editor was listening (start-up). */
-    take: (): Promise<{ search: string; hash: string }[]> => ipcRenderer.invoke('app:takeOpenLinks'),
+    take: (): Promise<{ search: string; hash: string }[]> =>
+      ipcRenderer.invoke('app:takeOpenLinks'),
     /** Later links, while Snakie is running. Returns an unsubscribe function. */
     onOpen: (cb: (link: { search: string; hash: string }) => void): (() => void) => {
-      const listener = (_e: IpcRendererEvent, link: { search: string; hash: string }): void => cb(link)
+      const listener = (_e: IpcRendererEvent, link: { search: string; hash: string }): void =>
+        cb(link)
       ipcRenderer.on('app:openLink', listener)
       return () => ipcRenderer.removeListener('app:openLink', listener)
     },

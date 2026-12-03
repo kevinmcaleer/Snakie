@@ -49,11 +49,20 @@ export function createWebPartsApi(): Record<string, unknown> {
   // this visit. 3-D models are skipped here (they're big, and the web robot
   // layer only knows bundled ones); the desktop keeps the whole folder.
   let community: PartLibraryWithParts | null = null
-  let syncing: Promise<{ ok: boolean; changed: boolean; count: number; error?: string }> | null = null
+  let syncing: Promise<{ ok: boolean; changed: boolean; count: number; error?: string }> | null =
+    null
   const listeners = new Set<() => void>()
-  const sync = async (): Promise<{ ok: boolean; changed: boolean; count: number; error?: string }> => {
-    const res = await fetchCommunityParts((u) => fetch(u), { want: (f) => !/\.(stl|glb)$/i.test(f) })
-    if (!res.ok) return { ok: false, changed: false, count: community?.parts.length ?? 0, error: res.error }
+  const sync = async (): Promise<{
+    ok: boolean
+    changed: boolean
+    count: number
+    error?: string
+  }> => {
+    const res = await fetchCommunityParts((u) => fetch(u), {
+      want: (f) => !/\.(stl|glb)$/i.test(f)
+    })
+    if (!res.ok)
+      return { ok: false, changed: false, count: community?.parts.length ?? 0, error: res.error }
     const parts = res.parts
       .map(communityPartDefinition)
       .filter((p): p is PartDefinition => p !== null)
@@ -65,7 +74,8 @@ export function createWebPartsApi(): Record<string, unknown> {
     return { ok: true, changed, count: parts.length }
   }
   return {
-    listLibraries: async (): Promise<PartLibraryWithParts[]> => (community ? [...libraries, community] : libraries),
+    listLibraries: async (): Promise<PartLibraryWithParts[]> =>
+      community ? [...libraries, community] : libraries,
     syncCommunity: () => {
       if (!syncing) syncing = sync().finally(() => (syncing = null))
       return syncing
