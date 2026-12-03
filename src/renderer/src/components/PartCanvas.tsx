@@ -5,8 +5,7 @@ import {
   useState,
   type CSSProperties,
   type JSX,
-  type PointerEvent as ReactPointerEvent,
-  type WheelEvent
+  type PointerEvent as ReactPointerEvent
 } from 'react'
 import {
   DEFAULT_SHAPE_CORNER,
@@ -94,6 +93,8 @@ import './PartCanvas.css'
 
 const VIEW_W = 460
 const VIEW_H = 460
+/** How far the board view zooms out / in (1 = the whole board fits). */
+const clampZoom = (scale: number): number => Math.min(8, Math.max(0.4, scale))
 const MAX_W = 300
 const MAX_H = 340
 
@@ -255,6 +256,10 @@ export interface PartCanvasProps {
   onToggleSnap?: () => void
   /** Bump this number to reset pan/zoom to the default (a "Fit" button). */
   resetSignal?: number
+  /** Read-only views only: show the zoom −/+/fit overlay and let the reader
+   *  pinch, Ctrl/⌘+scroll or drag to look closer (the part page board view). The
+   *  editor always has these. */
+  zoomable?: boolean
 }
 
 interface Box {
@@ -450,7 +455,8 @@ export function PartCanvas({
   onCropImage,
   onToggleGrid,
   onToggleSnap,
-  resetSignal
+  resetSignal,
+  zoomable = false
 }: PartCanvasProps): JSX.Element {
   // When no explicit visibility is passed (the Parts Library read-only preview),
   // honour the part's own saved layer visibility so hidden layers (e.g. a traced
@@ -513,6 +519,9 @@ export function PartCanvas({
   const labels = part.labels ?? []
   const spacing = part.pinSpacing && part.pinSpacing > 0 ? part.pinSpacing : 2.54
   const interactive = !readOnly && !!onChange
+  // Pan/zoom is live in the editor, and in a read-only view that asks for it.
+  const viewable = interactive || zoomable
+  const zoomed = view.scale > 1.001
 
   // Track Ctrl/Cmd so the alignment grid shows only WHILE it's held (grid mode).
   useEffect(() => {
@@ -2332,7 +2341,10 @@ export function PartCanvas({
 
   // --- pointer handlers -----------------------------------------------------
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>): void => {
-    if (!interactive) return
+    if (!interactive) {
+      if (zoomable) readerPointerDown(e)
+      return
+    }
     ;(e.target as Element).setPointerCapture?.(e.pointerId)
     const { nx, ny } = toNorm(e)
 
@@ -2644,7 +2656,13 @@ export function PartCanvas({
   }
 
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>): void => {
+    if (!interactive && zoomable && readerPointerMove(e)) return
     const d = dragRef.current
+    if (d?.kind === 'pan') {
+      const s = viewBoxScale()
+      setView((v) => ({ ...v, tx: (d.panTX ?? 0) + (e.clientX - (d.panX ?? 0)) / s, ty: (d.panTY ?? 0) + (e.clientY - (d.panY ?? 0)) / s }))
+      return
+    }
     if (!d || !interactive) {
       // No drag → track which footprint block the pointer is over, to show its labels.
       if (interactive && mounts.length && visible.mounts) {
@@ -2659,11 +2677,6 @@ export function PartCanvas({
         }
         if (hit !== hoverMount) setHoverMount(hit)
       } else if (hoverMount) setHoverMount(null)
-      return
-    }
-    if (d.kind === 'pan') {
-      const s = viewBoxScale()
-      setView((v) => ({ ...v, tx: (d.panTX ?? 0) + (e.clientX - (d.panX ?? 0)) / s, ty: (d.panTY ?? 0) + (e.clientY - (d.panY ?? 0)) / s }))
       return
     }
     const { nx, ny } = toNorm(e)
@@ -2905,7 +2918,11 @@ export function PartCanvas({
     }
   }
 
-  const onPointerUp = (): void => {
+  const onPointerUp = (e?: ReactPointerEvent<SVGSVGElement>): void => {
+    if (e) {
+      touchesRef.current.delete(e.pointerId)
+      if (touchesRef.current.size < 2) pinchRef.current = null
+    }
     const d = dragRef.current
     dragRef.current = null
     const preview = createPreview
@@ -3092,35 +3109,105 @@ export function PartCanvas({
     }
   }
 
-  const onWheel = (e: WheelEvent<SVGSVGElement>): void => {
-    if (!interactive) return
-    // A plain two-finger trackpad drag (or mouse-wheel scroll) PANS the canvas,
-    // like the pan tool. Ctrl/⌘+wheel — and a trackpad pinch, which the OS reports
-    // as ctrl+wheel — ZOOMS about the cursor.
+  /** A screen point in the SVG's own (viewBox) coordinates. */
+  const toLocal = (clientX: number, clientY: number): { x: number; y: number } | null => {
+    const svg = svgRef.current
+    const ctm = svg?.getScreenCTM()
+    if (!svg || !ctm) return null
+    const pt = svg.createSVGPoint()
+    pt.x = clientX
+    pt.y = clientY
+    return pt.matrixTransform(ctm.inverse())
+  }
+  /** Zoom to `scale`, keeping the board point under `at` (viewBox coords) still. */
+  const zoomAbout = (
+    v: { tx: number; ty: number; scale: number },
+    nextScale: number,
+    at: { x: number; y: number }
+  ): { tx: number; ty: number; scale: number } => {
+    const scale = clampZoom(nextScale)
+    const wx = (at.x - v.tx) / v.scale
+    const wy = (at.y - v.ty) / v.scale
+    return { scale, tx: at.x - wx * scale, ty: at.y - wy * scale }
+  }
+
+  // Wheel / trackpad. A native, non-passive listener: React's onWheel is passive,
+  // so Ctrl+wheel (and a trackpad pinch, which the OS reports as Ctrl+wheel)
+  // would ALSO zoom the whole page around the canvas.
+  const wheelRef = useRef<(e: globalThis.WheelEvent) => void>(() => {})
+  wheelRef.current = (e) => {
+    if (!viewable) return
     if (!e.ctrlKey && !e.metaKey) {
+      // A plain two-finger drag / wheel scroll PANS the canvas, like the pan tool.
+      // On a read-only page it only does that once you've zoomed in, so scrolling
+      // past the board at its normal size still scrolls the page.
+      if (!interactive && !zoomed) return
+      e.preventDefault()
       const s = viewBoxScale()
       setView((v) => ({ ...v, tx: v.tx - e.deltaX / s, ty: v.ty - e.deltaY / s }))
       return
     }
-    const svg = svgRef.current
-    const ctm = svg?.getScreenCTM()
-    setView((v) => {
-      const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1
-      const scale = Math.min(4, Math.max(0.4, v.scale * factor))
-      if (!ctm) return { ...v, scale }
-      const pt = svg!.createSVGPoint()
-      pt.x = e.clientX
-      pt.y = e.clientY
-      const local = pt.matrixTransform(ctm.inverse())
-      const wx = (local.x - v.tx) / v.scale
-      const wy = (local.y - v.ty) / v.scale
-      return { scale, tx: local.x - wx * scale, ty: local.y - wy * scale }
-    })
+    e.preventDefault()
+    const at = toLocal(e.clientX, e.clientY)
+    // Trackpad pinches send many small deltas; a mouse wheel sends big notches.
+    const factor = Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.004)
+    setView((v) => (at ? zoomAbout(v, v.scale * factor, at) : { ...v, scale: clampZoom(v.scale * factor) }))
   }
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const handler = (e: globalThis.WheelEvent): void => wheelRef.current(e)
+    svg.addEventListener('wheel', handler, { passive: false })
+    return () => svg.removeEventListener('wheel', handler)
+  }, [])
+
+  // Reader gestures on a read-only, zoomable view: drag to pan (a finger only once
+  // zoomed in), two fingers to pinch.
+  const touchesRef = useRef(new Map<number, { x: number; y: number }>())
+  const pinchRef = useRef<{ dist: number; mid: { x: number; y: number }; view: { tx: number; ty: number; scale: number } } | null>(null)
+  const touchPair = (): { dist: number; midX: number; midY: number } | null => {
+    const pts = [...touchesRef.current.values()]
+    if (pts.length < 2) return null
+    const [a, b] = pts
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y), midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2 }
+  }
+  const readerPointerDown = (e: ReactPointerEvent<SVGSVGElement>): void => {
+    if (e.pointerType === 'touch') {
+      touchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      const pair = touchPair()
+      if (pair) {
+        const mid = toLocal(pair.midX, pair.midY)
+        dragRef.current = null
+        pinchRef.current = mid && pair.dist > 0 ? { dist: pair.dist, mid, view } : null
+        ;(e.target as Element).setPointerCapture?.(e.pointerId)
+        return
+      }
+      if (!zoomed) return // one finger on an unzoomed board: just read the pins
+    } else if (e.button !== 0) return
+    ;(e.target as Element).setPointerCapture?.(e.pointerId)
+    dragRef.current = { kind: 'pan', sel: null, startNX: 0, startNY: 0, ox: 0, oy: 0, panX: e.clientX, panY: e.clientY, panTX: view.tx, panTY: view.ty }
+  }
+  /** True when the move was a reader gesture (and has been handled). */
+  const readerPointerMove = (e: ReactPointerEvent<SVGSVGElement>): boolean => {
+    if (e.pointerType === 'touch' && touchesRef.current.has(e.pointerId)) {
+      touchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      const p = pinchRef.current
+      const pair = touchPair()
+      if (p && pair) {
+        const mid = toLocal(pair.midX, pair.midY) ?? p.mid
+        const z = zoomAbout(p.view, p.view.scale * (pair.dist / p.dist), p.mid)
+        // …and follow the fingers' midpoint as it moves (two-finger pan).
+        setView({ ...z, tx: z.tx + mid.x - p.mid.x, ty: z.ty + mid.y - p.mid.y })
+        return true
+      }
+    }
+    return false
+  }
+
   /** Zoom by a factor about the canvas centre (the zoom buttons). */
   const zoomBy = (factor: number): void =>
     setView((v) => {
-      const scale = Math.min(4, Math.max(0.4, v.scale * factor))
+      const scale = clampZoom(v.scale * factor)
       const cx = VIEW_W / 2
       const cy = VIEW_H / 2
       const wx = (cx - v.tx) / v.scale
@@ -3228,7 +3315,7 @@ export function PartCanvas({
   const svg = (
     <svg
       ref={svgRef}
-      className={`pcv__svg${interactive ? ' pcv__svg--interactive' : ''} pcv__tool-${tool}`}
+      className={`pcv__svg${interactive ? ' pcv__svg--interactive' : ''}${zoomable && !interactive ? ' pcv__svg--zoomable' : ''}${zoomed ? ' is-zoomed' : ''} pcv__tool-${tool}`}
       viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
       width="100%"
       height="100%"
@@ -3240,7 +3327,6 @@ export function PartCanvas({
       onPointerCancel={onPointerUp}
       onPointerLeave={() => hoverMount && setHoverMount(null)}
       onDoubleClick={onDoubleClick}
-      onWheel={onWheel}
     >
       <defs>
         {/* Clip the image to the board outline (image sits ON the PCB). */}
@@ -3466,7 +3552,9 @@ export function PartCanvas({
             // Show the GP## GPIO next to the pin when the silk label differs from
             // it (so the actual GPIO is always visible in the editor).
             const gpioVar =
-              rp.pin.type === 'io' && rp.pin.gpio != null && pinLabel !== `GP${rp.pin.gpio}`
+              // A label that already names it ("GPIO23", "GPIO8 (CE0)") doesn't
+              // need it twice — "GPIO23GP23" just made the label harder to read.
+              rp.pin.type === 'io' && rp.pin.gpio != null && !new RegExp(`^GP(IO)?${rp.pin.gpio}\\b`, 'i').test(pinLabel)
                 ? `GP${rp.pin.gpio}`
                 : undefined
             let pad: JSX.Element
@@ -4644,9 +4732,9 @@ export function PartCanvas({
           )}
         </div>
       )}
-      {interactive && (
+      {viewable && (
         <div className="pcv__zoom" aria-label="View controls">
-          {onToggleGrid && (
+          {interactive && onToggleGrid && (
             <button
               type="button"
               className={`pcv__zoom-btn${showGrid ? ' is-active' : ''}`}
@@ -4662,7 +4750,7 @@ export function PartCanvas({
               </svg>
             </button>
           )}
-          {onToggleSnap && (
+          {interactive && onToggleSnap && (
             <button
               type="button"
               className={`pcv__zoom-btn${snap ? ' is-active' : ''}`}
@@ -4676,7 +4764,7 @@ export function PartCanvas({
               </svg>
             </button>
           )}
-          <span className="pcv__zoom-sep" />
+          {interactive && (onToggleGrid || onToggleSnap) && <span className="pcv__zoom-sep" />}
           <button type="button" className="pcv__zoom-btn" onClick={() => zoomBy(1 / 1.2)} title="Zoom out" aria-label="Zoom out">
             −
           </button>
@@ -4684,8 +4772,23 @@ export function PartCanvas({
           <button type="button" className="pcv__zoom-btn" onClick={() => zoomBy(1.2)} title="Zoom in" aria-label="Zoom in">
             +
           </button>
-          <button type="button" className="pcv__zoom-btn" onClick={() => setView({ tx: 0, ty: 0, scale: 1 })} title="Reset view" aria-label="Reset view">
-            ⤢
+          <button
+            type="button"
+            className="pcv__zoom-btn"
+            onClick={() => setView({ tx: 0, ty: 0, scale: 1 })}
+            title="Zoom to fit"
+            aria-label="Zoom to fit"
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path
+                d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </button>
         </div>
       )}
