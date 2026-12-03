@@ -13,10 +13,20 @@
  * (listLibraries + a no-op update check); authoring/registry writes stay stubbed
  * (no per-user library storage on the web yet).
  */
-import standardLibraries, { driverSources, meshUrls } from 'virtual:snakie-standard-parts'
+import standardLibraries, {
+  bundledHashes,
+  driverSources,
+  meshUrls
+} from 'virtual:snakie-standard-parts'
 import type { PartDefinition, PartLibraryWithParts } from '../../../shared/part'
 import { fetchProductPage } from '../../../shared/product-page-fetch'
-import { COMMUNITY_LIBRARY, fetchCommunityParts } from '../../../shared/part-community'
+import {
+  COMMUNITY_LIBRARY,
+  catalogueFileUrl,
+  fetchCatalogueIndex,
+  fetchCommunityParts,
+  fetchVerifiedUpdates
+} from '../../../shared/part-community'
 import { communityPartDefinition } from './community-part'
 
 interface DriverSourceResult {
@@ -39,7 +49,21 @@ function base64Bytes(b64: string): Uint8Array {
  */
 export function webPartMeshes(): { libraryId: string; urls: Record<string, string> } {
   const lib = (standardLibraries as PartLibraryWithParts[])[0]
-  return { libraryId: lib?.id ?? 'snakie-standard', urls: meshUrls as Record<string, string> }
+  return { libraryId: lib?.id ?? 'snakie-standard', urls: liveMeshUrls }
+}
+
+/**
+ * The 3-D model URLs, by `<partId>/<mesh>`. Starts as the bundled ones; a
+ * Verified part the catalogue has changed points at the catalogue's copy of
+ * its model instead (fetched only when someone opens or places it).
+ */
+const liveMeshUrls: Record<string, string> = { ...(meshUrls as Record<string, string>) }
+
+/** Where a part's 3-D model can be fetched from in the browser, if anywhere. */
+export function webPartMeshUrl(libraryId: string, partId: string, mesh: string): string | null {
+  const lib = (standardLibraries as PartLibraryWithParts[])[0]
+  if (libraryId !== (lib?.id ?? 'snakie-standard')) return null
+  return liveMeshUrls[`${partId}/${mesh.trim()}`] ?? null
 }
 
 /** Build the read-only `parts` Api object (merged onto `window.api.parts`). */
@@ -52,15 +76,40 @@ export function createWebPartsApi(): Record<string, unknown> {
   let syncing: Promise<{ ok: boolean; changed: boolean; count: number; error?: string }> | null =
     null
   const listeners = new Set<() => void>()
+  // Verified parts the catalogue has changed since this build (#1436): the
+  // catalogue's copy replaces the bundled one for this visit. Fixes there are
+  // checked before they merge, so a merged fix shows here within minutes
+  // instead of waiting for someone to copy it into Snakie.
+  const updated = new Map<string, PartDefinition>()
+  const noModels = (f: string): boolean => !/\.(stl|glb)$/i.test(f)
+  const syncVerified = async (index: Awaited<ReturnType<typeof fetchCatalogueIndex>>): Promise<boolean> => {
+    if (!index) return false
+    const res = await fetchVerifiedUpdates((u) => fetch(u), bundledHashes as Record<string, string>, {
+      want: noModels,
+      index
+    })
+    if (!res.ok) return false
+    let changed = false
+    for (const p of res.parts) {
+      const def = communityPartDefinition(p)
+      if (!def) continue
+      updated.set(p.id, def)
+      const mesh = typeof def.mesh === 'string' ? def.mesh.trim() : ''
+      if (mesh) liveMeshUrls[`${p.id}/${mesh}`] = `${catalogueFileUrl(p.id, mesh)}?v=${p.hash ?? ''}`
+      changed = true
+    }
+    return changed
+  }
   const sync = async (): Promise<{
     ok: boolean
     changed: boolean
     count: number
     error?: string
   }> => {
-    const res = await fetchCommunityParts((u) => fetch(u), {
-      want: (f) => !/\.(stl|glb)$/i.test(f)
-    })
+    const index = await fetchCatalogueIndex((u) => fetch(u))
+    const verifiedChanged = await syncVerified(index).catch(() => false)
+    if (verifiedChanged) for (const cb of listeners) cb()
+    const res = await fetchCommunityParts((u) => fetch(u), { want: noModels, index })
     if (!res.ok)
       return { ok: false, changed: false, count: community?.parts.length ?? 0, error: res.error }
     const parts = res.parts
@@ -74,8 +123,24 @@ export function createWebPartsApi(): Record<string, unknown> {
     return { ok: true, changed, count: parts.length }
   }
   return {
-    listLibraries: async (): Promise<PartLibraryWithParts[]> =>
-      community ? [...libraries, community] : libraries,
+    listLibraries: async (): Promise<PartLibraryWithParts[]> => {
+      const shipped =
+        updated.size === 0
+          ? libraries
+          : libraries.map((lib, i) =>
+              i === 0
+                ? {
+                    ...lib,
+                    parts: [
+                      ...lib.parts.map((p) => updated.get(p.id) ?? p),
+                      // Verified in the catalogue since this build shipped.
+                      ...[...updated.values()].filter((u) => !lib.parts.some((p) => p.id === u.id))
+                    ]
+                  }
+                : lib
+            )
+      return community ? [...shipped, community] : shipped
+    },
     syncCommunity: () => {
       if (!syncing) syncing = sync().finally(() => (syncing = null))
       return syncing
@@ -127,6 +192,9 @@ export function createWebPartsApi(): Record<string, unknown> {
     cachedUpdates: async () => [],
     // No filesystem in the browser, so there is no folder to name or reveal.
     partsFolder: async () => '',
+    // The browser fetches a part's model by URL instead (#1436).
+    meshUrl: async (libraryId: string, partId: string, mesh: string) =>
+      webPartMeshUrl(libraryId, partId, mesh),
     bundledStatus: async () => [],
     resetToBundled: async () => ({ ok: false, error: 'Parts are read-only on the web.' }),
     // #741: linking a model copies a file into the part's folder, and there is

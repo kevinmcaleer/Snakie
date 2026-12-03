@@ -68,7 +68,7 @@ import type {
   PartPinType,
   TextAlign
 } from '../../../shared/part'
-import { boxedPinLabel, capabilityChips, connectorContactLabels, housingDrawsShell, castellatedPad, componentLabelTransform, connectorGlyph, connectorLabel, connectorSize, octagonalPad, onboardLedGlyph, onboardLedLabel, partButtonGlyph, PART_BUTTON_SIZE, pinOutwardDir, pinThroughHoles, styledText } from './part-body'
+import { boxedPinLabel, capabilityChips, connectorContactLabels, housingDrawsShell, castellatedPad, componentLabelTransform, connectorGlyph, connectorLabel, connectorSize, octagonalPad, onboardLedGlyph, onboardLedLabel, partButtonGlyph, PART_BUTTON_SIZE, pinOutwardDir, pinThroughHoles, pinInnerRows, innerRowPartners, innerHeaderBands, innerLabelBox, InnerRowShade, OPPOSITE_EDGE, styledText } from './part-body'
 import { pinLabelScales } from './pin-label-scale'
 import './PartCanvas.css'
 
@@ -2235,9 +2235,17 @@ export function PartCanvas({
   // castellations because its QWIIC contacts sit 1.2mm apart. Pins that draw no
   // annotation (a hidden label, or a pad that isn't on the face being shown) are
   // left out — nothing of theirs can be collided with.
+  // Inner rows of two-row headers (#1436) are labelled inward, over the board.
+  // On a read-only view they show while the pointer is over the header; the
+  // editor shows them all the time, since that is where they get checked.
+  const innerRow = pinInnerRows(
+    pins.map((rp) => ({ x: rp.x, y: rp.y, rotation: rp.pin.rotation, hidden: pinLabelHidden(part, rp.pin) }))
+  )
+  const innerPartner = innerRowPartners(pins, innerRow)
+  const innerZone = interactive ? null : `pc${uid}`
   const labelScales = pinLabelScales({
-    pins: pins.flatMap((rp) => {
-      if (pinLabelHidden(part, rp.pin)) return []
+    pins: pins.flatMap((rp, idx) => {
+      if (pinLabelHidden(part, rp.pin) || innerRow[idx]) return []
       const f = padOnFace(rp.pin, rp.x)
       if (!f.show) return []
       const rot = f.x === rp.x ? rp.pin.rotation : mirrorRotationX(rp.pin.rotation)
@@ -3410,6 +3418,20 @@ export function PartCanvas({
             ) : null
           )}
 
+        {visible.pins && innerZone && (
+          <InnerRowShade
+            bands={innerHeaderBands(
+              innerRow.flatMap((edge, i) => {
+                if (!edge) return []
+                const f = padOnFace(pins[i].pin, pins[i].x)
+                return f.show ? [{ edge, x: px(f.x), y: py(pins[i].y), name: pins[i].pin.label || pins[i].pin.name }] : []
+              }),
+              box
+            )}
+            zoneKey={innerZone}
+            uid={uid}
+          />
+        )}
         {/* Layer 3: pins (square / round / castellated / header) */}
         {visible.pins &&
           pins.map((rp: ResolvedPin, i) => {
@@ -3502,15 +3524,18 @@ export function PartCanvas({
             // 2040's headers at y≈0.17) keeps its label out in the margin instead of
             // being dragged inward over the image. Any hand-placed drag offset stays
             // unscaled (#…).
-            const bdir = pinOutwardDir(rp.pin.rotation, rp.x, rp.y)
-            const labelScale = labelScales[bdir]
-            const epx = bdir === 'left' ? box.x : bdir === 'right' ? box.x + box.w : cx
-            const epy = bdir === 'top' ? box.y : bdir === 'bottom' ? box.y + box.h : cy
+            const innerEdge = innerRow[i]
+            const inward = innerEdge ? OPPOSITE_EDGE[innerEdge] : null
+            const lbox = inward ? innerLabelBox(box, inward, cx, cy, size * 0.9) : box
+            const bdir = inward ?? pinOutwardDir(rp.pin.rotation, rp.x, rp.y)
+            const labelScale = labelScales[innerEdge ?? bdir]
+            const epx = bdir === 'left' ? lbox.x : bdir === 'right' ? lbox.x + lbox.w : cx
+            const epy = bdir === 'top' ? lbox.y : bdir === 'bottom' ? lbox.y + lbox.h : cy
             const scaleTf = labelScale !== 1 ? `translate(${epx} ${epy}) scale(${labelScale}) translate(${-epx} ${-epy})` : undefined
             const labelTf = [scaleTf, dragTf].filter(Boolean).join(' ') || undefined
             const labelDraggable = interactive && !locked.pins
             return (
-              <g key={`p${i}`}>
+              <g key={`p${i}`} data-inner-zone={innerZone && (innerEdge || innerPartner.has(i)) ? innerZone : undefined}>
                 {/* Mask the pad (not its label) so the through-hole shows the real
                     background, not a painted dot (#171). */}
                 {hasCuts ? <g mask={`url(#${maskId})`}>{pad}</g> : pad}
@@ -3547,16 +3572,17 @@ export function PartCanvas({
                 {!pinLabelHidden(part, rp.pin) && (
                 <g
                   transform={labelTf}
+                  data-inner-show={innerZone && innerEdge ? innerZone : undefined}
                   className={labelDraggable ? 'pcv__pinlabel--drag' : undefined}
                   onPointerDown={labelDraggable ? (e) => startLabelDrag(e, rp) : undefined}
                 >
                   {/* Boxed annotation: a grey board-pin-number box at the edge then
                       the label — the same style as the breadboard / mini board view. */}
                   {boxedPinLabel(
-                    box,
+                    lbox,
                     cx,
                     cy,
-                    pinOutwardDir(rp.pin.rotation, rp.x, rp.y),
+                    bdir,
                     String(rp.pin.number ?? rp.pin.gpio ?? ''),
                     pinLabel,
                     gpioVar,
@@ -3566,10 +3592,10 @@ export function PartCanvas({
                       SPI, I2C, UART, in that order — refined to the pin's signal
                       (SDA/SCL, SCK, …) — clearing past the GP## label. */}
                   {capabilityChips(
-                    box,
+                    lbox,
                     cx,
                     cy,
-                    pinOutwardDir(rp.pin.rotation, rp.x, rp.y),
+                    bdir,
                     pinLabel,
                     rp.pin.capabilities,
                     rp.pin.signals,

@@ -45,6 +45,47 @@ const PREVIEW_LABELS: Record<PartPreviewMode, string> = {
   model: '3-D'
 }
 
+/** A part's model fetched by URL (the web build), shown once it has arrived. */
+function RemoteModel({
+  url,
+  path,
+  label,
+  rotation,
+  offset
+}: {
+  url: string
+  path: string
+  label: string
+  rotation?: PartDefinition['meshRotation']
+  offset?: PartDefinition['meshOffset']
+}): JSX.Element {
+  const [got, setGot] = useState<{ url: string; bytes: ArrayBuffer | null } | null>(null)
+  useEffect(() => {
+    let live = true
+    void fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .catch(() => null)
+      .then((bytes) => {
+        if (live) setGot({ url, bytes })
+      })
+    return () => {
+      live = false
+    }
+  }, [url])
+  if (!got || got.url !== url) return <div className="ppv__stage-note">Loading the 3-D model…</div>
+  if (!got.bytes)
+    return (
+      <div className="ppv__stage-note">
+        The 3-D model didn&apos;t download. Check your connection and open this tab again.
+      </div>
+    )
+  return (
+    <Suspense fallback={<div className="ppv__stage-note">Loading the 3-D model…</div>}>
+      <PartMeshView path={path} label={label} rotation={rotation} offset={offset} bytes={got.bytes} />
+    </Suspense>
+  )
+}
+
 export interface PartPreviewProps {
   part: PartDefinition
   /** The library the part came from — half of what resolves its 3-D model. */
@@ -125,7 +166,26 @@ export function PartPreview({
     () => partMeshRef(part, { partsFolder, libraryId }),
     [part, partsFolder, libraryId]
   )
-  const modes = useMemo(() => partPreviewModes(!!mesh), [mesh])
+  // No parts folder (the web build): the app may know a URL for the model
+  // instead (#1436). Looking the URL up is free; the model itself downloads
+  // only when someone opens the 3-D tab, never for every part shown.
+  const meshRef = typeof part.mesh === 'string' ? part.mesh.trim() : ''
+  const webKey = `${libraryId}/${part.id}/${meshRef}`
+  const [webUrl, setWebUrl] = useState<{ key: string; url: string } | null>(null)
+  useEffect(() => {
+    if (mesh || !meshRef) return
+    let live = true
+    void Promise.resolve(window.api?.parts?.meshUrl?.(libraryId, part.id, meshRef))
+      .catch(() => null)
+      .then((url) => {
+        if (live) setWebUrl(url ? { key: webKey, url } : null)
+      })
+    return () => {
+      live = false
+    }
+  }, [mesh, meshRef, webKey, libraryId, part.id])
+  const remoteUrl = !mesh && webUrl?.key === webKey ? webUrl.url : null
+  const modes = useMemo(() => partPreviewModes(!!mesh || !!remoteUrl), [mesh, remoteUrl])
   const [mode, setMode] = useState<PartPreviewMode | 'add-model'>('board')
   // Only a part that declares NO model is missing one: on the web build a
   // declared model can't resolve (no parts folder), and that isn't a gap.
@@ -224,6 +284,15 @@ export function PartPreview({
               Add a 3-D model
             </button>
           </div>
+        )}
+        {mode === 'model' && !mesh && remoteUrl && (
+          <RemoteModel
+            url={remoteUrl}
+            path={meshRef}
+            label={part.name}
+            rotation={part.meshRotation}
+            offset={part.meshOffset}
+          />
         )}
         {mode === 'model' && mesh && (
           <Suspense fallback={<div className="ppv__stage-note">Loading the 3-D model…</div>}>

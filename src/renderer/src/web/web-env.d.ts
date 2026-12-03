@@ -23,4 +23,6 @@ declare module 'virtual:snakie-standard-parts' {
   export const driverSources: Record<string, string>
   /** URLs of the bundled parts' 3-D models (STL/DAE), keyed `<partId>/<mesh>`. */
   export const meshUrls: Record<string, string>
+  /** Each bundled part folder's fingerprint (`part-content-hash.ts`), by part id. */
+  export const bundledHashes: Record<string, string>
 }

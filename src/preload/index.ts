@@ -1282,6 +1282,13 @@ const parts = {
   /** The absolute path of `<userData>/parts` — shown in the Part Editor so a saved
    *  part lands somewhere the user can actually find (#633). */
   partsFolder: (): Promise<string> => ipcRenderer.invoke('parts:partsFolder'),
+  /** A URL to fetch a part's 3-D model from. Only the web build has one (it has
+   *  no parts folder); the desktop reads the model off disk, so: null. */
+  meshUrl: (async () => null) as (
+    libraryId: string,
+    partId: string,
+    mesh: string
+  ) => Promise<string | null>,
   /**
    * Persist a part to `<parts>/<libraryId>/<part.id>/parts.yml` (+ image asset).
    * Defaults to the auto-created local "my-parts" library when `libraryId` is

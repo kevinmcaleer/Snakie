@@ -32,6 +32,9 @@ export interface CatalogueIndexEntry {
   /** Every file in the folder, so a client can fetch the part without
    *  listing the repo. */
   files: string[]
+  /** Fingerprint of the folder's files (`part-content-hash.ts`), so Snakie can
+   *  tell when the catalogue's copy of a part it ships has changed. */
+  hash?: string
 }
 
 export interface CatalogueIndex {
@@ -92,14 +95,18 @@ export function catalogueIndexEntry(
 
 /** The whole index: hidden parts left out, sorted by name. */
 export function buildCatalogueIndex(
-  folders: Array<{ folder: string; part: unknown; files: string[] }>,
+  folders: Array<{ folder: string; part: unknown; files: string[]; hash?: string }>,
   verified: Set<string>,
   hidden: Set<string>,
   built: string
 ): CatalogueIndex {
   const parts = folders
     .filter((f) => !hidden.has(f.folder))
-    .map((f) => catalogueIndexEntry(f.folder, f.part, f.files, verified))
+    .map((f) => {
+      const entry = catalogueIndexEntry(f.folder, f.part, f.files, verified)
+      if (f.hash) entry.hash = f.hash
+      return entry
+    })
     .sort((a, b) => a.name.localeCompare(b.name, 'en'))
   return { schema: 1, built, parts }
 }

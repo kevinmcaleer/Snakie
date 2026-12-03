@@ -1,0 +1,1 @@
+- **Two-row headers show the inner row on hover; the pin count counts every pin (#1436).** 

@@ -489,6 +489,203 @@ export function pinOutwardDir(
   return 'right'
 }
 
+const DIR_ROTATION = { right: 0, bottom: 90, left: 180, top: 270 } as const
+export const OPPOSITE_EDGE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' } as const
+type Edge = keyof typeof OPPOSITE_EDGE
+
+/** Fewest columns that make a two-row HEADER (not a pair of stray pads). */
+const MIN_HEADER_COLUMNS = 4
+
+/**
+ * The inner row of each two-row header: for every pin, the edge its header
+ * faces when it is in an inner row, else null.
+ *
+ * Labels are anchored to the board edge their pin faces, at the pin's position
+ * along that edge. On a 2×20 header (a Raspberry Pi's GPIO) the odd and even
+ * pins of a column share that position, so both rows' labels landed on the same
+ * spot and only the outer row could be read. The outer row keeps the edge; the
+ * inner row's labels are drawn inward over the board, just past the header,
+ * and only while the pointer is over the header (see `PartBody`), so the photo
+ * stays clear and the opposite edge stays free for its own pins.
+ *
+ * A row counts only when at least {@link MIN_HEADER_COLUMNS} columns hold
+ * exactly two pins at the same pair of depths: a breadboard's holes, a servo
+ * header's trio or two stray pads are left as they are.
+ */
+export function pinInnerRows(
+  pins: ReadonlyArray<{ x: number; y: number; rotation?: number; hidden?: boolean }>
+): Array<Edge | null> {
+  const out: Array<Edge | null> = pins.map(() => null)
+  const dirs = pins.map((p) => pinOutwardDir(p.rotation, p.x, p.y))
+  const depth = (i: number): number => {
+    const p = pins[i]
+    const d = dirs[i]
+    return d === 'top' ? p.y : d === 'bottom' ? 1 - p.y : d === 'left' ? p.x : 1 - p.x
+  }
+  const columns = new Map<string, number[]>()
+  pins.forEach((p, i) => {
+    // A pin that draws no label can't collide with one, so it isn't a row.
+    if (p.hidden) return
+    const along = dirs[i] === 'top' || dirs[i] === 'bottom' ? p.x : p.y
+    const key = `${dirs[i]}:${Math.round(along * 1000)}`
+    const c = columns.get(key)
+    if (c) c.push(i)
+    else columns.set(key, [i])
+  })
+  // Pairs grouped by edge and the two rows' depths, so one header's columns
+  // count together.
+  const rows = new Map<string, number[]>()
+  for (const members of columns.values()) {
+    if (members.length !== 2) continue
+    const [a, b] = members
+    const [outer, inner] = depth(a) <= depth(b) ? [a, b] : [b, a]
+    if (depth(inner) - depth(outer) < 0.005) continue // the same spot: not two rows
+    const key = `${dirs[a]}:${Math.round(depth(outer) * 200)}:${Math.round(depth(inner) * 200)}`
+    const r = rows.get(key)
+    if (r) r.push(inner)
+    else rows.set(key, [inner])
+  }
+  for (const inners of rows.values()) {
+    if (inners.length < MIN_HEADER_COLUMNS) continue
+    for (const i of inners) out[i] = dirs[i]
+  }
+  return out
+}
+
+
+type BandRect = { x: number; y: number; w: number; h: number }
+export interface InnerBand {
+  edge: Edge
+  /** Where hovering reveals the row's labels: the header, from the board edge. */
+  hit: BandRect
+  /** The dark fade the labels are drawn on, just inside the header. */
+  fade: BandRect
+}
+
+/**
+ * Each inner header row's hover area and fade, from its pins (in body pixels).
+ * The fade runs from the inner row inward as far as its longest label reaches.
+ */
+export function innerHeaderBands(
+  pins: ReadonlyArray<{ edge: Edge; x: number; y: number; name: string }>,
+  box: Box,
+  bodyScale = 1
+): InnerBand[] {
+  return (['top', 'bottom', 'left', 'right'] as const).flatMap((edge): InnerBand[] => {
+    const shown = pins.filter((p) => p.edge === edge)
+    if (!shown.length) return []
+    const longest = Math.max(...shown.map((p) => p.name.length))
+    // number box + gaps + the label itself, as `boxedPinLabel` lays it out
+    // number box + gaps + label + room for the capability chips past it
+    const run = (14 + 12 + longest * 6.2 + 80) / (bodyScale > 0 ? bodyScale : 1)
+    const xs = shown.map((p) => p.x)
+    const ys = shown.map((p) => p.y)
+    const pad = 10
+    if (edge === 'top' || edge === 'bottom') {
+      const x0 = Math.min(...xs) - pad
+      const w = Math.max(...xs) - x0 + pad
+      if (edge === 'top') {
+        const inner = Math.max(...ys) + pad
+        return [{ edge, hit: { x: x0, y: box.y, w, h: inner - box.y }, fade: { x: x0, y: inner - pad, w, h: run + pad } }]
+      }
+      const inner = Math.min(...ys) - pad
+      return [{ edge, hit: { x: x0, y: inner, w, h: box.y + box.h - inner }, fade: { x: x0, y: inner - run, w, h: run + pad } }]
+    }
+    const y0 = Math.min(...ys) - pad
+    const h = Math.max(...ys) - y0 + pad
+    if (edge === 'left') {
+      const inner = Math.max(...xs) + pad
+      return [{ edge, hit: { x: box.x, y: y0, w: inner - box.x, h }, fade: { x: inner - pad, y: y0, w: run + pad, h } }]
+    }
+    const inner = Math.min(...xs) - pad
+    return [{ edge, hit: { x: inner, y: y0, w: box.x + box.w - inner, h }, fade: { x: inner - run, y: y0, w: run + pad, h } }]
+  })
+}
+
+/** The label box an inner-row pin is labelled against: the board's edge moved
+ *  to just past its own pad, on the inward side, so the label runs over the
+ *  board from there. */
+export function innerLabelBox(box: Box, inward: Edge, cx: number, cy: number, reach: number): Box {
+  return inward === 'bottom'
+    ? { ...box, h: cy + reach - box.y }
+    : inward === 'top'
+      ? { ...box, y: cy - reach, h: box.y + box.h - (cy - reach) }
+      : inward === 'right'
+        ? { ...box, w: cx + reach - box.x }
+        : { ...box, x: cx - reach, w: box.x + box.w - (cx - reach) }
+}
+
+/**
+ * The inner rows' hover areas and fades, plus the rule that reveals them: any
+ * element marked `data-inner-zone={zoneKey}` under the pointer shows every one
+ * marked `data-inner-show={zoneKey}`. Plain CSS, so it works across the two
+ * layers some views split a part into. The hit areas sit under the pads, so a
+ * pad still answers its own hover.
+ */
+export function InnerRowShade({
+  bands,
+  zoneKey,
+  uid,
+  fade = true,
+  hit = true
+}: {
+  bands: InnerBand[]
+  zoneKey: string
+  uid: string
+  fade?: boolean
+  hit?: boolean
+}): JSX.Element | null {
+  if (!bands.length) return null
+  return (
+    <>
+      <style>{`[data-inner-show="${zoneKey}"]{opacity:0;transition:opacity .12s;pointer-events:none}svg:has([data-inner-zone="${zoneKey}"]:hover) [data-inner-show="${zoneKey}"]{opacity:1}`}</style>
+      {bands.map((b) => {
+        const gid = `inner-fade-${uid}-${b.edge}`
+        const [x1, y1, x2, y2] =
+          b.edge === 'top' ? [0, 0, 0, 1] : b.edge === 'bottom' ? [0, 1, 0, 0] : b.edge === 'left' ? [0, 0, 1, 0] : [1, 0, 0, 0]
+        return (
+          <g key={b.edge}>
+            {fade && (
+              <>
+                <defs>
+                  <linearGradient id={gid} x1={x1} y1={y1} x2={x2} y2={y2}>
+                    <stop offset="0" stopColor="#0b0d10" stopOpacity={0.88} />
+                    <stop offset="0.75" stopColor="#0b0d10" stopOpacity={0.7} />
+                    <stop offset="1" stopColor="#0b0d10" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <rect x={b.fade.x} y={b.fade.y} width={b.fade.w} height={b.fade.h} rx={4} fill={`url(#${gid})`} data-inner-show={zoneKey} />
+              </>
+            )}
+            {hit && <rect x={b.hit.x} y={b.hit.y} width={b.hit.w} height={b.hit.h} fill="transparent" data-inner-zone={zoneKey} />}
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
+/** The outer pin of each inner pin's column (hovering it reveals the row too). */
+export function innerRowPartners(
+  pins: ReadonlyArray<{ x: number; y: number }>,
+  innerRow: ReadonlyArray<Edge | null>
+): Set<number> {
+  const out = new Set<number>()
+  innerRow.forEach((edge, i) => {
+    if (!edge) return
+    const along = (j: number): number => (edge === 'top' || edge === 'bottom' ? pins[j].x : pins[j].y)
+    pins.forEach((_, j) => {
+      if (j !== i && !innerRow[j] && Math.abs(along(j) - along(i)) < 0.0005) out.add(j)
+    })
+  })
+  return out
+}
+
+/** The rotation that points a label at an edge. */
+export function edgeRotation(edge: Edge): number {
+  return DIR_ROTATION[edge]
+}
+
 /** Placement for a pin's silk label, node-graph style: pushed OUTWARD to the
  *  board edge the pin's rotation points to — so labels always sit in the margin
  *  *outside* the part, even for pins set in from the edge (never over the
@@ -1456,9 +1653,27 @@ export function PartBody({
   // header's V+/GND rows) collides with nothing. `boxedPins` is deliberately NOT
   // consulted: the mini board boxes only the pins the code uses, and the type must
   // not resize as that code is edited.
+  // Inner rows of two-row headers: labelled inward, shown on hover (below).
+  const innerRow = pinInnerRows(
+    pins.map((rp) => ({ x: rp.x, y: rp.y, rotation: rp.pin.rotation, hidden: pinLabelHidden(part, rp.pin) }))
+  )
+  // Each inner row's header band (where hovering shows its labels) and the
+  // fade drawn under them, so they read against the photo. Keyed so a page
+  // with several parts only reveals the one under the pointer.
+  const innerPartner = innerRowPartners(pins, innerRow)
+  const zoneKey = (idPrefix ?? part.id ?? 'part').replace(/[^A-Za-z0-9_-]/g, '')
+  const innerBands = innerHeaderBands(
+    innerRow.flatMap((edge, i) => {
+      if (!edge) return []
+      const f = padOnFace(pins[i].pin, pins[i].x)
+      return f.show ? [{ edge, x: px(f.x), y: py(pins[i].y), name: pins[i].pin.label || pins[i].pin.name }] : []
+    }),
+    box,
+    bodyScale
+  )
   const labelScales = pinLabelScales({
-    pins: pins.flatMap((rp) => {
-      if (pinLabelHidden(part, rp.pin)) return []
+    pins: pins.flatMap((rp, idx) => {
+      if (pinLabelHidden(part, rp.pin) || innerRow[idx]) return []
       const f = padOnFace(rp.pin, rp.x)
       if (!f.show) return []
       const rot = f.x === rp.x ? rp.pin.rotation : mirrorRotationX(rp.pin.rotation)
@@ -1590,6 +1805,13 @@ export function PartBody({
           ) : null
         )}
 
+      {/* Inner header rows (#1436): their labels and the fade under them show
+          while the pointer is over the header. The hit area sits under the
+          pads, so a pad still answers its own hover. */}
+      {visible.pins && (
+        <InnerRowShade bands={innerBands} zoneKey={zoneKey} uid={uid} fade={!bodyOnly} hit={!labelsOnly} />
+      )}
+
       {/* Layer 3: pins — pads (body layer) + their labels (overlay layer). The
           pinLabels mode paints the pads with the body and the labels on top. */}
       {visible.pins &&
@@ -1669,8 +1891,15 @@ export function PartBody({
           const text = `${rp.pin.number != null ? `${rp.pin.number} ` : ''}${rp.pin.label || rp.pin.name}`
           // Node-graph style: grey label pushed OUTWARD from the pin's edge, turned
           // 90° on the top/bottom edges so dense rows don't collide.
-          const ll = pinLabelLayout(cx, cy, rp.pin.rotation, rp.x, rp.y, size, box)
-          const bdir = pinOutwardDir(rp.pin.rotation, rp.x, rp.y)
+          // An inner header row (#1436) is labelled INWARD, from just past its
+          // own pad, as though the board's edge ran along the header: `lbox` is
+          // that edge. It shows while the pointer is over the header.
+          const innerEdge = innerRow[i]
+          const inward = innerEdge ? OPPOSITE_EDGE[innerEdge] : null
+          const lbox: Box = inward ? innerLabelBox(box, inward, cx, cy, size * 0.9) : box
+          const lrot = inward ? edgeRotation(inward) : rp.pin.rotation
+          const ll = pinLabelLayout(cx, cy, lrot, rp.x, rp.y, size, lbox)
+          const bdir = inward ?? pinOutwardDir(lrot, rp.x, rp.y)
           // Counter-scale the annotation, pivoted at the board EDGE, so the number
           // box + label stay edge-anchored at a constant on-screen size on a scaled
           // placed part (matching the main board). No-op at scale 1.
@@ -1680,8 +1909,8 @@ export function PartBody({
           // on a 51mm part as on a 19mm one, which is half of #778. The capability
           // chips already counter-scale themselves (see `capabilityChips`), so they
           // are left to do it and are not wrapped here.
-          const epx = bdir === 'left' ? box.x : bdir === 'right' ? box.x + box.w : cx
-          const epy = bdir === 'top' ? box.y : bdir === 'bottom' ? box.y + box.h : cy
+          const epx = bdir === 'left' ? lbox.x : bdir === 'right' ? lbox.x + lbox.w : cx
+          const epy = bdir === 'top' ? lbox.y : bdir === 'bottom' ? lbox.y + lbox.h : cy
           const counterTf =
             bodyScale !== 1
               ? `translate(${epx} ${epy}) scale(${1 / bodyScale}) translate(${-epx} ${-epy})`
@@ -1689,7 +1918,7 @@ export function PartBody({
           // Shrink the annotation (number box + label + chips) about the board edge
           // when THIS edge's labels are tight, so a dense row stays legible (no-op at
           // scale 1).
-          const labelScale = labelScales[bdir]
+          const labelScale = labelScales[innerEdge ?? bdir]
           const densityTf =
             labelScale !== 1
               ? `translate(${epx} ${epy}) scale(${labelScale}) translate(${-epx} ${-epy})`
@@ -1719,6 +1948,7 @@ export function PartBody({
           return (
             <g
               key={`p${i}`}
+              data-inner-zone={innerBands.length > 0 && (innerRow[i] || innerPartner.has(i)) ? zoneKey : undefined}
               className={focused ? 'pcv__pin--focus' : dimmed ? 'pcv__pin--dim' : undefined}
               onClick={clickable ? () => onPinClick?.(i) : undefined}
               style={clickable ? { cursor: 'pointer' } : undefined}
@@ -1739,11 +1969,15 @@ export function PartBody({
                 <circle cx={cx} cy={cy} r={size * 0.8} fill="transparent" className="pcv__pin-hit" />
               )}
               {!bodyOnly && !pinLabelHidden(part, rp.pin) && (
-              <g transform={labelGroupTf}>
+              <g
+                transform={labelGroupTf}
+                className={innerEdge ? 'pcv__inner-label' : undefined}
+                data-inner-show={innerEdge ? zoneKey : undefined}
+              >
               {boxThis ? (
                 <g transform={counterTf}>
                   {boxedPinLabel(
-                    box,
+                    lbox,
                     cx,
                     cy,
                     bdir,
@@ -1776,7 +2010,7 @@ export function PartBody({
                 (rp.pin.capabilities?.length ?? 0) > 0 &&
                 (() => {
                   const cf = capabilityChips(
-                    box,
+                    lbox,
                     cx,
                     cy,
                     bdir,

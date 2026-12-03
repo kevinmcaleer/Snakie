@@ -1,0 +1,1 @@
+- **Part photos are cached as they are shown instead of all on the first visit (#1436).** 

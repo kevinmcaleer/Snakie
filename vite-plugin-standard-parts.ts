@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'fs'
 import { resolve, join } from 'path'
 import type { Plugin } from 'vite'
+import { partFolderHashSync } from './src/shared/part-content-hash-node'
 
 /**
  * Vite plugin (WEB build, epic #267 / #475) that bundles the bundled Standard
@@ -90,6 +91,11 @@ export function standardPartsPlugin(): Plugin {
       // runtime one but baked into the bundle. Base64 carries any bytes; the web
       // reader decodes it, to text or to bytes, depending on what is asked for.
       const driverSources: Record<string, string> = {}
+      // Each part folder's fingerprint (part-content-hash.ts), so the web app
+      // can tell when the catalogue has a newer copy of a part it ships.
+      const bundledHashes: Record<string, string> = {}
+      // Back photos (`rear.image`), emitted like the front ones.
+      const emittedRear: EmittedImage[] = []
 
       for (const partId of partDirs) {
         const partDir = join(libRoot, partId)
@@ -102,6 +108,11 @@ export function standardPartsPlugin(): Plugin {
         if (!part || typeof part !== 'object') continue
         if (!part.id) part.id = partId
         if (!Array.isArray(part.headers)) part.headers = []
+        try {
+          bundledHashes[partId] = partFolderHashSync(partDir)
+        } catch {
+          /* unreadable folder — the catalogue copy is then always newer */
+        }
 
         // Inline help.md → helpText (small; powers the help panel).
         if (typeof part.help === 'string') {
@@ -152,6 +163,19 @@ export function standardPartsPlugin(): Plugin {
             /* unreadable image — part still renders from shapes */
           }
         }
+        const rear = part.rear as { image?: unknown } | undefined
+        if (rear && typeof rear.image === 'string' && IMAGE_EXTS.some((e) => (rear.image as string).toLowerCase().endsWith('.' + e))) {
+          try {
+            const refId = this.emitFile({
+              type: 'asset',
+              name: `parts/${partId}-${rear.image}`,
+              source: readFileSync(join(partDir, rear.image))
+            })
+            emittedRear.push({ partId, refId })
+          } catch {
+            /* unreadable back photo — the part just has no back view */
+          }
+        }
         // Emit the part's 3-D model as a hashed asset too, so "Add to Build" and
         // "Upgrade to mesh" can copy it into a web project. Like the images it
         // stays OUT of the JS payload (the library's models total ~7 MB): the
@@ -182,6 +206,10 @@ export function standardPartsPlugin(): Plugin {
         .map((e) => `  ${JSON.stringify(e.partId)}: import.meta.ROLLUP_FILE_URL_${e.refId}`)
         .join(',\n')
 
+      const rearMap = emittedRear
+        .map((e) => `  ${JSON.stringify(e.partId)}: import.meta.ROLLUP_FILE_URL_${e.refId}`)
+        .join(',\n')
+
       const libMeta = {
         id: manifest.id,
         name: manifest.name ?? 'Standard Parts',
@@ -203,12 +231,18 @@ ${urlMap}
 export const meshUrls = {
 ${meshMap}
 }
+const REAR_URLS = {
+${rearMap}
+}
 const PARTS = ${JSON.stringify(parts)}
 for (const p of PARTS) {
   const u = IMAGE_URLS[p.id]
   if (u) p.imageData = u
+  const r = REAR_URLS[p.id]
+  if (r && p.rear) p.rear = { ...p.rear, imageData: r }
 }
 export const driverSources = ${JSON.stringify(driverSources)}
+export const bundledHashes = ${JSON.stringify(bundledHashes)}
 export default [{ ...${JSON.stringify(libMeta)}, parts: PARTS }]
 `
     }

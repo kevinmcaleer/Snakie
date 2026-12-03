@@ -158,17 +158,34 @@ export default defineConfig({
         // failed mid-deploy) drew every one of them as an empty square for the
         // rest of the session.
         globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2,ttf,wasm}'],
+        // Part photos (~28 MB, growing with every photo added to the catalogue)
+        // are NOT precached either: a first visit used to download every one.
+        // Each is cached the first time it is shown (runtime rule below).
+        globIgnores: ['assets/parts/**'],
         // Part 3-D models (STL/DAE, ~7 MB in all) are NOT precached — most
         // projects use a few. Each is cached the first time a part that uses it
         // lands in Build, so it is there offline afterwards. Their names carry a
         // content hash, so cache-first can never serve a stale model.
         runtimeCaching: [
           {
-            urlPattern: /\.(?:stl|dae)$/i,
+            // Also matches a catalogue model on raw.githubusercontent.com, which
+            // carries its folder fingerprint as `?v=` so cache-first stays fresh.
+            urlPattern: /\.(?:stl|dae)(?:\?.*)?$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'snakie-part-models',
               expiration: { maxEntries: 80 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          },
+          {
+            // Part photos, cached as they are first shown. Their names carry a
+            // content hash, so cache-first never serves a stale photo.
+            urlPattern: /\/assets\/parts\/[^/]+\.(?:png|jpe?g|webp|svg)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'snakie-part-images',
+              expiration: { maxEntries: 400 },
               cacheableResponse: { statuses: [0, 200] }
             }
           }

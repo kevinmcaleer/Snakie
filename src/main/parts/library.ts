@@ -60,6 +60,7 @@ import {
 import { bumpPatch, compareVersions } from '../../shared/part-registry'
 import { MESH_EXTENSIONS, meshAssetName, resolveMeshTarget } from '../../shared/part-mesh-file'
 import { stlMaxDim } from '../robot/stl-measure'
+import { partFolderHash } from '../../shared/part-content-hash-node'
 import { reportError, reporter } from '../report-error'
 import type { PartDefinition, PartLibrary, PartLibraryWithParts } from '../../shared/part'
 
@@ -81,6 +82,56 @@ function bundledStandardLibraryDir(): string {
   if (app.isPackaged && existsSync(packaged)) return packaged
   // Dev: __dirname is out/main, so the repo root is two levels up.
   return join(__dirname, '..', '..', 'examples', 'parts', STANDARD_LIBRARY_ID)
+}
+
+/**
+ * The catalogue's newer copies of Verified parts (#1436), kept by
+ * `community.ts`. A dot-folder, so the library reader skips it. Where it holds
+ * a part, that copy stands in for the bundled one when the Standard library is
+ * synced or a part is reset, so a fix merged in the catalogue reaches this
+ * install without waiting for a Snakie release.
+ */
+export function catalogueVerifiedDir(): string {
+  return join(partsDir(), '.catalogue-verified')
+}
+
+/** Where one Standard part comes from: the catalogue's newer copy, else the bundle. */
+function standardPartSource(folder: string, bundleDir = bundledStandardLibraryDir()): string {
+  const newer = join(catalogueVerifiedDir(), folder)
+  return existsSync(join(newer, 'parts.yml')) ? newer : join(bundleDir, folder)
+}
+
+let bundledHashes: Promise<Record<string, string>> | null = null
+
+/** Each bundled Standard part folder's fingerprint (`part-content-hash.ts`). */
+export function bundledPartHashes(): Promise<Record<string, string>> {
+  if (!bundledHashes) {
+    bundledHashes = (async () => {
+      const dir = bundledStandardLibraryDir()
+      const out: Record<string, string> = {}
+      const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(() => [] as Dirent[])
+      for (const e of entries) {
+        if (!e.isDirectory() || e.name.startsWith('.')) continue
+        const h = await partFolderHash(join(dir, e.name))
+        if (h) out[e.name] = h
+      }
+      return out
+    })()
+  }
+  return bundledHashes
+}
+
+/**
+ * Re-run the Standard library sync, so newly fetched catalogue copies land in
+ * the install (untouched parts take them; edited ones keep their edits and only
+ * gain missing fields, exactly as for a new bundle).
+ */
+export async function resyncStandardLibrary(): Promise<void> {
+  await seedStandardLibrary()
+  const dest = join(partsDir(), STANDARD_LIBRARY_ID)
+  const src = bundledStandardLibraryDir()
+  if (!existsSync(src) || !existsSync(dest)) return
+  await syncBundledLibrary(src, dest).catch(reporter('parts: catalogue verified sync'))
 }
 
 /** In-flight seed, so concurrent `listLibraries` calls don't race the copy. */
@@ -189,6 +240,12 @@ async function syncBundledLibrary(src: string, dest: string): Promise<void> {
   } catch {
     return
   }
+  // Plus any Verified part the catalogue has that this bundle doesn't yet.
+  const newer = await fsp
+    .readdir(catalogueVerifiedDir(), { withFileTypes: true })
+    .catch(() => [] as Dirent[])
+  const shipped = new Set(entries.map((e) => e.name))
+  entries = [...entries, ...newer.filter((e) => !e.name.startsWith('.') && !shipped.has(e.name))]
 
   const hashes: Record<string, string> = { ...(manifest?.parts ?? {}) }
   // Re-stamp the manifest when the bundle's declared version moved, even if no part
@@ -198,7 +255,8 @@ async function syncBundledLibrary(src: string, dest: string): Promise<void> {
   for (const e of entries) {
     if (!e.isDirectory()) continue
     const folder = e.name
-    const srcPart = join(src, folder)
+    if (folder.startsWith('.')) continue
+    const srcPart = standardPartSource(folder, src)
     const bundleYml = await readTextOrNull(join(srcPart, 'parts.yml'))
     if (bundleYml === null) continue // not a part folder
     const destPart = join(dest, folder)
@@ -240,7 +298,11 @@ async function syncBundledLibrary(src: string, dest: string): Promise<void> {
       // and the copy failed every time). Bring in any bundle file the folder
       // lacks — never overwriting one that is there, per #750.
       await copyMissingFiles(srcPart, destPart)
-      hashes[folder] = hashText(changed ? text : localYml)
+      // Leave the recorded hash alone: it is what the seeder wrote, and the
+      // copy still differs from it, so it stays "edited". Recording the
+      // backfilled text here made the NEXT sync see it as untouched and
+      // overwrite the user's edits wholesale (#1436, where catalogue fixes
+      // made that next sync minutes away rather than a release away).
     } else if (localYml !== null) {
       // skip — already identical; record the baseline hash.
       hashes[folder] = hashText(localYml)
@@ -409,7 +471,7 @@ const SEED_BACKUP_DIR = '.backups'
 export async function resetPartToBundled(partId: string): Promise<WriteResult> {
   const id = sanitiseId(partId)
   if (!id) return { ok: false, error: 'No part id given.' }
-  const srcPart = join(bundledStandardLibraryDir(), id)
+  const srcPart = standardPartSource(id)
   if (!existsSync(join(srcPart, 'parts.yml'))) {
     return { ok: false, error: `"${id}" is not a bundled part — there is nothing to reset it to.` }
   }
