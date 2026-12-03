@@ -589,14 +589,33 @@ export function PartsPanel({
 
   return (
     <div className="pl">
+      {/* "Add part" (#1440 follow-up): finding a part to wire is the main job
+          here, so in a project it is the panel's one green button, full width.
+          Making a new part is the rarer job and sits with the other tools. */}
+      {onAddManyToProject && (
+        <div className="pl__add-row">
+          <button
+            type="button"
+            className="pl__btn pl__btn--primary pl__add"
+            onClick={(e) => {
+              const b = e.currentTarget.getBoundingClientRect()
+              setCatalogOrigin({ x: b.left + b.width / 2, y: b.top + b.height / 2 })
+              setCatalogOpen(true)
+            }}
+            title="Browse every part and add the ones you need to this project"
+          >
+            <span aria-hidden="true">+</span> Add part
+          </button>
+        </div>
+      )}
       <div className="pl__toolbar">
         <button
           type="button"
-          className="pl__btn pl__btn--primary"
+          className={`pl__btn${onAddManyToProject ? '' : ' pl__btn--primary'}`}
           onClick={() => openEditor('my-parts', null)}
-          title="Author a new part in the Part Editor"
+          title="Make a part that isn't in the library yet, in the Part Editor"
         >
-          + New part
+          New part
         </button>
         <button
           type="button"
@@ -624,23 +643,6 @@ export function PartsPanel({
         >
           {actionIcon('folder')}
         </button>
-        {/* Expand the library into the full-screen catalog (#613) — only in a
-            project context (the board window), where parts can be added. */}
-        {onAddManyToProject && (
-          <button
-            type="button"
-            className="pl__btn pl__btn--icon"
-            onClick={(e) => {
-              const b = e.currentTarget.getBoundingClientRect()
-              setCatalogOrigin({ x: b.left + b.width / 2, y: b.top + b.height / 2 })
-              setCatalogOpen(true)
-            }}
-            title="Open the full-screen parts catalog"
-            aria-label="Open the full-screen parts catalog"
-          >
-            {actionIcon('expand')}
-          </button>
-        )}
       </div>
 
       {catalogOpen && onAddManyToProject && (
@@ -751,7 +753,7 @@ export function PartsPanel({
               <div className="pl__empty">
                 <p>No parts yet.</p>
                 <p className="pl__muted">
-                  Create one with <strong>+ New part</strong>, or <strong>Add library</strong> from
+                  Create one with <strong>New part</strong>, or <strong>Add library</strong> from
                   the community registry.
                 </p>
               </div>
