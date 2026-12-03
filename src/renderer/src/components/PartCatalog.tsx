@@ -5,13 +5,13 @@ import { activeChips, applyFilters, buildFacets, emptySelection, toggleFacet } f
 import { useCoinFlip } from '../hooks/useCoinFlip'
 import { PartDetailsView } from './PartDetailsView'
 import { PartPeek } from './PartPeek'
-import { ContributeSheet } from './PartContribute'
+import { IS_WEB } from '../lib/env'
 import { inviteVerb, partsThatNeedYou } from './part-contribute'
 import { partHasRearImage } from '../../../shared/part'
 import {
   completenessSummary,
   partCompleteness,
-  type CompletenessItem
+  type CompletenessItemId
 } from '../../../shared/part-completeness'
 import { PART_TIERS, TIER_COPY, libraryTier, type PartTier } from '../../../shared/part-tier'
 import { runsMicroPython, WIRING_ONLY } from '../../../shared/part-community'
@@ -104,7 +104,12 @@ export function PartCatalog({
   // Closing runs the grow backwards, so the view has to OUTLIVE the click that
   // dismissed it — unmount on click and there is nothing left to animate.
   const [closingDetails, setClosingDetails] = useState(false)
-  const openDetails = (item: CatalogItem, from: { x: number; y: number } | null): void => {
+  const openDetails = (
+    item: CatalogItem,
+    from: { x: number; y: number } | null,
+    invite: CompletenessItemId | null = null
+  ): void => {
+    setDetailsInvite(invite)
     setClosingDetails(false)
     setDetailsOrigin(from)
     setDetails(item)
@@ -189,9 +194,9 @@ export function PartCatalog({
   // "Add to project" with nothing picked explains itself rather than sitting
   // greyed out (Kev's rule: never disable, guide to the next step).
   const [addHint, setAddHint] = useState(false)
-  // Adding a missing detail to a part (a model, a photo, pin names…): which part
-  // and which detail, while the sheet offering the ways to add it is open.
-  const [contrib, setContrib] = useState<{ item: CatalogItem; what: CompletenessItem } | null>(null)
+  // The missing detail to open on the part page, when it was opened from the
+  // "Parts that need you" shelf's button.
+  const [detailsInvite, setDetailsInvite] = useState<CompletenessItemId | null>(null)
 
   // De-dupe the libraries by id, and list LOCAL (user) libraries first so their
   // part wins a duplicate-id tie in the "All libraries" view.
@@ -210,15 +215,14 @@ export function PartCatalog({
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return
-      if (contrib) setContrib(null)
-      else if (addHint) setAddHint(false)
+      if (addHint) setAddHint(false)
       else if (peek) closePeek()
       else if (details) closeDetails()
       else onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, details, closeDetails, peek, closePeek, addHint, contrib])
+  }, [onClose, details, closeDetails, peek, closePeek, addHint])
 
   // Every part across every library, flattened, carrying its library id + the
   // family/name the category grouping reads.
@@ -325,7 +329,6 @@ export function PartCatalog({
 
   /** Open the user's own copy of a part in the part editor, to add what it lacks. */
   const editCopy = (item: CatalogItem): void => {
-    setContrib(null)
     onClose()
     window.dispatchEvent(
       new CustomEvent<OpenPartEditorDetail>(OPEN_PART_EDITOR_EVENT, {
@@ -616,7 +619,7 @@ export function PartCatalog({
                         <button
                           type="button"
                           className="pcon__row-btn"
-                          onClick={() => setContrib({ item, what: missing[0] })}
+                          onClick={() => openDetails(item, null, missing[0].id)}
                         >
                           {inviteVerb(missing[0].id)} {missing[0].label.toLowerCase()}
                         </button>
@@ -680,17 +683,9 @@ export function PartCatalog({
             onClosed={dropDetails}
             onClose={closeDetails}
             tier={tierOf(details.libraryId)}
-            onInvite={(what) => setContrib({ item: details, what })}
-          />
-        )}
-
-        {contrib && (
-          <ContributeSheet
-            key={`${keyOf(contrib.item)}:${contrib.what.id}`}
-            part={contrib.item.part}
-            item={contrib.what}
-            onClose={() => setContrib(null)}
-            onEditCopy={() => editCopy(contrib.item)}
+            invites
+            openInvite={detailsInvite}
+            onEditCopy={IS_WEB ? undefined : () => editCopy(details)}
           />
         )}
       </div>

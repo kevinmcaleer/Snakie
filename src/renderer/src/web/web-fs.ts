@@ -61,7 +61,10 @@ type FileHandleLike = {
   name: string
   kind: 'file'
   getFile(): Promise<File>
-  createWritable(): Promise<{ write(data: Uint8Array | string): Promise<void>; close(): Promise<void> }>
+  createWritable(): Promise<{
+    write(data: Uint8Array | string): Promise<void>
+    close(): Promise<void>
+  }>
 }
 
 /** The OPFS folder that plays the role of the picked project folder. Its name
@@ -88,7 +91,11 @@ export function opfsFallbackAvailable(): boolean {
 
 /** The root folder's name: the first segment of a web path. */
 export function splitRootName(path: string): string {
-  return String(path ?? '').split('/').filter(Boolean)[0] ?? ''
+  return (
+    String(path ?? '')
+      .split('/')
+      .filter(Boolean)[0] ?? ''
+  )
 }
 
 export function createWebFsApi(): Record<string, unknown> {
@@ -172,14 +179,16 @@ export function createWebFsApi(): Record<string, unknown> {
     await ready
     if (!root) throw new Error('No folder is open')
     let h = root
-    for (const seg of splitRelSegments(rootPath, path)) h = await h.getDirectoryHandle(seg, { create })
+    for (const seg of splitRelSegments(rootPath, path))
+      h = await h.getDirectoryHandle(seg, { create })
     return h
   }
   const fileAt = async (path: string, create = false): Promise<FileHandleLike> => {
     if (loose.has(path)) return loose.get(path)!
     // A loose token that misses the map (page reload dropped the handle) must
     // NOT navigate the root — that would create `loose:` folders in the project.
-    if (path.startsWith('loose://')) throw new Error('That file is no longer available — open it again.')
+    if (path.startsWith('loose://'))
+      throw new Error('That file is no longer available — open it again.')
     await ready
     if (!root) throw new Error('No folder is open')
     const segs = splitRelSegments(rootPath, path)
@@ -221,7 +230,8 @@ export function createWebFsApi(): Record<string, unknown> {
     }
     const src = await dirAt(from)
     await dirAt(to, true)
-    for await (const [name] of src.entries()) await copyPath(childPath(from, name), childPath(to, name))
+    for await (const [name] of src.entries())
+      await copyPath(childPath(from, name), childPath(to, name))
   }
 
   return {
@@ -325,9 +335,12 @@ export function createWebFsApi(): Record<string, unknown> {
         out.push({ name, path: childPath(path, name), isDir: handle.kind === 'directory' })
       }
       // Folders first, then alphabetical — matches the desktop tree.
-      return out.sort((a, b) => (a.isDir === b.isDir ? a.name.localeCompare(b.name) : a.isDir ? -1 : 1))
+      return out.sort((a, b) =>
+        a.isDir === b.isDir ? a.name.localeCompare(b.name) : a.isDir ? -1 : 1
+      )
     },
-    readFile: async (path: string): Promise<string> => (await fileAt(path)).getFile().then((f) => f.text()),
+    readFile: async (path: string): Promise<string> =>
+      (await fileAt(path)).getFile().then((f) => f.text()),
     readFileBytes: async (path: string): Promise<Uint8Array> => readBytes(await fileAt(path)),
     writeFile: async (path: string, contents: string): Promise<void> => {
       const fh = await fileAt(path, true)

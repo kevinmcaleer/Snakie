@@ -53,7 +53,8 @@ export function createWebFeedbackApi(version: string): {
   }>
 } {
   const appKey =
-    (import.meta.env as unknown as { VITE_SNAKIE_FEEDBACK_KEY?: string }).VITE_SNAKIE_FEEDBACK_KEY ?? ''
+    (import.meta.env as unknown as { VITE_SNAKIE_FEEDBACK_KEY?: string })
+      .VITE_SNAKIE_FEEDBACK_KEY ?? ''
 
   return {
     diagnostics: async () => ({
@@ -86,7 +87,11 @@ export function createWebFeedbackApi(version: string): {
         if (payload?.screenshot) {
           const bytes = decodeDataUrl(payload.screenshot)
           if (bytes && bytes.byteLength > 0 && bytes.byteLength <= MAX_SCREENSHOT_BYTES) {
-            form.append('screenshot', new Blob([bytes as BlobPart], { type: 'image/png' }), 'screenshot.png')
+            form.append(
+              'screenshot',
+              new Blob([bytes as BlobPart], { type: 'image/png' }),
+              'screenshot.png'
+            )
           }
         }
 
@@ -111,9 +116,17 @@ export function createWebFeedbackApi(version: string): {
             }
           }
           if (res.status === 429) {
-            return { ok: false, status: 429, error: 'Too many reports right now — please try again in a minute.' }
+            return {
+              ok: false,
+              status: 429,
+              error: 'Too many reports right now — please try again in a minute.'
+            }
           }
-          return { ok: false, status: res.status, error: `The bug service returned HTTP ${res.status}.` }
+          return {
+            ok: false,
+            status: res.status,
+            error: `The bug service returned HTTP ${res.status}.`
+          }
         } catch (err) {
           const reason = err instanceof Error ? err.message : String(err)
           return { ok: false, error: `Couldn't reach the bug service: ${reason}` }

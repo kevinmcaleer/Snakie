@@ -287,6 +287,13 @@ if (!w.api) {
     feedback: {
       submitBugReport: P({ ok: false, error: 'window.api is unavailable (web build).' })
     },
+    github: {
+      status: P({ signedIn: false, available: false }),
+      startSignIn: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
+      finishSignIn: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
+      signOut: P(undefined),
+      sendPartFix: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' })
+    },
     kevsrobots: {
       status: P({ signedIn: false }),
       signIn: P({ ok: false, error: 'Sign in with kevsrobots is unavailable here.' }),
@@ -312,7 +319,10 @@ if (!w.api) {
       // needs main. Say so, rather than letting the deep stub resolve `[]` and
       // the 3-D view report a mysterious failure.
       importMesh: P({ ok: false, error: 'Linking a 3-D model needs the desktop app.' }),
-      fetchProductPage: P({ ok: false, error: 'Reading a product page needs the app to be fully loaded.' })
+      fetchProductPage: P({
+        ok: false,
+        error: 'Reading a product page needs the app to be fully loaded.'
+      })
     },
     plugins: {
       list: P([]),

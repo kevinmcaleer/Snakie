@@ -105,9 +105,14 @@ export function inviteVerb(id: CompletenessItemId): string {
 export function suggestionUrl(
   part: Pick<PartDefinition, 'id' | 'name'>,
   item: Pick<CompletenessItem, 'id' | 'label'>,
-  note: string
+  note: string,
+  fileName?: string
 ): string {
-  const clean = note.trim().slice(0, 1500)
+  const parts = [
+    fileName ? `**File:** \`${fileName}\`. Drag it onto this box, then press Submit.` : '',
+    note.trim()
+  ].filter(Boolean)
+  const clean = parts.join('\n\n').slice(0, 1500)
   const title = `${item.label} for ${part.name}`
   const body = [
     `**Part:** ${part.name} (\`${part.id}\`)`,
@@ -151,4 +156,54 @@ export function partsThatNeedYou<T extends { part: PartDefinition }>(
     .sort((a, b) => b.score - a.score || a.item.part.name.localeCompare(b.item.part.name))
     .slice(0, max)
     .map(({ item, missing }) => ({ item, missing }))
+}
+
+/** What the inline form for a missing item asks for. */
+export type InviteField = 'model' | 'photo' | 'size' | 'long' | 'short'
+
+export function inviteField(id: CompletenessItemId): InviteField {
+  if (id === 'model-3d') return 'model'
+  if (id === 'photo-front' || id === 'photo-back') return 'photo'
+  if (id === 'dimensions') return 'size'
+  if (id === 'help' || id === 'pin-names') return 'long'
+  return 'short'
+}
+
+/** The file picker's filter for an item that takes a file. */
+export function inviteAccept(field: InviteField): string | undefined {
+  if (field === 'model') return '.stl,.glb,.dae,model/stl'
+  if (field === 'photo') return 'image/*'
+  return undefined
+}
+
+/**
+ * A link someone pasted, turned into one Snakie can fetch for a preview: a
+ * GitHub "blob" page becomes its raw file (GitHub serves raw files to any page).
+ * Anything else comes back unchanged, and is sent as it was pasted either way.
+ */
+export function rawLink(url: string): string {
+  const m = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/(.+?)(?:\?.*)?$/i.exec(
+    url.trim()
+  )
+  return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}` : url.trim()
+}
+
+/** Whether a string looks like a web link worth previewing. */
+export function isLink(s: string): boolean {
+  return /^https?:\/\/\S+\.\S+/i.test(s.trim())
+}
+
+/** The note sent for a size, from the two numbers typed (blank ⇒ empty). */
+export function sizeNote(w: string, h: string): string {
+  const a = w.trim()
+  const b = h.trim()
+  return a || b ? `${a || '?'} × ${b || '?'} mm` : ''
+}
+
+/** The 3-D model item on its own, for the part editor's web send form. */
+export const MODEL_ITEM: CompletenessItem = {
+  id: 'model-3d',
+  label: '3D model',
+  invite: 'Add a 3D model',
+  done: false
 }

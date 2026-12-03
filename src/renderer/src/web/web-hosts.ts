@@ -1,3 +1,5 @@
+import { GH_AUTH_WORKER } from '../../../shared/github-account'
+
 /**
  * WHERE THE BROWSER BUILD IS ALLOWED TO FETCH FROM (#776 follow-on).
  * =============================================================================
@@ -55,7 +57,7 @@ export const WEB_CONNECT_ORIGINS: readonly string[] = [
 /** The `connect-src` directive for the web build's CSP, built from the list
  *  above so the policy is never edited without the code agreeing. */
 export function webConnectSrc(): string {
-  return `connect-src 'self' ${[...WEB_CONNECT_ORIGINS, ...WEB_AI_ORIGINS].join(' ')}`
+  return `connect-src 'self' ${[...WEB_CONNECT_ORIGINS, ...WEB_AI_ORIGINS, ...webGithubOrigins()].join(' ')}`
 }
 
 /**
@@ -118,4 +120,19 @@ export function webFetchRefusal(url: string): string {
     `a web page may only download from ${allowed}, and ${host} is not one of them ` +
     '(the browser blocks the rest) — install this one from the Snakie desktop app'
   )
+}
+
+/**
+ * Sign in with GitHub + sending a part fix (#1441): the REST API (which answers
+ * any page) and the sign-in Worker that swaps the code for a token. In the CSP
+ * only, like the AI providers: not download sources.
+ */
+export function webGithubOrigins(worker: string = GH_AUTH_WORKER): string[] {
+  const out = ['https://api.github.com']
+  try {
+    if (worker) out.push(new URL(worker).origin)
+  } catch {
+    // Not a URL: leave it out rather than break the policy.
+  }
+  return out
 }

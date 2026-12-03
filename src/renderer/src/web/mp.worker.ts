@@ -121,7 +121,8 @@ self.onmessage = async (e: MessageEvent<InMsg>): Promise<void> => {
     flush()
     postMessage({ type: 'ready' })
     // Drain anything that raced the load — order preserved.
-    while (queuedEarly.length > 0) void self.onmessage?.(new MessageEvent('message', { data: queuedEarly.shift() }))
+    while (queuedEarly.length > 0)
+      void self.onmessage?.(new MessageEvent('message', { data: queuedEarly.shift() }))
     return
   }
   if (!mp) return

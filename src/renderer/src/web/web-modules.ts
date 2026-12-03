@@ -171,7 +171,8 @@ export function createWebModulesApi(): Record<string, unknown> {
         const present = new Set<string>()
         for (const line of `${exec.stdout ?? ''}`.split(/\r?\n/)) {
           const m = line.trim()
-          if (m.startsWith(`${MODULE_PRESENT} `)) present.add(m.slice(MODULE_PRESENT.length + 1).trim())
+          if (m.startsWith(`${MODULE_PRESENT} `))
+            present.add(m.slice(MODULE_PRESENT.length + 1).trim())
         }
         return importNames.filter((n) => present.has(n.replace(/[^A-Za-z0-9_]/g, '')))
       } catch {

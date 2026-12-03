@@ -58,6 +58,9 @@ self.onmessage = async (e: MessageEvent<MpyWorkerRequest>): Promise<void> => {
     const reply: MpyWorkerReply = { id, ...out }
     postMessage(reply)
   } catch (err) {
-    postMessage({ id, error: err instanceof Error ? err.message : String(err) } satisfies MpyWorkerReply)
+    postMessage({
+      id,
+      error: err instanceof Error ? err.message : String(err)
+    } satisfies MpyWorkerReply)
   }
 }

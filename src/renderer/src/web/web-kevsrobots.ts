@@ -50,8 +50,9 @@ const store: TokenStore = {
   }
 }
 
-/** Wait for the popup to report the redirect address, or to be closed. */
-function waitForCallback(popup: Window): Promise<string | null> {
+/** Wait for the popup to report the redirect address, or to be closed. Shared
+ *  with Sign in with GitHub, which comes back to the same callback page. */
+export function waitForCallback(popup: Window): Promise<string | null> {
   return new Promise((resolve) => {
     let channel: BroadcastChannel | null = null
     const done = (url: string | null): void => {
@@ -92,7 +93,12 @@ export function createWebKevsrobotsApi(): KevsrobotsApi {
     // Open the popup FIRST, inside the click, so the browser doesn't block it;
     // the address is filled in once the PKCE challenge is ready.
     const popup = window.open('', 'kevsrobots-sign-in', 'popup,width=520,height=720')
-    if (!popup) return { ok: false, error: 'Your browser blocked the sign-in window. Allow pop-ups for app.snakie.org and try again.' }
+    if (!popup)
+      return {
+        ok: false,
+        error:
+          'Your browser blocked the sign-in window. Allow pop-ups for app.snakie.org and try again.'
+      }
     try {
       const verifier = randomUrlSafe(48)
       const state = randomUrlSafe(16)
@@ -105,7 +111,11 @@ export function createWebKevsrobotsApi(): KevsrobotsApi {
       if (!url) return { ok: false, error: 'Sign-in was cancelled.' }
       const back = parseCallback(url, state)
       if ('error' in back) return { ok: false, error: back.error }
-      const tokens = await exchangeCode(fetchFn, { code: back.code, verifier, redirectUri: KR_WEB_REDIRECT_URI })
+      const tokens = await exchangeCode(fetchFn, {
+        code: back.code,
+        verifier,
+        redirectUri: KR_WEB_REDIRECT_URI
+      })
       return { ok: true, value: await client.signedIn(tokens) }
     } catch (err) {
       try {

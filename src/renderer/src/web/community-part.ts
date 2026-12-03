@@ -12,7 +12,8 @@ import type { FetchedCommunityPart } from '../../../shared/part-community'
 function dataUrl(bytes: Uint8Array, name: string): string {
   const kind = /\.svg$/i.test(name) ? 'svg+xml' : (sniffImage(bytes.subarray(0, 16)) ?? 'png')
   let bin = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return `data:image/${kind};base64,${btoa(bin)}`
 }
 
@@ -38,4 +39,3 @@ export function communityPartDefinition(p: FetchedCommunityPart): PartDefinition
   if (blocks?.trim()) part.blocksYaml = blocks
   return part
 }
-

@@ -1,0 +1,86 @@
+import { ipcMain, shell } from 'electron'
+import {
+  GithubSession,
+  deviceStart,
+  devicePoll,
+  githubConfigured,
+  type DeviceStart,
+  type GhPartFix,
+  type GhResult,
+  type GhStatus,
+  type GhTokenStore
+} from '../../shared/github-account'
+import { clearKey, getKey, setKey } from '../llm/keyStore'
+
+/**
+ * Sign in with GitHub on the DESKTOP (#1441), with GitHub's device flow: no
+ * client secret, no local web server. Snakie shows a short code and opens
+ * github.com/login/device in the system browser; the person types the code
+ * there and Snakie polls until GitHub says yes. The token is kept with Electron
+ * safeStorage (the OS keychain where there is one), through the same store as
+ * the LLM keys, and every GitHub call runs here in main: the renderer's CSP
+ * doesn't allow api.github.com, and the token never needs to reach it.
+ */
+
+const STORE_ID = 'github'
+const fetchFn = (input: string, init?: RequestInit): Promise<Response> => fetch(input, init)
+
+const store: GhTokenStore = {
+  load: async () => (await getKey(STORE_ID)) || null,
+  save: async (token) => {
+    if (token) await setKey(STORE_ID, token)
+    else await clearKey(STORE_ID)
+  }
+}
+
+const session = new GithubSession(store, fetchFn, githubConfigured().desktop)
+
+let pending: DeviceStart | null = null
+let finishing: Promise<GhResult<GhStatus>> | null = null
+
+async function finish(): Promise<GhResult<GhStatus>> {
+  const start = pending
+  if (!start) return { ok: false, error: 'Press Sign in with GitHub first.' }
+  const deadline = Date.now() + start.expiresIn * 1000
+  let wait = start.interval
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, wait * 1000))
+    if (pending !== start) return { ok: false, error: 'Sign-in was started again.' }
+    const res = await devicePoll(fetchFn, start.deviceCode, wait).catch(() => ({ wait }))
+    if ('token' in res) {
+      pending = null
+      return { ok: true, value: await session.signedIn(res.token) }
+    }
+    if ('error' in res) {
+      pending = null
+      return { ok: false, error: res.error }
+    }
+    wait = res.wait
+  }
+  pending = null
+  return { ok: false, error: 'The code ran out. Press Sign in again for a new one.' }
+}
+
+export function registerGithubIpc(): void {
+  ipcMain.handle('github:status', () => session.status())
+  ipcMain.handle('github:startSignIn', async () => {
+    try {
+      pending = await deviceStart(fetchFn)
+      void shell.openExternal(pending.verificationUri)
+      return {
+        ok: true,
+        value: { userCode: pending.userCode, verificationUri: pending.verificationUri }
+      }
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    }
+  })
+  ipcMain.handle('github:finishSignIn', () => {
+    finishing ??= finish().finally(() => {
+      finishing = null
+    })
+    return finishing
+  })
+  ipcMain.handle('github:signOut', () => session.signOut())
+  ipcMain.handle('github:sendPartFix', (_e, fix: GhPartFix) => session.sendPartFix(fix))
+}
