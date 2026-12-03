@@ -26,7 +26,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: #f4f6f2;
+  background: var(--panel);
   border-radius: 16px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   overflow: hidden;
@@ -38,14 +38,14 @@
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
-  background: #fff;
-  border-bottom: 1px solid #e2e5df;
+  background: var(--card);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .pcat__title {
   font-size: 17px;
   font-weight: 800;
-  color: #1c2621;
+  color: var(--text);
   letter-spacing: 0.01em;
 }
 
@@ -56,9 +56,9 @@
   padding: 0 12px;
   font: inherit;
   font-size: 13px;
-  color: #1c2621;
-  background: #f4f6f2;
-  border: 1.5px solid #dcdfd8;
+  color: var(--text);
+  background: var(--panel);
+  border: 1.5px solid var(--shellbd);
   border-radius: 9px;
   outline: none;
 }
@@ -69,15 +69,15 @@
   padding: 0 8px;
   font: inherit;
   font-size: 13px;
-  color: #1c2621;
-  background: #f4f6f2;
-  border: 1.5px solid #dcdfd8;
+  color: var(--text);
+  background: var(--panel);
+  border: 1.5px solid var(--shellbd);
   border-radius: 9px;
   outline: none;
   cursor: pointer;
 }
 .pcat__search:focus {
-  border-color: #0b7a6b;
+  border-color: var(--green);
 }
 
 .pcat__spacer {
@@ -87,53 +87,49 @@
 .pcat__count {
   font-size: 13px;
   font-weight: 600;
-  color: #5b665f;
+  color: var(--txt2);
 }
 
-/* Add-to-project button — enabled = solid teal; disabled = muted gray. */
-.pcat__add {
-  height: 38px;
-  padding: 0 18px;
+/* Add-to-project: solid green once something is picked. With nothing picked it
+   is an outlined button, never a disabled one: pressing it explains how to pick
+   (Kev's rule, no greyed-out options). */
+button.pcat__add {
+  height: var(--d-control-h, 34px);
+  padding: 0 16px;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--d-row-font);
   font-weight: 700;
-  color: #fff;
-  background: #0b7a6b;
-  border: none;
-  border-radius: 10px;
-  box-shadow: 0 6px 16px rgba(11, 122, 107, 0.35);
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border: 1.5px solid var(--green);
+  border-radius: 6px;
   cursor: pointer;
-  transition:
-    background 0.16s ease,
-    box-shadow 0.16s ease,
-    transform 0.08s ease;
 }
-.pcat__add:hover:not(:disabled) {
-  background: #0a6c5f;
-}
-.pcat__add:active:not(:disabled) {
+.pcat__add:active {
   transform: translateY(1px);
 }
-.pcat__add:disabled {
-  color: #97a09a;
-  background: #e2e5df;
-  box-shadow: none;
-  cursor: not-allowed;
+.pcat__add.is-empty {
+  color: var(--greentext);
+  background: transparent;
+}
+.pcat__add:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
 }
 
 .pcat__close {
   width: 34px;
   height: 34px;
   font-size: 15px;
-  color: #5b665f;
+  color: var(--txt2);
   background: transparent;
   border: 1.5px solid transparent;
   border-radius: 9px;
   cursor: pointer;
 }
 .pcat__close:hover {
-  background: #f0f2ed;
-  border-color: #dcdfd8;
+  background: var(--panel2);
+  border-color: var(--shellbd);
 }
 
 /* --- shelves --- */
@@ -147,7 +143,7 @@
 .pcat__empty {
   padding: 48px 8px;
   text-align: center;
-  color: #7a847d;
+  color: var(--txt3);
   font-size: 14px;
 }
 
@@ -164,12 +160,10 @@
   gap: 8px;
   margin: 0 0 10px;
   padding-bottom: 8px;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #47524b;
-  border-bottom: 1px solid #e2e5df;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  border-bottom: 1px solid var(--shellbd);
 }
 /* A plain BLOCK, not a flex column. `align-items: flex-start` was added here so
    the heading's underline would hug its text, but it also shrink-wrapped the
@@ -184,8 +178,8 @@
 .pcat__shelf-count {
   font-size: 11px;
   font-weight: 700;
-  color: #8a938c;
-  background: #eef1eb;
+  color: var(--txt3);
+  background: var(--panel2);
   border-radius: 999px;
   padding: 1px 8px;
 }
@@ -208,7 +202,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 10px;
-  background: #fbfcfa;
+  background: var(--card);
   /* No visible border by default (kept transparent so the checked-state teal border
      doesn't shift the layout); selection reads from the checkbox + shadow. */
   border: 1.5px solid transparent;
@@ -224,18 +218,9 @@
   box-shadow: 0 4px 14px rgba(20, 30, 25, 0.12);
 }
 .pcat__card.is-checked {
-  background: #fff;
-  border-color: #0b7a6b;
+  background: var(--card);
+  border-color: var(--green);
   box-shadow: 0 6px 18px rgba(11, 122, 107, 0.18);
-}
-
-/* The real checkbox is visually hidden; the card + `.pcat__check` are the UI. */
-.pcat__card-input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
 }
 
 .pcat__check {
@@ -245,19 +230,19 @@
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px #dcdfd8;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--shellbd);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--fl-on-primary);
   transition:
     background 0.16s ease,
     box-shadow 0.16s ease;
 }
-.pcat__card.is-checked .pcat__check {
-  background: #0b7a6b;
-  box-shadow: inset 0 0 0 1px #0b7a6b;
+.pcat__card.is-checked button.pcat__check {
+  background: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
 }
 
 .pcat__check-tick {
@@ -286,7 +271,7 @@
   justify-content: center;
   /* White so the letterbox behind a contained product photo blends into the card
      (the no-image placeholder paints its own pcbColor over this). */
-  background: #fff;
+  background: var(--card);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -304,65 +289,6 @@
   font-size: 15px;
   font-weight: 800;
   color: rgba(255, 255, 255, 0.92);
-}
-
-/* --- hover disclosure → the full details view (#748) ---------------------- */
-/* Netflix-style: it appears on the picture when the card is hovered, and it is a
-   BUTTON with its own hit area, so opening the details never ticks the card. */
-.pcat__more {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  color: #1c2621;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1.5px solid #dcdfd8;
-  border-radius: 50%;
-  box-shadow: 0 2px 8px rgba(20, 30, 25, 0.18);
-  cursor: pointer;
-  opacity: 0;
-  transform: translateY(5px);
-  transition:
-    opacity 0.16s ease,
-    transform 0.16s ease,
-    background 0.16s ease,
-    border-color 0.16s ease;
-}
-.pcat__card:hover .pcat__more,
-.pcat__more:focus-visible {
-  opacity: 1;
-  transform: none;
-}
-.pcat__more:hover {
-  background: #fff;
-  border-color: #0b7a6b;
-  color: #0b7a6b;
-}
-
-.pcat__more-i {
-  width: 18px;
-  height: 18px;
-}
-
-/* Touch has no hover, so an affordance that only appears on hover is one that
-   never appears at all — show it outright there. */
-@media (hover: none) {
-  .pcat__more {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pcat__more {
-    transition: opacity 0.16s ease;
-    transform: none;
-  }
 }
 
 .pcat__card-body {
@@ -383,7 +309,7 @@
   font-size: 14px;
   font-weight: 700;
   line-height: 1.25;
-  color: #1c2621;
+  color: var(--text);
   /* Wrap to TWO lines before ellipsising. On one line "Modulino Distance" cut
      to "Modulino Distan…", which is the half of the name that distinguishes it
      from the other twelve — the truncation removed the only useful word. */
@@ -403,7 +329,7 @@
   margin-top: 3px;
   font-size: 12px;
   line-height: 1.4;
-  color: #5b665f;
+  color: var(--txt2);
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -469,7 +395,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: 12px 10px 24px 16px;
-  border-right: 1px solid var(--shellbd, #2c2e33);
+  border-right: 1px solid var(--shellbd, var(--text));
 }
 
 /* The shelves already scroll; inside the row they also need to stop the flex
@@ -490,7 +416,7 @@
     flex: 0 0 auto;
     max-height: 30vh;
     border-right: none;
-    border-bottom: 1px solid var(--shellbd, #2c2e33);
+    border-bottom: 1px solid var(--shellbd, var(--text));
     padding: 10px 20px;
   }
 }
@@ -507,7 +433,7 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--text-muted, #9aa0a6);
+  color: var(--text-muted, var(--txt3));
   background: var(--bg-sunken, rgba(128, 128, 128, 0.14));
   border-radius: 999px;
 }
@@ -609,15 +535,15 @@
    chip, not green (green is for the Make a part button). The catalogue is a
    light surface in both skins, so it gets its own light tokens. */
 :root {
-  --pcat-seg-bg: #f4f6f2;
-  --pcat-seg-line: #dcdfd8;
-  --pcat-ink-muted: #5b665f;
-  --pcat-ink: #1c2621;
-  --pcat-sel: #fffdf8;
-  --pcat-sel-ink: #24261f;
-  --pcat-sel-ring: #91825c;
-  --pcat-green: #1d8150;
-  --pcat-on-green: #ffffff;
+  --pcat-seg-bg: var(--panel);
+  --pcat-seg-line: var(--shellbd);
+  --pcat-ink-muted: var(--txt2);
+  --pcat-ink: var(--text);
+  --pcat-sel: var(--sel);
+  --pcat-sel-ink: var(--sel-ink);
+  --pcat-sel-ring: var(--sel-ring);
+  --pcat-green: var(--green);
+  --pcat-on-green: var(--fl-on-primary);
 }
 .pcat__tiers {
   display: inline-flex;
@@ -638,6 +564,9 @@
   border: 0;
   border-radius: 7px;
   cursor: pointer;
+}
+.pcat__tier {
+  white-space: nowrap;
 }
 .pcat__tier:hover {
   color: var(--pcat-ink);
@@ -675,4 +604,230 @@
   border: 0;
   border-radius: 8px;
   cursor: pointer;
+}
+
+/* --- Grid → peek → full page ------------------------------------------------
+   The card itself opens the peek; its round tick picks without opening. */
+.pcat__head {
+  position: relative;
+  flex-wrap: wrap;
+}
+.pcat__check {
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1.5px var(--fl-border-strong);
+}
+.pcat__check:hover {
+  box-shadow: inset 0 0 0 1.5px var(--green);
+}
+.pcat__check:focus-visible,
+.pcat__card:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.pcat__card {
+  box-shadow: inset 0 0 0 1px var(--shellbd);
+}
+.pcat__card:hover {
+  box-shadow: inset 0 0 0 1px var(--fl-border-strong);
+}
+.pcat__card.is-checked {
+  border-color: var(--green);
+  box-shadow: none;
+}
+.pcat__card.is-peeking {
+  box-shadow: inset 0 0 0 1.5px var(--sel-ring);
+}
+/* The rest timer: a thin green line fills along the bottom of the picture while
+   the pointer rests, so the peek arriving is no surprise. */
+.pcat__rest {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0;
+  background: var(--success);
+  border-radius: 2px;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .pcat__card:hover:not(.is-peeking) .pcat__rest {
+    width: 100%;
+    transition: width 0.9s linear 0.05s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcat__card:hover .pcat__rest {
+    transition: none;
+    width: 0;
+  }
+}
+
+/* The picks tray, under the header. */
+.pcat__tray {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--shellbd);
+}
+.pcat__tray-label {
+  font-size: var(--d-btn-font);
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.pcat__tray-list {
+  display: flex;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.pcat__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 34px;
+  padding: 0 4px 0 4px;
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  font-size: var(--d-btn-font);
+  font-weight: 600;
+  color: var(--text);
+  animation: pcat-pick-in 0.22s ease-out;
+}
+.pcat__pick img,
+.pcat__pick i {
+  width: 34px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 4px;
+  display: block;
+}
+.pcat__pick-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pcat__pick-x {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: var(--d-status-font);
+  color: var(--txt2);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.pcat__pick-x:hover {
+  background: var(--panel2);
+  color: var(--danger);
+}
+.pcat__tray-clear {
+  font: inherit;
+  font-size: var(--d-btn-font);
+  font-weight: 600;
+  color: var(--txt2);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+@keyframes pcat-pick-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcat__pick {
+    animation: none;
+  }
+}
+
+/* "Nothing picked yet": a small floating note under the Add button. */
+.pcat__hint {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 60px;
+  z-index: 30;
+  width: 310px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  font-size: var(--d-btn-font);
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 12px;
+  box-shadow: var(--fl-float-shadow);
+}
+.pcat__hint > b {
+  font-size: var(--d-row-font);
+}
+.pcat__hint-acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pcat__hint-btn {
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pcat__hint-btn:first-child {
+  color: var(--greentext);
+  border-color: var(--green);
+}
+
+@media (max-width: 640px) {
+  .pcat__panel {
+    margin: 0;
+    border-radius: 0;
+  }
+  .pcat__head {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .pcat__search {
+    flex: 1 1 100%;
+    max-width: none;
+    order: 5;
+  }
+  .pcat__tray {
+    padding: 8px 12px;
+  }
+  .pcat__hint {
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
+
+/* Five filters don't fit a phone's width: the row scrolls rather than clipping
+   "Needs help" off the edge. */
+@media (max-width: 640px) {
+  .pcat__tiers {
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }

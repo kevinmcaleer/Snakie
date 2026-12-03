@@ -42,19 +42,24 @@ describe('PartCatalog (#613)', () => {
     expect(out).toContain('9g micro servo.')
   })
 
-  it('starts with 0 selected and a disabled Add-to-project button', () => {
+  it('starts with nothing picked and an Add-to-project button that stays live', () => {
     const out = html(<PartCatalog libraries={LIBS} onClose={() => {}} onAddMany={() => {}} />)
-    expect(out).toContain('0 selected')
+    expect(out).toContain('Nothing picked yet')
     expect(out).toContain('Add to project')
-    // The Add button is disabled while nothing is selected.
-    expect(out).toMatch(/pcat__add[^>]*disabled/)
+    // Never greyed out: with nothing picked it explains how to pick instead.
+    expect(out).not.toMatch(/pcat__add[^>]*disabled/)
+    expect(out).toMatch(/pcat__add is-empty/)
+    // No picks tray until something is picked.
+    expect(out).not.toContain('pcat__tray')
   })
 
-  it('shows the whole card as the checkbox (a label wrapping a checkbox input)', () => {
+  it('makes the whole card open a preview, with a separate tick to pick it', () => {
     const out = html(<PartCatalog libraries={LIBS} onClose={() => {}} onAddMany={() => {}} />)
     expect(out).toContain('pcat__card')
-    expect(out).toContain('type="checkbox"')
-    expect(out).toContain('pcat__check') // the stylised box
+    expect(out).toContain('aria-label="Preview LED"')
+    expect(out).toMatch(/<button[^>]*class="pcat__check"[^>]*aria-pressed="false"[^>]*aria-label="Pick LED"/)
+    // No peek until a card is rested on or tapped.
+    expect(out).not.toContain('ppk')
   })
 })
 

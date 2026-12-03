@@ -421,3 +421,108 @@ export function pinoutReading(pin: PartPin, mcu?: string): PinoutReading {
     functions
   }
 }
+
+// --- At a glance (the product page and the peek card) ----------------------
+
+/** One headline number on the part page: a big value and the short word under it
+ *  (`3.3 V` / `logic`). The page shows a handful of these instead of making the
+ *  reader hunt a spec table for the three facts they came for. */
+export interface PartGlance {
+  value: string
+  label: string
+}
+
+/** Every pin a part has, headers then connectors. */
+function allPins(part: PartDefinition): PartPin[] {
+  const out: PartPin[] = []
+  for (const h of part.headers ?? []) for (const p of h?.pins ?? []) if (p) out.push(p)
+  for (const c of part.connectors ?? []) for (const p of c?.pins ?? []) if (p) out.push(p)
+  return out
+}
+
+/** Round a size for a headline: whole millimetres unless it is small. */
+const mm = (v: number): string => (v >= 10 ? String(Math.round(v)) : num(v, 1))
+
+/**
+ * Up to four headline facts, in the order a maker reaches for them: what voltage
+ * it wants, how to talk to it, how big it is, how heavy. A fact is only offered
+ * when the part declares it, and pins fill the last slot when little else is
+ * known, so even a sparse part gets something to read at a glance.
+ */
+export function partGlance(part: PartDefinition, max = 4): PartGlance[] {
+  const out: PartGlance[] = []
+  const volts = text(part.voltage)
+  if (volts) out.push({ value: volts.replace(/(\d)\s*V\b/i, '$1 V'), label: 'logic' })
+  const i2c = formatI2cAddresses(part)
+  if (i2c) out.push({ value: i2c.split(', ')[0], label: i2c.includes(',') ? 'I²C address (or more)' : 'I²C address' })
+  const d = part.dimensions
+  if (d && Number.isFinite(d.width) && Number.isFinite(d.height) && d.width > 0 && d.height > 0)
+    out.push({ value: `${mm(d.width)} × ${mm(d.height)}`, label: 'mm' })
+  const mass = formatMass(part)
+  if (mass) out.push({ value: mass, label: 'weight' })
+  const pins = new Set(allPins(part).map((p) => p.name)).size
+  if (out.length < max && pins > 0) out.push({ value: String(pins), label: pins === 1 ? 'pin' : 'pins' })
+  return out.slice(0, max)
+}
+
+/** How a pin reads in a coloured chip: power, ground, an I²C line, or anything
+ *  else. Matches the part editor's pin colours. */
+export type PinChipKind = 'pwr' | 'gnd' | 'i2c' | 'io'
+
+export interface PinChip {
+  name: string
+  kind: PinChipKind
+}
+
+function chipKind(p: PartPin): PinChipKind {
+  if (p.type === 'pwr') return 'pwr'
+  if (p.type === 'gnd') return 'gnd'
+  if (p.capabilities?.includes('i2c') || p.signals?.i2c) return 'i2c'
+  return 'io'
+}
+
+/**
+ * The pins worth showing on a small card: the ones you would actually wire. A
+ * part with a plug (Qwiic, Grove, JST) is wired through it, so its plug's pins
+ * are the answer; otherwise power, ground and the bus pins come first. Names are
+ * de-duplicated, so a board with six GND pads shows GND once.
+ */
+export function partKeyPins(part: PartDefinition, max = 4): { pins: PinChip[]; more: number } {
+  const plug = (part.connectors ?? []).find((c) => (c?.pins ?? []).length > 0)
+  const source = plug ? plug.pins : allPins(part)
+  const order: Record<PinChipKind, number> = { gnd: 0, pwr: 1, i2c: 2, io: 3 }
+  const seen = new Set<string>()
+  const chips: PinChip[] = []
+  for (const p of source) {
+    const name = text(p.name)
+    if (!name || seen.has(name.toUpperCase())) continue
+    seen.add(name.toUpperCase())
+    chips.push({ name, kind: chipKind(p) })
+  }
+  if (!plug) chips.sort((a, b) => order[a.kind] - order[b.kind])
+  const total = new Set(allPins(part).map((p) => text(p.name)?.toUpperCase()).filter(Boolean)).size
+  const shown = chips.slice(0, max)
+  return { pins: shown, more: Math.max(0, total - shown.length) }
+}
+
+/** How a part plugs in, in words: `Qwiic × 2`, `Grove`, `14 header pins`. */
+export function partPlugs(part: PartDefinition): string[] {
+  const NAMES: Record<string, string> = { qwiic: 'Qwiic', grove: 'Grove', jst: 'JST', dupont: 'DuPont', terminal: 'Screw terminal' }
+  const counts = new Map<string, number>()
+  for (const c of part.connectors ?? []) if (c) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1)
+  const out = [...counts].map(([k, n]) => `${NAMES[k] ?? k}${n > 1 ? ` × ${n}` : ''}`)
+  const headerPins = (part.headers ?? []).reduce((n, h) => n + (h?.pins?.length ?? 0), 0)
+  if (headerPins > 0) out.push(`${headerPins} header ${headerPins === 1 ? 'pin' : 'pins'}`)
+  return out
+}
+
+/** The first Python example in the part's help page, so the page can show "code
+ *  it" straight away. Absent when the help has none. */
+export function partCodeExample(part: PartDefinition): string | undefined {
+  const body = partHelpBody(part)
+  const m = /```(?:python|py|micropython)\s*\n([\s\S]*?)```/i.exec(body)
+  const code = m?.[1]?.replace(/\s+$/, '')
+  if (!code) return undefined
+  const lines = code.split('\n')
+  return lines.length > 12 ? lines.slice(0, 12).join('\n') + '\n…' : code
+}

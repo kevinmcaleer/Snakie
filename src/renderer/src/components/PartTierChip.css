@@ -5,17 +5,9 @@
   /* Dark is the default skin (no data-theme). */
   --tier-community-bg: #1d2a3f;
   --tier-community-ink: #9cc2ff;
-  /* The full-screen catalogue is a light surface in BOTH skins (#613). */
-  --tier-light-verified-bg: #e6f4ec;
-  --tier-light-verified-ink: #1c7a4d;
-  --tier-light-community-bg: #e4ecf8;
-  --tier-light-community-ink: #2d5fa8;
-  --tier-light-local-bg: #ebe5d8;
-  --tier-light-local-ink: #5b5a4f;
-  --tier-light-dot: #e2dccd;
-  --tier-light-dot-on: #1a7549;
 }
-:root[data-theme='light'] {
+:root[data-theme='light'],
+:root[data-theme='skeuomorph'] {
   --tier-community-bg: #e4ecf8;
   --tier-community-ink: #2d5fa8;
 }
@@ -45,25 +37,6 @@
 .ptier--local {
   background: var(--bg-sunken);
   color: var(--text-muted);
-}
-
-.pcat .ptier--verified {
-  background: var(--tier-light-verified-bg);
-  color: var(--tier-light-verified-ink);
-}
-.pcat .ptier--community {
-  background: var(--tier-light-community-bg);
-  color: var(--tier-light-community-ink);
-}
-.pcat .ptier--local {
-  background: var(--tier-light-local-bg);
-  color: var(--tier-light-local-ink);
-}
-.pcat .pdots i {
-  background: var(--tier-light-dot);
-}
-.pcat .pdots i.is-on {
-  background: var(--tier-light-dot-on);
 }
 
 /* Dots are state (how complete), so they use --success, not the action green. */
