@@ -42,7 +42,8 @@
   cursor: not-allowed;
 }
 
-/* "+ New part" — the panel's one primary action: Snakie green (#1377). */
+/* The panel's one primary action, Snakie green (#1377): "Add part" in a
+   project, "New part" where there is no project to add to. */
 .pl__btn--primary {
   background: var(--green);
   border: none;
@@ -51,6 +52,20 @@
 
 .pl__btn--primary:hover:not(:disabled) {
   filter: brightness(1.04);
+}
+
+/* "Add part": full width so it reads as the panel's main job. */
+.pl__add-row {
+  padding: 8px 8px 0;
+}
+.pl__add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--d-control-h);
+  font-size: var(--d-btn-font);
 }
 
 .pl__btn--small {
