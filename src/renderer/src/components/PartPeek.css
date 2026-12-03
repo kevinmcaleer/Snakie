@@ -1,0 +1,285 @@
+/* The peek card: stage two of the catalogue (grid → peek → full page). Floats
+   over the grid with the one shadow Flat allows for floating things; on touch it
+   is a bottom sheet. Unique `ppk__` BEM prefix. */
+
+.ppk {
+  position: absolute;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 12px;
+  box-shadow: var(--fl-float-shadow);
+  transform-origin: 50% 30%;
+  animation: ppk-grow 0.18s ease-out;
+}
+@keyframes ppk-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.ppk--sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 88%;
+  overflow-y: auto;
+  border-radius: 16px 16px 0 0;
+  border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  transform-origin: 50% 100%;
+  animation: ppk-rise 0.22s ease-out;
+}
+@keyframes ppk-rise {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+.ppk-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 39;
+  background: var(--fl-scrim);
+}
+.ppk__grip {
+  align-self: center;
+  width: 44px;
+  height: 18px;
+  margin: 4px 0 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  position: relative;
+}
+.ppk__grip::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 7px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--fl-border-strong);
+}
+/* The photo sits on the dark board stage, as in every other board view. */
+.ppk__photo {
+  position: relative;
+  height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--cat-stage);
+}
+.ppk--sheet .ppk__photo {
+  margin: 8px 16px 0;
+  border-radius: 10px;
+  height: 190px;
+}
+.ppk__photo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.ppk__noimg {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--cat-fs-xl);
+  font-weight: 800;
+  color: var(--cat-pin-ink);
+}
+.ppk__faces {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 4px;
+}
+.ppk__face {
+  height: 24px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: var(--d-status-font);
+  font-weight: 600;
+  color: var(--cat-stage-muted);
+  background: transparent;
+  border: 1px solid var(--cat-stage-line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ppk__face.is-on {
+  color: var(--cat-stage-ink);
+  background: var(--cat-stage-on);
+  border-color: var(--cat-stage-ring);
+}
+.ppk__body {
+  padding: 16px 16px 16px;
+}
+.ppk__name {
+  margin: 0;
+  font-size: var(--cat-fs-l);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.ppk__by {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt2);
+}
+.ppk__desc {
+  margin: 8px 0 8px;
+  font-size: var(--d-btn-font);
+  line-height: 1.45;
+}
+.ppk__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ppk__fact {
+  padding: 4px 8px;
+  font-size: var(--d-btn-sm-font);
+  font-weight: 700;
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.ppk__fact small {
+  font-size: var(--d-status-font);
+  font-weight: 500;
+  color: var(--txt2);
+}
+.ppk__pins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+/* Pin colours match the part editor: power red, ground charcoal, I²C blue,
+   anything else violet. */
+.ppk__pin {
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: var(--d-status-font);
+  color: var(--cat-pin-ink);
+  border-radius: 4px;
+}
+.ppk__pin--pwr {
+  background: var(--cat-pin-pwr);
+}
+.ppk__pin--gnd {
+  background: var(--cat-pin-gnd);
+}
+.ppk__pin--i2c {
+  background: var(--cat-pin-i2c);
+}
+.ppk__pin--io {
+  background: var(--cat-pin-io);
+}
+.ppk__more-pins,
+.ppk__note {
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt2);
+  margin-left: 4px;
+}
+.ppk__note {
+  margin: 8px 0 0;
+}
+.ppk__acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.ppk__spacer {
+  flex: 1;
+}
+button.ppk__pick {
+  height: var(--d-control-h, 34px);
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--d-row-font);
+  font-weight: 700;
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border: 1.5px solid var(--green);
+  border-radius: 6px;
+  cursor: pointer;
+}
+button.ppk__pick.is-on {
+  color: var(--greentext);
+  background: transparent;
+}
+.ppk__open {
+  width: var(--d-control-h, 34px);
+  height: var(--d-control-h, 34px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 1.5px solid var(--fl-border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.ppk__open:hover {
+  border-color: var(--text);
+}
+.ppk__open svg {
+  width: 18px;
+  height: 18px;
+}
+.ppk__pick:focus-visible,
+.ppk__open:focus-visible,
+.ppk__face:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.ppk__hint {
+  margin: 8px 0 0;
+  font-size: var(--d-status-font);
+  color: var(--txt3);
+}
+.ppk__hint kbd {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: var(--d-status-font);
+  padding: 0 4px;
+  border: 1px solid var(--fl-border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+:root[data-density='comfortable'] .ppk__pick,
+:root[data-density='comfortable'] .ppk__open {
+  height: 44px;
+}
+:root[data-density='comfortable'] .ppk__open {
+  width: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ppk,
+  .ppk--sheet {
+    animation: none;
+  }
+}

@@ -75,10 +75,10 @@ describe('PartDetailsView (#748)', () => {
     expect(view()).toContain('aria-label="Close part details"')
   })
 
-  it('lets the part be ticked into the selection from here', () => {
-    expect(view({ selected: false })).toContain('+ Select')
+  it('lets the part be added to the picks from here', () => {
+    expect(view({ selected: false })).toContain('+ Add')
     const on = view({ selected: true })
-    expect(on).toContain('✓ Selected')
+    expect(on).toContain('✓ Picked')
     expect(on).toMatch(/pdt__select[^>]*is-on|is-on[^>]*aria-pressed="true"/)
   })
 
@@ -92,7 +92,7 @@ describe('PartDetailsView (#748)', () => {
   it('omits every panel a part has nothing to put in', () => {
     const bare = view({ part: { id: 'x', name: 'Bare Thing', headers: [] } as unknown as PartDefinition })
     expect(bare).toContain('Bare Thing')
-    for (const heading of ['Specifications', 'Tags', 'Driver', 'Works with', 'Links', 'Guide']) {
+    for (const heading of ['Full spec sheet', 'Code it', 'Works well with', 'Good to know']) {
       expect(bare, `a part with no data should not render a "${heading}" panel`).not.toContain(
         `>${heading}<`
       )
@@ -108,7 +108,7 @@ describe('PartDetailsView (#748)', () => {
   })
 })
 
-describe('the card disclosure that opens it (#748)', () => {
+describe('the peek that opens it (#748)', () => {
   const LIBS: PartLibraryWithParts[] = [
     {
       id: 'snakie-standard',
@@ -117,17 +117,12 @@ describe('the card disclosure that opens it (#748)', () => {
     }
   ] as unknown as PartLibraryWithParts[]
 
-  it('rides on every card, with its own name and hit area', () => {
-    const out = html(<PartCatalog libraries={LIBS} onClose={() => {}} onAddMany={() => {}} />)
-    expect(out).toContain('pcat__more')
-    expect(out).toContain('aria-label="More about LED"')
-  })
-
-  it('is a BUTTON, so activating it cannot tick the card it sits in', () => {
-    // The card is a <label> wrapping the checkbox: anything that isn't an
-    // interactive control would forward its click to that checkbox.
-    const out = html(<PartCatalog libraries={LIBS} onClose={() => {}} onAddMany={() => {}} />)
-    expect(out).toMatch(/<button[^>]*type="button"[^>]*class="pcat__more"|<button[^>]*class="pcat__more"[^>]*type="button"/)
+  it('shows headline facts instead of a spec table up top', () => {
+    const out = view()
+    expect(out).toContain('pdt__glance')
+    expect(out).toContain('0x76') // I²C address, headline
+    expect(out).toContain('13 × 10') // size, headline (rounded)
+    expect(out).toContain('Full spec sheet') // the table, folded away below
   })
 
   it('leaves the grid alone until it is used — the details are a detour', () => {

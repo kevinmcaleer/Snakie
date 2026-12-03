@@ -1,12 +1,8 @@
-/* Full-sized part details (#748) — the page behind a catalog card's disclosure.
-   Unique `pdt__` BEM prefix.
-
-   PALETTE: this lives INSIDE the full-screen catalog, whose panel is a deliberately
-   theme-independent light "shop catalog" surface over a dimmed backdrop (see the
-   head of PartCatalog.css). So it borrows that same fixed palette rather than the
-   app's theme tokens: it renders identically — and legibly — in the dark and the
-   skeuomorph skins, where a `var(--text)` here would paint near-white ink on a
-   near-white card in dark mode. Same reason the catalog's own cards do it. */
+/* The part page (#748): stage three of grid → peek → full page. Reads like a
+   product page, not a form: the board with its live pins on the left, the
+   headline facts and the one action on the right, then code, tips and the full
+   spec sheet folded away below. Follows the app theme (Flat tokens); the board
+   stage stays dark in both skins. Unique `pdt__` BEM prefix. */
 
 .pdt {
   position: absolute;
@@ -15,8 +11,24 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: #f4f6f2;
+  background: var(--panel);
+  color: var(--text);
   font-family: var(--font-ui), system-ui, sans-serif;
+}
+/* The shared board stage's chrome, restated for this page's theme: the current
+   view is the calm selected chip, not a green button. */
+.pdt .ppv {
+  --ppv-chrome-bg: var(--card);
+  --ppv-chrome-ink: var(--txt2);
+  --ppv-chrome-line: var(--shellbd);
+  --ppv-chrome-line-hi: var(--fl-border-strong);
+  --ppv-chrome-on: var(--sel);
+  --ppv-chrome-on-ink: var(--sel-ink);
+}
+:root[data-theme='dark'] .pdt .ppv,
+:root:not([data-theme]) .pdt .ppv {
+  --ppv-pwr: #e0904a;
+  --ppv-gnd: #939fab;
 }
 
 /* --- header --------------------------------------------------------------- */
@@ -24,126 +36,265 @@
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 18px;
-  background: #fff;
-  border-bottom: 1px solid #e2e5df;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--shellbd);
 }
-
-.pdt__titles {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.pdt__title {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 800;
-  line-height: 1.2;
-  color: #1c2621;
-}
-
-.pdt__sub {
-  margin: 2px 0 0;
-  font-size: 12.5px;
-  color: #5b665f;
-}
-
-/* Tick this part into the catalog's selection without hunting back for its card. */
-.pdt__select {
-  flex: 0 0 auto;
-  height: 34px;
-  padding: 0 14px;
+.pdt__back {
+  height: var(--d-control-h, 32px);
+  padding: 0 12px;
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  color: #0b7a6b;
-  background: #fff;
-  border: 1.5px solid #0b7a6b;
-  border-radius: 9px;
+  font-size: var(--d-btn-font);
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
   cursor: pointer;
-  transition:
-    background 0.16s ease,
-    color 0.16s ease;
 }
-.pdt__select:hover {
-  background: #eaf5f2;
+.pdt__back:hover {
+  border-color: var(--text);
 }
-.pdt__select.is-on {
-  color: #fff;
-  background: #0b7a6b;
+.pdt__crumb {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--d-btn-font);
+  color: var(--txt2);
 }
-
+.pdt__crumb b {
+  color: var(--text);
+}
+.pdt__spacer {
+  flex: 1 1 auto;
+}
+.pdt__esc {
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt3);
+  white-space: nowrap;
+}
+.pdt__esc kbd {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: var(--d-status-font);
+  padding: 0 4px;
+  border: 1px solid var(--fl-border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
 .pdt__close {
   flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  font-size: 15px;
-  color: #5b665f;
+  width: var(--d-control-h, 32px);
+  height: var(--d-control-h, 32px);
+  font-size: var(--cat-fs-m);
+  color: var(--txt2);
   background: transparent;
-  border: 1.5px solid transparent;
-  border-radius: 9px;
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
   cursor: pointer;
 }
 .pdt__close:hover {
-  background: #f0f2ed;
-  border-color: #dcdfd8;
+  color: var(--text);
 }
 
-/* --- body ----------------------------------------------------------------- */
-.pdt__body {
+.pdt__scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* --- hero: board left, the facts right ------------------------------------ */
+.pdt__hero {
   display: grid;
-  /* The stage takes the larger share: it is the thing the card couldn't show. */
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 20px;
-  padding: 18px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 28px;
+  padding: 24px 24px 8px;
   align-items: start;
 }
-
-/* The picture stays put while the specs and the guide scroll past it. */
 .pdt__stage-col {
-  position: sticky;
-  top: 0;
   min-width: 0;
 }
-
-/* The tabs, the mat, the coin flip and the pinout readout now live in
-   PartPreview.css (#934) — shared with the Board Finder so a board is staged the
-   same way in both. Only `.pdt__stage-col`, which places it in this page's
-   layout, stays here. */
-
-/* --- info column ---------------------------------------------------------- */
-.pdt__info-col {
+.pdt__info {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+}
+.pdt__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+.pdt__sub {
+  font-size: var(--d-btn-font);
+  color: var(--txt2);
+}
+.pdt__title {
+  margin: 8px 0 4px;
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.pdt__lede {
+  margin: 8px 0 16px;
+  font-size: var(--cat-fs-lede);
+  line-height: 1.5;
+  color: var(--text);
+  max-width: 60ch;
+}
+.pdt__glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5em, 1fr));
+  gap: 8px;
+}
+.pdt__fact {
+  padding: 8px 12px;
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+}
+.pdt__fact b {
+  display: block;
+  font-size: var(--cat-fs-xl);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.pdt__fact span {
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt2);
+}
+.pdt__plugs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  font-size: var(--d-btn-font);
+}
+.pdt__plugs-lab {
+  color: var(--txt2);
+}
+.pdt__plug {
+  padding: 4px 8px;
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.pdt__note {
+  margin: 12px 0 0;
+  font-size: var(--d-btn-font);
+  color: var(--txt2);
+}
+.pdt__ctas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+/* The page's one primary action: put this part in the picks tray. */
+button.pdt__select {
+  height: 40px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: var(--cat-fs-m);
+  font-weight: 700;
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border: 1.5px solid var(--green);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pdt__select.is-on {
+  color: var(--greentext);
+  background: transparent;
+}
+.pdt__select:focus-visible,
+.pdt__back:focus-visible,
+.pdt__close:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.pdt__trust {
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt2);
+  max-width: 34ch;
 }
 
-.pdt__lede {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #38423c;
+/* --- below the fold ------------------------------------------------------- */
+.pdt__more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  padding: 16px 24px 24px;
+  align-items: start;
+}
+.pdt__example {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  font: 12.5px/1.55 var(--font-mono), monospace;
+  color: var(--cat-stage-ink);
+  background: var(--cat-stage);
+  border-radius: 8px;
+}
+.pdt__sub-panel + .pdt__sub-panel {
+  margin-top: 12px;
+}
+.pdt__sheet > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.pdt__sheet > summary::before {
+  content: '▸ ';
+  color: var(--txt3);
+}
+.pdt__sheet[open] > summary::before {
+  content: '▾ ';
+}
+.pdt__sheet[open] > summary {
+  margin-bottom: 8px;
+}
+
+@media (max-width: 760px) {
+  .pdt__hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 12px 16px 4px;
+  }
+  .pdt__more {
+    padding: 8px 16px 88px;
+  }
+  .pdt__esc {
+    display: none;
+  }
+  .pdt__glance {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .pdt__panel {
   padding: 12px 14px;
-  background: #fff;
-  border: 1px solid #e2e5df;
+  background: var(--card);
+  border: 1px solid var(--shellbd);
   border-radius: 12px;
 }
 
 .pdt__panel-head {
-  margin: 0 0 8px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: #7a847d;
+  margin: 0 0 12px;
+  font-size: var(--cat-fs-m);
+  font-weight: 700;
+  color: var(--text);
+}
+/* The help page repeats the part's name as its title; the page already says it. */
+.pdt__md > h1:first-child {
+  display: none;
 }
 
 /* Specs: a two-column definition list that collapses to one on a narrow page. */
@@ -160,13 +311,13 @@
   justify-content: space-between;
   gap: 10px;
   padding: 5px 0;
-  border-bottom: 1px solid #f0f2ed;
+  border-bottom: 1px solid var(--panel2);
 }
 
 .pdt__spec dt {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #7a847d;
+  color: var(--txt3);
 }
 
 .pdt__spec dd {
@@ -174,7 +325,7 @@
   min-width: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #1c2621;
+  color: var(--text);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -188,8 +339,8 @@
 .pdt__tag {
   padding: 2px 9px;
   font-size: 11.5px;
-  color: #47524b;
-  background: #eef1eb;
+  color: var(--txt2);
+  background: var(--panel2);
   border-radius: 999px;
 }
 
@@ -197,15 +348,15 @@
 .pdt__import {
   margin: 0 0 8px;
   font-size: 12.5px;
-  color: #5b665f;
+  color: var(--txt2);
 }
 
 .pdt__code {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 12px;
   padding: 1px 6px;
-  color: #1c2621;
-  background: #f0f2ed;
+  color: var(--text);
+  background: var(--panel2);
   border-radius: 5px;
 }
 
@@ -229,7 +380,7 @@
 .pdt__driver-name {
   font-size: 13px;
   font-weight: 600;
-  color: #1c2621;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 
@@ -237,21 +388,19 @@
 .pdt__driver-how {
   justify-self: end;
   padding: 1px 8px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #47524b;
-  background: #eef1eb;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--txt2);
+  background: var(--panel2);
   border-radius: 999px;
 }
 .pdt__driver-how--mip {
-  color: #0b5f6f;
-  background: #e2f0f3;
+  color: var(--txt2);
+  background: var(--panel2);
 }
 .pdt__driver-how--module {
-  color: #0b7a6b;
-  background: #e4f2ee;
+  color: var(--success);
+  background: var(--greenpill);
 }
 
 .pdt__driver-sum {
@@ -259,7 +408,7 @@
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 11.5px;
   line-height: 1.45;
-  color: #5b665f;
+  color: var(--txt2);
   overflow-wrap: anywhere;
 }
 
@@ -272,18 +421,18 @@
 .pdt__work-name {
   font-size: 13px;
   font-weight: 600;
-  color: #1c2621;
+  color: var(--text);
 }
 
 .pdt__work-unlocks {
   font-size: 12px;
-  color: #5b665f;
+  color: var(--txt2);
 }
 
 .pdt__link {
   font-size: 13px;
   font-weight: 600;
-  color: #0b7a6b;
+  color: var(--green);
   text-decoration: none;
   cursor: pointer;
 }
@@ -300,48 +449,35 @@
 .pdt__md {
   font-size: 13.5px;
   line-height: 1.6;
-  color: #38423c;
+  color: var(--text);
 }
 .pdt__md h1,
 .pdt__md h2,
 .pdt__md h3,
 .pdt__md h4 {
-  color: #1c2621;
+  color: var(--text);
 }
 .pdt__md a {
-  color: #0b7a6b;
+  color: var(--green);
 }
 .pdt__md code {
   font-family: var(--font-mono), ui-monospace, monospace;
-  color: #1c2621;
-  background: #f0f2ed;
+  color: var(--text);
+  background: var(--panel2);
 }
 .pdt__md pre {
-  background: #f4f6f2;
-  border: 1px solid #e2e5df;
-  color: #1c2621;
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
+  color: var(--text);
 }
 .pdt__md img {
   max-width: 100%;
 }
 .pdt__md table {
-  border-color: #e2e5df;
+  border-color: var(--shellbd);
 }
 
 /* Narrow windows: the stage stops competing with the specs for width. */
-@media (max-width: 1000px) {
-  .pdt__body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .pdt__stage-col {
-    position: static;
-  }
-
-  .pdt__stage {
-    max-height: 46vh;
-  }
-}
 
 /* --- opening: grow out of the disclosure that was pressed -------------------
    The details are a DETOUR from the grid, and an overlay that simply replaces
@@ -421,14 +557,7 @@
   }
 }
 
-/* Tier line (#1440): the chip, then what it means in plain words. */
-.pdt__tier {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 4px 0 0;
-  font-size: var(--d-btn-sm-font);
-  /* .pdt is a light surface in both skins, like the catalogue. */
-  color: var(--tier-light-local-ink);
+
+.pdt .ppv__tab.is-active {
+  border-color: var(--sel-ring);
 }

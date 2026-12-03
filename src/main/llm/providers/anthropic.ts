@@ -8,7 +8,10 @@
  * sees the API key or the network call.
  *
  * Design choices (see issue #18):
- *  - Default model: `claude-sonnet-4-6`, overridable per request.
+ *  - Default model: `claude-sonnet-5-5`, overridable per request. The model
+ *    list is refreshed from Anthropic's models endpoint once a key is set.
+ *  - Refusals: on models that support it, a server-side fallback answers on
+ *    another model when the chosen one declines; if all decline we say so.
  *  - Streaming: yes — we stream text deltas back so the UI feels responsive.
  *  - Effort: applied via `output_config: { effort }` with adaptive thinking,
  *    when the user selects a level (low/medium/high). Never `budget_tokens`.
@@ -27,15 +30,20 @@ import {
   sanitizeCompletion
 } from './context'
 import type { CompleteArgs, Provider, StreamChatArgs } from './types'
-import { ANTHROPIC_INFO, DEFAULT_COMPLETION_MODEL, DEFAULT_MODEL } from './anthropicInfo'
+import type { LlmModelInfo } from '../types'
+import {
+  ANTHROPIC_INFO,
+  CHAT_MAX_TOKENS,
+  DEFAULT_COMPLETION_MODEL,
+  DEFAULT_MODEL,
+  FALLBACK_BETA,
+  REFUSAL_MESSAGE,
+  completionRequestExtras,
+  usesServerFallback
+} from './anthropicInfo'
+import { anthropicModelsFrom } from './models'
 
 export { ANTHROPIC_INFO, DEFAULT_COMPLETION_MODEL, DEFAULT_MODEL }
-
-/** Upper bound on streamed output tokens. */
-const MAX_TOKENS = 4096
-
-/** Upper bound on inline-completion output tokens — small + fast (issue #82). */
-const COMPLETION_MAX_TOKENS = 64
 
 /**
  * Build the system prompt blocks. The base instructions always carry a cache
@@ -67,9 +75,10 @@ async function streamChat(args: StreamChatArgs): Promise<string> {
 
   // Effort is applied via output_config with adaptive thinking — never
   // budget_tokens (see the claude-api skill). Only the supported levels.
+  const chosen = model || DEFAULT_MODEL
   const body: Anthropic.MessageStreamParams = {
-    model: model || DEFAULT_MODEL,
-    max_tokens: MAX_TOKENS,
+    model: chosen,
+    max_tokens: CHAT_MAX_TOKENS,
     system: buildSystem(context),
     messages: apiMessages
   }
@@ -78,15 +87,24 @@ async function streamChat(args: StreamChatArgs): Promise<string> {
     body.output_config = { effort }
   }
 
+  // Server-side fallback (beta): the installed SDK predates the `fallbacks`
+  // field, so it rides along untyped with its beta header.
+  const fallback = usesServerFallback(chosen)
+  if (fallback) (body as unknown as Record<string, unknown>).fallbacks = 'default'
+
   let full = ''
-  const stream = client.messages.stream(body, { signal })
+  const stream = client.messages.stream(body, {
+    signal,
+    ...(fallback ? { headers: { 'anthropic-beta': FALLBACK_BETA } } : {})
+  })
 
   stream.on('text', (delta) => {
     full += delta
     onDelta(delta)
   })
 
-  await stream.finalMessage()
+  const final = await stream.finalMessage()
+  if ((final.stop_reason as string) === 'refusal' && !full.trim()) throw new Error(REFUSAL_MESSAGE)
   return full
 }
 
@@ -99,10 +117,15 @@ async function complete(args: CompleteArgs): Promise<string> {
   const { apiKey, model, prefix, suffix, language, signal } = args
   const client = new Anthropic({ apiKey })
 
+  const chosen = model || DEFAULT_COMPLETION_MODEL
   const message = await client.messages.create(
     {
-      model: model || DEFAULT_COMPLETION_MODEL,
-      max_tokens: COMPLETION_MAX_TOKENS,
+      model: chosen,
+      // Typed loosely: `between_tools` thinking is newer than the installed SDK.
+      ...(completionRequestExtras(chosen) as Pick<
+        Anthropic.MessageCreateParamsNonStreaming,
+        'max_tokens' | 'output_config'
+      >),
       system: COMPLETION_SYSTEM_PROMPT,
       messages: [{ role: 'user', content: buildCompletionUserPrompt({ prefix, suffix, language }) }]
     },
@@ -116,8 +139,17 @@ async function complete(args: CompleteArgs): Promise<string> {
   return sanitizeCompletion(text)
 }
 
+/** The models this key can use, newest first (`GET /v1/models`). */
+async function listModels(apiKey: string): Promise<LlmModelInfo[]> {
+  const client = new Anthropic({ apiKey })
+  const rows: unknown[] = []
+  for await (const m of client.models.list({ limit: 100 })) rows.push(m)
+  return anthropicModelsFrom({ data: rows })
+}
+
 export const anthropicProvider: Provider = {
   info: ANTHROPIC_INFO,
   streamChat,
-  complete
+  complete,
+  listModels
 }

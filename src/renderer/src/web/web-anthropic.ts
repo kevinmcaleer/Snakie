@@ -18,7 +18,17 @@ import {
   consoleBlock,
   sanitizeCompletion
 } from '../../../main/llm/providers/context'
-import { ANTHROPIC_INFO, DEFAULT_COMPLETION_MODEL } from '../../../main/llm/providers/anthropicInfo'
+import {
+  ANTHROPIC_INFO,
+  CHAT_MAX_TOKENS,
+  DEFAULT_COMPLETION_MODEL,
+  FALLBACK_BETA,
+  REFUSAL_MESSAGE,
+  completionRequestExtras,
+  usesServerFallback
+} from '../../../main/llm/providers/anthropicInfo'
+import { anthropicModelsFrom } from '../../../main/llm/providers/models'
+import type { LlmModelInfo } from '../../../main/llm/types'
 import type {
   ChatContext,
   CompleteArgs,
@@ -27,15 +37,15 @@ import type {
 } from '../../../main/llm/providers/types'
 
 const URL_MESSAGES = 'https://api.anthropic.com/v1/messages'
-const MAX_TOKENS = 4096
-const COMPLETION_MAX_TOKENS = 64
+const URL_MODELS = 'https://api.anthropic.com/v1/models?limit=100'
 
-function headers(apiKey: string): Record<string, string> {
+function headers(apiKey: string, beta?: string): Record<string, string> {
   return {
     'content-type': 'application/json',
     'x-api-key': apiKey,
     'anthropic-version': '2023-06-01',
-    'anthropic-dangerous-direct-browser-access': 'true'
+    'anthropic-dangerous-direct-browser-access': 'true',
+    ...(beta ? { 'anthropic-beta': beta } : {})
   }
 }
 
@@ -66,6 +76,25 @@ async function failure(res: Response): Promise<Error> {
   )
 }
 
+/** The stop reason a chunk of the event stream carries, if any. (pure) */
+export function anthropicStopReason(lines: string[]): string | null {
+  let reason: string | null = null
+  for (const line of lines) {
+    const t = line.trim()
+    if (!t.startsWith('data:')) continue
+    try {
+      const ev = JSON.parse(t.slice(5).trim()) as {
+        type?: string
+        delta?: { stop_reason?: string | null }
+      }
+      if (ev.type === 'message_delta' && ev.delta?.stop_reason) reason = ev.delta.stop_reason
+    } catch {
+      /* partial line */
+    }
+  }
+  return reason
+}
+
 /** Pull the text deltas out of one chunk of the event stream. (pure) */
 export function anthropicDeltas(lines: string[]): string[] {
   const out: string[] = []
@@ -92,9 +121,11 @@ export function anthropicDeltas(lines: string[]): string[] {
 
 async function streamChat(args: StreamChatArgs): Promise<string> {
   const { apiKey, model, effort, messages, context, onDelta, signal } = args
+  const chosen = model || ANTHROPIC_INFO.defaultModel
+  const fallback = usesServerFallback(chosen)
   const body: Record<string, unknown> = {
-    model: model || ANTHROPIC_INFO.defaultModel,
-    max_tokens: MAX_TOKENS,
+    model: chosen,
+    max_tokens: CHAT_MAX_TOKENS,
     stream: true,
     system: anthropicSystem(context),
     messages: messages.map((m) => ({ role: m.role, content: m.content }))
@@ -103,9 +134,10 @@ async function streamChat(args: StreamChatArgs): Promise<string> {
     body.thinking = { type: 'adaptive' }
     body.output_config = { effort }
   }
+  if (fallback) body.fallbacks = 'default'
   const res = await fetch(URL_MESSAGES, {
     method: 'POST',
-    headers: headers(apiKey),
+    headers: headers(apiKey, fallback ? FALLBACK_BETA : undefined),
     body: JSON.stringify(body),
     signal
   })
@@ -115,17 +147,20 @@ async function streamChat(args: StreamChatArgs): Promise<string> {
   const decoder = new TextDecoder()
   let buffer = ''
   let full = ''
+  let stop: string | null = null
   for (;;) {
     const { done, value } = await reader.read()
     buffer += decoder.decode(value ?? new Uint8Array(), { stream: !done })
     const lines = buffer.split(/\r?\n/)
     buffer = done ? '' : (lines.pop() ?? '')
+    stop = anthropicStopReason(lines) ?? stop
     for (const text of anthropicDeltas(lines)) {
       full += text
       onDelta(text)
     }
     if (done) break
   }
+  if (stop === 'refusal' && !full.trim()) throw new Error(REFUSAL_MESSAGE)
   return full
 }
 
@@ -136,7 +171,7 @@ async function complete(args: CompleteArgs): Promise<string> {
     headers: headers(apiKey),
     body: JSON.stringify({
       model: model || DEFAULT_COMPLETION_MODEL,
-      max_tokens: COMPLETION_MAX_TOKENS,
+      ...completionRequestExtras(model || DEFAULT_COMPLETION_MODEL),
       system: COMPLETION_SYSTEM_PROMPT,
       messages: [{ role: 'user', content: buildCompletionUserPrompt({ prefix, suffix, language }) }]
     }),
@@ -151,8 +186,15 @@ async function complete(args: CompleteArgs): Promise<string> {
   return sanitizeCompletion(text)
 }
 
+async function listModels(apiKey: string, signal?: AbortSignal): Promise<LlmModelInfo[]> {
+  const res = await fetch(URL_MODELS, { headers: headers(apiKey), signal })
+  if (!res.ok) throw await failure(res)
+  return anthropicModelsFrom(await res.json())
+}
+
 export const webAnthropicProvider: Provider = {
   info: ANTHROPIC_INFO,
   streamChat,
-  complete
+  complete,
+  listModels
 }

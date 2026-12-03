@@ -9,7 +9,7 @@
  * All network calls happen here, in main. The renderer only ever talks to the
  * `llm:*` IPC handlers, which route to the selected provider.
  */
-import type { LlmMessage, LlmProviderInfo } from '../types'
+import type { LlmMessage, LlmModelInfo, LlmProviderInfo } from '../types'
 
 /** Static, renderer-safe description of a provider. Same shape as {@link LlmProviderInfo}. */
 export type ProviderInfo = LlmProviderInfo
@@ -79,4 +79,11 @@ export interface Provider {
    * Throws on API errors; the caller treats a throw/abort as "no suggestion".
    */
   complete(args: CompleteArgs): Promise<string>
+  /**
+   * The models this key can use, straight from the provider (`GET /models`),
+   * so new models show up without a Snakie update. Optional: providers without
+   * it keep their hand-picked `info.models`. Throws on any failure; callers
+   * fall back to `info.models`.
+   */
+  listModels?(apiKey: string, signal?: AbortSignal): Promise<LlmModelInfo[]>
 }
