@@ -25,7 +25,8 @@ import { CourseBuilderPanel } from './CourseBuilderPanel'
 import { LessonEditor } from './LessonEditor'
 import { Markdown } from './Markdown'
 import { useCoursePreview } from './CoursePreviewBanner'
-import { IClose, IEye } from './course-icons'
+import { IEye } from './course-icons'
+import { LearnBack } from './LearnPage'
 import './CourseBuilder.css'
 import './CourseBuilderPage.css'
 
@@ -47,6 +48,7 @@ export function CourseBuilderPage({ onClose }: { onClose: () => void }): JSX.Ele
   return (
     <div className="cbp" role="region" aria-label={`Course builder: ${b.open.title}`} data-pane={compact ? pane : undefined}>
       <div className="cbp__bar">
+        <LearnBack onClose={onClose} />
         {compact ? (
           <span className="cbp__tabs" role="tablist" aria-label="Builder">
             {(['lessons', 'write', 'preview'] as const).map((p) => (
@@ -64,9 +66,6 @@ export function CourseBuilderPage({ onClose }: { onClose: () => void }): JSX.Ele
             Write beside the code
           </button>
         )}
-        <button type="button" className="cb-icon" onClick={onClose} aria-label="Close Learn" title="Close Learn">
-          <IClose />
-        </button>
       </div>
       <div className="cbp__cols">
         <div className="cbp__col cbp__col--lessons">

@@ -24,7 +24,7 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 4px 8px 4px 16px;
+  padding: 4px 16px 4px 8px;
   border-bottom: 1px solid var(--line);
 }
 .cbp__hint { color: var(--txt3); font-size: var(--cbp-fs-sm); }
@@ -185,3 +185,4 @@
 .cb-opt small { display: block; color: var(--txt2); font-size: var(--cbp-fs-sm); margin-top: 4px; }
 .cb-input--inline { display: block; margin: 4px 0; padding: 4px 8px; font-size: var(--cbp-fs-sm); }
 .cb-out__unfold { margin-left: auto; }
+.cb-ghcode { font-family: var(--font-mono); letter-spacing: 0.08em; }

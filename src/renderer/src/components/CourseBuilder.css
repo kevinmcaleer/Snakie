@@ -9,8 +9,8 @@
 .cb-out__cap { font-size: 12px; color: var(--txt2); margin: 0 0 4px; display: flex; align-items: center; gap: 6px; }
 .cb-out__titlerow { display: flex; align-items: center; gap: 6px; }
 .cb-out__title { font-size: 18px; font-weight: 700; color: var(--head); margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
-.cb-out__acts { display: flex; gap: 8px; margin-top: 12px; }
-.cb-out__acts .cb-btn { flex: 1; justify-content: center; }
+.cb-out__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cb-out__acts .cb-btn { flex: 1 1 auto; justify-content: center; }
 .cb-out__state { font-size: 12px; color: var(--txt2); margin-top: 10px; display: flex; align-items: center; gap: 6px; }
 .cb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); flex: none; }
 .cb-dot--change { background: var(--txt3); }

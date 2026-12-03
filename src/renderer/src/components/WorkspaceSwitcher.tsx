@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { useWorkspaceLayout, WORKSPACE_IDS, WORKSPACE_INFO } from '../store/layout'
+import { useWorkspaceLayout, WORKSPACE_IDS, WORKSPACE_INFO, WORKSPACE_PICK_EVENT } from '../store/layout'
 import './WorkspaceSwitcher.css'
 
 /**
@@ -24,6 +24,8 @@ import './WorkspaceSwitcher.css'
  */
 const VISIBLE_WORKSPACES = WORKSPACE_IDS
 
+const picked = (): boolean => window.dispatchEvent(new Event(WORKSPACE_PICK_EVENT))
+
 const BOTH_HINT = 'Blocks and Python side by side — the same program, twice'
 
 export function WorkspaceSwitcher(): JSX.Element {
@@ -47,7 +49,10 @@ export function WorkspaceSwitcher(): JSX.Element {
               }`}
               aria-pressed={layout.active === id || (both && (id === 'blocks' || id === 'code'))}
               title={WORKSPACE_INFO[id].hint}
-              onClick={() => layout.switchWorkspace(id)}
+              onClick={() => {
+                picked()
+                layout.switchWorkspace(id)
+              }}
             >
               {WORKSPACE_INFO[id].label}
             </button>
@@ -63,7 +68,10 @@ export function WorkspaceSwitcher(): JSX.Element {
                 aria-pressed={both}
                 title={BOTH_HINT}
                 aria-label={BOTH_HINT}
-                onClick={() => layout.setBlocksBoth(!both)}
+                onClick={() => {
+                  picked()
+                  layout.setBlocksBoth(!both)
+                }}
               >
                 <span className="ws-switcher__dot-mark" aria-hidden="true" />
               </button>
@@ -76,7 +84,10 @@ export function WorkspaceSwitcher(): JSX.Element {
         className="ws-switcher__select"
         aria-label="Workspace"
         value={layout.active}
-        onChange={(e) => layout.switchWorkspace(e.target.value as (typeof WORKSPACE_IDS)[number])}
+        onChange={(e) => {
+          picked()
+          layout.switchWorkspace(e.target.value as (typeof WORKSPACE_IDS)[number])
+        }}
       >
         {VISIBLE_WORKSPACES.map((id) => (
           <option key={id} value={id}>

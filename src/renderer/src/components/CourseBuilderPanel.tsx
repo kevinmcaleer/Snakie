@@ -408,14 +408,14 @@ export function CourseBuilderPanel(): JSX.Element | null {
           </button>
           <button type="button" className="cb-btn cb-btn--go" onClick={() => setPublish(true)}>
             <ISend />
-            {published && changes > 0 ? 'Publish changes' : 'Publish'}
+            {published && changes > 0 ? 'Share changes' : 'Share with class'}
           </button>
         </div>
         <p className="cb-out__state">
           <span className={`cb-dot${published && changes === 0 ? '' : ' cb-dot--change'}`} />
           {published
-            ? `Published ${since(published.at)}${changes ? ' · changed since' : ''}`
-            : 'Not published yet'}
+            ? `Shared ${since(published.at)}${changes ? ' · changed since' : ''}`
+            : 'Not shared yet'}
         </p>
       </div>
       {b.saveFailed && (

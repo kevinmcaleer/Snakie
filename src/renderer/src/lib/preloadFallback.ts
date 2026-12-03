@@ -292,7 +292,8 @@ if (!w.api) {
       startSignIn: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       finishSignIn: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       signOut: P(undefined),
-      sendPartFix: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' })
+      sendPartFix: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
+      shareCourse: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' })
     },
     kevsrobots: {
       status: P({ signedIn: false }),

@@ -53,6 +53,13 @@ export {
 } from '../../../shared/workspaces'
 import { WORKSPACE_IDS, type WorkspaceId } from '../../../shared/workspaces'
 
+/**
+ * Fired by the toolbar's workspace switcher when a person picks a workspace,
+ * before it switches (even to the one already showing). Full-screen Learn
+ * closes on it: picking Blocks means "show me Blocks".
+ */
+export const WORKSPACE_PICK_EVENT = 'snakie:workspace-pick'
+
 /** One workspace's remembered geometry. */
 export interface WorkspaceLayout {
   /** Active left-sidebar view (activity bar). */

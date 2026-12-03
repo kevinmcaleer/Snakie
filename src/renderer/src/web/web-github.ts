@@ -88,6 +88,7 @@ export function createWebGithubApi(): GithubApi {
     startSignIn,
     finishSignIn: async () => last ?? { ok: true, value: await session.status() },
     signOut: () => session.signOut(),
-    sendPartFix: (fix) => session.sendPartFix(fix)
+    sendPartFix: (fix) => session.sendPartFix(fix),
+    shareCourse: (share) => session.shareCourse(share)
   }
 }
