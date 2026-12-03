@@ -23,10 +23,10 @@
  */
 import type { CompletenessItemId } from './part-completeness'
 
-/** The OAuth app's client ID (public). Empty until the app is registered. */
-export const GH_CLIENT_ID = ''
-/** Where the sign-in helper Worker runs. Empty until it is deployed. */
-export const GH_AUTH_WORKER = ''
+/** The Snakie OAuth app's client ID (public; registered 2026-12-03). */
+export const GH_CLIENT_ID = 'Ov23liG6eIhOo4IoN8MZ'
+/** Where the sign-in helper Worker (`workers/github-auth`) runs. */
+export const GH_AUTH_WORKER = 'https://snakie-github-auth.kevinmcaleer.workers.dev'
 export const GH_SCOPES = 'public_repo'
 export const GH_WEB_REDIRECT_URI = 'https://app.snakie.org/auth/callback'
 export const PARTS_OWNER = 'kevinmcaleer'
