@@ -183,6 +183,7 @@ import { useTutorials } from '../store/tutorials'
 import { useCourseBuilder } from '../store/course-builder'
 import { CoursePreviewBanner } from './CoursePreviewBanner'
 import { OPEN_LEARN_EVENT } from '../lib/course-actions'
+import { parseCourseLink } from '../lib/course-link'
 import { BoardDialogHost } from './BoardDialog'
 import './AppShell.css'
 
@@ -1926,6 +1927,13 @@ export function AppShell(): JSX.Element {
     window.addEventListener(OPEN_LEARN_EVENT, handler)
     return () => window.removeEventListener(OPEN_LEARN_EVENT, handler)
   }, [setActivityView, setLeftCollapsed, phone])
+
+  // A lesson link (`#/learn/<course>/<n>`, e.g. a class bookmark) opens on the
+  // Learn panel: the panel reads the link when it mounts, and Files is the
+  // default panel, so without this the lesson never opened.
+  useEffect(() => {
+    if (parseCourseLink(window.location.hash)) window.dispatchEvent(new Event(OPEN_LEARN_EVENT))
+  }, [])
 
   // On a small screen, picking a lesson in the builder closes the drawer so the
   // lesson tab (in the editor area) is what you see.

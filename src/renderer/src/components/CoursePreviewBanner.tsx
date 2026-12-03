@@ -12,6 +12,7 @@ import { useCourseBuilder, courseFromDoc } from '../store/course-builder'
 import { useTutorials } from '../store/tutorials'
 import { pupilCopy, slugify, visibleLessonIndexes } from '../../../shared/course-doc'
 import { openLearnPanel } from '../lib/course-actions'
+import { useWorkspace } from '../store/workspace'
 import './CourseBuilder.css'
 
 let teacherBefore: boolean | null = null
@@ -25,6 +26,7 @@ export function useCoursePreview(): {
 } {
   const b = useCourseBuilder()
   const t = useTutorials()
+  const ws = useWorkspace()
   const start = useCallback((): 'ok' | 'nothing-visible' => {
     const doc = b.open
     if (!doc) return 'nothing-visible'
@@ -41,13 +43,29 @@ export function useCoursePreview(): {
     return 'ok'
   }, [b, t])
   const end = useCallback(() => {
+    // The preview opened each lesson's starter code as an unsaved tab
+    // (`<course>-01.py`, …). Close the ones nobody changed, so they don't stay
+    // behind in the builder and show up in "Use <file>" on the starter buttons.
+    let closed = false
+    if (b.open) {
+      const prefix = `${previewCourseId(b.open.title)}-`
+      for (const f of ws.openFiles)
+        if (!f.path && !f.dirty && f.name.startsWith(prefix) && /-\d{2,}\.py$/.test(f.name)) {
+          ws.closeFile(f.id)
+          closed = true
+        }
+    }
     if (teacherBefore !== null) t.setTeacher(teacherBefore)
     teacherBefore = null
     t.close()
     b.setPreviewing(false)
     b.setTabFocused(true)
+    // Closing the active tab moves the editor to another file, and a file
+    // coming to the front steps away from the lesson tab (EditorArea). Bring
+    // the lesson back to the front once that has happened.
+    if (closed) window.setTimeout(() => b.setTabFocused(true), 50)
     openLearnPanel()
-  }, [b, t])
+  }, [b, t, ws])
   return { start, end }
 }
 
