@@ -5,6 +5,7 @@ import {
   devicePoll,
   githubConfigured,
   type DeviceStart,
+  type GhCourseShare,
   type GhPartFix,
   type GhResult,
   type GhStatus,
@@ -83,4 +84,5 @@ export function registerGithubIpc(): void {
   })
   ipcMain.handle('github:signOut', () => session.signOut())
   ipcMain.handle('github:sendPartFix', (_e, fix: GhPartFix) => session.sendPartFix(fix))
+  ipcMain.handle('github:shareCourse', (_e, share: GhCourseShare) => session.shareCourse(share))
 }

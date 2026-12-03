@@ -4,8 +4,10 @@
  *
  * Two places a course can live, both giving pupils the same PUPIL copy (no
  * teacher notes, answers, hidden lessons or lessons past the flag):
- *   - GitHub (recommended): upload the pupil zip to a repository, paste its
- *     link, get a class link and QR that open it in the web app. Snakie hosts
+ *   - GitHub (recommended): with GitHub sign-in set up (#1562), Snakie puts the
+ *     pupil zip in the teacher's own `snakie-courses` repository and keeps it
+ *     up to date; otherwise upload it by hand and paste its link. Either way a
+ *     class link and QR open it in the web app. Snakie hosts
  *     nothing: the zip's own address is the course's identity, so the same
  *     link keeps working after a re-upload under the same name.
  *   - A zip, for SharePoint or a shared drive; pupils open it from Learn.
@@ -13,7 +15,8 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useCourseBuilder } from '../store/course-builder'
-import { pupilCopy, visibleLessonIndexes } from '../../../shared/course-doc'
+import { pupilCopy, slugify, visibleLessonIndexes } from '../../../shared/course-doc'
+import { COURSES_REPO, type GhDeviceCode, type GhStatus } from '../../../shared/github-account'
 import { courseZipName, zipCourse } from '../../../shared/course-zip'
 import { courseLinkForZip, downloadBytes, qrPng, qrSvg, rawGithubUrl } from '../lib/course-actions'
 import { IClose, ICopy, IDown, IDownload, IGithub, ILock, IProjector, ISend, ITick, IZip } from './course-icons'
@@ -73,7 +76,25 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
   const [startAt, setStartAt] = useState(() => (doc ? Math.max(1, visibleLessonIndexes(doc).length) : 1))
   const [projector, setProjector] = useState(false)
   const [copied, setCopied] = useState(false)
+  // GitHub sign-in (#1562, the same one as "Help finish this part"): when it is
+  // set up, Snakie keeps the course in the teacher's snakie-courses repository.
+  const [gh, setGh] = useState<GhStatus | null>(null)
+  const [byHand, setByHand] = useState(false)
+  const [busy, setBusy] = useState<null | 'signing-in' | 'sharing'>(null)
+  const [code, setCode] = useState<GhDeviceCode | null>(null)
+  const [viaGithub, setViaGithub] = useState(false)
+  useEffect(() => {
+    let live = true
+    void window.api?.github
+      ?.status()
+      .then((st) => live && setGh(st))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [])
   if (!doc) return null
+  const auto = host === 'github' && !!gh?.available && !byHand
 
   const pupil = pupilCopy(doc)
   const visible = visibleLessonIndexes(doc)
@@ -96,8 +117,51 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
     markPublished({ host: 'link', url, at: Date.now() })
     setPhase({ kind: 'done', url, again })
   }
+  /** The zip's name in snakie-courses: the one it was shared under before, so the link stays. */
+  const shareSlug = (): string => {
+    const prev = doc.published?.url
+      ? /snakie-courses\/[^/]+\/([^/?&#]+)\.zip/.exec(decodeURIComponent(doc.published.url))
+      : null
+    return prev?.[1] ?? (slugify(doc.title) || doc.id)
+  }
+  const shareViaGithub = async (): Promise<void> => {
+    const api = window.api?.github
+    if (!api || busy) return
+    setPhase({ kind: 'choose' })
+    try {
+      let status = gh
+      if (!status?.signedIn) {
+        setBusy('signing-in')
+        const started = await api.startSignIn()
+        if (!started.ok) throw new Error(started.error)
+        if (started.value) setCode(started.value)
+        const done = await api.finishSignIn()
+        setCode(null)
+        if (!done.ok) throw new Error(done.error)
+        status = done.value
+        setGh(status)
+      }
+      setBusy('sharing')
+      const res = await api.shareCourse({ slug: shareSlug(), title: doc.title, zip: pupilZip() })
+      if (!res.ok) {
+        if (res.signedOut) setGh({ signedIn: false, available: true })
+        throw new Error(res.error)
+      }
+      const url = courseLinkForZip(res.value.rawUrl)
+      const again = doc.published?.url === url
+      markPublished({ host: 'link', url, at: Date.now() })
+      setViaGithub(true)
+      setPhase({ kind: 'done', url, again })
+    } catch (err) {
+      setCode(null)
+      setPhase({ kind: 'error', text: err instanceof Error ? err.message : String(err) })
+    } finally {
+      setBusy(null)
+    }
+  }
   const go = (): void => {
-    if (host === 'github') publishGithub()
+    if (auto) void shareViaGithub()
+    else if (host === 'github') publishGithub()
     else {
       downloadPupilZip()
       setPhase({ kind: 'zip-done' })
@@ -154,7 +218,7 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
         <div>
           <div className="cb-pub__ok">
             <ITick />
-            {phase.again ? 'Published. Same link as last time.' : doc.changes ? 'Published.' : 'Your class link'}
+            {phase.again ? 'Shared. Same link as last time.' : doc.changes ? 'Shared.' : 'Your class link'}
           </div>
           <div className="cb-link">
             <b title={url}>{shown}</b>
@@ -205,10 +269,11 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
     foot = (
       <>
         <span className="cb-grow">
-          {doc.pupilsSee === 'flag' ? 'Move the flag and publish again to open the next lesson. The link stays the same.' : 'Publish again after changes. The link stays the same.'}
+          {doc.pupilsSee === 'flag' ? 'Move the flag and share again to open the next lesson. The link stays the same.' : 'Share again after changes. The link stays the same.'}
+          {viaGithub ? ' Changes reach pupils within about five minutes.' : ''}
         </span>
         <button type="button" className="cb-btn" onClick={() => setPhase({ kind: 'choose' })}>
-          Publish again
+          Share again
         </button>
         <button type="button" className="cb-btn cb-btn--go" onClick={onClose}>
           Done
@@ -238,10 +303,46 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
       <>
         <p style={{ margin: '0 0 12px', color: 'var(--txt2)' }}>Pick where the course lives. You get one link and a QR code. Pupils need no account.</p>
         <div role="radiogroup" aria-label="Where the course lives">
-          {hostCard('github', <IGithub />, 'GitHub', 'Free, in your own repository. Upload the pupil zip there and paste its link here for a class link and QR code.', true)}
+          {hostCard(
+            'github',
+            <IGithub />,
+            'GitHub',
+            gh?.available
+              ? 'Free, in your own GitHub account. Snakie keeps the course there and gives you a class link and QR code.'
+              : 'Free, in your own repository. Upload the pupil zip there and paste its link here for a class link and QR code.',
+            true
+          )}
           {hostCard('zip', <IZip />, 'Download a zip', 'For SharePoint or a shared drive. Pupils open it from Learn, no internet needed.')}
         </div>
-        {host === 'github' && (
+        {auto && (
+          <div className="cb-note">
+            <p>
+              Snakie keeps the course in a <b>{COURSES_REPO}</b> repository in your GitHub account
+              {gh?.user ? <> (<b>{gh.user.login}</b>)</> : ''} and updates it for you. Free, and the link never changes.
+            </p>
+            {!gh?.signedIn && <p>The first time, you sign in to GitHub once.</p>}
+            <p>
+              <button type="button" className="cb-btn cb-btn--ghost" onClick={() => setByHand(true)}>
+                Upload it to GitHub yourself instead
+              </button>
+            </p>
+          </div>
+        )}
+        {code && (
+          <div className="cb-note" role="status">
+            <p>
+              Type this code on the GitHub page that just opened: <b className="cb-ghcode">{code.userCode}</b>
+            </p>
+            <p>
+              <button type="button" className="cb-btn cb-btn--ghost" onClick={() => window.open(code.verificationUri, '_blank', 'noopener')}>
+                Open the page again
+              </button>
+            </p>
+          </div>
+        )}
+        {busy === 'signing-in' && !code && <p className="cb-hint">Finish signing in in the GitHub window…</p>}
+        {busy === 'sharing' && <p className="cb-hint">Putting the course on GitHub…</p>}
+        {host === 'github' && !auto && (
           <div className="cb-note">
             <p>1. <button type="button" className="cb-btn" onClick={downloadPupilZip}><IDownload />Download the pupil zip</button></p>
             <p>2. In your GitHub repository, choose <b>Add file</b>, then <b>Upload files</b>, and drop the zip in. Use the same name each time to keep the same link.</p>
@@ -261,13 +362,23 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
     )
     foot = (
       <>
-        <span className="cb-grow">{host === 'zip' ? 'Download again after changes.' : 'Upload with the same name to keep the same link.'}</span>
+        <span className="cb-grow">
+          {host === 'zip' ? 'Download again after changes.' : auto ? 'Share again after changes: same link.' : 'Upload with the same name to keep the same link.'}
+        </span>
         <button type="button" className="cb-btn cb-btn--ghost" onClick={onClose}>
           Cancel
         </button>
         <button type="button" className="cb-btn cb-btn--go" onClick={go}>
           {host === 'zip' ? <IZip /> : <ISend />}
-          {host === 'github' ? 'Get the class link' : 'Download zip'}
+          {host === 'zip'
+            ? 'Download zip'
+            : !auto
+              ? 'Get the class link'
+              : busy
+                ? 'Sharing…'
+                : gh?.signedIn
+                  ? 'Share with class'
+                  : 'Sign in with GitHub and share'}
         </button>
       </>
     )
@@ -279,7 +390,7 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
       <div className="cb-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
         <div className={`cb-modal${phase.kind === 'done' ? ' cb-modal--wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="cb-pub-h" onKeyDown={(e) => e.key === 'Escape' && !projector && onClose()}>
           <div className="cb-modal__head">
-            <h2 id="cb-pub-h">{phase.kind === 'done' ? `${doc.title} is live` : `Publish ${doc.title}`}</h2>
+            <h2 id="cb-pub-h">{phase.kind === 'done' ? `${doc.title} is live` : `Share ${doc.title} with your class`}</h2>
             <button type="button" className="cb-icon" aria-label="Close" onClick={onClose}>
               <IClose />
             </button>

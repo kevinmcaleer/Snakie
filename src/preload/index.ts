@@ -110,7 +110,7 @@ import type {
   KrSendRobot,
   KrSendWiring
 } from '../shared/kevsrobots-account'
-import type { GhPartFix, GithubApi } from '../shared/github-account'
+import type { GhCourseShare, GhPartFix, GithubApi } from '../shared/github-account'
 
 /** The active-file snapshot the main renderer streams to the Board View window. */
 export interface BoardSourcePayload {
@@ -1498,7 +1498,8 @@ const github: GithubApi = {
   startSignIn: () => ipcRenderer.invoke('github:startSignIn'),
   finishSignIn: () => ipcRenderer.invoke('github:finishSignIn'),
   signOut: () => ipcRenderer.invoke('github:signOut'),
-  sendPartFix: (fix: GhPartFix) => ipcRenderer.invoke('github:sendPartFix', fix)
+  sendPartFix: (fix: GhPartFix) => ipcRenderer.invoke('github:sendPartFix', fix),
+  shareCourse: (share: GhCourseShare) => ipcRenderer.invoke('github:shareCourse', share)
 }
 
 /**
