@@ -311,3 +311,9 @@ body {
   padding-right: env(safe-area-inset-right, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+/* Learn as a tab in Code and Blocks: the side panel (which only says "Learn
+   is open") steps aside so the Learn tab gets the editor's full width. */
+.shell__side--learn-tab {
+  display: none;
+}

@@ -75,15 +75,21 @@ function LearnBar({ onClose }: { onClose: () => void }): JSX.Element {
   )
 }
 
-export function LearnPage({ onClose }: { onClose: () => void }): JSX.Element {
+type PageProps = {
+  onClose: () => void
+  /** Shown as an editor tab (Code, Blocks): the tab's × is the way back. */
+  inTab?: boolean
+}
+
+export function LearnPage({ onClose, inTab }: PageProps): JSX.Element {
   const t = useTutorials()
-  if (t.course && t.lessonIndex === -1) return <CourseSplash onClose={onClose} />
-  return <LearnHome onClose={onClose} />
+  if (t.course && t.lessonIndex === -1) return <CourseSplash onClose={onClose} inTab={inTab} />
+  return <LearnHome onClose={onClose} inTab={inTab} />
 }
 
 // ── Home: the three questions ───────────────────────────────────────────────
 
-function LearnHome({ onClose }: { onClose: () => void }): JSX.Element {
+function LearnHome({ onClose, inTab }: PageProps): JSX.Element {
   const { role } = useRole()
   const t = useTutorials()
   const [goal, setGoal] = useState<string | null>(null)
@@ -102,7 +108,7 @@ function LearnHome({ onClose }: { onClose: () => void }): JSX.Element {
   const sections = learnSections(role)
   return (
     <div className="lp" role="region" aria-label="Learn">
-      <LearnBar onClose={onClose} />
+      {!inTab && <LearnBar onClose={onClose} />}
       <div className="lp__wrap">
         <header className="lp__top">
           <div className="lp__grow">
@@ -541,13 +547,13 @@ function LearnFoot(): JSX.Element {
 
 // ── A course's splash, full screen ─────────────────────────────────────────
 
-function CourseSplash({ onClose }: { onClose: () => void }): JSX.Element | null {
+function CourseSplash({ onClose, inTab }: PageProps): JSX.Element | null {
   const { course, progress, start, goto, close } = useTutorials()
   if (!course) return null
   const resumeAt = progress.lesson > 0 || progress.step > 0 ? progress.lesson : -1
   return (
     <div className="lp" role="region" aria-label={course.title} style={{ '--accent': course.accent } as CSSProperties}>
-      <LearnBar onClose={onClose} />
+      {!inTab && <LearnBar onClose={onClose} />}
       <div className="lp__wrap lp__wrap--narrow">
         <header className="lp__top">
           <button type="button" className="lp__btn lp__btn--sm" onClick={close}>

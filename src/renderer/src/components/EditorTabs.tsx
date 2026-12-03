@@ -1,5 +1,5 @@
 import { CLOSE_TAB_EVENT } from './editorBridge'
-import { useEffect } from 'react'
+import { useEffect, type MouseEvent as ReactMouseEvent } from 'react'
 import { BlocksIcon } from './ui-icons'
 import { useWorkspace } from '../store/workspace'
 import {
@@ -20,6 +20,7 @@ import {
   openCatalog,
   useInstrumentCatalog
 } from '../lib/instrument-catalog'
+import { useLearnTab } from '../lib/learn-tab'
 import './EditorTabs.css'
 
 /**
@@ -45,14 +46,69 @@ export function EditorTabs(): JSX.Element | null {
   const helpTab = useHelpTab()
 
   const catalog = useInstrumentCatalog()
+  // Learn and the course builder as a tab (Kev, 2026-12-03). While it is in
+  // front nothing else is, and picking any other tab goes back to it.
+  const learn = useLearnTab()
+  const behind = !!learn.page
+  const learnTab = learn.page ? (
+    <div
+      role="tab"
+      aria-selected
+      className="editor-tab editor-tab--learn editor-tab--active"
+      onMouseDown={(e) => {
+        if (e.button === 1) {
+          e.preventDefault()
+          learn.close()
+        }
+      }}
+      title={learn.page === 'builder' ? 'Course builder' : 'Learn'}
+    >
+      <span className="editor-tab__label">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M1.5 6L8 3l6.5 3L8 9z" />
+          <path d="M4 7.3v3.2c0 .9 1.8 2 4 2s4-1.1 4-2V7.3" />
+        </svg>
+        {learn.page === 'builder' ? 'Course builder' : 'Learn'}
+      </span>
+      <button
+        type="button"
+        className="editor-tab__close"
+        title="Close (Esc)"
+        aria-label={learn.page === 'builder' ? 'Close the course builder' : 'Close Learn'}
+        onClick={(e) => {
+          e.stopPropagation()
+          learn.close()
+        }}
+      >
+        ×
+      </button>
+    </div>
+  ) : null
+  // Any other tab (or +) brings the code back; closing one with its × doesn't.
+  const backFromLearn = (e: ReactMouseEvent): void => {
+    if (!learn.page) return
+    const el = e.target as HTMLElement
+    if (el.closest('.editor-tab--learn, .editor-tab__close')) return
+    if (el.closest('.editor-tab, .editor-tabs__new')) learn.close()
+  }
 
   // The instrument catalogue (#1387) is a tab beside the files, not one of them:
   // nothing to save, and Run still runs the file you were on.
   const catalogTab = catalog.open ? (
     <div
       role="tab"
-      aria-selected={catalog.focused}
-      className={`editor-tab editor-tab--catalog${catalog.focused ? ' editor-tab--active' : ''}`}
+      aria-selected={catalog.focused && !behind}
+      className={`editor-tab editor-tab--catalog${catalog.focused && !behind ? ' editor-tab--active' : ''}`}
       onClick={openCatalog}
       title="All instruments"
     >
@@ -95,6 +151,11 @@ export function EditorTabs(): JSX.Element | null {
 
       // Ctrl/Cmd+W -> close the active tab.
       if ((e.key === 'w' || e.key === 'W') && !e.shiftKey) {
+        if (learn.page) {
+          e.preventDefault()
+          learn.close()
+          return
+        }
         if (welcome.active) {
           e.preventDefault()
           closeWelcome()
@@ -133,7 +194,8 @@ export function EditorTabs(): JSX.Element | null {
     // path that runs: ⌘W is a menu accelerator now, and Electron takes the key
     // before `keydown` ever reaches here.
     function onCloseTab(): void {
-      if (welcome.active) closeWelcome()
+      if (learn.page) learn.close()
+      else if (welcome.active) closeWelcome()
       else if (helpTab.active) closeHelpTab()
       else if (catalog.focused) closeCatalog()
       else if (activeId) requestClose(activeId)
@@ -146,12 +208,13 @@ export function EditorTabs(): JSX.Element | null {
       window.removeEventListener(CLOSE_TAB_EVENT, onCloseTab)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openFiles, activeId, setActive, closeFile, welcome.active, helpTab.active, catalog.focused])
+  }, [openFiles, activeId, setActive, closeFile, welcome.active, helpTab.active, catalog.focused, learn])
 
   if (openFiles.length === 0 && !welcome.open && !helpTab.open) {
     // Thin empty-state bar keeps the layout stable and still offers a `+`.
     return (
-      <div className="editor-tabs editor-tabs--empty" role="tablist" aria-label="Open files">
+      <div className="editor-tabs editor-tabs--empty" role="tablist" aria-label="Open files" onClickCapture={backFromLearn}>
+        {learnTab}
         {catalogTab}
         <button
           type="button"
@@ -167,12 +230,13 @@ export function EditorTabs(): JSX.Element | null {
   }
 
   return (
-    <div className="editor-tabs" role="tablist" aria-label="Open files">
+    <div className="editor-tabs" role="tablist" aria-label="Open files" onClickCapture={backFromLearn}>
+      {learnTab}
       {welcome.open && (
         <div
           role="tab"
-          aria-selected={welcome.active}
-          className={`editor-tab editor-tab--welcome${welcome.active ? ' editor-tab--active' : ''}`}
+          aria-selected={welcome.active && !behind}
+          className={`editor-tab editor-tab--welcome${welcome.active && !behind ? ' editor-tab--active' : ''}`}
           onClick={activateWelcome}
           onMouseDown={(e) => {
             if (e.button === 1) {
@@ -216,8 +280,8 @@ export function EditorTabs(): JSX.Element | null {
       {helpTab.open && (
         <div
           role="tab"
-          aria-selected={helpTab.active}
-          className={`editor-tab editor-tab--help${helpTab.active ? ' editor-tab--active' : ''}`}
+          aria-selected={helpTab.active && !behind}
+          className={`editor-tab editor-tab--help${helpTab.active && !behind ? ' editor-tab--active' : ''}`}
           onClick={activateHelpTab}
           onMouseDown={(e) => {
             if (e.button === 1) {
@@ -260,7 +324,7 @@ export function EditorTabs(): JSX.Element | null {
       )}
       {openFiles.map((file) => {
         const active =
-          file.id === activeId && !catalog.focused && !welcome.active && !helpTab.active
+          file.id === activeId && !catalog.focused && !welcome.active && !helpTab.active && !behind
         return (
           <div
             key={file.id}

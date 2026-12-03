@@ -13,6 +13,9 @@ import { useFloatBoard } from '../lib/float-board'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { useCourseBuilder } from '../store/course-builder'
 import { IClose, IHat } from './course-icons'
+import { LearnPage } from './LearnPage'
+import { CourseBuilderPage } from './CourseBuilderPage'
+import { useLearnTab } from '../lib/learn-tab'
 import { activateWelcome, deactivateWelcome, useWelcome } from '../welcome/welcome-store'
 import { deactivateHelpTab, useHelpTab } from '../help/help-tab-store'
 import { blurCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
@@ -141,6 +144,7 @@ export function EditorArea({
   // front from the Welcome tab. Welcome sits OVER the editor rather than
   // replacing it, so Monaco keeps its undo history and scroll position.
   const welcome = useWelcome()
+  const learnTab = useLearnTab()
   const lastActive = useRef(activeId)
   useEffect(() => {
     if (lastActive.current === activeId) return
@@ -339,7 +343,7 @@ export function EditorArea({
             )}
             {/* No Chat button (#1408): AI opens when asked for, from the
                 command palette, Ctrl/Cmd+I or an error. */}
-            {showCode && !welcome.active && !helpTab.active && (
+            {showCode && !welcome.active && !helpTab.active && !learnTab.page && (
               <button
                 type="button"
                 className="btn btn--sm btn--ghost"
@@ -354,10 +358,12 @@ export function EditorArea({
       </div>
       <div
         className={`region__body region__body--editor${
-          welcome.active || catalogTab.focused ? ' region__body--page' : ''
+          welcome.active || catalogTab.focused || learnTab.page ? ' region__body--page' : ''
         }`}
         style={{ position: 'relative' }}
       >
+        {learnTab.page === 'learn' && <LearnPage onClose={learnTab.close} inTab />}
+        {learnTab.page === 'builder' && <CourseBuilderPage onClose={learnTab.close} inTab />}
         {welcome.active && (
           <Suspense fallback={null}>
             <WelcomePage />

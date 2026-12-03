@@ -140,6 +140,7 @@ import { PARTS_CHANGED_EVENT } from './PartsPanel'
 import { isElectron, isMac as platformIsMac } from '../lib/platform'
 import { TutorialPanel } from './TutorialPanel'
 import { LearnPage } from './LearnPage'
+import { setLearnTab, type LearnTabPage } from '../lib/learn-tab'
 import { CourseBuilderPage } from './CourseBuilderPage'
 import {
   requiredPartModules,
@@ -694,6 +695,19 @@ export function AppShell(): JSX.Element {
     else filesRef.current?.collapse()
     setMenuOpen(false)
   }, [layout])
+  // In Code and Blocks (wide screens), Learn is a tab in the editor's strip
+  // rather than a page over the whole workspace (Kev, 2026-12-03).
+  const learnTabPage: LearnTabPage | null =
+    !compact && !soloWorkspace && (layout.active === 'code' || layout.active === 'blocks')
+      ? builderFull
+        ? 'builder'
+        : learnFull
+          ? 'learn'
+          : null
+      : null
+  useEffect(() => {
+    setLearnTab(learnTabPage, closeLearn)
+  }, [learnTabPage, closeLearn])
   const lessonWritingRef = useRef(lessonWriting)
   lessonWritingRef.current = lessonWriting
   const shellBeforeWriting = useRef<boolean | null>(null)
@@ -2464,6 +2478,7 @@ export function AppShell(): JSX.Element {
           >
             <Panel
               ref={filesRef}
+              className={learnTabPage ? 'shell__side--learn-tab' : undefined}
               order={1}
               collapsible
               collapsedSize={0}
@@ -2482,7 +2497,7 @@ export function AppShell(): JSX.Element {
               onDragging={(d) => {
                 sideDragging.current = d
               }}
-              className={`resize-handle resize-handle--vertical resize-handle--files${filesCollapsed ? ' is-collapsed' : ''}`}
+              className={`resize-handle resize-handle--vertical resize-handle--files${filesCollapsed || learnTabPage ? ' is-collapsed' : ''}`}
             />
 
             <Panel
@@ -2778,8 +2793,8 @@ export function AppShell(): JSX.Element {
               )}
             </div>
           )}
-          {learnFull && <LearnPage onClose={closeLearn} />}
-          {builderFull && <CourseBuilderPage onClose={closeLearn} />}
+          {learnFull && !learnTabPage && <LearnPage onClose={closeLearn} />}
+          {builderFull && !learnTabPage && <CourseBuilderPage onClose={closeLearn} />}
         </div>
 
       </div>
