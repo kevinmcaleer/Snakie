@@ -96,6 +96,8 @@ export interface GithubApi {
   finishSignIn(): Promise<GhResult<GhStatus>>
   signOut(): Promise<void>
   sendPartFix(fix: GhPartFix): Promise<GhResult<GhSent>>
+  /** Put a course's pupil zip in the teacher's snakie-courses repository (#1562). */
+  shareCourse(share: GhCourseShare): Promise<GhResult<GhCourseShared>>
 }
 
 // --- Sign-in ----------------------------------------------------------------
@@ -533,6 +535,104 @@ export async function sendPartFix(
   return { url: pr.html_url, kind: 'pull' }
 }
 
+// --- Courses (#1562) -------------------------------------------------------------
+
+/** The repository Snakie keeps a teacher's shared courses in, in their own account. */
+export const COURSES_REPO = 'snakie-courses'
+
+/** A course to share: its pupil copy, zipped (no teacher notes or answers). */
+export interface GhCourseShare {
+  slug: string
+  title: string
+  zip: Uint8Array
+}
+
+export interface GhCourseShared {
+  /** The zip's raw address: the course's identity in a class link. */
+  rawUrl: string
+  /** The repository on GitHub. */
+  repoUrl: string
+  /** The repository was made just now. */
+  created: boolean
+}
+
+/** `Year 8 robotics!` → `year-8-robotics.zip`. */
+export function courseZipPath(slug: string): string {
+  const s = String(slug ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+  return `${s || 'course'}.zip`
+}
+
+/**
+ * Share a course with a class: make `<you>/snakie-courses` the first time
+ * (public, so pupils need no account), then add or replace `<slug>.zip` on its
+ * default branch. The same course always lands at the same address, so the
+ * class link never changes.
+ */
+export async function shareCourse(
+  fetchFn: FetchFn,
+  token: string,
+  share: GhCourseShare,
+  opts: { pauseMs?: number } = {}
+): Promise<GhCourseShared> {
+  const gh = client(fetchFn, token)
+  const pause = opts.pauseMs ?? 1500
+  const me = await githubUser(fetchFn, token)
+  const full = `${me.login}/${COURSES_REPO}`
+  let branch = 'main'
+  let created = false
+  try {
+    const repo = await gh<{ default_branch?: string }>('GET', `/repos/${full}`)
+    branch = repo.default_branch || 'main'
+  } catch (err) {
+    if (!(err instanceof GhHttpError && err.status === 404)) throw err
+    const repo = await gh<{ default_branch?: string }>('POST', '/user/repos', {
+      name: COURSES_REPO,
+      description: 'Courses shared from Snakie. Pupils open them with a class link, no account needed.',
+      auto_init: true,
+      has_issues: false,
+      has_wiki: false
+    })
+    branch = repo.default_branch || 'main'
+    created = true
+    // A brand-new repository takes a moment to have its first commit.
+    for (let i = 0; i < 10; i++) {
+      try {
+        await gh('GET', `/repos/${full}/branches/${encodeURIComponent(branch)}`)
+        break
+      } catch {
+        await sleep(pause)
+      }
+    }
+  }
+  const path = courseZipPath(share.slug)
+  let sha: string | undefined
+  try {
+    sha = (
+      await gh<{ sha: string }>(
+        'GET',
+        `/repos/${full}/contents/${path}?ref=${encodeURIComponent(branch)}`
+      )
+    ).sha
+  } catch (err) {
+    if (!(err instanceof GhHttpError && err.status === 404)) throw err
+  }
+  await gh('PUT', `/repos/${full}/contents/${path}`, {
+    message: `${sha ? 'Update' : 'Add'} ${share.title} (shared from Snakie)`,
+    content: base64(share.zip),
+    branch,
+    ...(sha ? { sha } : {})
+  })
+  return {
+    rawUrl: `https://raw.githubusercontent.com/${full}/${branch}/${path}`,
+    repoUrl: `https://github.com/${full}`,
+    created
+  }
+}
+
 // --- One signed-in session, shared by both platforms ---------------------------
 
 export interface GhTokenStore {
@@ -587,10 +687,18 @@ export class GithubSession {
   }
 
   async sendPartFix(fix: GhPartFix): Promise<GhResult<GhSent>> {
+    return this.withToken((token) => sendPartFix(this.fetchFn, token, fix))
+  }
+
+  async shareCourse(share: GhCourseShare): Promise<GhResult<GhCourseShared>> {
+    return this.withToken((token) => shareCourse(this.fetchFn, token, share))
+  }
+
+  private async withToken<T>(run: (token: string) => Promise<T>): Promise<GhResult<T>> {
     const token = await this.store.load()
     if (!token) return { ok: false, error: 'Sign in with GitHub first.', signedOut: true }
     try {
-      return { ok: true, value: await sendPartFix(this.fetchFn, token, fix) }
+      return { ok: true, value: await run(token) }
     } catch (err) {
       if (isSignedOutError(err)) {
         await this.store.save(null)

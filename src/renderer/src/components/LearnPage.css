@@ -53,19 +53,45 @@
   font: inherit;
   font-size: var(--lp-fs-md);
 }
-.lp__close {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  display: grid;
-  place-items: center;
+.lp__topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 16px 4px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.lp__kbd {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--txt3);
+  font-family: var(--font-mono);
+  font-size: var(--lp-fs-xs);
+}
+
+/* "‹ Back to Blocks": the one way back, on Learn and the course builder. */
+.lp-back {
+  min-height: var(--d-control-h, 36px);
+  padding: 0 12px;
   border: 0;
   border-radius: 8px;
   background: none;
-  color: var(--txt2);
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font-ui);
+  font-size: var(--lp-fs-md);
+  font-weight: 600;
   cursor: pointer;
 }
-.lp__close:hover { background: var(--panel2); color: var(--text); }
+.lp-back:hover { background: var(--panel2); }
+.lp-back > span[aria-hidden] { margin-right: 4px; color: var(--txt2); }
+/* the builder's phone tabs share its bar: just "‹ Back" there */
+.cbp[data-pane] .lp-back__where { display: none; }
 
 .lp__section { margin-top: 28px; }
 .lp__h2 { margin: 0; font-size: var(--lp-fs-h2); font-weight: 700; }

@@ -142,8 +142,9 @@ test.describe('main flows fit every size', () => {
     await returning(page)
     await open(page)
     await activity(page, 'Learn')
-    // Learn opens full screen (#1560): pick a course, then start its first lesson.
-    await page.locator('.lp__course').first().click()
+    // Learn opens full screen (#1560): pick the first-steps course, then start
+    // its first lesson.
+    await page.locator('.lp__course', { hasText: 'First Steps' }).first().click()
     await page.waitForTimeout(400)
     const start = page.locator('.lp__start')
     if (await start.isVisible()) await start.click()
