@@ -6,7 +6,7 @@ workers_dev = true
 
 [vars]
 # Fill in the Client ID from your GitHub OAuth app (it is public).
-GITHUB_CLIENT_ID = ""
+GITHUB_CLIENT_ID = "Ov23liG6eIhOo4IoN8MZ"
 REDIRECT_URI = "https://app.snakie.org/auth/callback"
 ALLOWED_ORIGINS = "https://app.snakie.org"
 
