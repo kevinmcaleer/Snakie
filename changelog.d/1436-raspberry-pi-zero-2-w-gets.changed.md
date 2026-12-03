@@ -1,0 +1,1 @@
+- **Raspberry Pi Zero 2 W gets its back photo and 3D model from the parts catalogue (#1436).** 
