@@ -179,14 +179,19 @@
   padding: 0;
   cursor: pointer;
 }
-/* A bigger target than it looks. */
+/* A bigger target than it looks: a fingertip's height above and below. The
+   size and transform resets keep touch.css's centred 44 px box from shifting
+   it (#1560). */
 .lsn__seg {
   position: relative;
 }
 .lsn__seg::after {
   content: '';
   position: absolute;
-  inset: -8px 0;
+  inset: -20px 0;
+  width: auto;
+  height: auto;
+  transform: none;
 }
 .lsn__seg.is-done {
   background: var(--green);
@@ -598,4 +603,17 @@
   min-height: 40px;
   padding: 0 14px;
   font-size: 14px;
+}
+
+/* A lesson's code block clips its corners (overflow: hidden), which also
+   clipped the copy button's bigger touch area: on a touch screen the button
+   itself fills a fingertip-sized corner instead (#1560). */
+@media (pointer: coarse) {
+  .lsn .md-code--acts .md-copy {
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    border-color: transparent;
+  }
 }
