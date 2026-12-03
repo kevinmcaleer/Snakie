@@ -72,7 +72,18 @@ export function TutorialPanel(): JSX.Element {
   }, [courses])
 
   // ── The course builder (#1422), unless previewing as a pupil ─────────────
-  if (builder.open && !builder.previewing) return <CourseBuilderPanel />
+  // Full screen it is a page over the workspace (#1561); folded, it is here.
+  if (builder.open && !builder.previewing) {
+    if (builder.folded) return <CourseBuilderPanel />
+    return (
+      <div className="tp tp--behind">
+        <p>The course builder is open full screen.</p>
+        <button type="button" className="lp__link" onClick={openLearnPanel}>
+          Show it
+        </button>
+      </div>
+    )
+  }
 
   // ── Not in a lesson: Learn is the full-screen page (#1560) ───────────────
   // The gallery and a course's splash live on {@link LearnPage}, over the

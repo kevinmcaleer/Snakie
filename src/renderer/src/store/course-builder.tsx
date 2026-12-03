@@ -126,6 +126,13 @@ interface CourseBuilderApi {
   /** Previewing the open course as a pupil. */
   previewing: boolean
   setPreviewing: (on: boolean) => void
+  /**
+   * The builder is a full-screen page (#1561). Folded, it goes back to the
+   * Learn side panel with the lesson in an editor tab, beside the code (to copy
+   * the open file in, or to try code on the board).
+   */
+  folded: boolean
+  setFolded: (on: boolean) => void
 }
 
 const Ctx = createContext<CourseBuilderApi | null>(null)
@@ -144,6 +151,7 @@ export function CourseBuilderProvider({ children }: { children: ReactNode }): JS
   const [tabFocused, setTabFocused] = useState(false)
   const [undo, setUndo] = useState<Undo | null>(null)
   const [previewing, setPreviewing] = useState(false)
+  const [folded, setFoldedState] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
 
   const open = courses.find((c) => c.id === openId) ?? null
@@ -204,7 +212,19 @@ export function CourseBuilderProvider({ children }: { children: ReactNode }): JS
     setTabOpen(false)
     setTabFocused(false)
     setPreviewing(false)
+    setFoldedState(false)
   }, [])
+  const setFolded = useCallback(
+    (on: boolean) => {
+      setFoldedState(on)
+      // Folded, the lesson is written in its editor tab again.
+      if (on && lessonId) {
+        setTabOpen(true)
+        setTabFocused(true)
+      }
+    },
+    [lessonId]
+  )
   const addCourse = useCallback(
     (doc: CourseDoc) => {
       commit((list) => [doc, ...list.filter((c) => c.id !== doc.id)])
@@ -355,9 +375,11 @@ export function CourseBuilderProvider({ children }: { children: ReactNode }): JS
       runUndo,
       dismissUndo,
       previewing,
-      setPreviewing
+      setPreviewing,
+      folded,
+      setFolded
     }),
-    [courses, open, lesson, lessonIndex, tabOpen, tabFocused, closeTab, saveFailed, openCourse, closeBuilder, addCourse, deleteCourse, update, selectLesson, addLesson, updateLesson, moveLesson, duplicateLesson, deleteLesson, setCurrent, undo, runUndo, dismissUndo, previewing]
+    [courses, open, lesson, lessonIndex, tabOpen, tabFocused, closeTab, saveFailed, openCourse, closeBuilder, addCourse, deleteCourse, update, selectLesson, addLesson, updateLesson, moveLesson, duplicateLesson, deleteLesson, setCurrent, undo, runUndo, dismissUndo, previewing, folded, setFolded]
   )
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }

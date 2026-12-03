@@ -1,0 +1,152 @@
+/**
+ * IN-PLACE FORMATTED TEXT for the course builder (#1561).
+ * =============================================================================
+ *
+ * A text card is edited as formatted text (bold, italic, lists, links, inline
+ * code), not as markdown, and saved back to markdown so the lesson file stays
+ * plain text a teacher can keep in Git. Only what a lesson's text needs is kept;
+ * anything else is reduced to its text.
+ *
+ * `htmlToMarkdown` walks DOM nodes, so it runs in the browser and in jsdom
+ * (`test/richText.test.ts`).
+ */
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
+
+/** Markdown → the HTML a contentEditable card starts from (sanitised). */
+export function markdownToHtml(md: string): string {
+  const raw = marked.parse(md ?? '', { async: false, gfm: true, breaks: true }) as string
+  return DOMPurify.sanitize(raw)
+}
+
+const BLOCK = new Set(['P', 'DIV', 'UL', 'OL', 'PRE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'TABLE'])
+
+function inline(node: Node): string {
+  if (node.nodeType === 3) {
+    // Source newlines in HTML are just spaces; a line break is a <br>. After a
+    // <br>, the newline marked writes would otherwise become a blank line.
+    let t = (node.textContent ?? '').replace(/\u00a0/g, ' ').replace(/\s*\n\s*/g, ' ')
+    const prev = node.previousSibling
+    const parent = node.parentNode as Element | null
+    const lineStart = !prev && !!parent && (BLOCK.has(parent.tagName) || parent.tagName === 'LI')
+    if (lineStart || (prev?.nodeType === 1 && (prev as Element).tagName === 'BR')) t = t.replace(/^ +/, '')
+    return t
+  }
+  if (node.nodeType !== 1) return ''
+  const el = node as Element
+  const kids = (): string => Array.from(el.childNodes).map(inline).join('')
+  switch (el.tagName) {
+    case 'BR':
+      return '\n'
+    case 'B':
+    case 'STRONG': {
+      const t = kids()
+      return t.trim() ? wrapKeepingSpace(t, '**') : t
+    }
+    case 'I':
+    case 'EM': {
+      const t = kids()
+      return t.trim() ? wrapKeepingSpace(t, '_') : t
+    }
+    case 'CODE':
+      return '`' + (el.textContent ?? '') + '`'
+    case 'A': {
+      const href = el.getAttribute('href') ?? ''
+      const t = kids()
+      return href ? `[${t || href}](${href})` : t
+    }
+    case 'IMG': {
+      const src = el.getAttribute('src') ?? ''
+      return src ? `![${el.getAttribute('alt') ?? ''}](${src})` : ''
+    }
+    default:
+      if (BLOCK.has(el.tagName)) return block(el).trim()
+      return kids()
+  }
+}
+
+/** `**  bold **` would not be bold in markdown: keep the spaces outside. */
+function wrapKeepingSpace(t: string, m: string): string {
+  const lead = /^\s*/.exec(t)![0]
+  const trail = /\s*$/.exec(t)![0]
+  return `${lead}${m}${t.trim()}${m}${trail}`
+}
+
+function list(el: Element, ordered: boolean, depth: number): string {
+  let n = 0
+  return Array.from(el.children)
+    .filter((li) => li.tagName === 'LI')
+    .map((li) => {
+      n++
+      const bullet = ordered ? `${n}. ` : '- '
+      const pad = '  '.repeat(depth)
+      let text = ''
+      let nested = ''
+      for (const c of Array.from(li.childNodes)) {
+        if (c.nodeType === 1 && ((c as Element).tagName === 'UL' || (c as Element).tagName === 'OL'))
+          nested += '\n' + list(c as Element, (c as Element).tagName === 'OL', depth + 1)
+        else if (c.nodeType === 1 && (c as Element).tagName === 'P') text += (text ? ' ' : '') + inline(c).trim()
+        else text += inline(c)
+      }
+      return pad + bullet + text.trim().replace(/\n/g, ' ') + nested
+    })
+    .join('\n')
+}
+
+function block(el: Element): string {
+  const out: string[] = []
+  let run = ''
+  const flush = (): void => {
+    if (run.trim()) out.push(run.trim())
+    run = ''
+  }
+  for (const c of Array.from(el.childNodes)) {
+    if (c.nodeType !== 1 || !BLOCK.has((c as Element).tagName)) {
+      run += inline(c)
+      continue
+    }
+    flush()
+    const e = c as Element
+    switch (e.tagName) {
+      case 'UL':
+      case 'OL':
+        out.push(list(e, e.tagName === 'OL', 0))
+        break
+      case 'PRE':
+        out.push('```\n' + (e.textContent ?? '').replace(/\n$/, '') + '\n```')
+        break
+      case 'H1':
+      case 'H2':
+      case 'H3':
+      case 'H4':
+      case 'H5':
+      case 'H6': {
+        // ## starts a step, so a level-2 heading in a text card becomes ###.
+        const level = Number(e.tagName[1])
+        out.push('#'.repeat(level === 2 ? 3 : level) + ' ' + block(e).replace(/^#+\s*/, '').trim())
+        break
+      }
+      case 'BLOCKQUOTE':
+        out.push(
+          block(e)
+            .split('\n')
+            .map((l) => '> ' + l)
+            .join('\n')
+        )
+        break
+      default: {
+        const t = block(e)
+        if (t.trim()) out.push(t.trim())
+      }
+    }
+  }
+  flush()
+  return out.join('\n\n')
+}
+
+/** A contentEditable card's DOM → markdown. */
+export function htmlToMarkdown(root: Element): string {
+  return block(root)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}

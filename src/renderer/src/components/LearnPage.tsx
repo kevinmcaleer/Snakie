@@ -20,7 +20,7 @@ import { useCourseBuilder, docFromBundled, courseFromDoc } from '../store/course
 import { useWorkspaceLayout } from '../store/layout'
 import { useRole } from '../lib/role'
 import { classLink } from '../lib/role'
-import { newCourse, pupilCopy, slugify, type CourseDoc } from '../../../shared/course-doc'
+import { pupilCopy, slugify, type CourseDoc } from '../../../shared/course-doc'
 import type { Course } from '../lib/courses'
 import {
   LEARN_GOALS,
@@ -37,6 +37,7 @@ import { MenuItem, PopMenu } from './CourseBuilderPanel'
 import { readCourseZip } from './TeacherCoursesCard'
 import { useDemoProject } from './DemoProjectCard'
 import { useBlocksStarter } from './BlocksStarterCard'
+import { NewCourseDialog } from './NewCourseDialog'
 import { BLOCKS_STARTERS } from '../lib/blocks/starters'
 import './LearnPage.css'
 
@@ -308,12 +309,14 @@ function MakeCourseCard(): JSX.Element {
   const t = useTutorials()
   const [copyMenu, setCopyMenu] = useState<DOMRect | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [making, setMaking] = useState(false)
   return (
     <div className="lp__card lp__new">
+      {making && <NewCourseDialog onClose={() => setMaking(false)} />}
       <b className="lp__card-title">Make a course</b>
       <p className="lp__card-desc">Start blank, or copy one of the courses below and change it. Pupils need no account.</p>
       <div>
-        <button type="button" className="lp__btn lp__btn--go" onClick={() => b.addCourse(newCourse())}>
+        <button type="button" className="lp__btn lp__btn--go" onClick={() => setMaking(true)}>
           <IPlus /> Make a course
         </button>
       </div>
@@ -443,9 +446,9 @@ function ProjectsSection({ onClose }: { onClose: () => void }): JSX.Element {
 
 function LearnFoot(): JSX.Element {
   const { role } = useRole()
-  const b = useCourseBuilder()
   const t = useTutorials()
   const [note, setNote] = useState<string | null>(null)
+  const [making, setMaking] = useState(false)
   const openZip = async (): Promise<void> => {
     setNote(null)
     const r = await readCourseZip()
@@ -476,7 +479,7 @@ function LearnFoot(): JSX.Element {
     body = (
       <span>
         Made something worth teaching?{' '}
-        <button type="button" className="lp__link" onClick={() => b.addCourse(newCourse())}>
+        <button type="button" className="lp__link" onClick={() => setMaking(true)}>
           Turn a project into a course ›
         </button>
       </span>
@@ -491,7 +494,7 @@ function LearnFoot(): JSX.Element {
         {role === null && (
           <>
             {' · '}Teaching?{' '}
-            <button type="button" className="lp__link" onClick={() => b.addCourse(newCourse())}>
+            <button type="button" className="lp__link" onClick={() => setMaking(true)}>
               Make a course ›
             </button>
           </>
@@ -501,6 +504,7 @@ function LearnFoot(): JSX.Element {
   }
   return (
     <footer className="lp__foot">
+      {making && <NewCourseDialog initialStart="blank" onClose={() => setMaking(false)} />}
       {body}
       {note && (
         <span className="lp__note" role="status">

@@ -139,6 +139,7 @@ import { PARTS_CHANGED_EVENT } from './PartsPanel'
 import { isElectron, isMac as platformIsMac } from '../lib/platform'
 import { TutorialPanel } from './TutorialPanel'
 import { LearnPage } from './LearnPage'
+import { CourseBuilderPage } from './CourseBuilderPage'
 import {
   requiredPartModules,
   missingImports as computeMissingImports,
@@ -679,6 +680,14 @@ export function AppShell(): JSX.Element {
   // starting a lesson folds Learn back into the side panel beside the code.
   const learnShown = activityView === 'learn' && (soloWorkspace ? soloLessonOpen : !filesCollapsed)
   const learnFull = learnShown && tutorials.lessonIndex < 0 && !(builder.open && !builder.previewing)
+  // The course builder is a full-screen page too (#1561), unless folded into
+  // the side panel to write beside the code.
+  const builderFull = learnShown && !!builder.open && !builder.previewing && !builder.folded
+  // Full screen, the lesson is written on the page: no lesson tab underneath.
+  const closeLessonTab = builder.closeTab
+  useEffect(() => {
+    if (builderFull && builder.tabOpen) closeLessonTab()
+  }, [builderFull, builder.tabOpen, closeLessonTab])
   const closeLearn = useCallback((): void => {
     if (soloRef.current) layout.setCollapsed('files', true)
     else filesRef.current?.collapse()
@@ -764,8 +773,8 @@ export function AppShell(): JSX.Element {
   // The full-screen Learn page (#1560) is the whole view on a phone: put the
   // menu rail away so it doesn't sit over the page's left edge.
   useEffect(() => {
-    if (learnFull) setMenuOpen(false)
-  }, [learnFull])
+    if (learnFull || builderFull) setMenuOpen(false)
+  }, [learnFull, builderFull])
   setMenuOpenRef.current = setMenuOpen
   useEffect(() => {
     if (!phone) setMenuOpen(false)
@@ -1953,7 +1962,8 @@ export function AppShell(): JSX.Element {
 
   // On a small screen, picking a lesson in the builder closes the drawer so the
   // lesson tab (in the editor area) is what you see.
-  const builderLessonKey = builder.tabFocused && builder.lesson ? builder.lesson.id : ''
+  // Only when folded: full screen (#1561), the page shows the lesson itself.
+  const builderLessonKey = builder.folded && builder.tabFocused && builder.lesson ? builder.lesson.id : ''
   useEffect(() => {
     if (!compact || !builderLessonKey) return
     filesRef.current?.collapse()
@@ -2732,6 +2742,7 @@ export function AppShell(): JSX.Element {
             </div>
           )}
           {learnFull && <LearnPage onClose={closeLearn} />}
+          {builderFull && <CourseBuilderPage onClose={closeLearn} />}
         </div>
 
       </div>
