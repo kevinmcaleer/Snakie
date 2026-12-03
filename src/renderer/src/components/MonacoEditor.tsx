@@ -57,6 +57,8 @@ import {
 import { clearRefactorCache, registerRefactorCodeActions } from './refactor-code-actions'
 import { refactorHints, rulesCoveredByLinter } from './refactor-hints'
 import { getCachedCapabilities } from '../lib/board-capabilities'
+import { useRole } from '../lib/role'
+import { tipsHidden, useTipsShown } from '../lib/learner-tips'
 import {
   attachSpriteThumbnails,
   type SpriteThumbScope,
@@ -257,6 +259,10 @@ export function MonacoEditor(): JSX.Element {
   const setRefactorHintsRef = useRef(setRefactorHints)
   const setLinterToolRef = useRef(setLinterTool)
   const styleHintsRef = useRef(styleHints)
+  // Students don't get refactoring tips until they ask for them (#1558).
+  const role = useRole().role
+  const tipsOn = useTipsShown()
+  const hideTips = tipsHidden(role, tipsOn)
   // The latest ruff diagnostics, read by the refactoring hint pass so it can
   // stay quiet about anything ruff has already flagged (#634 §5). A ref, not
   // a dependency: the two passes finish on different schedules and neither
@@ -728,7 +734,7 @@ export function MonacoEditor(): JSX.Element {
     const model = models.current.get(activeFile.id)
     if (!model || model.isDisposed()) return undefined
 
-    if (!lintingEnabled || !/\.py$/i.test(activeFile.name)) {
+    if (!lintingEnabled || hideTips || !/\.py$/i.test(activeFile.name)) {
       monaco.editor.setModelMarkers(model, REFACTOR_MARKER_OWNER, [])
       setRefactorHintsRef.current([])
       return undefined
@@ -763,7 +769,8 @@ export function MonacoEditor(): JSX.Element {
     activeFile?.content,
     activeFile?.name,
     lintingEnabled,
-    styleHints
+    styleHints,
+    hideTips
   ])
 
   // With no active file open there is nothing to lint, so the Problems panel

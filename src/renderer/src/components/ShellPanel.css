@@ -238,6 +238,29 @@
   padding: 0.6rem;
 }
 
+/* "Tips are hidden while you learn" (#1558). The console is dark in both skins. */
+.problems__hint--tips {
+  padding: 0.45rem 0.6rem;
+  color: var(--con-ink2);
+}
+
+.problems__tips-btn {
+  appearance: none;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--con-link);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+}
+
+.problems__tips-btn:focus-visible {
+  outline: var(--border-w) solid var(--con-link);
+  outline-offset: 2px;
+}
+
 .problems__row {
   display: flex;
   align-items: baseline;
