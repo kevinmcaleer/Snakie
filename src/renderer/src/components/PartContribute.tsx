@@ -1,20 +1,41 @@
-import { useState, type JSX } from 'react'
-import type { CompletenessItem, PartCompleteness } from '../../../shared/part-completeness'
+import { Suspense, lazy, useEffect, useRef, useState, type JSX } from 'react'
+import type {
+  CompletenessItem,
+  CompletenessItemId,
+  PartCompleteness
+} from '../../../shared/part-completeness'
 import type { PartDefinition } from '../../../shared/part'
-import { BETTERCAD_URL, contributeCopy, inviteVerb, suggestionUrl } from './part-contribute'
+import {
+  BETTERCAD_URL,
+  contributeCopy,
+  inviteAccept,
+  inviteField,
+  inviteVerb,
+  isLink,
+  rawLink,
+  sizeNote,
+  suggestionUrl
+} from './part-contribute'
+import { meshKind } from './robot-mesh'
 import './catalogue-tokens.css'
 import './PartContribute.css'
 
+const PartMeshView = lazy(() => import('./PartMeshView').then((m) => ({ default: m.PartMeshView })))
+
 /**
- * INVITING PEOPLE TO FINISH A PART (epic #1436, mockups 3A–3C).
+ * HELPING FINISH A PART (epic #1436), in as few steps as possible.
  * =============================================================================
  *
- * Two pieces. `HelpFinish` sits on the part page: a ring for how complete the
- * part is and the few things still missing, each with its own Add. Pressing one
- * opens `ContributeSheet`, which offers the ways to add it: in the part editor
- * (your own copy), as a suggestion on the parts catalogue (a prefilled GitHub
- * issue, so it works without signing in to Snakie), or, for a 3-D model, in
- * BetterCAD. Unique `pcon__` BEM prefix.
+ * `HelpFinish` sits on the part page: a ring for how complete the part is and
+ * the things still missing. Pressing Add on one opens the answer RIGHT THERE in
+ * the row: a file picker or a link for a model or photo (previewed before it
+ * goes anywhere), two numbers for a size, a sentence or a few lines for the
+ * rest. One Send opens the suggestion on the parts catalogue with it written in.
+ *
+ * It works the same on the web and the desktop: nothing here needs a parts
+ * folder. The desktop also offers the part editor, as a quiet link, for someone
+ * who wants to finish the part properly in their own copy. Unique `pcon__` BEM
+ * prefix.
  */
 
 const open = (url: string): void => {
@@ -47,19 +68,29 @@ export function CompletenessRing({ done, total }: { done: number; total: number 
   )
 }
 
+export interface HelpFinishProps {
+  part: PartDefinition
+  score: PartCompleteness
+  /** The row whose form is open, if any. */
+  open: CompletenessItemId | null
+  onOpen: (id: CompletenessItemId | null) => void
+  /** Desktop only: finish it in your own copy in the part editor. */
+  onEditCopy?: () => void
+}
+
 /** "Help finish this part": shown on the part page while anything is missing. */
 export function HelpFinish({
+  part,
   score,
-  onInvite
-}: {
-  score: PartCompleteness
-  onInvite: (item: CompletenessItem) => void
-}): JSX.Element | null {
+  open: openId,
+  onOpen,
+  onEditCopy
+}: HelpFinishProps): JSX.Element | null {
   if (score.missing.length === 0) return null
   const doneLabels = score.items.filter((i) => i.done).map((i) => i.label.toLowerCase())
   const n = score.missing.length
   return (
-    <div className="pcon__finish">
+    <div className="pcon__finish" id="help-finish">
       <div className="pcon__finish-head">
         <CompletenessRing done={score.done} total={score.total} />
         <div>
@@ -72,16 +103,14 @@ export function HelpFinish({
       </div>
       <ul className="pcon__rows">
         {score.missing.map((m) => (
-          <li className="pcon__row" key={m.id}>
-            <span className="pcon__todo" aria-hidden="true" />
-            <span className="pcon__row-lab">
-              {m.label}
-              <small>{contributeCopy(m.id).why}</small>
-            </span>
-            <button type="button" className="pcon__row-btn" onClick={() => onInvite(m)}>
-              {inviteVerb(m.id)}
-            </button>
-          </li>
+          <FinishRow
+            key={m.id}
+            part={part}
+            item={m}
+            isOpen={openId === m.id}
+            onOpen={() => onOpen(openId === m.id ? null : m.id)}
+            onEditCopy={onEditCopy}
+          />
         ))}
       </ul>
       {doneLabels.length > 0 && (
@@ -93,133 +122,319 @@ export function HelpFinish({
   )
 }
 
-type Way = 'editor' | 'suggest' | 'bettercad'
-
-/** The sheet behind every Add: the ways to add this one thing. */
-export function ContributeSheet({
+function FinishRow({
   part,
   item,
-  onClose,
+  isOpen,
+  onOpen,
   onEditCopy
 }: {
   part: PartDefinition
   item: CompletenessItem
-  onClose: () => void
-  /** Open the user's own copy of the part in the part editor. */
-  onEditCopy: () => void
+  isOpen: boolean
+  onOpen: () => void
+  onEditCopy?: () => void
 }): JSX.Element {
   const copy = contributeCopy(item.id)
-  const [way, setWay] = useState<Way>('editor')
-  const [note, setNote] = useState('')
-  const [sent, setSent] = useState(false)
-  const ways: { id: Way; title: string; text: string }[] = [
-    {
-      id: 'editor',
-      title: copy.kind === 'file' ? 'I have a file' : 'Do it in the part editor',
-      text:
-        copy.kind === 'file'
-          ? `Opens your own copy of ${part.name} in the part editor, where you can add it and see it in place.`
-          : `Opens your own copy of ${part.name} in the part editor, with everything it already has.`
-    },
-    {
-      id: 'suggest',
-      title: copy.suggestLabel,
-      text: 'Send it to the parts catalogue as a suggestion. Kev checks it, and you’re credited on the part.'
-    },
-    ...(item.id === 'model-3d'
-      ? [
-          {
-            id: 'bettercad' as const,
-            title: 'Model it in BetterCAD',
-            text: 'Draw it from the board outline and holes, then add it here.'
-          }
-        ]
-      : [])
-  ]
-  const go = (): void => {
-    if (way === 'editor') onEditCopy()
-    else if (way === 'bettercad') open(BETTERCAD_URL)
-    else {
-      open(suggestionUrl(part, item, note))
-      setSent(true)
-    }
-  }
+  const rowRef = useRef<HTMLLIElement | null>(null)
+  // Opened from elsewhere (the "Add a 3-D model" on the stage, or the shelf):
+  // bring the form into view, so the press visibly lands somewhere.
+  useEffect(() => {
+    if (isOpen) rowRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [isOpen])
   return (
-    <div className="pcon__scrim" onClick={onClose}>
-      <div
-        className="pcon__sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${item.invite}: ${part.name}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="pcon__head">
-          {part.imageData ? (
-            <img src={part.imageData} alt="" />
-          ) : (
-            <i style={{ background: part.pcbColor || '#2f6b4e' }} />
-          )}
-          <div>
-            <h2 className="pcon__title">
-              {item.invite} for {part.name}
-            </h2>
-            <p className="pcon__why">{copy.why}</p>
-          </div>
-        </div>
-        <div className="pcon__ways" role="radiogroup" aria-label="How to add it">
-          {ways.map((w) => (
-            <button
-              type="button"
-              role="radio"
-              aria-checked={way === w.id}
-              key={w.id}
-              className={`pcon__way${way === w.id ? ' is-on' : ''}`}
-              onClick={() => setWay(w.id)}
-            >
-              <span className="pcon__dot" aria-hidden="true" />
-              <span>
-                <b>{w.title}</b>
-                <small>{w.text}</small>
-              </span>
-            </button>
-          ))}
-          {way === 'suggest' && (
-            <textarea
-              className="pcon__note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={copy.placeholder}
-              rows={3}
-              aria-label={copy.placeholder}
-            />
-          )}
-        </div>
-        {sent && (
-          <p className="pcon__sent" role="status">
-            GitHub should be open with your suggestion written in. Press Submit there to send it.
-            Thank you!
-          </p>
-        )}
-        <div className="pcon__foot">
-          <span className="pcon__foot-note">
-            {way === 'suggest'
-              ? 'Opens GitHub with it filled in. You can drop a file onto it there.'
-              : 'Nothing is shared until you choose to.'}
-          </span>
-          <button type="button" className="pcon__later" onClick={onClose}>
-            Not now
-          </button>
-          <button type="button" className="pcon__go" onClick={go}>
-            {way === 'editor'
-              ? 'Open the part editor'
-              : way === 'bettercad'
-                ? 'Open BetterCAD'
-                : sent
-                  ? 'Open it again'
-                  : 'Write the suggestion'}
-          </button>
-        </div>
+    <li className={`pcon__row${isOpen ? ' is-open' : ''}`} ref={rowRef}>
+      <div className="pcon__row-top">
+        <span className="pcon__todo" aria-hidden="true" />
+        <span className="pcon__row-lab">
+          {item.label}
+          <small>{copy.why}</small>
+        </span>
+        <button
+          type="button"
+          className={isOpen ? 'pcon__row-close' : 'pcon__row-btn'}
+          aria-expanded={isOpen}
+          onClick={onOpen}
+        >
+          {isOpen ? 'Close' : inviteVerb(item.id)}
+        </button>
       </div>
+      {isOpen && <FinishForm part={part} item={item} onEditCopy={onEditCopy} />}
+    </li>
+  )
+}
+
+/** The answer to one missing item, inline: pick or paste, see it, Send. */
+function FinishForm({
+  part,
+  item,
+  onEditCopy
+}: {
+  part: PartDefinition
+  item: CompletenessItem
+  onEditCopy?: () => void
+}): JSX.Element {
+  const field = inviteField(item.id)
+  const copy = contributeCopy(item.id)
+  const [file, setFile] = useState<File | null>(null)
+  const [fileUrl, setFileUrl] = useState<string | null>(null)
+  const [bytes, setBytes] = useState<ArrayBuffer | null>(null)
+  const [link, setLink] = useState('')
+  const [linkBytes, setLinkBytes] = useState<ArrayBuffer | null>(null)
+  const [linkState, setLinkState] = useState<'idle' | 'loading' | 'ok' | 'failed'>('idle')
+  const [text, setText] = useState('')
+  const [w, setW] = useState('')
+  const [h, setH] = useState('')
+  const [nudge, setNudge] = useState(false)
+  const [sent, setSent] = useState(false)
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  const takesFile = field === 'model' || field === 'photo'
+
+  // A picked file: a local URL for a photo, the bytes for a model.
+  useEffect(() => {
+    if (!file) return
+    if (field === 'photo') {
+      const url = URL.createObjectURL(file)
+      setFileUrl(url)
+      return () => URL.revokeObjectURL(url)
+    }
+    let live = true
+    void file.arrayBuffer().then((b) => live && setBytes(b))
+    return () => {
+      live = false
+    }
+  }, [file, field])
+
+  // A pasted model link: fetch it (a GitHub page via its raw file) to preview.
+  useEffect(() => {
+    setLinkBytes(null)
+    if (field !== 'model' || !isLink(link) || !meshKind(rawLink(link))) {
+      setLinkState('idle')
+      return
+    }
+    let live = true
+    setLinkState('loading')
+    fetch(rawLink(link))
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => {
+        if (!live) return
+        setLinkBytes(b)
+        setLinkState('ok')
+      })
+      .catch(() => live && setLinkState('failed'))
+    return () => {
+      live = false
+    }
+  }, [link, field])
+
+  const note = field === 'size' ? sizeNote(w, h) : takesFile ? link.trim() : text.trim()
+  const ready = !!note || !!file
+
+  const send = (): void => {
+    if (!ready) {
+      // Never a dead button: say what's needed instead.
+      setNudge(true)
+      if (takesFile) inputRef.current?.click()
+      return
+    }
+    open(suggestionUrl(part, item, note, file?.name))
+    setSent(true)
+  }
+
+  const pick = (f: File | null | undefined): void => {
+    if (!f) return
+    setFile(f)
+    setBytes(null)
+    setNudge(false)
+    setSent(false)
+  }
+
+  const previewBytes = bytes ?? linkBytes
+  const previewName = file?.name ?? rawLink(link)
+  const photoSrc = fileUrl ?? (field === 'photo' && isLink(link) ? link.trim() : null)
+
+  return (
+    <div className="pcon__form">
+      {takesFile && (
+        <div
+          className="pcon__drop"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault()
+            pick(e.dataTransfer.files?.[0])
+          }}
+        >
+          <input
+            ref={inputRef}
+            type="file"
+            className="pcon__file"
+            accept={inviteAccept(field)}
+            onChange={(e) => pick(e.target.files?.[0])}
+            aria-label={`Choose a ${field === 'model' ? 'model' : 'photo'} file`}
+          />
+          <button type="button" className="pcon__pick" onClick={() => inputRef.current?.click()}>
+            {file
+              ? 'Choose another'
+              : field === 'model'
+                ? 'Choose a model file'
+                : 'Choose or take a photo'}
+          </button>
+          <span className="pcon__drop-or">
+            {file ? (
+              <b>{file.name}</b>
+            ) : (
+              <>{field === 'model' ? 'STL or DAE, or drop it here' : 'or drop it here'}</>
+            )}
+          </span>
+          <label className="pcon__or-link">
+            <span>or paste a link</span>
+            <input
+              type="url"
+              className="pcon__input"
+              value={link}
+              onChange={(e) => {
+                setLink(e.target.value)
+                setNudge(false)
+                setSent(false)
+              }}
+              placeholder={
+                field === 'model'
+                  ? 'github.com/…/board.stl, Printables, GrabCAD…'
+                  : copy.placeholder
+              }
+            />
+          </label>
+        </div>
+      )}
+
+      {field === 'model' && previewBytes && (
+        <div className="pcon__preview pcon__preview--model">
+          <Suspense fallback={<span className="pcon__preview-note">Loading the preview…</span>}>
+            <PartMeshView
+              path={previewName}
+              label={`Your model for ${part.name}`}
+              bytes={previewBytes}
+            />
+          </Suspense>
+        </div>
+      )}
+      {field === 'model' && linkState === 'loading' && (
+        <p className="pcon__preview-note">Fetching the model…</p>
+      )}
+      {field === 'model' && linkState === 'failed' && (
+        <p className="pcon__preview-note">
+          Snakie can&apos;t preview that link, but it will be sent just as it is.
+        </p>
+      )}
+      {field === 'photo' && photoSrc && (
+        <div className="pcon__preview">
+          <img src={photoSrc} alt={`Your ${item.label.toLowerCase()} for ${part.name}`} />
+        </div>
+      )}
+
+      {field === 'size' && (
+        <div className="pcon__size">
+          <label>
+            <span>Width</span>
+            <input
+              className="pcon__input"
+              inputMode="decimal"
+              value={w}
+              onChange={(e) => setW(e.target.value)}
+            />
+          </label>
+          <span aria-hidden="true">×</span>
+          <label>
+            <span>Height</span>
+            <input
+              className="pcon__input"
+              inputMode="decimal"
+              value={h}
+              onChange={(e) => setH(e.target.value)}
+            />
+          </label>
+          <span className="pcon__unit">mm</span>
+        </div>
+      )}
+      {field === 'short' && (
+        <input
+          className="pcon__input"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={copy.placeholder}
+          aria-label={copy.placeholder}
+        />
+      )}
+      {field === 'long' && (
+        <textarea
+          className="pcon__note"
+          rows={item.id === 'help' ? 5 : 3}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={copy.placeholder}
+          aria-label={copy.placeholder}
+        />
+      )}
+
+      {nudge && (
+        <p className="pcon__nudge" role="status">
+          {takesFile
+            ? `Choose a file or paste a link, then press Send.`
+            : 'Type it in above, then press Send.'}
+        </p>
+      )}
+      {sent && (
+        <p className="pcon__sent" role="status">
+          {file
+            ? `GitHub is open with your suggestion written in. Drag ${file.name} onto it, then press Submit. Thank you!`
+            : 'GitHub is open with your suggestion written in. Press Submit there to send it. Thank you!'}
+        </p>
+      )}
+
+      <div className="pcon__foot">
+        <span className="pcon__foot-note">
+          Kev checks every suggestion, and you&apos;re credited on the part.
+          {field === 'model' && (
+            <>
+              {' '}
+              No model yet?{' '}
+              <button type="button" className="pcon__text-btn" onClick={() => open(BETTERCAD_URL)}>
+                Draw one in BetterCAD
+              </button>
+            </>
+          )}
+          {onEditCopy && (
+            <>
+              {' '}
+              <button type="button" className="pcon__text-btn" onClick={onEditCopy}>
+                Or finish it in the part editor
+              </button>
+            </>
+          )}
+        </span>
+        <button type="button" className="pcon__go" onClick={send}>
+          {sent ? 'Send again' : 'Send'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * One detail's answer on its own, for places outside the part page: the part
+ * editor on the web, where a model can't be linked into a folder but can still
+ * be sent to the parts catalogue in the same few steps.
+ */
+export function SuggestDetail({
+  part,
+  item
+}: {
+  part: PartDefinition
+  item: CompletenessItem
+}): JSX.Element {
+  return (
+    <div className="pcon__alone">
+      <FinishForm part={part} item={item} />
     </div>
   )
 }

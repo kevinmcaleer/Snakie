@@ -5,9 +5,11 @@ import {
   inviteVerb,
   partsThatNeedYou,
   suggestionUrl,
-  PARTS_CATALOGUE_REPO
+  PARTS_CATALOGUE_REPO,
+  rawLink,
+  sizeNote
 } from '../src/renderer/src/components/part-contribute'
-import { ContributeSheet, HelpFinish } from '../src/renderer/src/components/PartContribute'
+import { HelpFinish } from '../src/renderer/src/components/PartContribute'
 import { PartCatalog } from '../src/renderer/src/components/PartCatalog'
 import { PartDetailsView } from '../src/renderer/src/components/PartDetailsView'
 import { partCompleteness } from '../src/shared/part-completeness'
@@ -19,7 +21,8 @@ import type { PartLibraryWithParts } from '../src/preload/index.d'
  * where a suggestion goes, which parts make the "Parts that need you" shelf, and
  * that the part page and catalogue offer them. Static HTML: structure only.
  */
-const html = (node: Parameters<typeof renderToStaticMarkup>[0]): string => renderToStaticMarkup(node)
+const html = (node: Parameters<typeof renderToStaticMarkup>[0]): string =>
+  renderToStaticMarkup(node)
 
 const SPARSE = {
   id: 'mystery',
@@ -27,7 +30,15 @@ const SPARSE = {
   family: 'Sensor',
   description: 'A small sensor.',
   imageData: 'data:image/png;base64,AAAA',
-  headers: [{ id: 'h', pins: [{ id: 'p1', name: 'VCC' }, { id: 'p2', name: 'GND' }] }]
+  headers: [
+    {
+      id: 'h',
+      pins: [
+        { id: 'p1', name: 'VCC' },
+        { id: 'p2', name: 'GND' }
+      ]
+    }
+  ]
 } as unknown as PartDefinition
 
 describe('part-contribute', () => {
@@ -54,6 +65,27 @@ describe('part-contribute', () => {
     expect(body.length).toBeLessThan(2500)
   })
 
+  it('says in the suggestion which file to drop on it', () => {
+    const item = partCompleteness(SPARSE).missing[0]
+    const body =
+      new URL(suggestionUrl(SPARSE, item, '', 'feather.stl')).searchParams.get('body') ?? ''
+    expect(body).toContain('feather.stl')
+    expect(body).toContain('Drag it onto this box')
+  })
+
+  it('previews a GitHub page link through its raw file', () => {
+    expect(
+      rawLink('https://github.com/adafruit/Adafruit_CAD_Parts/blob/main/5400 Feather/feather.stl')
+    ).toBe(
+      'https://raw.githubusercontent.com/adafruit/Adafruit_CAD_Parts/main/5400 Feather/feather.stl'
+    )
+    expect(rawLink(' https://www.printables.com/model/1 ')).toBe(
+      'https://www.printables.com/model/1'
+    )
+    expect(sizeNote('23', '51')).toBe('23 × 51 mm')
+    expect(sizeNote('', '')).toBe('')
+  })
+
   it('picks shared parts with useful gaps, never your own or complete ones', () => {
     const items = [
       { part: SPARSE, own: false },
@@ -65,37 +97,62 @@ describe('part-contribute', () => {
   })
 })
 
-describe('HelpFinish + ContributeSheet', () => {
+describe('HelpFinish', () => {
+  const finish = (
+    open: Parameters<typeof HelpFinish>[0]['open'] = null,
+    onEditCopy?: () => void
+  ): string =>
+    html(
+      <HelpFinish
+        part={SPARSE}
+        score={partCompleteness(SPARSE)}
+        open={open}
+        onOpen={() => {}}
+        onEditCopy={onEditCopy}
+      />
+    )
+
   it('lists what is missing, each with its own button', () => {
     const score = partCompleteness(SPARSE)
-    const out = html(<HelpFinish score={score} onInvite={() => {}} />)
+    const out = finish()
     expect(out).toContain('Help finish this part')
     expect(out).toContain(`${score.done} of ${score.total} details added`)
     expect((out.match(/pcon__row-btn/g) ?? []).length).toBe(score.missing.length)
     expect(out).not.toMatch(/disabled/)
+    // Closed rows carry no form.
+    expect(out).not.toContain('pcon__form')
   })
 
   it('says nothing once the part is complete', () => {
     const score = { ...partCompleteness(SPARSE), missing: [] }
-    expect(html(<HelpFinish score={score} onInvite={() => {}} />)).toBe('')
+    expect(html(<HelpFinish part={SPARSE} score={score} open={null} onOpen={() => {}} />)).toBe('')
   })
 
-  it('offers BetterCAD only for a 3-D model', () => {
-    const missing = partCompleteness(SPARSE).missing
-    const model = missing.find((m) => m.id === 'model-3d')!
-    const other = missing.find((m) => m.id !== 'model-3d')!
-    const sheet = (item: typeof model): string =>
-      html(<ContributeSheet part={SPARSE} item={item} onClose={() => {}} onEditCopy={() => {}} />)
-    expect(sheet(model)).toContain('Model it in BetterCAD')
-    expect(sheet(model)).toContain('I have a file')
-    expect(sheet(other)).not.toContain('BetterCAD')
-    expect(sheet(model)).toContain('Not now')
+  it('opens a 3-D model as a file picker or a link, with one Send, in place', () => {
+    const out = finish('model-3d')
+    expect(out).toContain('Choose a model file')
+    expect(out).toMatch(/accept="\.stl,\.dae/)
+    expect(out).toContain('or paste a link')
+    expect(out).toContain('Draw one in BetterCAD')
+    expect(out).toMatch(/class="pcon__go"[^>]*>Send</)
+    // No part editor detour unless the caller offers one (the desktop does).
+    expect(out).not.toContain('part editor')
+    expect(finish('model-3d', () => {})).toContain('Or finish it in the part editor')
+  })
+
+  it('asks for photos, sizes and words in the shape they come in', () => {
+    expect(finish('photo-back')).toContain('Choose or take a photo')
+    expect(finish('photo-back')).toMatch(/accept="image\/\*"/)
+    expect(finish('photo-back')).not.toContain('BetterCAD')
+    const help = finish('help')
+    expect(help).toContain('<textarea')
+    expect(help).not.toContain('type="file"')
   })
 })
 
 describe('invitations in place', () => {
   it('the part page shows the ring and the 3-D gap when invitations are on', () => {
-    const view = (onInvite?: () => void): string =>
+    const view = (invites?: boolean): string =>
       html(
         <PartDetailsView
           libraryId="community"
@@ -103,11 +160,11 @@ describe('invitations in place', () => {
           selected={false}
           onToggleSelected={() => {}}
           onClose={() => {}}
-          onInvite={onInvite}
+          invites={invites}
         />
       )
-    expect(view(() => {})).toContain('Help finish this part')
-    expect(view(() => {})).toContain('+ 3-D')
+    expect(view(true)).toContain('Help finish this part')
+    expect(view(true)).toContain('+ 3-D')
     expect(view()).not.toContain('Help finish this part')
   })
 
@@ -117,7 +174,9 @@ describe('invitations in place', () => {
       { id: 'my-parts', name: 'Mine', parts: [{ ...SPARSE, id: 'mine', name: 'Mine' }] }
     ] as unknown as PartLibraryWithParts[]
     const out = html(<PartCatalog libraries={libs} onClose={() => {}} onAddMany={() => {}} />)
-    expect(out).toMatch(/pcat__tier pcat__tier--help[^"]*"[^>]*aria-pressed="false"[^>]*>Needs help/)
+    expect(out).toMatch(
+      /pcat__tier pcat__tier--help[^"]*"[^>]*aria-pressed="false"[^>]*>Needs help/
+    )
     expect(out).toContain('Parts that need you')
     expect(out).toContain('aria-label="More about Mystery board"')
     // Your own parts aren't asked about.

@@ -56,11 +56,13 @@
   padding: 0;
 }
 .pcon__row {
+  padding: 8px 0;
+  border-top: 1px solid var(--shellbd);
+}
+.pcon__row-top {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--shellbd);
 }
 .pcon__todo {
   width: 16px;
@@ -193,97 +195,62 @@ button.pcon__row-btn {
   align-self: flex-start;
 }
 
-/* --- The sheet behind every Add ------------------------------------------- */
-.pcon__scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 60;
+/* --- The answer, inline in its row -------------------------------------- */
+.pcon__row.is-open {
+  padding-bottom: 12px;
+}
+.pcon__form {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: var(--fl-scrim);
-}
-.pcon__sheet {
-  width: min(600px, 100%);
-  max-height: 100%;
-  overflow-y: auto;
-  background: var(--panel);
-  border-radius: 12px;
-  box-shadow: var(--fl-float-shadow);
-  color: var(--text);
-}
-.pcon__head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--shellbd);
-}
-.pcon__head img,
-.pcon__head i {
-  width: 56px;
-  height: 40px;
-  flex: none;
-  object-fit: contain;
-  background: var(--panel2);
-  border-radius: 6px;
-}
-.pcon__title {
-  margin: 0;
-  font-size: var(--cat-fs-l);
-  font-weight: 800;
-  line-height: 1.2;
-}
-.pcon__why {
-  margin: 4px 0 0;
-  font-size: var(--d-btn-sm-font);
-  color: var(--txt2);
-}
-.pcon__ways {
-  display: grid;
+  flex-direction: column;
   gap: 8px;
-  padding: 16px 20px;
+  margin: 8px 0 0 28px;
 }
-.pcon__way {
+.pcon__drop {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1.5px dashed var(--fl-border-strong);
+  border-radius: 8px;
+}
+.pcon__file {
+  display: none;
+}
+button.pcon__pick {
+  height: var(--d-control-h);
+  padding: 0 12px;
   font: inherit;
-  text-align: left;
+  font-size: var(--d-btn-font);
+  font-weight: 600;
   color: var(--text);
   background: var(--card);
-  border: 1px solid var(--shellbd);
-  border-radius: 8px;
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
   cursor: pointer;
 }
-.pcon__way.is-on {
-  border-color: var(--sel-ring);
-  background: var(--sel);
-  color: var(--sel-ink);
-}
-.pcon__way b {
-  display: block;
-  font-size: var(--d-row-font);
-}
-.pcon__way small {
-  display: block;
-  margin-top: 4px;
+.pcon__drop-or {
   font-size: var(--d-btn-sm-font);
-  line-height: 1.4;
   color: var(--txt2);
 }
-.pcon__dot {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  margin-top: 4px;
-  border: 1.5px solid var(--fl-border-strong);
-  border-radius: 50%;
+.pcon__or-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 100%;
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt2);
 }
-.pcon__way.is-on .pcon__dot {
-  border: 5px solid var(--sel-ring);
+.pcon__input {
+  width: 100%;
+  height: var(--d-control-h);
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--d-row-font);
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
 }
 .pcon__note {
   width: 100%;
@@ -296,38 +263,78 @@ button.pcon__row-btn {
   border-radius: 6px;
   resize: vertical;
 }
+.pcon__size {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  color: var(--txt2);
+}
+.pcon__size label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 96px;
+  font-size: var(--d-btn-sm-font);
+}
+.pcon__unit {
+  padding-bottom: 8px;
+  font-size: var(--d-btn-sm-font);
+}
+.pcon__preview {
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--cat-stage);
+  border-radius: 8px;
+}
+.pcon__preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.pcon__preview--model > * {
+  width: 100%;
+  height: 100%;
+}
+.pcon__preview-note,
+.pcon__nudge,
 .pcon__sent {
-  margin: 0 20px 12px;
+  margin: 0;
   font-size: var(--d-btn-sm-font);
   color: var(--txt2);
+}
+.pcon__nudge {
+  color: var(--text);
+  font-weight: 600;
 }
 .pcon__foot {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 12px 20px;
-  border-top: 1px solid var(--shellbd);
 }
 .pcon__foot-note {
   flex: 1 1 200px;
   font-size: var(--d-btn-sm-font);
   color: var(--txt2);
 }
-.pcon__later {
-  height: var(--d-control-h);
-  padding: 0 12px;
+.pcon__text-btn {
+  padding: 0;
   font: inherit;
-  font-weight: 600;
-  color: var(--text);
-  background: transparent;
-  border: 1px solid var(--fl-border-strong);
-  border-radius: 6px;
+  color: var(--txt2);
+  background: none;
+  border: 0;
+  text-decoration: underline;
   cursor: pointer;
+}
+.pcon__text-btn:hover {
+  color: var(--text);
 }
 button.pcon__go {
   height: var(--d-control-h);
-  padding: 0 16px;
+  padding: 0 20px;
   font: inherit;
   font-weight: 700;
   color: var(--fl-on-primary);
@@ -336,21 +343,29 @@ button.pcon__go {
   border-radius: 6px;
   cursor: pointer;
 }
-.pcon__way:focus-visible,
+.pcon__row-close {
+  height: 28px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--d-btn-sm-font);
+  font-weight: 600;
+  color: var(--txt2);
+  background: transparent;
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
+  cursor: pointer;
+}
 .pcon__go:focus-visible,
-.pcon__later:focus-visible,
+.pcon__pick:focus-visible,
+.pcon__text-btn:focus-visible,
+.pcon__row-close:focus-visible,
 .pcon__row-btn:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
 }
 @media (max-width: 640px) {
-  .pcon__scrim {
-    align-items: flex-end;
-    padding: 0;
-  }
-  .pcon__sheet {
-    border-radius: 16px 16px 0 0;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+  .pcon__form {
+    margin-left: 0;
   }
 }
 
@@ -397,4 +412,9 @@ button.pcon__go {
   .pcon__shelf-all {
     margin-left: 0;
   }
+}
+
+/* Standalone (the part editor on the web): no row to indent under. */
+.pcon__alone .pcon__form {
+  margin-left: 0;
 }
