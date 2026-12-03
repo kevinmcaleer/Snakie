@@ -470,7 +470,9 @@ export function partGlance(part: PartDefinition, max = 4): PartGlance[] {
     out.push({ value: `${mm(d.width)} × ${mm(d.height)}`, label: 'mm' })
   const mass = formatMass(part)
   if (mass) out.push({ value: mass, label: 'weight' })
-  const pins = new Set(allPins(part).map((p) => p.name)).size
+  // Physical pins: a 40-pin header with eight GNDs is 40, not 31. Pins without
+  // a number fall back to their name (one entry per distinct name).
+  const pins = new Set(allPins(part).map((p) => (p.number != null ? `#${p.number}` : p.name))).size
   if (out.length < max && pins > 0) out.push({ value: String(pins), label: pins === 1 ? 'pin' : 'pins' })
   return out.slice(0, max)
 }

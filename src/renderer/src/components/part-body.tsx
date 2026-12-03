@@ -489,6 +489,50 @@ export function pinOutwardDir(
   return 'right'
 }
 
+const DIR_ROTATION = { right: 0, bottom: 90, left: 180, top: 270 } as const
+const OPPOSITE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' } as const
+
+/**
+ * The rotation each pin's LABEL is drawn with: its own, except on a two-row
+ * header, where the inner row's labels go to the opposite edge.
+ *
+ * Labels are anchored to the board edge their pin faces, at the pin's position
+ * along that edge. On a 2×20 header (a Raspberry Pi's GPIO) the odd and even
+ * pins of a column share that position, so both rows' labels landed on the same
+ * spot and only the outer row could be read. Splitting them (outer row above,
+ * inner row below, the way pinout diagrams draw it) shows every pin.
+ *
+ * Only a column of exactly two pins is split. Pads stay as they are: this is
+ * the label's direction, not the pin's.
+ */
+export function pinLabelRotations(
+  pins: ReadonlyArray<{ x: number; y: number; rotation?: number }>
+): Array<number | undefined> {
+  const out = pins.map((p) => p.rotation)
+  const groups = new Map<string, number[]>()
+  pins.forEach((p, i) => {
+    const dir = pinOutwardDir(p.rotation, p.x, p.y)
+    const along = dir === 'top' || dir === 'bottom' ? p.x : p.y
+    const key = `${dir}:${Math.round(along * 1000)}`
+    const g = groups.get(key)
+    if (g) g.push(i)
+    else groups.set(key, [i])
+  })
+  for (const [key, members] of groups) {
+    if (members.length !== 2) continue
+    const dir = key.slice(0, key.indexOf(':')) as keyof typeof OPPOSITE
+    const depth = (i: number): number => {
+      const p = pins[i]
+      return dir === 'top' ? p.y : dir === 'bottom' ? 1 - p.y : dir === 'left' ? p.x : 1 - p.x
+    }
+    const [a, b] = members
+    if (Math.abs(depth(a) - depth(b)) < 0.005) continue // the same spot: not two rows
+    const inner = depth(a) > depth(b) ? a : b
+    out[inner] = DIR_ROTATION[OPPOSITE[dir]]
+  }
+  return out
+}
+
 /** Placement for a pin's silk label, node-graph style: pushed OUTWARD to the
  *  board edge the pin's rotation points to — so labels always sit in the margin
  *  *outside* the part, even for pins set in from the edge (never over the
@@ -1456,12 +1500,14 @@ export function PartBody({
   // header's V+/GND rows) collides with nothing. `boxedPins` is deliberately NOT
   // consulted: the mini board boxes only the pins the code uses, and the type must
   // not resize as that code is edited.
+  // Which way each pin's label points (a two-row header splits its rows).
+  const labelRot = pinLabelRotations(pins.map((rp) => ({ x: rp.x, y: rp.y, rotation: rp.pin.rotation })))
   const labelScales = pinLabelScales({
-    pins: pins.flatMap((rp) => {
+    pins: pins.flatMap((rp, idx) => {
       if (pinLabelHidden(part, rp.pin)) return []
       const f = padOnFace(rp.pin, rp.x)
       if (!f.show) return []
-      const rot = f.x === rp.x ? rp.pin.rotation : mirrorRotationX(rp.pin.rotation)
+      const rot = f.x === rp.x ? labelRot[idx] : mirrorRotationX(labelRot[idx])
       const edge = pinOutwardDir(rot, f.x, rp.y)
       return [{ edge, along: edge === 'left' || edge === 'right' ? py(rp.y) : px(f.x) }]
     }),
@@ -1669,8 +1715,9 @@ export function PartBody({
           const text = `${rp.pin.number != null ? `${rp.pin.number} ` : ''}${rp.pin.label || rp.pin.name}`
           // Node-graph style: grey label pushed OUTWARD from the pin's edge, turned
           // 90° on the top/bottom edges so dense rows don't collide.
-          const ll = pinLabelLayout(cx, cy, rp.pin.rotation, rp.x, rp.y, size, box)
-          const bdir = pinOutwardDir(rp.pin.rotation, rp.x, rp.y)
+          const lrot = face.x === pins[i].x ? labelRot[i] : mirrorRotationX(labelRot[i])
+          const ll = pinLabelLayout(cx, cy, lrot, rp.x, rp.y, size, box)
+          const bdir = pinOutwardDir(lrot, rp.x, rp.y)
           // Counter-scale the annotation, pivoted at the board EDGE, so the number
           // box + label stay edge-anchored at a constant on-screen size on a scaled
           // placed part (matching the main board). No-op at scale 1.

@@ -1,0 +1,1 @@
+- **Two-row headers label both rows; the pin count counts every pin (#1436).** 

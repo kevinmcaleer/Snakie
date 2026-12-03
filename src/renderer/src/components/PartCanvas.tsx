@@ -68,7 +68,7 @@ import type {
   PartPinType,
   TextAlign
 } from '../../../shared/part'
-import { boxedPinLabel, capabilityChips, connectorContactLabels, housingDrawsShell, castellatedPad, componentLabelTransform, connectorGlyph, connectorLabel, connectorSize, octagonalPad, onboardLedGlyph, onboardLedLabel, partButtonGlyph, PART_BUTTON_SIZE, pinOutwardDir, pinThroughHoles, styledText } from './part-body'
+import { boxedPinLabel, capabilityChips, connectorContactLabels, housingDrawsShell, castellatedPad, componentLabelTransform, connectorGlyph, connectorLabel, connectorSize, octagonalPad, onboardLedGlyph, onboardLedLabel, partButtonGlyph, PART_BUTTON_SIZE, pinLabelRotations, pinOutwardDir, pinThroughHoles, styledText } from './part-body'
 import { pinLabelScales } from './pin-label-scale'
 import './PartCanvas.css'
 
@@ -2235,12 +2235,14 @@ export function PartCanvas({
   // castellations because its QWIIC contacts sit 1.2mm apart. Pins that draw no
   // annotation (a hidden label, or a pad that isn't on the face being shown) are
   // left out — nothing of theirs can be collided with.
+  // Which way each pin's label points (a two-row header splits its rows).
+  const labelRot = pinLabelRotations(pins.map((rp) => ({ x: rp.x, y: rp.y, rotation: rp.pin.rotation })))
   const labelScales = pinLabelScales({
-    pins: pins.flatMap((rp) => {
+    pins: pins.flatMap((rp, idx) => {
       if (pinLabelHidden(part, rp.pin)) return []
       const f = padOnFace(rp.pin, rp.x)
       if (!f.show) return []
-      const rot = f.x === rp.x ? rp.pin.rotation : mirrorRotationX(rp.pin.rotation)
+      const rot = f.x === rp.x ? labelRot[idx] : mirrorRotationX(labelRot[idx])
       const edge = pinOutwardDir(rot, f.x, rp.y)
       return [{ edge, along: edge === 'left' || edge === 'right' ? py(rp.y) : px(f.x) }]
     }),
@@ -3502,7 +3504,8 @@ export function PartCanvas({
             // 2040's headers at y≈0.17) keeps its label out in the margin instead of
             // being dragged inward over the image. Any hand-placed drag offset stays
             // unscaled (#…).
-            const bdir = pinOutwardDir(rp.pin.rotation, rp.x, rp.y)
+            const lrot = face.x === pins[i].x ? labelRot[i] : mirrorRotationX(labelRot[i])
+            const bdir = pinOutwardDir(lrot, rp.x, rp.y)
             const labelScale = labelScales[bdir]
             const epx = bdir === 'left' ? box.x : bdir === 'right' ? box.x + box.w : cx
             const epy = bdir === 'top' ? box.y : bdir === 'bottom' ? box.y + box.h : cy
@@ -3556,7 +3559,7 @@ export function PartCanvas({
                     box,
                     cx,
                     cy,
-                    pinOutwardDir(rp.pin.rotation, rp.x, rp.y),
+                    bdir,
                     String(rp.pin.number ?? rp.pin.gpio ?? ''),
                     pinLabel,
                     gpioVar,
@@ -3569,7 +3572,7 @@ export function PartCanvas({
                     box,
                     cx,
                     cy,
-                    pinOutwardDir(rp.pin.rotation, rp.x, rp.y),
+                    bdir,
                     pinLabel,
                     rp.pin.capabilities,
                     rp.pin.signals,
