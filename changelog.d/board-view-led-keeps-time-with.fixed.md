@@ -1,1 +1,0 @@
-- **Board view LED keeps time with the program in the simulator.** The simulator's output pump now posts on the BEL that ends each live pin message, not only on newlines. Pin reports are printed with `end=''` and `time.sleep` busy-waits, so a `led.toggle(); time.sleep(0.5)` loop held its pin changes until 256 bytes built up and the board view's LED changed every several seconds.

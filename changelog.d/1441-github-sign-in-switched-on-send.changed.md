@@ -1,1 +1,0 @@
-- **GitHub sign-in switched on: Send in Help finish this part opens the pull request from Snakie (#1441).** 

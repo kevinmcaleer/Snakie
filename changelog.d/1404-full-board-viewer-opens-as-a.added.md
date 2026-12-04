@@ -1,1 +1,0 @@
-- **Full board viewer opens as a resizable bottom sheet (#1404).** 

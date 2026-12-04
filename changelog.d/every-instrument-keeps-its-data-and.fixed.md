@@ -1,1 +1,0 @@
-- **Every instrument keeps its data and settings when it is undocked or docked again.** 

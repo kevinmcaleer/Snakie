@@ -1,1 +1,0 @@
-- **Sign in with GitHub to send part fixes as pull requests (web Worker + desktop device flow) (#1441).** 

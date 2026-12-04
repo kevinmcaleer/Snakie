@@ -1,1 +1,0 @@
-- **Oscilloscope and Plotter draw on/off values as a square wave.** 

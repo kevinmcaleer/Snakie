@@ -1,1 +1,0 @@
-- **Parts catalogue: peek card on hover or tap, a picks tray, and a product-style part page.** 

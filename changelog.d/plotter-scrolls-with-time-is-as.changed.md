@@ -1,1 +1,0 @@
-- **Plotter scrolls with time, is as short as the LED card, and no longer draws a stray second series; console bar chips keep one width; Plotter, LED and Servo keep their data when undocked or docked again.** 

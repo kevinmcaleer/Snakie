@@ -1,1 +1,0 @@
-- **Robot build checklist moves to Build (#1559).** The checklist leaves the Learn panel and sits at the foot of the Build panel; its step tags now name today's workspaces (Electronics, Build, Animate, Code).

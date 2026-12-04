@@ -10,6 +10,394 @@ when a release is cut. See `changelog.d/README.md`.
 
 ## [Unreleased]
 
+## [0.94.0] - 2026-12-04
+
+The first desktop release since 0.91.0 to reach the download page. The
+v0.93.0 tag was pushed, but its macOS notarization failed and the release was
+never published, so this build also carries everything listed under 0.93.0
+and 0.92.0 below.
+
+**Highlights**
+
+- **A calmer, flatter Snakie.** Flat buttons, tabs and instruments, green
+  always means "you can press this", and a Comfortable or Compact density in
+  Settings. The first open is just your starter code, a glowing Run button and
+  a Welcome tab, and Snakie reopens what you had open last time.
+- **The console slides up over your code.** Drag it to any height. It opens
+  when you press Run, errors come with a plain-words card and a one-click fix,
+  and the instruments your program uses sit as chips in its bar.
+- **A floating board.** The board floats over your code, the LED blinks and
+  fades in time with your program, and a Board tab shows it full size.
+- **Real board or virtual board, your choice.** Run with nothing plugged in
+  asks before using the virtual board, which now runs MicroPython 1.29,
+  supports `neopixel`, and never shows made-up instrument readings.
+- **Command palette and Ask AI when you want it.** Ctrl+Shift+P finds any
+  command; Ctrl+I opens Ask AI as a console tab with the latest Claude, OpenAI
+  and Gemini models, and a suggested fix changes just those lines.
+- **Instruments that follow your code.** LED and Servo mirror your program,
+  the Plotter scrolls, Record this sends any reading to the Data logger, and
+  instruments keep their data when you undock them.
+- **Learn and teach.** Learn opens full screen with lessons in short steps and
+  quizzes. Teachers can build a course by just typing (with a / menu), preview
+  it as a pupil and share it with a class link through GitHub.
+- **Parts like a shop window.** Browse the catalogue with previews and picks,
+  see Verified and Community parts, help finish a part and send the fix with
+  GitHub, and make your own part from a photo in the friendlier Part editor.
+
+### Added
+
+- **Design measuring scripts and a light/dark parity audit (#1273).** This is
+  pass 1 of the Flat design system (epic #1377), and it only measures. Three
+  new commands:
+  - `npm run design:contrast` scores 41 token pairings in both skins.
+  - `npm run design:rendered` renders 16 screens of the web build in headless
+    Chromium, in both skins, and scores every run of text against the real
+    pixels behind it.
+  - `npm run design:audit` counts tokens per skin, raw colour, type, spacing,
+    radius, shadow and z-index values, literal `var()` fallbacks and TS/TSX
+    colours. It also tallies UI pattern sprawl, the Soft Shell residue in each
+    stylesheet, and which sheets would out-rank `flat.css` without its
+    `:root:not(#flat)` prefix.
+
+  The findings are in `docs/design/theme-parity-audit.md`, which also answers
+  spike #1378 with a surface-by-surface table and a removal order.
+  `docs/design/ui-inventory.md` maps the screens and patterns, and
+  `docs/design/design-system.md` sets out the charter, the Flat colour roles
+  and the 2.0 principles. No UI change.
+
+- **Design tokens export and Storybook (#1274).** The Flat tokens are now
+  exported to `docs/design/tokens/` in Tokens Studio JSON (`core.json` scales
+  and densities, `color-light.json`, `color-dark.json`, `$themes.json`,
+  `$metadata.json`) with semantic role names, generated from the real CSS
+  cascade by `npm run design:tokens`; `--check` (and a vitest test) fails when
+  the committed JSON is stale. A Storybook for the renderer (`npm run
+  storybook`, `npm run build-storybook`) has a Theme and Density toolbar, token
+  swatches with light/dark contrast ratios, and stories with states for the
+  canonical components: button, segmented control, panel header, dialog,
+  badge/chip/status pill, empty state, input/select/search, notice banner,
+  tabs, tree row, card and instrument chrome.
+
+- **Design lint: stylesheets can't add raw colours or off-grid sizes (#1275).**
+
+- **The first Run shows on the board (#1362).** The simulator (desktop and web) now reports pin changes over a new `device.onPin` channel, lifted out of the console output. The mini board view lights the board's LED live and, the first time a run drives it, zooms in on it with a "Look, the LED is blinking" note; moving the view, a zoom button or Stop returns it to normal. On phones the floating board peeks in (larger, at the top of the editor) while a program drives the pins.
+
+- **Comfortable and compact densities (#1381).** Density tokens (`--d-*` in `flat.css`) with two value sets, picked by `data-density` on `<html>`. Compact is the existing Flat chrome, unchanged; comfortable has a 56px toolbar, 40px controls, a 56px rail with 44px items, 44px editor tabs and Run/Stop, 36px instrument toggles and 14px labels. A `density` setting in the settings store defaults from the role (student/teacher comfortable, maker/expert compact; compact until the role setting lands), and a manual choice is remembered. Switch it in Settings ▸ Appearance or View ▸ Density (`view.density.*` in the command table), instantly, with no reload.
+
+- **Full-page instrument catalogue (#1387).** The rail's All instruments button and a new "Browse all instruments" button in the dock open an Instruments tab beside your files: one card per instrument with a still preview, a one-line description, what it needs, and whether it works on the simulator or needs a real board. Search covers names, descriptions and parts; chips filter to Read a sensor, Drive an output or Tools; a "Suggested for <file>" shelf names why each instrument fits the code (e.g. "Reads ADC 26"). Replaces the dock's two rows of unlabelled icons and the `+ Add` palette. On a phone the sheet folds away while you browse and comes back up with the instrument you open. The registry gains `catalog` facts and a `status: 'shipped' | 'hidden'` flag (#1386); hidden instruments drop out of the catalogue, rail, dock and help without their code being deleted. Nothing is hidden yet (audit #1385).
+
+- **Welcome tab and a quiet first open (#1391).** Part of epic #1389, with #1361. A brand-new user opens on a Welcome tab beside the starter `main.py`, rendered from markdown in `src/renderer/src/welcome/content/` (reading mode, `Markdown`-style marked + DOMPurify). Its green "Run the blink program" brings main.py to the front and runs it. `snakie:` action links (`run-starter`, `open-starter`, `connect`, `learn/<course>[/<lesson>]`, `workspace/<id>`, `view/<panel>`) are parsed against an allow-list in `lib/action-link.ts`; anything else renders as plain text. Welcome opens at start-up until the first run reaches a board, then only if "Show Welcome when Snakie opens" is ticked, and never over an "Open in Snakie" link. Help ▸ Welcome (menu and Help panel) brings it back. The first session also starts with Files, the console and the instrument panel folded (the console opens on the first Run), and no account icon, status-bar tip, coffee cup or simulated-device callout before then; the callout now waits for the second session.
+
+- **Action links in Welcome and lessons: open an example, connect, open the instruments, run a menu command (#1392).**
+
+- **Roles: student, maker or teacher on the Welcome tab, in Settings and from ?role= links (#1393).**
+
+- **Timed first-win test: open, virtual board, Run, LED blinks, on a slowed Chromebook (#1394).**
+
+- **Onboard LEDs on the ESP32 dev kit, XIAO RP2040 and Tiny 2350 parts (#1399).**
+
+- **Virtual board as a first-class choice (#1400, epic #1396).** A
+  `device.useVirtual` menu command ("Use the Virtual Board" in the Device
+  menu; the command palette, #1460, will pick it up from the command table)
+  and a `snakie:virtual-board` action link
+  (also on the teacher Welcome page) switch to the virtual board, leaving a
+  real board if one is connected. Courses and lessons take `board: virtual |
+  any` in `course.yml` (course-level default, lesson override, kept through the
+  course builder); a `virtual` lesson makes the virtual board the session's
+  choice so Run doesn't ask. New Help article `gs-virtual-board` lists what the
+  virtual board can and can't do, linked from the Virtual badge popover.
+- **Onboard RGB LEDs light live (#1399).** `OnboardLed.activeLow`; the XIAO
+  RP2040 and Tiny 2350 RGB LEDs are active low and glow in the mixed colour in
+  the mini board view (`liveRgbLeds`). `Pin("GP25")` now counts as the Pico's
+  LED alongside `Pin("LED")` and `Pin(25)`.
+- **`neopixel` on the virtual board.** The simulator installs a `neopixel`
+  module beside `machine` (same API and GRB buffer as MicroPython's built-in
+  one); `write()` reports changed pixels as a new `x` pin event
+  (`<pin>#<index>`, 0xRRGGBB), and the XIAO RP2040's onboard NeoPixel lights
+  in the mini board view once its power pin (GPIO 11) is high.
+
+- **Full board viewer opens as a resizable bottom sheet (#1404).**
+
+- **Explain this error (#1409, #1367).** When a Run stops with a traceback, a card under the console says what happened in plain words, with no network: a typo in a name (with a one-click "Change it to …" fix, undoable), a missing import (adds the import line), indentation, a missing colon, missing libraries (opens Get libraries), AttributeError, TypeError, OSError ENODEV/EIO/ETIMEDOUT, and more, with a link to the errors help page. The line gets a red marker in the editor until the next Run. Right-click the console for Explain this error / Ask AI about this error / Copy the error; the palette has Explain the last error. "Ask AI about this" (desktop, AI allowed) sends only the traceback and the five lines above it, and the Ask AI panel says so. Rules in `lib/explain-error.ts`, state in `lib/error-card-store.ts`. Context menus now use the UI font everywhere.
+
+- **Lessons panel: short steps, quizzes and teacher notes** (#1416, #1418, #1419, epic #1412). A lesson now reads one step at a time in a panel about a third of the window wide: a segment bar with "Step 3 of 7", a big green Next and a quiet Back, and the lesson list behind the course-title menu (with reset code, copy link, teacher notes and all courses). Steps come from the lesson's `##` headings (or `###` under a single title). Fenced `quiz` blocks become multiple-choice questions with instant offline feedback (parser in `src/shared/quiz.ts`), fenced `teacher` blocks show only in the teacher view, and code blocks get Put in editor and Run this. Progress is remembered per course. On small screens the lesson is the first tab of the bottom sheet, with Back and Next in its bar. "Blink an LED" is rewritten as seven steps with a quiz, using the onboard LED.
+
+- **Course builder for teachers (#1421).** Learn has a "For teachers" card: make a course, copy a bundled one, or edit one from a zip. The outline adds, renames, reorders (drag or Alt + arrows), hides and deletes lessons with undo, and a "Pupils see up to here" flag sets which lessons pupils get (#1422, #1425). Lessons open as a tab in the editor area, edited as cards with step dividers, code, teacher notes, challenges and an Insert quiz form that writes the shared `quiz` format, plus a Markdown switch (#1423). Preview as pupil opens the real lessons panel with the pupil copy (#1424). Publish offers a GitHub zip link (the default) that becomes a class link and QR code, or a pupil zip; Snakie and kevsrobots.com host no courses; `?course=` and `&lesson=` open a published course, and pupils can open a zip from Learn (#1427, #1428). The pupil copy never contains teacher notes, answer code, hidden lessons or lessons past the flag.
+
+- **Fixes merged into the parts catalogue reach Verified parts within minutes (#1436).**
+
+- **Parts catalogue invites people to finish parts: Help finish this part, Parts that need you, Needs help filter, add-a-3D-model flow (#1436).**
+
+- **Part completeness score: only a name and one pin are required (#1438).** A standalone `src/shared/part-completeness.ts` scores a part on up to nine optional items (front and back photo, pin names, description, maker, driver or library, size, how-to notes, 3D model), words each gap as an invitation, and skips items that make no sense for the part (no driver asked of a battery or a board). It has no runtime imports, so the catalogue validator and the website can use the same function. Pins on Grove/Qwiic/JST connectors count. Not shown in the UI yet.
+
+- **Community parts from the parts catalogue (#1440).**
+
+- **Part tiers and completeness dots in the parts catalogue (#1440).**
+
+- **Sign in with GitHub to send part fixes as pull requests (web Worker + desktop device flow) (#1441).**
+
+- **Catalogue part checker (#1443).** `src/shared/part-catalogue-check.ts` holds the rules a part folder must pass to join the community parts catalogue: folder name matches the part id, a name and one pin, no self-set tier, safe file names and types, size limits (photos 3 MB, 3D models 8 MB, text 256 KB, 20 MB a part), images sniffed by their bytes, no active SVG, every referenced file present, driver code only from listed https hosts and never copied over `main.py` or `boot.py`. `singlePartChange()` says whether a pull request touches exactly one part folder, the condition for auto-merge. Pure, so the catalogue's Action and Snakie's Publish check share it.
+- **Catalogue index and checker bundle (#1440, #1443).** `src/shared/part-catalogue-index.ts` builds the catalogue's `index.json` and decides a part's tier only from the catalogue's `verified.yml`, never from the part. `npm run parts:checker` bundles the three pure modules into one file for the `snakie-parts` repo's Actions.
+
+- **Command palette: every command, panel, instrument and help article in one search (#1460).** Ctrl/Cmd+Shift+P, F1 or the toolbar's Search opens it on desktop and web. Menu commands are generated from the menu template (a test fails if one is missing), side panels, skins, instruments and help articles from their own tables, and the last-focused editor's Monaco actions are folded in, so F1 no longer opens a second palette. Fuzzy search, recently used first, keys shown on desktop. A command that can't run now keeps its row, says why, and offers the next step instead of being greyed out. Other features add commands with `registerPaletteSource` (room for Ask AI, #1408).
+
+- **Share with class through GitHub (#1562).** The course builder's Share with class signs in with the same GitHub sign-in as part fixes (#1565), makes a public `snakie-courses` repository the first time, and uploads the pupil zip there, so the teacher gets a pupil link with no manual upload. Sharing again replaces the same zip, so the link stays the same. "Upload it to GitHub yourself instead" keeps the old route.
+
+- **Board view LED fades with PWM in the simulator.** The board's own LED in the mini board view now glows at the brightness of the PWM duty (`duty_u16`, `duty_ns`, `duty`), on a perceptual curve so a fade looks like it does on a real board, and the note says "Look, the LED is fading". Plain `on()`/`off()`/`toggle()`/`value()` still show full brightness. The simulated `PWM` now clamps `duty_u16` to 0..65535 and scales the 10-bit `duty()` correctly (it was shifted by 10 bits instead of 6, so `duty(1023)` overflowed).
+
+- **Record this: send the Plotter, Multimeter or Oscilloscope to the Data logger with one button.**
+
+- **Refactor hints get a quick fix button.** The editor hover ("No quick fixes available") and the Problems panel now offer each refactoring hint's rewrite as a quick fix (diff preview first). The 35 hint-only rules get a "Show me how" card with steps and a before/after example (`src/shared/refactor/guides.ts`, every hint-only rule must have one), and a rewrite that declines on a particular line falls back to the same card instead of doing nothing. "Gate the print behind a DEBUG flag" now rewrites: it wraps the print in `if DEBUG:` and adds `DEBUG = False` after the imports when the file has none.
+
+- **Zoom in, out and to fit on a part's board view, with drag, Ctrl/⌘+scroll and pinch.**
+
+### Changed
+
+- **Text, captions, code comments and input edges reach WCAG AA contrast in both skins (#1274).**
+
+- **Flash firmware, notices, Settings, Electronics chrome, Parts, Packages, Report bug, status bar and activity bar use the Flat design tokens (#1275).**
+
+- **The console opens on every Run that prints (#1361).** Folding the console sheet away no longer keeps it folded for the rest of the session: each new Run's first program text slides it open again. Folding it during a run is still left alone.
+
+- **Console starts folded and slides open on the program's first output (#1361, #1402).** Every session opens with the console sheet at its bar (desktop and phone). After a Run, the first console text the program prints animates the sheet open to its remembered height (at least the middle stop), once a session. Instrument telemetry, control echoes and REPL chatter (prompts, the boot banner, soft reboot, the simulator's stop notice) do not trigger it (`lib/console-reveal.ts`). This replaces the first session's open-on-first-Run rule from #1391.
+
+- **A quiet first minute for new users (#1361).** A brand-new user's first open
+  is now about one thing: the starter `main.py` and a gently pulsing Run. The
+  simulated-device callout (and, on phones, the floating board) waits for the
+  first Run; the coffee nudge never appears in the first session and waits for a
+  later day and a few runs; first-session status-bar tips come from a new
+  beginner set (Run, Stop, Learn) marked `beginner: true` in `status-tips.yaml`;
+  and the Plotter starts folded for new users, unfolding by itself once the
+  program prints a few lines of numbers. "New" is decided once per page load
+  (`lib/first-minute.ts`): a stored `snakie.firstSeen`, or any older
+  `snakie.*` key, means a returning user, who sees no change.
+
+- **Flat design pass: calmer chrome, same warm Snakie (#1377, #1380).** The
+  last Soft Shell gloss is gone from the chrome: no gradients, bevels or inset
+  shadows on buttons, tabs and instruments. Colour now means one thing each:
+  green is something you can press, red stops, and amber only warns. The
+  current workspace, view tab or segment is a calm cream chip (`--sel`,
+  `--sel-ink`, `--sel-ring` in `flat.css`) instead of gold. The warm parchment
+  and charcoal skins, the dark console, the dark instrument dock and mini board
+  view and the blueprint Electronics mat all stay. Instrument windows are flat
+  dark charcoal with a plain dark readout (the CRT scanlines, vignette and gloss
+  overlays are removed from `PhosphorScreen`); dock toggles grow from 21px to
+  28px. Chrome labels are sentence case in Plus Jakarta Sans ("Instrument
+  dock", "Inputs", "Plotter", "Simulation", "Live", "Browser"). The editor now
+  defaults to a plain cream sheet (paper `off`, no ruled lines or red margin);
+  lines and dots are still in Settings, Editor. Monaco's overview ruler no
+  longer paints a black strip beside the minimap, and the dark editor's active
+  line number is no longer amber.
+
+- **Flat design: Help, Find and replace, Part editor, Plugins, notices, Build overlays and instrument faces lose the Soft Shell gradients and bevels (#1379).** Help is rebuilt on the Flat tokens, so it follows the dark skin instead of staying parchment; selected rows, option keys, tools and tabs use the `--sel` chip instead of brass; Replace all, Save and New robot are the green primary; the Plugins rack becomes theme-following module cards; notices are flat amber strips; Build's floating controls drop their per-skin glass rules; instrument faces swap gradients and inset bevels for flat dark fills (screens, LEDs, meter scales, the IMU horizon and data-logger paper stay as content). The Find window now loads `flat.css` and Plus Jakarta Sans.
+
+- **Old Soft Shell skin styles removed; Flat is the only chrome style (#1379).**
+
+- **Green is now only for things you can press; status lights use the success colour (#1380).**
+
+- **CLAUDE.md and the Soft Shell handoff point new work at Flat and the 2.0 principles (#1383).**
+
+- **Sign-in appears only when you share; Run lights up once a board is connected (#1395).**
+
+- **No silent switch to the simulator: a board dialog and a Virtual badge (#1397).**
+
+- **Console sheet drags to any height, with a gentle snap (#1402).** Dragging the console sheet's bar (desktop and phone) now leaves it wherever it is let go, between its bar and the full stop, and only draws it onto the bar, middle or full stop when released within 40px of one. Tapping the grip steps up to the next stop above, then back to the bar. On desktop, drags are followed on the window from the press, so a quick flick off the folded bar still moves it. Picking Console, Problems or Board on a folded desktop sheet opens it.
+- **Console bar loses its collapse chevron (#1402).** Dragging the bar and tapping the grip replace it, so the "Collapse the console" button is gone from the console sheet.
+
+- **Desktop and Chromebook console is a pull-up sheet over the code (#1402).** The console is a dark rounded sheet (`WideSheet`) over the code card with the phone's three stops (bar only, about 45%, about 78%), dragged by its bar or stepped with the grip, height remembered per workspace. The editor stops at the sheet so the last line stays visible, and the floating board sits above it. The Board tab's Board / 3D toggle now shares the row with the board picker, Virtual chip and pop-out (desktop and phone sheet), giving the board more height.
+
+- **Floating board viewer and instrument rail on wide screens** (#1403, epic #1402) — the desktop mini board leaves the instrument dock and floats over the code + console column as the phone's dark card (`FloatingBoard.tsx`, state in `lib/float-board.ts`): drag it by the grip (or arrow keys) to snap to any corner, shrink it to a chip with the board name, live LED and SIM tag, or close it (a Board button by Find brings it back). It flips to the corner above/below while the caret is under it (`snakie:caret-moved` from `MonacoEditor`), and waits as a chip until a brand-new user's first Run (#1361). The instruments get a slim icon rail on the right (`InstrumentRail.tsx`): in-use instruments with a live dot while running, then the shown (pinned) ones, then All instruments; clicking one opens the instrument panel (now 340px, instruments only) on it. The phone's floating board no longer gets a gold border while running.
+
+- **Phone floating board uses the desktop card** (#1403) — small screens now render `FloatingBoard` (compact) instead of `BoardPip`: the same control row (grip, Board/3D, chip, open the sheet's Board tab, close) with 32px buttons, corner snapping and a chip. Position and state are remembered per screen size (`snakie.floatBoard` / `snakie.floatBoard.compact`). A running program still brings it back (#1362), and a brand-new user's still waits for the first Run (#1361). `BoardPip` and its CSS are removed; the chip's Sim tag is a calm chip, not amber.
+
+- **Ask AI is now a tab in the console sheet, and code answers change only the lines they are for (#1407).** The right-hand Ask AI panel is gone: Ask AI sits beside Console / Problems / Board on wide screens and in the phone sheet (state in `lib/ai-tab.ts`), and "Ask AI about this", Ctrl/Cmd+I and the palette open it. Which AI and model sit in the sheet bar, setup (key and 18+) shows inside the tab, and a Run goes back to Console. A code block's button now changes just the matching lines (`lib/ai-apply.ts`), flashes them with an Undo chip, and marks the error fixed when it covers the line that stopped. The Console tab shows "running" or a red dot while another tab is open, and a strip in the Ask AI tab says when a program stops with an error.
+
+- **AI out of the way, there when asked (#1407, #1408, #1410).** The editor's Chat button and the console's "Send to chat" are gone. AI opens from the command palette ("Ask AI about this file", "Ask AI about the console output", AI settings, Turn AI help on/off) or with Ctrl/Cmd+I, in a panel that names and closes itself. New `lib/ai-access.ts` decides what asking does: a teacher's switch (a course's `ai: off`, a course link, or `?ai=off` on a class link or school bookmark, held for the tab's session) removes every AI entry point including AI autocomplete, and the palette says why instead of showing nothing; AI is hidden for the student role; AI help is a setting (Settings, AI tab), and switching it on asks once "I'm 18 or older". The web build gets Ask AI with the person's own key (Anthropic, OpenAI, Gemini), called straight from the browser with no Snakie proxy (`web/web-llm.ts`, the providers added to the CSP's `connect-src`); the key is kept for the tab's session unless saved on the device, which warns about shared computers such as Chromebooks. Copilot and Grok stay desktop-only. Course settings gain "AI help for pupils", off for new courses and written to the manifest and pupil copy as `ai: off`.
+
+- **Help finish this part answers in place: file, link or text with a preview and one Send, on the web too (#1436).**
+
+- **Part photos are cached as they are shown instead of all on the first visit (#1436).**
+
+- **Raspberry Pi Zero 2 W gets its back photo and 3D model from the parts catalogue (#1436).**
+
+- **A guided Part editor (#1439, epic #1436).** The Part editor opens on the
+  part instead of a form. New parts start from a sheet (start from a photo,
+  copy a similar part, paste a product page, or a blank board) with a search
+  of the library. Pins can be clicked onto a photo or typed in one line, and a
+  pin card names each pin and sets what it does with chips; Snakie guesses the
+  role from the name (`shared/pin-guess.ts`). The right panel is a "Make it
+  better" checklist built from the completeness score (#1438); the old
+  Details / Layers / Inspector / Board stack moved behind "Shape and layers"
+  (also in the command palette). Product pages are read by
+  `shared/product-page.ts` (Open Graph tags plus a "Pinout:" line), fetched by
+  the main process on the desktop (`parts:fetchProductPage`) and directly on
+  the web, where shops that block it get a photo or typed-names route instead.
+  The editor's chrome moves to Flat: UI font and sentence case, theme tokens
+  for inputs in both skins, a green accent on sliders and checkboxes, and a
+  phone layout with Done always on screen and the panel as a sheet below the
+  canvas.
+
+- **Add part is the main button in the Electronics library (#1440).**
+
+- **GitHub sign-in switched on: Send in Help finish this part opens the pull request from Snakie (#1441).**
+
+- **Help is plain, searchable and easier to read (epic #1508).** The Help panel
+  drops the old library structure: the header just says "Help", groups open
+  with a chevron, the book icons, colour tints and legend are gone, titles are
+  sentence case and wrap instead of being cut off, and the footer is a short
+  list of links (#1510). Articles read straight on the panel with a
+  breadcrumb, a Next link, an "Open in a tab" button for long pages and a link
+  to the related lesson; Help remembers the page you were on, and the Python
+  switch is one line with "Change" (#1511, #1514). Search covers the full text
+  of every page, the parts in your project and the lessons, with highlighted
+  snippets, `/` to focus and arrow keys to move (#1512). "In this project" says
+  where each part is (on the board, in your code, or both) with a next step,
+  and shows a way into Electronics when there are no parts yet (#1515).
+
+- **Help's quick links sit at the top of the panel (#1508).**
+
+- **Problems lists the error that stopped your program, and students see tips only when they ask (#1558).** The last Run's error (for example a `NameError`) is now the first row in Problems while the file is unchanged, not only a card in the console. For the student role, refactoring tips (`ticks_ms`, a DEBUG flag, `sleep_ms`) are held back, in the editor too, with a "Show tips" line in Problems that turns them on and is remembered (`lib/learner-tips.ts`).
+
+- **Robot build checklist moves to Build (#1559).** The checklist leaves the Learn panel and sits at the foot of the Build panel; its step tags now name today's workspaces (Electronics, Build, Animate, Code).
+
+- **Learn opens as a full-screen page (#1560).** Whenever Learn is open and no lesson is, it covers the workspace and answers three questions in role order: teachers see Teach a class (their courses, where the flag is, Open lesson N for pupils, Make a course) first; students see Keep going; makers see Start a project (servo arm, blocks, the robot checklist in Build). Every role gets goal chips and search over the courses. Starting a lesson folds Learn back into the side panel.
+
+- **Full-screen course builder with a live pupil preview (#1561).** The builder opens as a page over the workspace: lessons on the left, the lesson in the middle, and what pupils see on the right, updated as you type. Make a course now asks for a name, a starting point (a copy of a Snakie course, blank, or a zip) and which board pupils use. Text is edited as formatted text and saved as markdown; code cards show the editor's colours and have Try it; a + between cards adds text, code, a quiz, a challenge, a teacher note or a step. "Write beside the code" folds it back to the side panel.
+
+- **Ask AI offers the current models, and keeps them current.** The Claude
+  list is now Fable 5.2, Opus 5.5, Sonnet 5.5 (the new default) and Haiku 5.5
+  (autocomplete); OpenAI is GPT-6.2 Astra / GPT-6.2 Sol / GPT-6 Luna; Gemini is
+  Gemini 4 Carbon / Neon / Hydrogen and 3.5 Flash-Lite (2.0 Flash and 1.5 Pro
+  are shut down, as are o4-mini and Grok 2). Once a key is set, each provider's
+  models endpoint is asked which models that key can use, merged after the
+  hand-picked list (`llm:listModels`, `providers/models.ts`), so new models
+  appear without a Snakie update; the hand-picked list is the fallback. A saved
+  choice the list no longer offers falls back to the default. Claude requests
+  ask for a server-side fallback on models that support it and say so when
+  every model declines; autocomplete turns thinking off (or to low effort where
+  it can't be off) so its small token budget isn't spent thinking. OpenAI
+  reasoning models get `max_completion_tokens` for autocomplete.
+
+- **Board / 3D toggle stays top-left in the console's Board tab.** The toggle floated top-centre in 3D but sat top-left beside the board picker in Board view, so it jumped when switching. It now floats at the board row's exact inset in 3D, and the 3D view's Home and 3-D glasses buttons move top-right beside the pop-out in the big viewer.
+
+- **Calmer course builder lesson list.** Each lesson row's drag grip, eye and ⋯ now show only on hover, keyboard focus, while its menu is open, and always on the selected lesson (touch: tap a row to select it and show them). They keep their space, so titles don't jump. Lesson numbers are plain numerals instead of bordered circles, the flag explainer is one line ("Pupils see the lessons above the flag. Move it on each week."), and "Coming up (pupils don't see these yet)" is now "Coming up" with the detail in its tooltip.
+
+- **Every Run opens the console sheet, whether or not the program prints.**
+
+- **Instruments live in the console bar as live chips and open inside the sheet beside the console; the right-hand instrument dock and rail are gone.**
+
+- **LED and Servo instruments follow your code, with On, Off and By hand to take over; both cards are about half their old height.**
+
+- **Lesson editor: one flowing page, with a / menu and an Add button for code, quizzes, teacher notes, challenges and new steps.**
+
+- **Library offers are a toolbar chip, not banners above the app.** The
+  instrument (#108) and turtle (#1003) library install / update offers were
+  full-width amber rows above the toolbar, so two of them pushed the whole app,
+  code included, down two rows. They now share one calm chip at the right of the
+  toolbar ("Library update" / "Board libraries") whose card floats over the app,
+  with one green Update / Install button and Not now. An `ImportError` for a
+  missing library opens the card. In a new user's first session the chip waits
+  for their first Run (#1361). `InstrumentLibBanner` and `NoticeStack` are gone.
+
+- **One width for every side panel.** Files, Packages, Inspect, Report bug, Learn and Help now open at the same width, the one the lessons panel uses (a third of the window, capped at 40% of the panel group beside the instrument dock), in Code, Blocks, Electronics and Build. Dragging the divider in any of them sets it for all and is remembered (`snakie.sidePanel.px`). The Electronics / Build side panel gains a drag edge.
+
+- **Oscilloscope and Plotter draw on/off values as a square wave.**
+
+- **Part board view zoom buttons glide to their new view (instant with reduced motion).**
+
+- **Parts catalogue: peek card on hover or tap, a picks tray, and a product-style part page.**
+
+- **Phone top bar: apps switcher moves into the menu so Run, Reset and the workspace dropdown no longer overlap.**
+
+- **Plotter scrolls with time, is as short as the LED card, and no longer draws a stray second series; console bar chips keep one width; Plotter, LED and Servo keep their data when undocked or docked again.**
+
+- **The Plotter no longer draws a demo on the virtual board; it shows Idle when no numbers are arriving.**
+
+- **The virtual board no longer invents instrument readings.**
+
+- **Virtual board runs MicroPython 1.29.0.** The WebAssembly interpreter behind
+  the virtual board (web app and desktop simulator) moves from
+  `@micropython/micropython-webassembly-pyscript` 1.28.0-6 to 1.29.0-6. Same
+  loader API, module set and `.mpy` version (6), so no code changes were
+  needed. Programs now see 1.29 behaviour, e.g. `str.encode()` /
+  `bytes.decode()` reject unsupported encodings such as `latin-1` with
+  `LookupError`, and `repr()` prints printable Unicode verbatim.
+
+### Fixed
+
+- **Disconnecting or unplugging never leaves a board operation hanging
+  (#502).** Desktop: `MicroPythonRuntime.dispose()` now rejects pending execs
+  (a running program's feed ends as on Stop) and a pending boot instead of
+  dropping them; a serial `error` fails the pending read at once; `write()`
+  keeps its own port reference so a disconnect between write and drain can't
+  leave the promise unsettled.
+
+- **Web connect no longer sticks at connecting or starts two simulators (#509).**
+
+- **The board card no longer covers the Welcome page when the editor is narrow (#1361).**
+
+- **Problems panel text is readable on the dark console in both skins (#1377).**
+
+- **Welcome sometimes opened behind main.py on a slow first launch (#1394).**
+
+- **Virtual board popover opens over the console sheet (#1398).** Tapping the Virtual chip in the phone/tablet sheet opened its explainer underneath the code and floating board, unreadable. The popover is now portalled to `<body>`, so no sheet stacking context can trap it.
+
+- **Instruments marked "in use" by prose** (epic #1402) — `deriveInUse` matched instrument hints as raw substrings of the whole file, comments included, so the blink starter lit the IMU ("imu" in "s*imu*lated") and words like "right" lit Poses. Hints now match code only (comments stripped) and as whole words; a hint ending in a digit stays a part-number prefix (`vl53` → `vl53l0x`).
+
+- **Console sheet reliably opens on Run and on tab picks (#1402).** A folded desktop console sheet was measured with the phone's 64px bar, but the desktop bar is ~81px, so on shorter screens it never counted as folded: a Run that printed and clicks on Console / Problems / Board did nothing. `sheetBarPx()` now measures the wide sheet's own bar, "folded" allows a 48px sliver above the bar stop (`isSheetFolded`), and a tab pick also reopens a fully collapsed console. New `e2e/console-sheet.spec.ts` covers start-folded, tab-opens and Run-opens (twice, after folding) at all four sizes.
+
+- **Phone console bar: Virtual chip centred, pop-out in the bar (#1402).** On phones and tablets the Virtual chip sat 7px higher than the Console / Board tabs: the tabs cleared the grip with their own top margin and the chip didn't. The bar now pads its top for the grip, so everything in it centres together. The console's pop-out button, which floated over the first console line there, now sits at the right end of the bar (it asks the console to pop out via an event); the in-console one is hidden at those sizes.
+
+- **Floating board stays above the console; console header starts from the left (#1403).**
+
+- **Phone and tablet console sheet has one smooth rounded top (#1406).**
+
+- **Touch screens: every control answers a fingertip; screenshot tests at four sizes (#1406).**
+
+- **Back photos, 3-D models and long voltage values on the web part page (#1436).**
+
+- **Two-row headers show the inner row on hover; the pin count counts every pin (#1436).**
+
+- **Help on phones is no longer hidden under the Welcome tab (#1509).** The
+  side drawer tied with the Welcome tab and the floating board on z-index, so
+  the later one in the page drew on top. The drawer, its scrim and the phone
+  menu now sit above everything that floats in the editor column.
+
+- **A clear way back from full-screen Learn (#1560).** Learn and the course builder have a "‹ Back to Blocks" (or Code, Electronics, Build) bar in place of the small ×. Esc goes back too, and picking a workspace in the toolbar closes Learn. Blockly's category list no longer draws over the Learn page.
+
+- **Board view LED keeps time with the program in the simulator.** The simulator's output pump now posts on the BEL that ends each live pin message, not only on newlines. Pin reports are printed with `end=''` and `time.sleep` busy-waits, so a `led.toggle(); time.sleep(0.5)` loop held its pin changes until 256 bytes built up and the board view's LED changed every several seconds.
+
+- **Every instrument keeps its data and settings when it is undocked or docked again.**
+
+- **Fold arrows and the quick-fix bulb no longer show as empty squares when app.snakie.org is offline (Monaco's icon font is now precached).**
+
+- **Lesson links open their lesson, and Preview as pupil no longer leaves its code tab behind.** A link such as `app.snakie.org/?role=student#/learn/beginner/3` now opens the Learn panel at lesson 3: the link was only read once the Learn panel mounted (Files is the default panel), the panel's address sync stripped `#/learn/…` before the restore read it, and the restore's `goto` ran against the previous render's course. Back to the builder after Preview as pupil closes the unchanged `<course>-NN.py` tabs the preview opened and puts the lesson tab back in front, so the starter buttons no longer offer "Use <course>-01.py".
+
+- **No false "A newer Snakie library is available" after Run and Stop.** The
+  library version check talks to the board over the raw REPL; started while a
+  program was running it read nothing back and called the board's current
+  instrument and turtle libraries out of date (every time on the virtual board).
+  The check now waits until no program is running, and a check a Run interrupts
+  is thrown away and done again once the program stops.
+
+- **Part fixes merged into the catalogue now show in a tab that's already open (on return to the tab, opening the catalogue, or every 10 minutes).**
+
+- **Popped-out console opens with its scrollback instead of a black window.** The console store kept instrument telemetry (`SNK …`) in its 500-line buffer, so a program or the virtual board feeding the instruments pushed every real line out; the pop-out seeds from that buffer and filters telemetry, so it opened with nothing. The buffer now filters telemetry before retaining lines (`store/console-buffer.ts`), which also keeps the banner and real output for the bug report, send-to-chat and firmware check.
+
+Returning to Snakie never shows an empty editor: the session now keeps unsaved buffers (an edited `main.py`, New files) as well as saved files, within a 1 MB budget; on the web, files in a folder that needs its access granted again are kept and reopen when the folder does, instead of being dropped from the session; with nothing to restore, or after closing the last tab, Welcome comes to the front. The rare empty state offers New file and Show Welcome. E2E: `e2e/returning-user.spec.ts`.
+
+- **Sending a part fix again while the first is still waiting updates the same pull request; the newest copy wins.**
+
+- **Stop always stops the virtual board.** Pressing Run while a program was
+  running and then Stop brought the program straight back: the second Run's
+  pin watch was queued behind the loop, Stop's reboot rejected it, and the run
+  still sent its program to the fresh interpreter (no board-view LED, and the
+  button had already turned into Reset, whose Ctrl-D the busy interpreter never
+  read). Runs now carry a generation that Stop bumps, and Run while a program
+  runs replaces it. Shared by the web and desktop simulators
+  (`src/shared/sim-program-runner.ts`), with unit and e2e tests.
+
+- **Undock works for an Oscilloscope or Multimeter opened from its chip.**
+
 ## [0.93.0] - 2026-11-21
 
 The first desktop release since 0.91.0. It also carries everything listed
@@ -10857,7 +11245,8 @@ MicroPython editor.
   network access.
 - Placeholder app icon; code signing not yet configured.
 
-[Unreleased]: https://github.com/kevinmcaleer/Snakie/compare/v0.93.0...HEAD
+[Unreleased]: https://github.com/kevinmcaleer/Snakie/compare/v0.94.0...HEAD
+[0.94.0]: https://github.com/kevinmcaleer/Snakie/compare/v0.93.0...v0.94.0
 [0.93.0]: https://github.com/kevinmcaleer/Snakie/compare/v0.91.0...v0.93.0
 [0.92.0]: https://github.com/kevinmcaleer/Snakie/compare/v0.91.0...v0.92.0
 [0.91.0]: https://github.com/kevinmcaleer/Snakie/compare/v0.85.4...v0.91.0

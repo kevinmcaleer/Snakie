@@ -1,1 +1,0 @@
-- **Undock works for an Oscilloscope or Multimeter opened from its chip.** 

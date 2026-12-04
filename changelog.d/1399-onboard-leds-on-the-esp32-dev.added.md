@@ -1,1 +1,0 @@
-- **Onboard LEDs on the ESP32 dev kit, XIAO RP2040 and Tiny 2350 parts (#1399).** 

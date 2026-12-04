@@ -1,1 +1,0 @@
-- **Text, captions, code comments and input edges reach WCAG AA contrast in both skins (#1274).** 
