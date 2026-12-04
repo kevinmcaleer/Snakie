@@ -2,16 +2,19 @@
  * LESSON EDITOR (#1423, epic #1421) — the "lesson tab" in the editor area.
  * =============================================================================
  *
- * The lesson reads the way a pupil will see it, cut into cards: step dividers,
- * text (rendered, click to edit), code, quizzes and teacher notes. Code,
- * quizzes, teacher notes and challenges come from the toolbar, so a teacher
- * never meets the fenced syntax; the Markdown switch shows the file underneath
- * for anyone who wants to type it by hand or keep it in Git.
+ * The lesson is one flowing page, the way a pupil will see it: text is typed
+ * straight in (formatted, saved as markdown), steps are headings, and code,
+ * quizzes, teacher notes and challenges show as cards. Blocks come from a `/`
+ * typed at the start of an empty line, or the toolbar's Add button, which
+ * opens the same menu (`lib/lesson-slash.ts`), so a teacher never meets the
+ * fenced syntax. One formatting bar stays pinned at the top. "Show the
+ * markdown" (in ⋯) shows the file underneath for anyone who wants to type it
+ * by hand or keep it in Git.
  *
  * Starter code and the teacher-only answer code sit above the lesson. The
  * starter can be taken from the open editor tab as it is now.
  */
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useCourseBuilder } from '../store/course-builder'
 import { useWorkspace } from '../store/workspace'
 import { blocksToMarkdown, markdownToBlocks, quizDraftFrom, type LessonBlock } from '../../../shared/course-doc'
@@ -19,16 +22,141 @@ import { parseQuiz } from '../../../shared/quiz'
 import { QuizFormDialog } from './QuizFormDialog'
 import { fileBytes, openLearnPanel, pickFile } from '../lib/course-actions'
 import { htmlToMarkdown, markdownToHtml } from '../lib/rich-text'
+import { CHALLENGE_MD, flowBlocks, insertAtSplit, matchSlash, slashQuery, splitAtMark, type SlashItem, type SlashKind } from '../lib/lesson-slash'
 import { highlightPython } from '../lib/py-highlight'
 import { dispatchRunSource } from './lesson-editor'
 import { MenuItem, PopMenu } from './CourseBuilderPanel'
 import { usePrompt } from './PromptModal'
 import { useViewportSize } from '../hooks/useViewportSize'
-import { IBack, ICode, IFile, IHat, ILink, IList, ILock, IPencil, IPlus, IQuiz, IStar, IStep, IText, ITick, ITrash } from './course-icons'
+import { IBack, ICode, IFile, IHat, ILink, IList, ILock, IMore, IPencil, IPlus, IQuiz, IStar, IStep, IText, ITick, ITrash } from './course-icons'
 import './CourseBuilder.css'
 import './CourseBuilderPage.css'
 
-type Wrap = 'bold' | 'italic' | 'list' | 'link'
+type Wrap = 'bold' | 'italic' | 'list' | 'numbered' | 'heading' | 'link'
+
+/** Stands in for the `/` line while a text block is cut in two. */
+const MARK = '\u2063SNAKIE-SLASH\u2063'
+
+/** The line (a direct child of the editable root) the caret is on. */
+function caretLine(root: HTMLElement): Node | null {
+  const s = window.getSelection()
+  if (!s || !s.rangeCount || !s.anchorNode || !root.contains(s.anchorNode)) return null
+  if (s.anchorNode === root) return root.childNodes[s.anchorOffset] ?? root.childNodes[s.anchorOffset - 1] ?? null
+  let n: Node | null = s.anchorNode
+  while (n && n.parentNode !== root) n = n.parentNode
+  return n
+}
+
+function caretRect(line: Node | null, root: HTMLElement): DOMRect {
+  const s = window.getSelection()
+  if (s && s.rangeCount) {
+    const r = s.getRangeAt(0).getClientRects()[0]
+    if (r && (r.width || r.height)) return r
+  }
+  const el = line && line.nodeType === 1 ? (line as Element) : root
+  return el.getBoundingClientRect()
+}
+
+const SLASH_ICON: Record<SlashKind, () => JSX.Element> = {
+  code: () => <ICode />,
+  quiz: () => <IQuiz />,
+  teacher: () => <IHat />,
+  challenge: () => <IStar />,
+  step: () => <IStep />,
+  heading: () => <b style={{ font: '800 13px var(--font-ui)' }}>H</b>,
+  list: () => <IList />,
+  numbered: () => <b style={{ font: '700 12px var(--font-ui)' }}>1.</b>
+}
+
+/** The `/` menu (and the Add button's menu): lesson blocks, then text. */
+function SlashMenu({
+  rect,
+  items,
+  pick,
+  phone,
+  shortcuts,
+  onPick,
+  onHover,
+  onClose
+}: {
+  rect: DOMRect
+  items: SlashItem[]
+  pick: number
+  phone: boolean
+  shortcuts: boolean
+  onPick: (it: SlashItem) => void
+  onHover: (i: number) => void
+  onClose: () => void
+}): JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+  const [place, setPlace] = useState<{ top: number; maxHeight?: number }>({ top: rect.bottom + 6 })
+  useLayoutEffect(() => {
+    // Below the line, shrunk to fit; above it only when there's little room below.
+    const h = ref.current?.scrollHeight ?? 0
+    const below = window.innerHeight - rect.bottom - 14
+    const above = rect.top - 14
+    if (h <= below || below >= Math.min(h, 240) || below >= above) setPlace({ top: rect.bottom + 6, maxHeight: Math.max(120, below) })
+    else setPlace({ top: Math.max(8, rect.top - 6 - Math.min(h, above)), maxHeight: above })
+  }, [rect, items.length])
+  useEffect(() => {
+    const down = (e: MouseEvent): void => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
+    }
+    window.addEventListener('mousedown', down)
+    return () => window.removeEventListener('mousedown', down)
+  }, [onClose])
+  useEffect(() => {
+    ref.current?.querySelector('.is-on')?.scrollIntoView({ block: 'nearest' })
+  }, [pick])
+  const width = 330
+  const style = phone
+    ? { ...place, left: 8, right: 8 }
+    : { ...place, left: Math.max(8, Math.min(window.innerWidth - width - 8, rect.left - 12)), width }
+  let group = ''
+  return (
+    <div ref={ref} className={`cb-slash${phone ? ' cb-slash--phone' : ''}`} role="listbox" aria-label="Add a block" style={style}>
+      {!items.length && <p className="cb-slash__none">Nothing called that. Keep typing, or press Esc and the text stays as it is.</p>}
+      {items.map((it, i) => {
+        const head = it.group !== group ? (group = it.group) : null
+        return (
+          <div key={it.kind}>
+            {head && <div className="cb-slash__group">{head}</div>}
+            <button
+              type="button"
+              role="option"
+              aria-selected={i === pick}
+              className={`cb-slash__row${i === pick ? ' is-on' : ''}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => onHover(i)}
+              onClick={() => onPick(it)}
+            >
+              <span className="cb-slash__ic">{SLASH_ICON[it.kind]()}</span>
+              <span className="cb-slash__t">
+                {it.title}
+                <small>{it.hint}</small>
+              </span>
+              {!phone && <span className="cb-slash__k">/{it.keys[0]}</span>}
+            </button>
+          </div>
+        )
+      })}
+      {shortcuts && !phone && (
+        <div className="cb-slash__foot">
+          <span>
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> choose
+          </span>
+          <span>
+            <kbd>Enter</kbd> add
+          </span>
+          <span>
+            <kbd>Esc</kbd> keep typing
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /** A textarea that grows with its text. */
 function AutoArea({
@@ -98,7 +226,10 @@ function RichText({
   label,
   placeholder,
   autoFocus,
-  onFocusEl
+  onFocusEl,
+  onCaret,
+  onKey,
+  className = ''
 }: {
   value: string
   onChange: (v: string) => void
@@ -106,6 +237,11 @@ function RichText({
   placeholder: string
   autoFocus?: boolean
   onFocusEl?: (el: HTMLDivElement) => void
+  /** After typing or moving the caret: the `/` menu and the empty-line hint follow it. */
+  onCaret?: (el: HTMLDivElement) => void
+  /** First look at a key (the `/` menu's arrows, Enter and Esc). True = handled. */
+  onKey?: (e: React.KeyboardEvent<HTMLDivElement>) => boolean
+  className?: string
 }): JSX.Element {
   const ref = useRef<HTMLDivElement | null>(null)
   // The markdown this element last showed or wrote: our own edits don't re-render
@@ -125,7 +261,7 @@ function RichText({
   return (
     <div
       ref={ref}
-      className="cb-rich"
+      className={`cb-rich ${className}`}
       contentEditable
       suppressContentEditableWarning
       role="textbox"
@@ -141,8 +277,24 @@ function RichText({
         const md = htmlToMarkdown(el)
         shown.current = md
         onChange(md)
+        onCaret?.(el)
       }}
-      onFocus={() => ref.current && onFocusEl?.(ref.current)}
+      onKeyDown={(e) => {
+        if (onKey?.(e)) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      }}
+      onKeyUp={(e) => {
+        if (!['ArrowUp', 'ArrowDown', 'Enter', 'Tab', 'Escape'].includes(e.key) && ref.current) onCaret?.(ref.current)
+      }}
+      onMouseUp={() => ref.current && onCaret?.(ref.current)}
+      onBlur={() => ref.current?.querySelectorAll('[data-hint]').forEach((n) => n.removeAttribute('data-hint'))}
+      onFocus={() => {
+        if (!ref.current) return
+        onFocusEl?.(ref.current)
+        onCaret?.(ref.current)
+      }}
       onPaste={(e) => {
         // Paste as plain text: a web page's styles have no place in a lesson.
         e.preventDefault()
@@ -152,25 +304,39 @@ function RichText({
   )
 }
 
-/** What the + between cards can add. */
-type InsertKind = 'text' | 'code' | 'quiz' | 'challenge' | 'teacher' | 'step'
+/** The open `/` menu: on a `/` line in text block `i`, or from the Add button. */
+interface SlashState {
+  via: 'slash' | 'add'
+  /** The text block it came from, or -1 (Add with no text block focused). */
+  i: number
+  el: HTMLDivElement | null
+  line: Node | null
+  query: string
+  rect: DOMRect
+  pick: number
+}
 
 export function LessonEditor(): JSX.Element | null {
   const b = useCourseBuilder()
   const { openFiles, activeId } = useWorkspace()
   const phone = useViewportSize() !== 'wide'
   const lesson = b.lesson
-  const [blocks, setBlocks] = useState<LessonBlock[]>(() => markdownToBlocks(lesson?.body ?? ''))
+  const [blocks, setBlocks] = useState<LessonBlock[]>(() => flowBlocks(markdownToBlocks(lesson?.body ?? '')))
   const written = useRef<string>(lesson?.body ?? '')
   const [editing, setEditing] = useState<number | null>(null)
   const [sel, setSel] = useState<number | null>(null)
-  const [quizForm, setQuizForm] = useState<{ at: number; replace: boolean } | null>(null)
+  const [quizForm, setQuizForm] = useState<{ at: number; replace: boolean; split?: { i: number; before: string; after: string } } | null>(null)
   const [markdownMode, setMarkdownMode] = useState(false)
   const [codeOpen, setCodeOpen] = useState<'code' | 'answer' | null>(null)
   const [codeNote, setCodeNote] = useState<string | null>(null)
   const activeArea = useRef<{ el: HTMLTextAreaElement; index: number } | null>(null)
   const activeRich = useRef<HTMLDivElement | null>(null)
-  const [plusMenu, setPlusMenu] = useState<{ at: number; rect: DOMRect } | null>(null)
+  /** The text block being typed in (null when it's a teacher note). */
+  const activeText = useRef<number | null>(null)
+  const [slash, setSlash] = useState<SlashState | null>(null)
+  // A `/` line the teacher pressed Esc on: left as text until it changes.
+  const dismissed = useRef<{ line: Node; text: string } | null>(null)
+  const [moreMenu, setMoreMenu] = useState<DOMRect | null>(null)
   const prompt = usePrompt()
   const focusStep = useRef<number | null>(null)
   const stepRefs = useRef<Record<number, HTMLInputElement | null>>({})
@@ -180,16 +346,19 @@ export function LessonEditor(): JSX.Element | null {
     if (!lesson) return
     if (lesson.body !== written.current) {
       written.current = lesson.body
-      setBlocks(markdownToBlocks(lesson.body))
+      setBlocks(flowBlocks(markdownToBlocks(lesson.body)))
       setEditing(null)
       setSel(null)
+      setSlash(null)
     }
   }, [lesson])
   useEffect(() => {
     setCodeOpen(null)
     setCodeNote(null)
     setMarkdownMode(false)
+    setSlash(null)
   }, [lesson?.id])
+  const closeSlash = useCallback(() => setSlash(null), [])
   useEffect(() => {
     if (focusStep.current != null) {
       stepRefs.current[focusStep.current]?.select()
@@ -201,7 +370,8 @@ export function LessonEditor(): JSX.Element | null {
   const steps = useMemo(() => blocks.filter((x) => x.kind === 'step').length, [blocks])
   if (!lesson || !b.open) return null
 
-  const commit = (next: LessonBlock[]): void => {
+  const commit = (raw: LessonBlock[]): void => {
+    const next = flowBlocks(raw)
     setBlocks(next)
     const body = blocksToMarkdown(next)
     written.current = body
@@ -214,7 +384,7 @@ export function LessonEditor(): JSX.Element | null {
     setEditing(null)
     setSel(null)
   }
-  /** Insert at a given place (the + between cards). */
+  /** Insert after block `at - 1` (the Add button with no text focused). */
   const insertAtIndex = (at: number, block: LessonBlock, edit = true): void => {
     const next = [...blocks]
     next.splice(at, 0, block)
@@ -223,33 +393,150 @@ export function LessonEditor(): JSX.Element | null {
     if (block.kind === 'step') focusStep.current = at
     else if (edit && block.kind !== 'quiz') setEditing(at)
   }
-  const insertKind = (at: number, kind: InsertKind): void => {
-    setPlusMenu(null)
-    if (kind === 'quiz') return setQuizForm({ at, replace: false })
-    if (kind === 'step') return insertAtIndex(at, { kind: 'step', title: 'New step' })
-    if (kind === 'code') return insertAtIndex(at, { kind: 'code', lang: 'python', text: '' })
-    if (kind === 'teacher') return insertAtIndex(at, { kind: 'teacher', text: '' })
-    if (kind === 'challenge')
-      return insertAtIndex(at, { kind: 'text', text: 'Pick one. You can come back for the other.\n\n- **Easier:** \n- **Extension:** ' })
-    insertAtIndex(at, { kind: 'text', text: '' })
-  }
   const insertAt = (): number => (sel != null ? sel + 1 : editing != null ? editing + 1 : blocks.length)
-  const insert = (block: LessonBlock, edit = true): void => {
-    const at = insertAt()
-    const next = [...blocks]
-    next.splice(at, 0, block)
-    commit(next)
-    setSel(at)
-    if (block.kind === 'step') focusStep.current = at
-    else if (edit && block.kind !== 'quiz') setEditing(at)
+  const insert = (block: LessonBlock, edit = true): void => insertAtIndex(insertAt(), block, edit)
+
+  /** The block a menu choice makes (a quiz goes through its form first). */
+  const blockFor = (kind: SlashKind): LessonBlock | null =>
+    kind === 'code'
+      ? { kind: 'code', lang: 'python', text: '' }
+      : kind === 'teacher'
+        ? { kind: 'teacher', text: '- **Watch for:** ' }
+        : kind === 'step'
+          ? { kind: 'step', title: 'New step' }
+          : null
+
+  /** After typing or moving the caret in text block `i`: open, narrow or close the `/` menu; mark an empty line. */
+  const onCaret = (i: number, el: HTMLDivElement): void => {
+    const line = caretLine(el)
+    el.querySelectorAll('[data-hint]').forEach((n) => n.removeAttribute('data-hint'))
+    if (line && line.nodeType === 1 && !(line.textContent ?? '').trim() && el.textContent?.trim()) (line as Element).setAttribute('data-hint', '')
+    const text = line ? (line.textContent ?? '') : (el.textContent ?? '')
+    const q = slashQuery(text)
+    const d = dismissed.current
+    if (d && (d.line !== line || d.text !== text)) dismissed.current = null
+    if (q == null || dismissed.current) {
+      if (slash?.via === 'slash') setSlash(null)
+      return
+    }
+    setSlash((cur) => ({
+      via: 'slash',
+      i,
+      el,
+      line,
+      query: q,
+      rect: caretRect(line, el),
+      pick: cur && cur.via === 'slash' && cur.query === q ? cur.pick : 0
+    }))
   }
+  const slashItems = slash ? (slash.via === 'slash' ? matchSlash(slash.query) : matchSlash('')) : []
+  /** The `/` menu's keys, while it is open. */
+  const onSlashKey = (e: React.KeyboardEvent<HTMLDivElement>): boolean => {
+    if (!slash || slash.via !== 'slash') return false
+    const n = slashItems.length
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!n) return true
+      const d = e.key === 'ArrowDown' ? 1 : -1
+      setSlash({ ...slash, pick: (slash.pick + d + n) % n })
+      return true
+    }
+    if ((e.key === 'Enter' || e.key === 'Tab') && n) {
+      choose(slashItems[Math.min(slash.pick, n - 1)])
+      return true
+    }
+    if (e.key === 'Escape') {
+      if (slash.line) dismissed.current = { line: slash.line, text: slash.line.textContent ?? '' }
+      setSlash(null)
+      return true
+    }
+    return false
+  }
+
+  /** A choice from the `/` menu or the Add menu. */
+  const choose = (it: SlashItem): void => {
+    const s = slash
+    setSlash(null)
+    const kind = it.kind
+    const el = s && s.i >= 0 && s.el && document.contains(s.el) ? s.el : null
+    if (!s || !el) {
+      // Add, with no text focused: after the selected card, or at the end.
+      if (kind === 'quiz') return setQuizForm({ at: insertAt(), replace: false })
+      if (kind === 'challenge') return insert({ kind: 'text', text: CHALLENGE_MD })
+      if (kind === 'heading') return insert({ kind: 'text', text: '### Heading' })
+      if (kind === 'list') return insert({ kind: 'text', text: '- ' })
+      if (kind === 'numbered') return insert({ kind: 'text', text: '1. ' })
+      const blk = blockFor(kind)
+      if (blk) insert(blk)
+      return
+    }
+    const line = s.line && el.contains(s.line) ? s.line : null
+    if (kind === 'heading' || kind === 'list' || kind === 'numbered') {
+      // Formatting the line itself: clear the `/…` and format it in place.
+      el.focus()
+      if (s.via === 'slash' && line) {
+        const p = document.createElement('p')
+        p.appendChild(document.createElement('br'))
+        el.replaceChild(p, line)
+        const r = document.createRange()
+        r.setStart(p, 0)
+        r.collapse(true)
+        const sel0 = window.getSelection()
+        sel0?.removeAllRanges()
+        sel0?.addRange(r)
+      }
+      if (kind === 'heading') document.execCommand('formatBlock', false, 'h3')
+      else document.execCommand(kind === 'list' ? 'insertUnorderedList' : 'insertOrderedList')
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+      return
+    }
+    // A card: cut the text where the `/` line is (or after the caret's line, from Add).
+    const mark = document.createElement('p')
+    mark.textContent = MARK
+    if (s.via === 'slash' && line) el.replaceChild(mark, line)
+    else if (line) el.insertBefore(mark, line.nextSibling)
+    else el.appendChild(mark)
+    const md = htmlToMarkdown(el)
+    mark.remove()
+    const [before, after] = splitAtMark(md, MARK)
+    if (kind === 'challenge') {
+      setBlock(s.i, { text: [before, CHALLENGE_MD, after].filter(Boolean).join('\n\n') })
+      return
+    }
+    if (kind === 'quiz') {
+      setQuizForm({ at: s.i, replace: false, split: { i: s.i, before, after } })
+      return
+    }
+    const blk = blockFor(kind)
+    if (!blk) return
+    const res = insertAtSplit(blocks, s.i, before, after, blk)
+    commit(res.blocks)
+    setSel(res.at)
+    if (blk.kind === 'step') focusStep.current = res.at
+    else setEditing(res.at)
+  }
+
+  const openAdd = (btn: HTMLElement): void => {
+    if (slash?.via === 'add') return setSlash(null)
+    const rect = btn.getBoundingClientRect()
+    // Focus is still in the text (the button keeps it): add where the caret is.
+    const r = activeRich.current
+    const k = activeText.current
+    const i = r && document.activeElement === r && k != null && blocks[k]?.kind === 'text' ? k : -1
+    setSlash({ via: 'add', i, el: i >= 0 ? r : null, line: i >= 0 && r ? caretLine(r) : null, query: '', rect, pick: 0 })
+  }
+
   const wrap = (kind: Wrap): void => {
     const r = activeRich.current
     if (r && document.activeElement === r) {
       if (kind === 'bold') document.execCommand('bold')
       else if (kind === 'italic') document.execCommand('italic')
       else if (kind === 'list') document.execCommand('insertUnorderedList')
-      else {
+      else if (kind === 'numbered') document.execCommand('insertOrderedList')
+      else if (kind === 'heading') {
+        const line = caretLine(r)
+        const isHead = !!line && line.nodeType === 1 && /^H\d$/.test((line as Element).tagName)
+        document.execCommand('formatBlock', false, isHead ? 'p' : 'h3')
+      } else {
         const s0 = window.getSelection()
         const range = s0 && s0.rangeCount ? s0.getRangeAt(0).cloneRange() : null
         void prompt('Link address', 'https://').then((url) => {
@@ -268,7 +555,18 @@ export function LessonEditor(): JSX.Element | null {
     }
     const a = activeArea.current
     if (!a || !document.contains(a.el)) {
-      const seed = kind === 'bold' ? '**bold text**' : kind === 'italic' ? '_text_' : kind === 'list' ? '- ' : '[link text](https://)'
+      const seed =
+        kind === 'bold'
+          ? '**bold text**'
+          : kind === 'italic'
+            ? '_text_'
+            : kind === 'list'
+              ? '- '
+              : kind === 'numbered'
+                ? '1. '
+                : kind === 'heading'
+                  ? '### Heading'
+                  : '[link text](https://)'
       insert({ kind: 'text', text: seed })
       return
     }
@@ -279,10 +577,11 @@ export function LessonEditor(): JSX.Element | null {
     const picked = v.slice(s, e)
     let text: string
     let caret: [number, number]
-    if (kind === 'list') {
+    if (kind === 'list' || kind === 'numbered' || kind === 'heading') {
       const lineStart = v.lastIndexOf('\n', s - 1) + 1
-      text = v.slice(0, lineStart) + '- ' + v.slice(lineStart)
-      caret = [s + 2, e + 2]
+      const pre = kind === 'list' ? '- ' : kind === 'numbered' ? '1. ' : '### '
+      text = v.slice(0, lineStart) + pre + v.slice(lineStart)
+      caret = [s + pre.length, e + pre.length]
     } else if (kind === 'link') {
       const inner = picked || 'link text'
       text = `${v.slice(0, s)}[${inner}](https://)${v.slice(e)}`
@@ -393,9 +692,10 @@ export function LessonEditor(): JSX.Element | null {
       case 'step':
         stepNo++
         return (
-          <div className="cb-step" key={i} onClick={() => setSel(i)}>
-            <span className="cb-step__n" style={{ padding: 0, border: 0, background: 'none' }}>
-              Step {stepNo} ·
+          <div className="cb-step cb-step--head" key={i} onClick={() => setSel(i)}>
+            <span className="cb-step__n">
+              <IStep />
+              Step {stepNo}
             </span>
             <input
               ref={(el) => {
@@ -404,7 +704,6 @@ export function LessonEditor(): JSX.Element | null {
               className="cb-step__input"
               aria-label={`Step ${stepNo} title`}
               value={blk.title}
-              size={Math.max(10, blk.title.length + 2)}
               onFocus={() => setSel(i)}
               onChange={(e) => setBlock(i, { title: e.target.value })}
             />
@@ -413,14 +712,18 @@ export function LessonEditor(): JSX.Element | null {
             </button>
           </div>
         )
-      case 'text':
+      case 'text': {
+        const last = i === blocks.length - 1
+        const onlyOne = blocks.length === 1
         return (
-          <div className={`cb-textcard${isSel}`} key={i}>
+          <div className={`cb-textcard cb-flow${last ? ' is-last' : ''}`} key={i}>
             <RichText
               label="Lesson text"
-              placeholder={i === 0 ? 'Say what pupils will make in this lesson…' : 'Write what pupils should do next…'}
+              placeholder={onlyOne ? 'Start typing, or type / for code, a quiz, a teacher note, a challenge or a new step' : 'Type / for blocks'}
               value={blk.text}
               autoFocus={editing === i}
+              onCaret={(el) => onCaret(i, el)}
+              onKey={onSlashKey}
               onChange={(v) => {
                 // Keep empty text while typing; blocksToMarkdown drops it on save.
                 const next = blocks.map((x, j) => (j === i ? { ...x, text: v } : x)) as LessonBlock[]
@@ -431,11 +734,13 @@ export function LessonEditor(): JSX.Element | null {
               }}
               onFocusEl={(el) => {
                 activeRich.current = el
+                activeText.current = i
                 setSel(i)
               }}
             />
           </div>
         )
+      }
       case 'code':
         return (
           <div className={`cb-block${isSel}`} key={i} onFocus={() => setSel(i)}>
@@ -501,7 +806,7 @@ export function LessonEditor(): JSX.Element | null {
                   {p.message}
                 </p>
               ))}
-              {parsed.questions.length > 1 && <p className="cb-hint" style={{ marginTop: 0 }}>{parsed.questions.length} questions. Edit changes the first; the Markdown switch shows them all.</p>}
+              {parsed.questions.length > 1 && <p className="cb-hint" style={{ marginTop: 0 }}>{parsed.questions.length} questions. Edit changes the first; Show the markdown (in ⋯) shows them all.</p>}
               {q && (
                 <>
                   <p className="cb-q">{q.prompt}</p>
@@ -546,6 +851,7 @@ export function LessonEditor(): JSX.Element | null {
                 onChange={(v) => setBlock(i, { text: v })}
                 onFocusEl={(el) => {
                   activeRich.current = el
+                  activeText.current = null
                   setSel(i)
                 }}
               />
@@ -555,21 +861,6 @@ export function LessonEditor(): JSX.Element | null {
     }
     return null
   })
-
-  const plusRow = (at: number, last = false): JSX.Element => (
-    <div className={`cb-plus${last ? ' cb-plus--last' : ''}`}>
-      <button
-        type="button"
-        className="cb-plus__btn"
-        aria-label={last ? 'Add to the end of the lesson' : 'Add here'}
-        title="Add text, code, a quiz, a challenge, a teacher note or a new step here"
-        onClick={(e) => setPlusMenu({ at, rect: e.currentTarget.getBoundingClientRect() })}
-      >
-        <IPlus size={12} />
-        {last && <span>Add</span>}
-      </button>
-    </div>
-  )
 
   const n = b.open.lessons.length
   return (
@@ -586,52 +877,53 @@ export function LessonEditor(): JSX.Element | null {
         <button type="button" className="cb-icon" title="Italic" aria-label="Italic" onMouseDown={keepFocus} onClick={() => wrap('italic')}>
           <i style={{ font: '600 14px Georgia, serif' }}>I</i>
         </button>
+        <button type="button" className="cb-icon" title="Heading" aria-label="Heading" onMouseDown={keepFocus} onClick={() => wrap('heading')}>
+          <b style={{ font: '800 14px var(--font-ui)' }}>H</b>
+        </button>
         <button type="button" className="cb-icon" title="List" aria-label="List" onMouseDown={keepFocus} onClick={() => wrap('list')}>
           <IList />
         </button>
+        {!phone && (
+          <button type="button" className="cb-icon" title="Numbered list" aria-label="Numbered list" onMouseDown={keepFocus} onClick={() => wrap('numbered')}>
+            <b style={{ font: '700 12px var(--font-ui)' }}>1.</b>
+          </button>
+        )}
         <button type="button" className="cb-icon" title="Link" aria-label="Link" onMouseDown={keepFocus} onClick={() => wrap('link')}>
           <ILink />
         </button>
         <span className="cb-tool__sep" />
-        <button type="button" className="cb-btn cb-btn--ghost" onClick={() => insert({ kind: 'step', title: 'New step' })}>
-          <IStep />
-          New step
-        </button>
-        <button type="button" className="cb-btn cb-btn--ghost" onClick={() => insert({ kind: 'text', text: '' })}>
-          <IText />
-          Text
-        </button>
-        <button type="button" className="cb-btn cb-btn--ghost" onClick={() => insert({ kind: 'code', lang: 'python', text: '' }, false)}>
-          <ICode />
-          Code
-        </button>
-        <button type="button" className="cb-btn cb-btn--ghost" onClick={() => setQuizForm({ at: insertAt(), replace: false })}>
-          <IQuiz />
-          Insert quiz
-        </button>
-        <button type="button" className="cb-btn cb-btn--ghost" onClick={() => insert({ kind: 'teacher', text: '- **Watch for:** ' })}>
-          <IHat />
-          Teacher note
-        </button>
-        <button type="button" className="cb-btn cb-btn--ghost" onClick={() => insert({ kind: 'text', text: 'Pick one. You can come back for the other.\n\n- **Easier:** \n- **Extension:** ' })}>
-          <IStar />
-          Challenge
-        </button>
-        <span className="cb-tool__spacer" />
         <button
           type="button"
-          className="cb-tool__md cb-btn cb-btn--ghost"
-          role="switch"
-          aria-checked={markdownMode}
-          title="Show the markdown underneath"
-          onClick={() => {
-            if (markdownMode) setBlocks(markdownToBlocks(lesson.body))
-            setMarkdownMode(!markdownMode)
-            setEditing(null)
-          }}
+          className={`cb-btn cb-btn--ghost cb-tool__add${slash?.via === 'add' ? ' is-open' : ''}`}
+          title="Add code, a quiz, a teacher note, a challenge or a new step where the cursor is. Or type / on a new line."
+          aria-label="Add a block"
+          aria-expanded={slash?.via === 'add'}
+          onMouseDown={keepFocus}
+          onClick={(e) => openAdd(e.currentTarget)}
         >
-          Markdown
-          <span className={`cb-switch${markdownMode ? ' is-on' : ''}`} />
+          <IPlus />
+          {!phone && 'Add'}
+        </button>
+        <span className="cb-tool__spacer" />
+        {!phone && !markdownMode && (
+          <span className="cb-tool__hint">
+            Type <kbd>/</kbd> for blocks
+          </span>
+        )}
+        {markdownMode && (
+          <button
+            type="button"
+            className="cb-btn cb-btn--ghost"
+            onClick={() => {
+              setBlocks(flowBlocks(markdownToBlocks(lesson.body)))
+              setMarkdownMode(false)
+            }}
+          >
+            Back to the page
+          </button>
+        )}
+        <button type="button" className="cb-icon" title="More" aria-label="More lesson options" onClick={(e) => setMoreMenu(e.currentTarget.getBoundingClientRect())}>
+          <IMore />
         </button>
       </div>
       <div className="cb-doc">
@@ -657,35 +949,54 @@ export function LessonEditor(): JSX.Element | null {
               }}
             />
           ) : (
-            <>
-              {!blocks.length && <p className="cb-doc__empty">This lesson is empty. Press Add, or use the toolbar.</p>}
-              {cards.map((c, i) => (
-                <Fragment key={i}>
-                  {i > 0 && plusRow(i)}
-                  {c}
-                </Fragment>
-              ))}
-              {plusRow(blocks.length, true)}
-            </>
+            cards
           )}
         </div>
       </div>
-      {plusMenu && (
-        <PopMenu anchor={plusMenu.rect} onClose={() => setPlusMenu(null)} width={260}>
-          <MenuItem icon={<IText />} title="Text" hint="Words, lists and links" onClick={() => insertKind(plusMenu.at, 'text')} />
-          <MenuItem icon={<ICode />} title="Code" hint="Pupils get Put in editor and Run this" onClick={() => insertKind(plusMenu.at, 'code')} />
-          <MenuItem icon={<IQuiz />} title="Quiz" hint="A question with instant feedback" onClick={() => insertKind(plusMenu.at, 'quiz')} />
-          <MenuItem icon={<IStar />} title="Challenge" hint="An easier and a harder thing to try" onClick={() => insertKind(plusMenu.at, 'challenge')} />
-          <MenuItem icon={<IHat />} title="Teacher note" hint="Pupils never see this" onClick={() => insertKind(plusMenu.at, 'teacher')} />
-          <MenuItem icon={<IStep />} title="New step" hint="Pupils press Next to get here" onClick={() => insertKind(plusMenu.at, 'step')} />
+      {slash && (
+        <SlashMenu
+          rect={slash.rect}
+          items={slashItems}
+          pick={slash.pick}
+          phone={phone}
+          shortcuts={slash.via === 'slash'}
+          onPick={choose}
+          onHover={(k) => setSlash((cur) => (cur ? { ...cur, pick: k } : cur))}
+          onClose={closeSlash}
+        />
+      )}
+      {moreMenu && (
+        <PopMenu anchor={moreMenu} onClose={() => setMoreMenu(null)} width={270}>
+          <MenuItem
+            icon={<IText />}
+            title={markdownMode ? 'Back to the page' : 'Show the markdown'}
+            hint={markdownMode ? 'Formatted text and cards' : 'The lesson file, to type by hand or keep in Git'}
+            onClick={() => {
+              setMoreMenu(null)
+              if (markdownMode) setBlocks(flowBlocks(markdownToBlocks(lesson.body)))
+              setMarkdownMode(!markdownMode)
+              setEditing(null)
+              setSlash(null)
+            }}
+          />
         </PopMenu>
       )}
       {quizForm && (
         <QuizFormDialog
           initial={quizForm.replace ? quizDraftFrom((blocks[quizForm.at] as { text: string }).text) : null}
-          onClose={() => setQuizForm(null)}
+          onClose={() => {
+            // Cancelled from `/quiz`: the `/quiz` line goes, the text around it stays.
+            const sp = quizForm.split
+            if (sp) setBlock(sp.i, { text: [sp.before, sp.after].filter(Boolean).join('\n\n') })
+            setQuizForm(null)
+          }}
           onSave={(md) => {
-            if (quizForm.replace) {
+            if (quizForm.split) {
+              const sp = quizForm.split
+              const res = insertAtSplit(blocks, sp.i, sp.before, sp.after, { kind: 'quiz', text: md })
+              commit(res.blocks)
+              setSel(res.at)
+            } else if (quizForm.replace) {
               // Keep any further questions in the same block.
               const old = (blocks[quizForm.at] as { text: string }).text
               const rest = parseQuiz(old).questions.slice(1)
