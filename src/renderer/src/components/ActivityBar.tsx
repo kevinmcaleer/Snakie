@@ -1,5 +1,6 @@
 import type { JSX, ReactNode } from 'react'
 import { isElectron } from '../lib/platform'
+import { KrAppSwitcher } from './KrAppSwitcher'
 
 /**
  * ACTIVITY BAR — narrow vertical icon strip on the far left.
@@ -192,6 +193,12 @@ export function ActivityBar({ active, onSelect, onOpenSettings }: ActivityBarPro
         {topItems.map((item) => renderItem(item, active, onSelect))}
       </div>
       <div className="activitybar__group activitybar__group--bottom">
+        {/* Phones: the kevsrobots apps switcher moves here from the top bar, so
+            Run, Reset and the workspace dropdown have room (CSS shows it only
+            at phone width; wider screens keep it beside the logo). */}
+        <div className="activitybar__apps">
+          <KrAppSwitcher />
+        </div>
         {BOTTOM_ITEMS.map((item) => renderItem(item, active, onSelect))}
         {/* Settings — an action, not a view (opens the Settings dialog), so no
             aria-pressed / is-active. Same markup as the other shelf items. */}
