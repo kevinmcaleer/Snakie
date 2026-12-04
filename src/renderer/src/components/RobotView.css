@@ -257,7 +257,7 @@
   border-radius: 6px;
   padding: 0.22rem 0.15rem;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 12px var(--bv-shadow);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s ease;
@@ -514,7 +514,7 @@
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 6px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 14px var(--bv-shadow);
 }
 .robotview__stereo-mode {
   font-family: inherit;

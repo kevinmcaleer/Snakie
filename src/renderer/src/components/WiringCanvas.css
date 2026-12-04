@@ -127,11 +127,11 @@
    the overrides the skeuomorph SCHEMATIC sheet already needed for exactly this
    reason — a light surface flips which way round the contrast goes. */
 :is([data-breadboard-bg='white'], [data-breadboard-bg='transparent']) .wc--lifelike .wc__body-title {
-  fill: #1c2128;
+  fill: var(--bv-body);
 }
 /* The GND dot's fill is CSS (the wires are handled by `isDark` in JS). */
 :is([data-breadboard-bg='white'], [data-breadboard-bg='transparent']) .wc--lifelike .wc__dot--gnd {
-  fill: #2c333c;
+  fill: var(--bv-body-hi);
 }
 /* The code label is dark text with a light halo here — its default is the
    reverse, and a dark halo on a white sheet reads as a smudge. */
@@ -139,7 +139,7 @@
   stroke: #ffffff;
 }
 :is([data-breadboard-bg='white'], [data-breadboard-bg='transparent']) .wc--lifelike .wc__net-tag-txt {
-  fill: #1c2128;
+  fill: var(--bv-body);
 }
 /* The silk pin names. `.pcv__pin-label` is light grey — "light-on-dark
    everywhere outside the Part Editor", as PartPreview.css puts it — which on a
@@ -172,8 +172,8 @@
   border: 1px solid rgba(220, 235, 245, 0.45);
   background-color: #fff;
   background-image:
-    linear-gradient(45deg, #d5d9e0 25%, transparent 25%, transparent 75%, #d5d9e0 75%),
-    linear-gradient(45deg, #d5d9e0 25%, transparent 25%, transparent 75%, #d5d9e0 75%);
+    linear-gradient(45deg, var(--bv-ink2) 25%, transparent 25%, transparent 75%, var(--bv-ink2) 75%),
+    linear-gradient(45deg, var(--bv-ink2) 25%, transparent 25%, transparent 75%, var(--bv-ink2) 75%);
   background-size: 6px 6px;
   background-position: 0 0, 3px 3px;
 }
@@ -229,25 +229,25 @@
    their fixed light values in PartEditor.css. */
 :root[data-theme='skeuomorph'] .wc--schematic {
   --sc-fill: #ffffff;
-  --sc-line: #2c333c;
+  --sc-line: var(--bv-body-hi);
   --sc-hi: #1663c7;
 }
 :root[data-theme='skeuomorph'] .wc--schematic .sc__title {
-  fill: #1c2128;
+  fill: var(--bv-body);
 }
 :root[data-theme='skeuomorph'] .wc--schematic .sc__sub {
   fill: #5c616a;
 }
 :root[data-theme='skeuomorph'] .wc--schematic .sc__pin-label {
-  fill: #2c333c;
+  fill: var(--bv-body-hi);
 }
 :root[data-theme='skeuomorph'] .wc--schematic .wc__body-title {
-  fill: #1c2128;
+  fill: var(--bv-body);
 }
 /* Ground dot/wire read dark on the white sheet (isDark=false handles wires in JS;
    the GND pin dot fill is CSS). */
 :root[data-theme='skeuomorph'] .wc--schematic .wc__dot--gnd {
-  fill: #2c333c;
+  fill: var(--bv-body-hi);
 }
 
 .wc__svg {
@@ -269,8 +269,8 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.3rem 0.5rem;
-  background: rgba(12, 20, 28, 0.82);
-  border: 1px solid rgba(220, 235, 245, 0.14);
+  background: var(--bpsurface);
+  border: 1px solid var(--bpedge);
   border-radius: 12px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(6px);
@@ -301,15 +301,15 @@
   font-size: 0.85rem;
   line-height: 1;
   color: var(--bptext);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(220, 235, 245, 0.16);
+  background: var(--bp-wash);
+  border: 1px solid var(--bpedge);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .wc__zoom-btn:hover:not(:disabled) {
-  border-color: rgba(220, 235, 245, 0.34);
-  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--bp-edge-hi);
+  background: var(--bp-wash-hi);
 }
 
 /* Nothing to undo / redo: still readable as a control, plainly not offered. */
@@ -320,7 +320,7 @@
 
 /* Active toggle state (snap-to-grid magnet). */
 .wc__zoom-btn.is-on {
-  color: #7fc4f0;
+  color: var(--bv-link);
   border-color: #3f6f8f;
   background: rgba(63, 111, 143, 0.35);
 }
@@ -340,7 +340,7 @@
   font-weight: 700;
   fill: #fff;
   paint-order: stroke;
-  stroke: rgba(0, 0, 0, 0.72);
+  stroke: var(--bv-outline-soft);
   stroke-width: 2.4px;
   stroke-linejoin: round;
   pointer-events: none;
@@ -351,7 +351,7 @@
   pointer-events: none;
 }
 .wc__volt-pill {
-  stroke: rgba(0, 0, 0, 0.4);
+  stroke: var(--bv-shadow);
   stroke-width: 0.75px;
 }
 
@@ -426,15 +426,15 @@
 }
 .wc__zoom-pct--btn:hover {
   color: var(--bptext);
-  border-color: rgba(220, 235, 245, 0.16);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--bpedge);
+  background: var(--bp-wash);
 }
 
 .wc__zoom-sep {
   width: 1px;
   align-self: stretch;
   margin: 0.1rem 0.15rem;
-  background: rgba(220, 235, 245, 0.16);
+  background: var(--bpedge);
 }
 
 /* Export-image menu (PNG / SVG / PDF) on the zoom toolbar. */
@@ -452,10 +452,10 @@
   flex-direction: column;
   min-width: 8.5rem;
   padding: 0.2rem;
-  background: rgba(12, 20, 28, 0.96);
-  border: 1px solid rgba(220, 235, 245, 0.16);
+  background: var(--bp-menu);
+  border: 1px solid var(--bpedge);
   border-radius: 10px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 18px var(--bv-shadow);
   backdrop-filter: blur(6px);
 }
 
@@ -479,13 +479,13 @@
 .wc__export-sep {
   height: 1px;
   margin: 0.2rem 0.1rem;
-  background: rgba(220, 235, 245, 0.16);
+  background: var(--bpedge);
 }
 
 /* Selected-part ring + mini-toolbar (#176). */
 .wc__sel-ring {
   fill: none;
-  stroke: #4ea1ff;
+  stroke: var(--bv-select);
   stroke-width: 1.5;
   stroke-dasharray: 5 3;
   pointer-events: none;
@@ -538,10 +538,10 @@
   align-items: center;
   gap: 0.2rem;
   padding: 0.22rem 0.3rem;
-  background: rgba(12, 20, 28, 0.94);
-  border: 1px solid rgba(220, 235, 245, 0.16);
+  background: var(--bp-menu);
+  border: 1px solid var(--bpedge);
   border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 12px var(--bv-shadow);
   backdrop-filter: blur(6px);
   z-index: 9; /* above the floating browser (8) so a selected part's toolbar shows */
 }
@@ -557,15 +557,15 @@
   width: 1.6rem;
   height: 1.6rem;
   color: var(--bptext);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(220, 235, 245, 0.16);
+  background: var(--bp-wash);
+  border: 1px solid var(--bpedge);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .wc__parttb-btn:hover {
-  border-color: rgba(220, 235, 245, 0.34);
-  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--bp-edge-hi);
+  background: var(--bp-wash-hi);
 }
 
 .wc__parttb-btn--danger:hover {
@@ -582,9 +582,9 @@
   height: 1.6rem;
   padding: 0 0.4rem;
   font-size: 0.6rem;
-  color: #b7bcc4;
-  background: #26282d;
-  border: 1px solid #3a3d44;
+  color: var(--bv-muted);
+  background: var(--bv-raised);
+  border: 1px solid var(--bv-edge);
   border-radius: 6px;
   white-space: nowrap;
 }
@@ -594,18 +594,18 @@
   gap: 0.2rem;
   height: 1.6rem;
   padding: 0 0.2rem 0 0.35rem;
-  color: #d6dade;
-  background: #26282d;
-  border: 1px solid #3a3d44;
+  color: var(--bv-ink2);
+  background: var(--bv-raised);
+  border: 1px solid var(--bv-edge);
   border-radius: 6px;
 }
 .wc__parttb-select {
   max-width: 8rem;
   font-family: var(--font-mono);
   font-size: 0.62rem;
-  color: #d6dade;
-  background: #1c1e22;
-  border: 1px solid #3a3d44;
+  color: var(--bv-ink2);
+  background: var(--bv-key);
+  border: 1px solid var(--bv-edge);
   border-radius: 4px;
   padding: 0.1rem 0.2rem;
   cursor: pointer;
@@ -615,9 +615,9 @@
   width: 9rem;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: #e9edf1;
-  background: #1a1c20;
-  border: 1px solid #3a3d44;
+  color: var(--bv-ink);
+  background: var(--bv-well);
+  border: 1px solid var(--bv-edge);
   border-radius: 6px;
   padding: 0.24rem 0.4rem;
 }
@@ -627,7 +627,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-weight: 700;
-  fill: #e9edf1;
+  fill: var(--bv-ink);
 }
 
 /* Combine view: a small label naming what the user's code does on a board pad. */
@@ -636,13 +636,13 @@
   font-size: 9px;
   font-weight: 600;
   paint-order: stroke;
-  stroke: #0c0f12;
+  stroke: var(--bv-outline);
   stroke-width: 2.5px;
 }
 
 /* Placeholder for a placed part whose library isn't installed. */
 .wc__missing {
-  fill: #1c2128;
+  fill: var(--bv-body);
   stroke: #6a6f78;
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
@@ -651,7 +651,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-weight: 700;
-  fill: #cfd6dd;
+  fill: var(--bv-ink-cool);
   text-anchor: middle;
 }
 .wc__missing-sub {
@@ -663,7 +663,7 @@
 
 /* Pin dots, coloured by net. */
 .wc__dot {
-  stroke: #0c0f12;
+  stroke: var(--bv-outline);
   stroke-width: 1;
   cursor: crosshair;
 }
@@ -740,10 +740,10 @@
   width: 14rem;
   max-height: calc(100% - 20px);
   overflow: auto;
-  background: rgba(12, 20, 28, 0.82);
-  border: 1px solid rgba(220, 235, 245, 0.16);
+  background: var(--bpsurface);
+  border: 1px solid var(--bpedge);
   border-radius: 12px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 18px var(--bv-shadow);
   backdrop-filter: blur(6px);
 }
 
@@ -752,7 +752,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.35rem 0.5rem;
-  border-bottom: 1px solid rgba(220, 235, 245, 0.12);
+  border-bottom: 1px solid var(--bp-rule);
 }
 
 .wc__browser-title {
@@ -788,16 +788,16 @@
   height: 1.8rem;
   font-size: 0.85rem;
   color: var(--bptext);
-  background: rgba(12, 20, 28, 0.82);
-  border: 1px solid rgba(220, 235, 245, 0.16);
+  background: var(--bpsurface);
+  border: 1px solid var(--bpedge);
   border-radius: 10px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 18px var(--bv-shadow);
   backdrop-filter: blur(6px);
   cursor: pointer;
 }
 
 .wc__browser-tab:hover {
-  border-color: rgba(220, 235, 245, 0.34);
+  border-color: var(--bp-edge-hi);
 }
 
 /* The slot the SHARED hierarchy panel sits in (#718). The panel styles itself
@@ -851,14 +851,14 @@
 
 .wc__project-name:hover,
 .wc__project-desc:hover {
-  border-color: rgba(220, 235, 245, 0.16);
+  border-color: var(--bpedge);
 }
 
 .wc__project-name:focus,
 .wc__project-desc:focus {
   outline: none;
-  border-color: rgba(220, 235, 245, 0.34);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--bp-edge-hi);
+  background: var(--bp-wash);
 }
 
 .wc__project-name::placeholder,

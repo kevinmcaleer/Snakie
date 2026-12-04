@@ -90,6 +90,36 @@
   --ins-shadow: rgba(0, 0, 0, 0.4);
   --ins-shadow-deep: rgba(0, 0, 0, 0.5);
   --ins-scrim: rgba(6, 9, 11, 0.7);
+  /* Board view chrome: the cool dark island around the Electronics mat, the
+     part editor canvas and the mini board (#1377, #1275). Fixed in both skins. */
+  --bv-well: #1a1c20; /* deepest: pressed toggles, wells */
+  --bv-key: #1c1e22; /* key faces */
+  --bv-raised: #26282d; /* buttons and chips on the island */
+  --bv-line: #2c2e33; /* hairline */
+  --bv-edge: #3a3d44; /* control edge */
+  --bv-dim: #565b63; /* idle ink, disabled-looking glyphs that stay live */
+  --bv-muted: #aeb4bd; /* secondary ink */
+  --bv-ink2: #d6dade; /* body ink */
+  --bv-ink: #e9edf1; /* brightest ink */
+  --bv-ink-cool: #cfd6dd; /* pin labels */
+  --bv-link: #7fc4f0; /* blue text action on the mat */
+  --bv-select: #4ea1ff; /* selection outline */
+  --bv-outline: #0c0f12; /* dark outline around a glyph */
+  --bv-outline-soft: rgba(0, 0, 0, 0.72);
+  --bv-body: #1c2128; /* part bodies drawn on the mat */
+  --bv-body-hi: #2c333c;
+  --bv-shadow: rgba(0, 0, 0, 0.35);
+  /* Blueprint mat chrome, alongside --bpsurface / --bpedge. */
+  --bp-edge-hi: rgba(220, 235, 245, 0.34); /* hovered edge */
+  --bp-rule: rgba(220, 235, 245, 0.12); /* divider inside a mat panel */
+  --bp-menu: rgba(12, 20, 28, 0.96); /* menus floating on the mat */
+  --bp-wash: rgba(255, 255, 255, 0.08); /* button fill on the mat */
+  --bp-wash-hi: rgba(255, 255, 255, 0.14); /* hovered button fill */
+  --bp-on: #2f5f8c; /* a toggle that is on, on the mat */
+  /* Data views (Data view, column panel): column types and histogram bars. */
+  --data-num: var(--num);
+  --data-bar: #4f8fbf;
+  --data-bar-hi: #5fa8dc;
   --block-parts: #c63923;
   --block-hardware: #d99541;
   --block-wait: #766d15;
@@ -332,6 +362,7 @@
   --num: #7fc4e0;
   --com: #6f7a63;
   --ident: #cdd4cb;
+  --data-time: #b58aef; /* timestamp columns */
   /* misc */
   --glass: rgba(18, 22, 15, 0.74);
   --pillinset: rgba(255, 255, 255, 0.08);
@@ -386,6 +417,7 @@
   --num: #2f6f8f;
   --com: #a39877;
   --ident: #3a362a;
+  --data-time: #6b3fb8;
   /* misc */
   --glass: rgba(255, 255, 255, 0.78);
   --pillinset: rgba(255, 255, 255, 0.6);

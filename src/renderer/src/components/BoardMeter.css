@@ -29,7 +29,7 @@
   font-weight: 600;
   color: #d6f5e6;
   background: #18251e;
-  border: 1px solid rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--bv-shadow);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -44,7 +44,7 @@
   padding: 0.28rem 0.5rem;
   border-radius: 7px;
   background: #18251e;
-  border: 1px solid rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--bv-shadow);
   opacity: 0.5;
 }
 .wc-meter__current.is-live {

@@ -39,7 +39,7 @@
   overflow: hidden;
 }
 .dcp__card.is-expanded {
-  border-color: #3f6f8f;
+  border-color: var(--sel-ring);
 }
 
 .dcp__card-head {
@@ -83,19 +83,19 @@
   color: var(--text-muted);
 }
 .dcp__card-type--number {
-  color: #7fc4f0;
+  color: var(--data-num);
 }
 .dcp__card-type--timestamp {
-  color: #b58aef;
+  color: var(--data-time);
 }
 .dcp__card-type--string {
-  color: #8b919b;
+  color: var(--txt3);
 }
 
 .dcp__card-gap {
   flex: 0 0 auto;
   font-size: 0.54rem;
-  color: #e0a44a;
+  color: var(--warn);
 }
 
 /* --- Body ------------------------------------------------------------------ */
@@ -125,11 +125,11 @@
 .dcp__bar {
   flex: 1 1 auto;
   min-height: 1px;
-  background: #4f8fbf;
+  background: var(--data-bar);
   border-radius: 1px 1px 0 0;
 }
 .is-expanded .dcp__bar {
-  background: #5fa8dc;
+  background: var(--data-bar-hi);
 }
 
 .dcp__range {
@@ -139,7 +139,7 @@
   color: var(--text-muted);
 }
 .dcp__range-mid {
-  color: #7fc4f0;
+  color: var(--data-num);
 }
 
 .dcp__stats {

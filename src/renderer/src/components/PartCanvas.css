@@ -35,7 +35,7 @@
   background: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 12px var(--bv-shadow);
 }
 
 .pcv__zoom-btn {
@@ -82,7 +82,7 @@
 /* Multi-select rings + rubber-band marquee. */
 .pcv__sel-ring {
   fill: none;
-  stroke: #4ea1ff;
+  stroke: var(--bv-select);
   stroke-width: 2;
   pointer-events: none;
 }
@@ -98,7 +98,7 @@
 }
 .pcv__marquee {
   fill: rgba(78, 161, 255, 0.12);
-  stroke: #4ea1ff;
+  stroke: var(--bv-select);
   stroke-width: 1;
   stroke-dasharray: 4 3;
   pointer-events: none;
@@ -133,7 +133,7 @@
   background: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 12px var(--bv-shadow);
   z-index: 5;
 }
 
@@ -197,7 +197,7 @@
   background: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 12px var(--bv-shadow);
   pointer-events: none;
   user-select: none;
   z-index: 5;
@@ -236,9 +236,9 @@
   gap: 0.2rem;
   padding: 0.22rem 0.3rem;
   background: rgba(20, 22, 26, 0.94);
-  border: 1px solid #2c2e33;
+  border: 1px solid var(--bv-line);
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 12px var(--bv-shadow);
   z-index: 6;
 }
 
@@ -247,14 +247,14 @@
   height: 1.6rem;
   padding: 0 0.4rem;
   color: #eceef1;
-  background: #26282d;
-  border: 1px solid #3a3d44;
+  background: var(--bv-raised);
+  border: 1px solid var(--bv-edge);
   border-radius: 6px;
   font-size: 0.78rem;
 }
 .pcv__ctb-input:focus {
   outline: none;
-  border-color: #565b63;
+  border-color: var(--bv-dim);
 }
 
 .pcv__ctb-btn {
@@ -263,15 +263,15 @@
   justify-content: center;
   width: 1.6rem;
   height: 1.6rem;
-  color: #d6dade;
-  background: #26282d;
-  border: 1px solid #3a3d44;
+  color: var(--bv-ink2);
+  background: var(--bv-raised);
+  border: 1px solid var(--bv-edge);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .pcv__ctb-btn:hover {
-  border-color: #565b63;
+  border-color: var(--bv-dim);
 }
 
 /* Disabled mini-toolbar button (e.g. "Paste style" with an empty/mismatched
@@ -282,7 +282,7 @@
 }
 
 .pcv__ctb-btn:disabled:hover {
-  border-color: #3a3d44;
+  border-color: var(--bv-edge);
 }
 
 .pcv__ctb-btn--danger:hover {
@@ -309,7 +309,7 @@
   border-radius: 6px;
   overflow: hidden;
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px var(--bp-wash-hi);
 }
 
 .pcv__ctb-fill {
@@ -337,7 +337,7 @@
 .pcv__ctb-swatch:hover {
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-    0 0 0 2px #565b63;
+    0 0 0 2px var(--bv-dim);
 }
 
 .pcv__ctb-well input[type='color'],
@@ -369,7 +369,7 @@
   width: 12rem;
   padding: 0.45rem;
   background: rgba(20, 22, 26, 0.97);
-  border: 1px solid #2c2e33;
+  border: 1px solid var(--bv-line);
   border-radius: 8px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
@@ -380,7 +380,7 @@
   gap: 0.4rem;
   font-family: var(--font-mono);
   font-size: 0.66rem;
-  color: #aeb4bd;
+  color: var(--bv-muted);
 }
 
 .pcv__ctb-row span {
@@ -396,9 +396,9 @@
   flex: 0 0 2.6rem;
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: #e9edf1;
-  background: #1a1c20;
-  border: 1px solid #3a3d44;
+  color: var(--bv-ink);
+  background: var(--bv-well);
+  border: 1px solid var(--bv-edge);
   border-radius: 4px;
   padding: 0.1rem 0.25rem;
 }
@@ -412,9 +412,9 @@
   font-size: 0.72rem;
   line-height: 1.3;
   text-align: center;
-  color: #e9edf1;
+  color: var(--bv-ink);
   background: rgba(20, 22, 26, 0.96);
-  border: 1px solid #4ea1ff;
+  border: 1px solid var(--bv-select);
   border-radius: 4px;
   padding: 0.15rem 0.25rem;
   resize: none;
@@ -442,15 +442,15 @@
   padding: 0 0.3rem;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: #d6dade;
-  background: #26282d;
-  border: 1px solid #3a3d44;
+  color: var(--bv-ink2);
+  background: var(--bv-raised);
+  border: 1px solid var(--bv-edge);
   border-radius: 4px;
   cursor: pointer;
 }
 
 .pcv__ctb-tbtn:hover {
-  border-color: #565b63;
+  border-color: var(--bv-dim);
 }
 
 .pcv__ctb-tbtn.is-active {
@@ -463,7 +463,7 @@
   width: 1px;
   align-self: stretch;
   margin: 0.1rem 0.1rem;
-  background: #3a3d44;
+  background: var(--bv-edge);
 }
 
 .pcv__svg--interactive {
@@ -479,7 +479,7 @@
 .pcv__strip-count {
   font-family: var(--font-mono);
   paint-order: stroke;
-  stroke: rgba(0, 0, 0, 0.72);
+  stroke: var(--bv-outline-soft);
   stroke-width: 3px;
   stroke-linejoin: round;
 }
@@ -501,7 +501,7 @@
   font-size: var(--fs-xs);
   /* Node-graph style: light grey silk text on a transparent background, sitting in
      the margin just outside the board edge. */
-  fill: #cfd6dd;
+  fill: var(--bv-ink-cool);
 }
 
 /* The pad under the pointer, in the reading views (#934).
@@ -578,7 +578,7 @@
 .pcv__feat-label {
   font-family: var(--font-mono);
   font-size: 10px;
-  fill: #cfd6dd;
+  fill: var(--bv-ink-cool);
   text-anchor: middle;
   dominant-baseline: middle;
 }

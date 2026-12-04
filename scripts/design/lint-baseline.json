@@ -1,7 +1,7 @@
 {
   "note": "Counts may only go down. See scripts/design/lint-design.mjs.",
   "totals": {
-    "colors": 1044,
+    "colors": 884,
     "fontSizes": 966,
     "fontFamily": 43,
     "spacing": 2275
@@ -62,13 +62,13 @@
       "spacing": 17
     },
     "src/renderer/src/components/BoardFinder.css": {
-      "colors": 37,
+      "colors": 36,
       "fontSizes": 18,
       "fontFamily": 0,
       "spacing": 45
     },
     "src/renderer/src/components/BoardGraph.css": {
-      "colors": 21,
+      "colors": 18,
       "fontSizes": 20,
       "fontFamily": 0,
       "spacing": 35
@@ -80,7 +80,7 @@
       "spacing": 9
     },
     "src/renderer/src/components/BoardMeter.css": {
-      "colors": 12,
+      "colors": 10,
       "fontSizes": 5,
       "fontFamily": 0,
       "spacing": 6
@@ -158,7 +158,7 @@
       "spacing": 155
     },
     "src/renderer/src/components/DataColumnPanel.css": {
-      "colors": 10,
+      "colors": 2,
       "fontSizes": 11,
       "fontFamily": 0,
       "spacing": 15
@@ -170,7 +170,7 @@
       "spacing": 15
     },
     "src/renderer/src/components/DataView.css": {
-      "colors": 17,
+      "colors": 8,
       "fontSizes": 11,
       "fontFamily": 0,
       "spacing": 13
@@ -344,7 +344,7 @@
       "spacing": 14
     },
     "src/renderer/src/components/MiniBoardView.css": {
-      "colors": 39,
+      "colors": 18,
       "fontSizes": 5,
       "fontFamily": 0,
       "spacing": 10
@@ -404,7 +404,7 @@
       "spacing": 38
     },
     "src/renderer/src/components/PartCanvas.css": {
-      "colors": 53,
+      "colors": 21,
       "fontSizes": 15,
       "fontFamily": 0,
       "spacing": 26
@@ -434,7 +434,7 @@
       "spacing": 13
     },
     "src/renderer/src/components/PartHelpDrawer.css": {
-      "colors": 18,
+      "colors": 0,
       "fontSizes": 6,
       "fontFamily": 0,
       "spacing": 13
@@ -602,7 +602,7 @@
       "spacing": 7
     },
     "src/renderer/src/components/RobotView.css": {
-      "colors": 21,
+      "colors": 19,
       "fontSizes": 11,
       "fontFamily": 0,
       "spacing": 24
@@ -758,7 +758,7 @@
       "spacing": 14
     },
     "src/renderer/src/components/WiringCanvas.css": {
-      "colors": 124,
+      "colors": 60,
       "fontSizes": 28,
       "fontFamily": 1,
       "spacing": 51
