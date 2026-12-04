@@ -465,6 +465,46 @@ export function PartCanvas({
   const svgRef = useRef<SVGSVGElement>(null)
   const dragRef = useRef<Drag | null>(null)
   const [view, setView] = useState({ tx: 0, ty: 0, scale: 1 })
+  const viewRef = useRef(view)
+  viewRef.current = view
+  // The zoom buttons glide to their new view; pinch, scroll and drag stay
+  // direct (and stop a glide that's under way).
+  const animRef = useRef<number | null>(null)
+  const stopGlide = (): void => {
+    if (animRef.current != null) cancelAnimationFrame(animRef.current)
+    animRef.current = null
+  }
+  useEffect(() => stopGlide, [])
+  const animateView = (to: { tx: number; ty: number; scale: number }): void => {
+    stopGlide()
+    const from = viewRef.current
+    const still =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (still || typeof requestAnimationFrame !== 'function') return setView(to)
+    // Glide the board point at the canvas centre and the scale (geometrically,
+    // so each step feels the same size), rather than tx/ty, which would swing.
+    const cx = VIEW_W / 2
+    const cy = VIEW_H / 2
+    const w0 = { x: (cx - from.tx) / from.scale, y: (cy - from.ty) / from.scale }
+    const w1 = { x: (cx - to.tx) / to.scale, y: (cy - to.ty) / to.scale }
+    const start = performance.now()
+    const DURATION = 220
+    const step = (now: number): void => {
+      // A frame's timestamp can be from just before the click: never go backwards.
+      const t = Math.min(1, Math.max(0, (now - start) / DURATION))
+      const e = 1 - Math.pow(1 - t, 3) // ease out
+      if (t >= 1) {
+        animRef.current = null
+        return setView(to)
+      }
+      const scale = from.scale * Math.pow(to.scale / from.scale, e)
+      const wx = w0.x + (w1.x - w0.x) * e
+      const wy = w0.y + (w1.y - w0.y) * e
+      setView({ scale, tx: cx - wx * scale, ty: cy - wy * scale })
+      animRef.current = requestAnimationFrame(step)
+    }
+    animRef.current = requestAnimationFrame(step)
+  }
   // Ctrl/Cmd held = "grid mode": show the selected pin's 2.54mm row/column and let
   // a drag from it lay pins (anchor locked). Without it, a pin drag just moves it.
   const [gridKey, setGridKey] = useState(false)
@@ -504,7 +544,10 @@ export function PartCanvas({
   const maskId = `pcb-holes-${uid}`
 
   useEffect(() => {
-    if (resetSignal !== undefined) setView({ tx: 0, ty: 0, scale: 1 })
+    if (resetSignal === undefined) return
+    if (animRef.current != null) cancelAnimationFrame(animRef.current)
+    animRef.current = null
+    setView({ tx: 0, ty: 0, scale: 1 })
   }, [resetSignal])
 
   const box = fitBox(boardAspect(part))
@@ -2349,6 +2392,7 @@ export function PartCanvas({
     const { nx, ny } = toNorm(e)
 
     if (tool === 'move') {
+      stopGlide()
       dragRef.current = { kind: 'pan', sel: null, startNX: nx, startNY: ny, ox: 0, oy: 0, panX: e.clientX, panY: e.clientY, panTX: view.tx, panTY: view.ty }
       return
     }
@@ -3137,6 +3181,7 @@ export function PartCanvas({
   const wheelRef = useRef<(e: globalThis.WheelEvent) => void>(() => {})
   wheelRef.current = (e) => {
     if (!viewable) return
+    stopGlide()
     if (!e.ctrlKey && !e.metaKey) {
       // A plain two-finger drag / wheel scroll PANS the canvas, like the pan tool.
       // On a read-only page it only does that once you've zoomed in, so scrolling
@@ -3172,6 +3217,7 @@ export function PartCanvas({
     return { dist: Math.hypot(a.x - b.x, a.y - b.y), midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2 }
   }
   const readerPointerDown = (e: ReactPointerEvent<SVGSVGElement>): void => {
+    stopGlide()
     if (e.pointerType === 'touch') {
       touchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
       const pair = touchPair()
@@ -3205,15 +3251,15 @@ export function PartCanvas({
   }
 
   /** Zoom by a factor about the canvas centre (the zoom buttons). */
-  const zoomBy = (factor: number): void =>
-    setView((v) => {
-      const scale = clampZoom(v.scale * factor)
-      const cx = VIEW_W / 2
-      const cy = VIEW_H / 2
-      const wx = (cx - v.tx) / v.scale
-      const wy = (cy - v.ty) / v.scale
-      return { scale, tx: cx - wx * scale, ty: cy - wy * scale }
-    })
+  const zoomBy = (factor: number): void => {
+    const v = viewRef.current
+    const scale = clampZoom(v.scale * factor)
+    const cx = VIEW_W / 2
+    const cy = VIEW_H / 2
+    const wx = (cx - v.tx) / v.scale
+    const wy = (cy - v.ty) / v.scale
+    animateView({ scale, tx: cx - wx * scale, ty: cy - wy * scale })
+  }
 
   // --- board outline path ---------------------------------------------------
   const usePolygon = part.shape?.kind === 'polygon' && (part.polygon?.length ?? 0) >= 3
@@ -4775,7 +4821,7 @@ export function PartCanvas({
           <button
             type="button"
             className="pcv__zoom-btn"
-            onClick={() => setView({ tx: 0, ty: 0, scale: 1 })}
+            onClick={() => animateView({ tx: 0, ty: 0, scale: 1 })}
             title="Zoom to fit"
             aria-label="Zoom to fit"
           >
