@@ -1,0 +1,1 @@
+- **Lesson editor: one flowing page, with a / menu and an Add button for code, quizzes, teacher notes, challenges and new steps.** 
