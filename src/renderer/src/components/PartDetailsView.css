@@ -321,14 +321,14 @@ button.pdt__select {
 
 .pdt__spec dt {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--txt3);
 }
 
 .pdt__spec dd {
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
   text-align: right;
@@ -358,7 +358,7 @@ button.pdt__select {
 
 .pdt__code {
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   padding: 1px 6px;
   color: var(--text);
   background: var(--panel2);
@@ -383,7 +383,7 @@ button.pdt__select {
 }
 
 .pdt__driver-name {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
   overflow-wrap: anywhere;
@@ -393,7 +393,7 @@ button.pdt__select {
 .pdt__driver-how {
   justify-self: end;
   padding: 1px 8px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--txt2);
   background: var(--panel2);
@@ -424,18 +424,18 @@ button.pdt__select {
 }
 
 .pdt__work-name {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
 }
 
 .pdt__work-unlocks {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--txt2);
 }
 
 .pdt__link {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--green);
   text-decoration: none;

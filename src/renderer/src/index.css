@@ -686,7 +686,7 @@ body {
    * crisp READABLE monospace. The retro pixel font is applied to chrome only
    * (see the .pixel-chrome rule below). */
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.5;
   background: var(--bg);
   color: var(--text);
@@ -824,7 +824,7 @@ body {
 
 .btn--lg {
   padding: 0.6rem 1.1rem;
-  font-size: 1rem;
+  font-size: var(--fs-xl);
 }
 
 .btn--sm {
@@ -1327,7 +1327,7 @@ body {
 .localtree__error,
 .tree-error {
   color: var(--danger-ink);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   padding: 0.25rem 0.6rem;
   word-break: break-word;
 }
@@ -1377,7 +1377,7 @@ body {
 
 .devicetree__error {
   color: var(--danger-ink);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   padding: 0.25rem 0.6rem;
   word-break: break-word;
 }
@@ -1839,7 +1839,7 @@ body {
 }
 
 .activitybar__item-icon {
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   line-height: 1;
 }
 

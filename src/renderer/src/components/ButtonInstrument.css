@@ -47,7 +47,7 @@
 }
 
 .btnpanel__empty-text {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -107,7 +107,7 @@
 }
 
 .btnpanel__name {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--ins-ink-cool);
   overflow: hidden;
@@ -136,7 +136,7 @@
 }
 
 .btnpanel__edges-num {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: color-mix(in srgb, var(--accent) 75%, var(--ins-ink-cool));
 }
@@ -175,7 +175,7 @@
 }
 
 .btnpanel__cell-val {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: color-mix(in srgb, var(--accent) 70%, var(--ins-muted));
   max-width: 100%;

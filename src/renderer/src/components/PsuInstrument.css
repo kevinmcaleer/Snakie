@@ -62,7 +62,7 @@
   text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .psu__seg-unit {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 800;
   color: color-mix(in srgb, var(--accent) 65%, var(--ins-muted));
   padding-bottom: 3px;
@@ -118,7 +118,7 @@
   min-width: 0;
 }
 .psu__slider-val {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: color-mix(in srgb, var(--accent) 70%, #c7cbd1);
   min-width: 58px;
@@ -133,7 +133,7 @@
   height: 32px;
   margin-top: 2px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--ins-muted);
@@ -182,7 +182,7 @@
   color: var(--ins-faint);
 }
 .psu__cell-val {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: color-mix(in srgb, var(--accent) 70%, var(--ins-muted));
   max-width: 100%;

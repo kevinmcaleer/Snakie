@@ -49,13 +49,13 @@
 .potmeter__num {
   fill: #211c14;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 .potmeter__unit {
   fill: #6a1b1b;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 .potmeter__mark {

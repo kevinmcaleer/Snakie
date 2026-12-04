@@ -71,7 +71,7 @@
 
 .welcome__md code {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--bg-sunken);
@@ -109,7 +109,7 @@
 }
 
 .welcome__md blockquote p:last-child:not(:has(.action-link)) {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--txt3);
 }
 
@@ -229,7 +229,7 @@
   column-gap: 12px;
   align-items: start;
   padding: 9px 0;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.45;
   color: var(--txt3);
   border-bottom: 1px solid var(--line);
@@ -268,7 +268,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px 12px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--txt3);
 }
 

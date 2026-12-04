@@ -307,7 +307,7 @@
 
 .imu__cell-val {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: color-mix(in srgb, var(--accent) 72%, var(--ins-ink-cool));
@@ -394,7 +394,7 @@
 
 .imu__compass-hdg {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: color-mix(in srgb, var(--accent) 72%, var(--ins-ink-cool));
@@ -403,7 +403,7 @@
 
 .imu__compass-card {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--ins-ink-cool);
 }

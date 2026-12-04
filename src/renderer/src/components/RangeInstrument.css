@@ -95,7 +95,7 @@
   letter-spacing: -0.01em;
 }
 .range__big-unit {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -150,7 +150,7 @@
   background: var(--ins-raised);
   color: #d7dbe0;
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .range__input {
@@ -178,7 +178,7 @@
   background: transparent;
   color: var(--ins-muted);
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.05em;
   cursor: pointer;
@@ -283,7 +283,7 @@
 }
 .range__prompt-msg {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--ins-ink-cool);
 }
 .range__prompt-actions {

@@ -238,7 +238,7 @@
 
 .mini-board__mcu {
   font-family: var(--font-mono), monospace;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   fill: #b9bdc6;
 }
@@ -253,7 +253,7 @@
 
 .mini-board__label {
   font-family: var(--font-mono), monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   fill: #cfe8d4;
 }
 
@@ -348,7 +348,7 @@
   margin: 0;
   padding: 0.25rem 0.6rem;
   font-family: var(--font-ui);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text);
   background: var(--card);

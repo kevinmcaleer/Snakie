@@ -23,7 +23,7 @@
 
 .instr-req__title {
   font-family: 'Space Grotesk', system-ui, sans-serif;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: 0.01em;
   color: #e7ebf0;
@@ -64,7 +64,7 @@
   background: transparent;
   color: var(--req-accent, #cdd2d8);
   font-family: 'Space Grotesk', system-ui, sans-serif;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }

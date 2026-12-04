@@ -225,7 +225,7 @@
 .spred__used-again {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   line-height: 1;
   color: var(--text-muted);
   background: transparent;

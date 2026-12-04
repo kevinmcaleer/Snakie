@@ -89,7 +89,7 @@
 }
 .erc__badge-count--ok {
   color: var(--erc-ok);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 /* --- issues panel (floats under the header, right side) --- */
@@ -131,7 +131,7 @@
   width: 22px;
   height: 22px;
   padding: 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--txt3);
   background: transparent;
   border: none;
@@ -181,7 +181,7 @@
   width: 18px;
   height: 18px;
   margin-top: 1px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 900;
   color: #10120f;
   border-radius: 50%;
@@ -201,7 +201,7 @@
 }
 .erc__row-title {
   font-family: var(--font-ui), inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 800;
   color: var(--head);
 }
@@ -212,7 +212,7 @@
 }
 .erc__row-why {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   line-height: 1.45;
   color: var(--txt3);
 }
@@ -226,12 +226,12 @@
   align-items: center;
   gap: 8px;
   padding: 18px 14px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--txt3);
 }
 .erc__empty-tick {
   color: var(--erc-ok);
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 900;
 }
 

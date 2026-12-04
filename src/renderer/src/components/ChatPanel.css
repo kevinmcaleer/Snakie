@@ -81,7 +81,7 @@
 }
 .chat__setup-title {
   margin:  0 0 4px;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 .chat__setup .settings-section {
@@ -184,7 +184,7 @@
 
 .chat__sent {
   align-self: flex-end;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--err-card-muted2);
   border: 1px solid var(--err-card-line);
   border-radius: 999px;
@@ -326,7 +326,7 @@
   font-size: inherit;
 }
 .shell[data-size='phone'] .chat__input {
-  font-size: 16px;
+  font-size: var(--fs-xl);
 }
 .chat__input::placeholder {
   color: var(--err-card-muted);

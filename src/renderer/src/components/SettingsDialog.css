@@ -41,7 +41,7 @@
 
 .settings-dialog__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 

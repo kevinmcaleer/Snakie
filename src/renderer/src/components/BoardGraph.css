@@ -84,7 +84,7 @@
 
 .boardgraph__viewtab {
   font-family: var(--font-ui), inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--txt3);
   background: transparent;
@@ -125,7 +125,7 @@
 
 .boardgraph__title {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--txt2);
@@ -158,7 +158,7 @@
   background: var(--card);
   border: 1px solid var(--shellbd);
   font-family: var(--font-ui), inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--head);
   white-space: nowrap;
   cursor: pointer;
@@ -176,7 +176,7 @@
 
 .boardgraph__picker-caret {
   color: var(--txt4);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   line-height: 1;
 }
 
@@ -280,7 +280,7 @@
 
 .boardgraph__chip {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--txt4);
   letter-spacing: 0.05em;
   white-space: nowrap;
@@ -312,7 +312,7 @@
   background: none;
   font: inherit;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   cursor: pointer;
   color: var(--success);
@@ -502,7 +502,7 @@
 .boardgraph__dock-toggle {
   width: 22px;
   height: 22px;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   line-height: 1;
   color: var(--txt3);
   background: transparent;
@@ -583,17 +583,17 @@
 
 .boardgraph__svg-label {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .boardgraph__svg-pad-text text {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .boardgraph__svg-mcu {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
 }
 
@@ -671,7 +671,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--txt4);
   flex: 0 0 auto;
@@ -811,7 +811,7 @@
 /* The 100%↔fit toggle shows a number/percent, so it's a wider pill. */
 .boardgraph__vbtn--pct {
   min-width: 48px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -833,13 +833,13 @@
 .boardgraph__vbtn--export {
   gap: 5px;
   padding: 0 8px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
 .boardgraph__export-fmt {
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 /* The native <select> sits invisibly over the right edge of the export key so a
@@ -894,7 +894,7 @@
 
 .boardgraph__pins-head span:first-child {
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--txt3);
@@ -903,14 +903,14 @@
 .boardgraph__pins-file {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--txt4);
 }
 
 .boardgraph__pins-empty {
   margin: 0;
   padding: 16px 24px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--txt4);
 }
 
@@ -942,7 +942,7 @@
 
 .boardgraph__pins-type {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--txt2);
   margin-left: 14px;
@@ -951,7 +951,7 @@
 
 .boardgraph__pins-num {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--txt3);
   min-width: 48px;
 }

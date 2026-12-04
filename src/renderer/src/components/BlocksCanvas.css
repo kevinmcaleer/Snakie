@@ -135,7 +135,7 @@
 
 .blocks-peek__label {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -155,7 +155,7 @@
   background: var(--editor);
   color: var(--head);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 .blocks-unreadable p {
@@ -177,12 +177,12 @@
 
 .blocks-unreadable__types code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .blocks-unreadable__hint {
   color: var(--txt2);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .blocks-unreadable__actions {
@@ -319,7 +319,7 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
   color: var(--txt2);
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
   user-select: none;
@@ -451,7 +451,7 @@
   height: 100%;
   color: var(--txt4);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 /* Blockly's own layers (toolbox 70, drag surface 80, the block doctor 60) stay

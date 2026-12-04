@@ -42,7 +42,7 @@
 }
 
 .placeholder__name {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--ph-accent);
@@ -92,7 +92,7 @@
 }
 
 .placeholder__cell-val {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: color-mix(in srgb, var(--ph-accent) 70%, var(--ins-muted));
 }

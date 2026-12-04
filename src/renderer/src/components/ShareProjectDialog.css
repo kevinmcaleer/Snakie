@@ -92,7 +92,7 @@
 .share__list {
   margin: 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 .share__mono {

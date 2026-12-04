@@ -57,14 +57,14 @@
 }
 
 .instr__name {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--ins-ink);
 }
 
 /* Source chip: neutral (green is only for things you can press). */
 .instr__source {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--ins-ink2);
   background: var(--ins-sunken);
   border: 1px solid var(--ins-line-strong);
@@ -193,7 +193,7 @@
   flex: none;
 }
 .instr__slot-text {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--ins-phosphor);
   text-shadow: 0 0 5px var(--ins-glow);
@@ -204,7 +204,7 @@
 .instr__slot-caret {
   margin-left: auto;
   color: #5a7a60;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 /* The source dropdown menu. */
@@ -273,7 +273,7 @@
   align-items: center;
   gap: 7px;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   /* Lightened from #5a5f67 — the dock is a fixed near-black island in every
      theme, so the old dark grey was low-contrast (hard to read) in both. */
@@ -299,7 +299,7 @@
 /* Small group caption, sentence case. */
 .instr-dock__group-label {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--ins-ink2);
 }
@@ -363,7 +363,7 @@
   padding: 0 10px;
   border-radius: 6px;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.12s ease;
@@ -397,7 +397,7 @@
   border: 1px solid var(--ins-key-edge);
   color: #dfe3e8;
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .instr-palette__search::placeholder {
   color: var(--ins-rule);
@@ -414,7 +414,7 @@
 .instr-palette__group-label {
   display: block;
   margin-bottom: 4px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--ins-ink2);
 }
@@ -469,7 +469,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: #dfe3e8;
 }
@@ -498,7 +498,7 @@
 .instr-palette__empty {
   margin: 0;
   padding: 8px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--ins-rule);
   text-align: center;
 }
@@ -566,7 +566,7 @@
   background: transparent;
   color: #8fe6b6;
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   cursor: pointer;
 }

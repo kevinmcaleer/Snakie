@@ -42,7 +42,7 @@
   padding: 0 6px 0 12px;
   background: var(--out-bar);
   border-bottom: 1px solid var(--out-line);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 .snk-out__dot {
@@ -160,7 +160,7 @@
   gap: 12px;
   flex: 0 0 44px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   border-bottom: 1px solid var(--out-line);
 }
 

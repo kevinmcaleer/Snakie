@@ -36,7 +36,7 @@
 }
 .rrender__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 .rrender__sub {
@@ -53,7 +53,7 @@
 .rrender__pill {
   flex: 0 0 auto;
   padding: 4px 10px;
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--greentext);
   border-radius: 12px;
@@ -138,7 +138,7 @@
 }
 .rrender__mono {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   color: var(--txt2);
   white-space: nowrap;
 }
@@ -176,7 +176,7 @@
   flex: 1 1 0;
 }
 .rrender__label {
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--txt2);
 }
@@ -221,7 +221,7 @@
 }
 .rrender__note {
   margin: -6px 0 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--txt2);
 }
@@ -327,7 +327,7 @@
   .rrender__sub {
     order: 3;
     flex: 1 1 100%;
-    font-size: 0.75rem;
+    font-size: var(--fs-sm);
   }
   .rrender__pill {
     display: none;

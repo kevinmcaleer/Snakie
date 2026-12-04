@@ -36,7 +36,7 @@
   border: 0;
   background: transparent;
   color: var(--txt2);
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -50,7 +50,7 @@
 }
 .bdlg__body {
   margin: 0 0 14px;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   line-height: 1.5;
   color: var(--txt2);
 }
@@ -65,11 +65,11 @@
 .bdlg__btn {
   min-height: 38px;
   padding: 0 16px;
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 .bdlg__note {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.45;
   color: var(--txt2);
 }
@@ -110,7 +110,7 @@
   margin-bottom: 2px;
 }
 .bdlg__choice-text span {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--txt2);
   line-height: 1.4;
 }
@@ -132,7 +132,7 @@
 .bdlg__tips {
   margin: 8px 0 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.55;
   color: var(--txt2);
 }

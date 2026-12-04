@@ -13,7 +13,7 @@
 .pkgs {
   display: flex;
   flex-direction: column;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--head);
 }
 

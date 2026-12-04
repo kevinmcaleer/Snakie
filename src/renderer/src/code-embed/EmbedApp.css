@@ -45,7 +45,7 @@
 .snk-embed__footer {
   height: 34px;
   border-top: 1px solid var(--shellbd);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--txt3);
 }
 
@@ -63,7 +63,7 @@
   white-space: nowrap;
   font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--head);
 }
 
@@ -72,7 +72,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--goldink);
   background: var(--goldbg);
@@ -136,7 +136,7 @@
   padding: 24px;
   text-align: center;
   color: var(--txt3);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 .snk-embed__message p {
@@ -209,7 +209,7 @@
   background: transparent;
   color: #8fe6b6;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 
@@ -288,7 +288,7 @@
   display: flex;
   min-width: 0;
   background: var(--panel);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .snk-board--side {
@@ -312,7 +312,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -462,7 +462,7 @@
   padding: 0 6px;
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--txt3);
   background: var(--card);
 }
@@ -529,7 +529,7 @@
   border-radius: 6px 6px 0 0;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--txt3);
   cursor: pointer;
 }
@@ -608,7 +608,7 @@
   padding: 6px 12px;
   border-top: 1px solid var(--border);
   background: var(--panel);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 .snk-robot__name {
@@ -645,7 +645,7 @@
   align-items: center;
   gap: 2px 8px;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .snk-robot__joint-name {
@@ -694,7 +694,7 @@
   padding: 0;
   overflow: auto;
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--fs-lg);
   line-height: 24px;
   color: var(--text);
   background: transparent;

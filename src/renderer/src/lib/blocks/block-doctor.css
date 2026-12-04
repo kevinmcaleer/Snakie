@@ -21,7 +21,7 @@
   background: var(--card);
   color: var(--text);
   font-family: var(--font-ui), system-ui, sans-serif;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 
@@ -87,7 +87,7 @@
 .block-doctor__title {
   flex: 1;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -101,7 +101,7 @@
   height: 22px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: var(--fs-xl);
   line-height: 1;
   cursor: pointer;
 }
@@ -128,7 +128,7 @@
   border-radius: 999px;
   padding: 1px 8px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .block-doctor__chip--category {
@@ -199,7 +199,7 @@
   background: var(--goldbg);
   color: var(--goldink);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 

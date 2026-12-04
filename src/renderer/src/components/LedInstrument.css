@@ -93,7 +93,7 @@
 
 .ledpanel__slider-val,
 .ledpanel__color-val {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: color-mix(in srgb, var(--accent) 75%, var(--ins-ink-cool));
   min-width: 48px;

@@ -62,7 +62,7 @@
 
 .transfer__count {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
 }
 
@@ -137,7 +137,7 @@
   border: var(--border-w) solid var(--danger);
   border-radius: var(--radius);
   color: var(--danger-ink);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   word-break: break-word;
 }
 

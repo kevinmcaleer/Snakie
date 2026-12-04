@@ -68,7 +68,7 @@
   height: var(--bm-tap);
   padding: 0 14px;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   letter-spacing: 0;
   color: var(--head);
@@ -114,7 +114,7 @@
 }
 .shell[data-size='phone'] .robotdock--full .robotview__proj {
   top: calc(var(--bm-tap) + 4px);
-  font-size: 16px; /* ≥16px: iOS zooms the page when a smaller control takes focus */
+  font-size: var(--fs-xl); /* ≥16px: iOS zooms the page when a smaller control takes focus */
   /* The desktop version is a 30px sliver showing only the native ▾. At 40px the
      first letter of "Orthographic" pokes out beside it, so draw the chevron
      ourselves and hide the value; the option list is the OS picker. */
@@ -223,13 +223,13 @@
 .shell[data-size='phone'] .robotdock--full .robotbuild__collapse {
   width: var(--bm-tap);
   height: var(--bm-tap);
-  font-size: 1.5rem;
+  font-size: var(--fs-3xl);
   /* ‹ points left (slide the panel away); a sheet goes DOWN. */
   transform: rotate(-90deg);
 }
 .shell[data-size='phone'] .robotdock--full .robotbuild__hint {
   max-width: none;
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
 }
 .shell[data-size='phone'] .robotdock--full .robotbuild__tree {
   gap: 4px;
@@ -321,7 +321,7 @@
 /* 16px inputs: anything smaller makes iOS zoom the whole page on focus. */
 .shell[data-size='phone'] .robotdock--full .robotprops input,
 .shell[data-size='phone'] .robotdock--full .robotprops select {
-  font-size: 16px;
+  font-size: var(--fs-xl);
   min-height: 36px;
   box-sizing: border-box;
 }
@@ -396,7 +396,7 @@
 .shell[data-size='phone'] .robotdock--full .motiondock input[type='number'],
 .shell[data-size='phone'] .robotdock--full .motiondock input[type='text'],
 .shell[data-size='phone'] .robotdock--full .motiondock select {
-  font-size: 16px;
+  font-size: var(--fs-xl);
   min-height: 36px;
   box-sizing: border-box;
 }
@@ -415,7 +415,7 @@
   min-height: 32px;
 }
 .shell[data-size='phone'] .robotdock--full .robottimeline__row-name {
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
 }
 /* A keyframe stays a 13px diamond to look at, with a 40px target to touch. */
 .shell[data-size='phone'] .robotdock--full .robottimeline__key {

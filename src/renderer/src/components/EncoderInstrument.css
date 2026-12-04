@@ -126,7 +126,7 @@
 }
 
 .enc__delta {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--ins-phosphor-dim);
   letter-spacing: 0.04em;
@@ -164,7 +164,7 @@
 
 .enc__cell-val {
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--ins-phosphor);
   text-shadow: 0 0 6px var(--ins-glow-soft);

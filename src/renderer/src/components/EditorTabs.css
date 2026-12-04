@@ -71,7 +71,7 @@
   color: var(--txt3);
   border: none;
   border-right: 1px solid var(--line);
-  font-size: 13px;
+  font-size: var(--fs-md);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -182,7 +182,7 @@
   color: var(--txt2);
   cursor: pointer;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 

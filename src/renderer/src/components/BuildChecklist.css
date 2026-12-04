@@ -31,12 +31,12 @@
 .bcl__head-title {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 800;
 }
 .bcl__count {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -46,7 +46,7 @@
 }
 .bcl__chev {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .bcl__list {
@@ -139,7 +139,7 @@
 .bcl__congrats {
   margin: 0;
   padding: 8px 12px 10px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--success);
 }

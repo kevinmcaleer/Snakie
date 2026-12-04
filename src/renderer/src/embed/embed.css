@@ -4,7 +4,7 @@
 .snakie-embed {
   color: var(--text);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.4;
 }
 .snakie-embed *,

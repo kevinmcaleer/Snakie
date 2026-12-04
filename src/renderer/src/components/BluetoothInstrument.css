@@ -36,7 +36,7 @@
 .bscan__hint {
   margin: auto;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.06em;
   color: color-mix(in srgb, var(--accent) 72%, var(--ins-dim));
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
@@ -81,7 +81,7 @@
 
 .bscan__prompt-msg {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   color: color-mix(in srgb, var(--accent) 78%, var(--ins-ink-cool));
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -178,7 +178,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: color-mix(in srgb, var(--accent) 80%, var(--ins-ink-cool));
   text-shadow: 0 0 5px color-mix(in srgb, var(--accent) 28%, transparent);
@@ -230,7 +230,7 @@
   height: 30px;
   border-radius: 7px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.14em;
   cursor: pointer;
@@ -280,7 +280,7 @@
 }
 
 .bscan__cell-val {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: color-mix(in srgb, var(--accent) 75%, var(--ins-muted));
   white-space: nowrap;

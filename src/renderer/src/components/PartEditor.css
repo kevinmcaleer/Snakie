@@ -694,7 +694,7 @@
   width: 1.5rem;
   height: 1.5rem;
   padding: 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   line-height: 1;
   color: var(--text-muted);
   background: var(--bg-elevated);
@@ -795,13 +795,13 @@
    would be unreadable on the symbol. */
 .sc__pin-label {
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   fill: #eef1f5;
 }
 
 .sc__title {
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   fill: #ffffff;
   text-anchor: middle;

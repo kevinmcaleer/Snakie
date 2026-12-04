@@ -89,7 +89,7 @@
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
   font-weight: 700;
   letter-spacing: 0.1em;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   cursor: pointer;
   flex: none;
 }

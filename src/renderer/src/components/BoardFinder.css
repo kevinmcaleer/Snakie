@@ -142,7 +142,7 @@
 }
 
 .bfind__title {
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 800;
   letter-spacing: 0.01em;
   color: var(--bf-ink);
@@ -151,7 +151,7 @@
 /* What the catalogue is and how old it is — quiet, but it answers "is this
    stale?" without a click. */
 .bfind__meta {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--bf-ink3);
   font-family: var(--font-mono), monospace;
 }
@@ -162,7 +162,7 @@
   height: 32px;
   padding: 0 10px;
   font-family: var(--font-ui), sans-serif;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--bf-ink);
   background: var(--bf-sunk);
   border: 1px solid var(--bf-line);
@@ -182,7 +182,7 @@
 }
 
 .bfind__count {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--bf-ink2);
 }
@@ -232,7 +232,7 @@
 
 .bfind__facet-name {
   margin: 0 0 6px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -247,7 +247,7 @@
 
 .bfind__chip {
   font-family: var(--font-ui), sans-serif;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--bf-ink2);
   background: var(--bf-card);
@@ -278,7 +278,7 @@
   margin-top: 7px;
   padding: 0;
   font-family: var(--font-ui), sans-serif;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--bf-green-ink);
   background: none;
@@ -298,7 +298,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--bf-ink2);
   cursor: pointer;
 }
@@ -309,7 +309,7 @@
 .bfind__clear {
   width: 100%;
   font-family: var(--font-ui), sans-serif;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--bf-ink);
   background: var(--bf-card);
@@ -354,7 +354,7 @@
 .bfind__loading {
   padding: 40px 8px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--bf-ink3);
 }
 
@@ -600,7 +600,7 @@
 }
 
 .bfind__card-name {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   line-height: 1.25;
   color: var(--bf-ink);
@@ -756,7 +756,7 @@
 .bfind__peek-open {
   margin-top: 7px;
   font-family: var(--font-ui), sans-serif;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--bf-ink);
   background: var(--bf-sunk);
@@ -813,7 +813,7 @@
   color: var(--bf-ink3);
 }
 .bfind__det-name {
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 800;
   color: var(--bf-ink);
 }
@@ -821,7 +821,7 @@
 /* The primary action — the Soft Shell gold button, as elsewhere in the app. */
 .bfind__flash {
   font-family: var(--font-ui), sans-serif;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--bf-gold-ink);
   background: var(--bf-gold-grad);
@@ -878,7 +878,7 @@
 
 .bfind__section-name {
   margin: 0 0 8px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -947,7 +947,7 @@
   display: flex;
   align-items: baseline;
   gap: 9px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   padding: 6px 10px;
   background: var(--bf-card);
   border: 1px solid var(--bf-line);
@@ -990,7 +990,7 @@
   gap: 6px;
 }
 .bfind__feats-big .bfind__feat {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 3px 8px;
 }
 
@@ -1065,7 +1065,7 @@
 
 .bfind__code {
   font-family: var(--font-mono), monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--bf-ink);
   background: var(--bf-shell);
   border: 1px solid var(--bf-line);

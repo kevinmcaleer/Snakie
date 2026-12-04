@@ -40,7 +40,7 @@
   background: rgba(128, 128, 128, 0.28);
 }
 .robottool__btn--add {
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   line-height: 1;
 }
 .robottool__btn:disabled {

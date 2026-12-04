@@ -277,7 +277,7 @@
 
 .buzzer__prompt-msg {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--ins-ink-cool);
 }
 
@@ -341,13 +341,13 @@
 
 .buzzer__staff-acc {
   fill: var(--ins-muted);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-family: inherit;
 }
 
 .buzzer__staff-rest {
   fill: var(--ins-dim);
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-family: inherit;
 }
 
@@ -576,7 +576,7 @@
 }
 
 .buzzer__cell-val {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: color-mix(in srgb, var(--accent) 70%, var(--ins-muted));
 }

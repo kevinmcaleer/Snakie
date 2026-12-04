@@ -108,7 +108,7 @@
 }
 .dmm__lcd-v {
   margin-left: auto;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 800;
   color: #1f261a;
   line-height: 1;
@@ -246,7 +246,7 @@
 }
 .dmm__big-unit {
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--ins-phosphor-dim);
 }
@@ -300,7 +300,7 @@
 .dmm__stat-val {
   display: block;
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--ins-phosphor);
   margin-top: 2px;

@@ -55,7 +55,7 @@
   height: 34px;
   padding: 0 12px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--text);
   background: var(--panel);
   border: 1.5px solid var(--shellbd);
@@ -68,7 +68,7 @@
   height: 34px;
   padding: 0 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--text);
   background: var(--panel);
   border: 1.5px solid var(--shellbd);
@@ -85,7 +85,7 @@
 }
 
 .pcat__count {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--txt2);
 }
@@ -144,7 +144,7 @@ button.pcat__add {
   padding: 48px 8px;
   text-align: center;
   color: var(--txt3);
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 
 .pcat__shelf {
@@ -176,7 +176,7 @@ button.pcat__add {
   display: block;
 }
 .pcat__shelf-count {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--txt3);
   background: var(--panel2);
@@ -306,7 +306,7 @@ button.pcat__add {
 .pcat__card-name {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   line-height: 1.25;
   color: var(--text);
@@ -327,7 +327,7 @@ button.pcat__add {
 }
 .pcat__card-desc {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   color: var(--txt2);
   overflow: hidden;

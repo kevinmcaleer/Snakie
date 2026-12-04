@@ -179,7 +179,7 @@
   flex: 1;
   resize: none;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   line-height: 1.45;
   color: #d4d8de;
   padding: 7px 9px;
@@ -254,7 +254,7 @@
 }
 
 .i2cd__cell-val {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: color-mix(in srgb, var(--accent) 70%, var(--ins-muted));
 }
@@ -295,7 +295,7 @@
 }
 .i2cd__pins--spi .i2cd__select--pin {
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .i2cd__field {
   display: flex;
@@ -315,7 +315,7 @@
   border-radius: 7px;
   background: var(--ins-raised);
   color: #d7dbe0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .i2cd__select--pin:focus-visible {
@@ -447,7 +447,7 @@
 }
 .i2cd__prompt-msg {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--ins-ink-cool);
 }
 .i2cd__prompt-actions {

@@ -43,7 +43,7 @@
 .bg-help__close {
   width: 24px;
   height: 24px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;

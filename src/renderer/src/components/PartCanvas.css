@@ -498,7 +498,7 @@
 
 .pcv__pin-label {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   /* Node-graph style: light grey silk text on a transparent background, sitting in
      the margin just outside the board edge. */
   fill: #cfd6dd;

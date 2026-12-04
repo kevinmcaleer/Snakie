@@ -73,7 +73,7 @@
 .vpop p,
 .vpop ul {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--txt2);
 }

@@ -22,7 +22,7 @@
 
 .icat__title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   color: var(--head);
 }
@@ -37,7 +37,7 @@
   background: var(--card);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 
 .icat__search:focus-visible {
@@ -48,7 +48,7 @@
 .icat__sub {
   flex-basis: 100%;
   margin: -6px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--text-muted);
 }
 
@@ -66,7 +66,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 
@@ -109,13 +109,13 @@
   align-items: baseline;
   gap: 8px;
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--head);
 }
 
 .icat__shelf-h span {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -132,7 +132,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 
 .icat__empty p {
@@ -190,14 +190,14 @@
   border-radius: 9px;
   background: var(--sel);
   color: var(--sel-ink);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
 }
 
 .icat-card__desc {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.4;
 }
 
@@ -206,7 +206,7 @@
   gap: 6px;
   align-items: flex-start;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
 }
 
@@ -229,7 +229,7 @@
   flex: 1;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -242,7 +242,7 @@
   background: var(--green);
   color: var(--fl-on-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -277,7 +277,7 @@
     flex-basis: 100%;
     max-width: none;
     height: 40px;
-    font-size: 16px;
+    font-size: var(--fs-xl);
   }
 
   .icat__chips {

@@ -37,7 +37,7 @@
 
 .i2cdet__hint {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   color: color-mix(in srgb, var(--accent) 70%, var(--ins-dim));
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
@@ -82,7 +82,7 @@
 
 .i2cdet__prompt-msg {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   color: color-mix(in srgb, var(--accent) 78%, var(--ins-ink-cool));
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -285,7 +285,7 @@
 
 .i2cdet__inspect-addr {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--accent);
 }
@@ -320,7 +320,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--ins-soft);
 }
 
@@ -387,7 +387,7 @@
   height: 30px;
   border-radius: 7px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--accent);
   background: #0c1410;
@@ -410,7 +410,7 @@
   height: 30px;
   border-radius: 7px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.14em;
   cursor: pointer;
@@ -459,7 +459,7 @@
 }
 
 .i2cdet__cell-val {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: color-mix(in srgb, var(--accent) 75%, var(--ins-muted));
 }

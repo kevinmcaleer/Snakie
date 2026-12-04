@@ -29,7 +29,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: #d8cdb0;
   flex-wrap: wrap;
 }
@@ -117,7 +117,7 @@
 .drvbanner__hint {
   margin: 0 0 6px;
   color: #e8c268;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 /* --- Chip layout (code editor tab strip) ------------------------------------
@@ -184,7 +184,7 @@
 .drvchip__count--ok {
   background: transparent;
   color: var(--drv-amber);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .drvchip__pop {
@@ -221,14 +221,14 @@
 .drvchip__title {
   margin: 0;
   flex: 1;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 800;
 }
 .drvchip__close {
   border: 0;
   background: transparent;
   color: var(--txt3);
-  font-size: 13px;
+  font-size: var(--fs-md);
   cursor: pointer;
   padding: 2px 4px;
 }
@@ -247,7 +247,7 @@
   border-radius: 4px;
   background: var(--goldbg);
   color: var(--head);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 /* The shared per-driver rows, restyled for a light/dark-themed card (their
@@ -261,7 +261,7 @@
   border-radius: 8px;
   background: var(--panel2);
   color: var(--head);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .drvchip__pop .drvbanner__dot--pending {
   background: #d99a16;
