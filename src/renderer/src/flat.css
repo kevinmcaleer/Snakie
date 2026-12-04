@@ -176,6 +176,12 @@
  * `--d-*` tokens below own the sizes that do. A font-size that isn't one of
  * these is a deliberate exception (instrument readouts, display headings).
  */
+/* One keyboard focus ring (#1275): 2px green, 2px out. Green because focus
+   sits on things you can press; never the brass accent, which read as a
+   warning under the amber rule. */
+:root {
+  --focus-ring: var(--green);
+}
 :root {
   --fs-xs: 11px; /* status bar, captions, badges */
   --fs-sm: 12px; /* panel headers, tabs, small buttons */

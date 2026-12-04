@@ -71,11 +71,7 @@ const COLOR_ROLES = [
   ['border.strong', '--fl-border-strong', 'Button edges, hovered hairlines'],
   ['border.control', '--border-control', 'Text box and dropdown edges (3:1, WCAG 1.4.11)'],
 
-  [
-    'focus.ring',
-    '--accent',
-    'Keyboard focus outline (2px, 2px offset). Still the legacy brass `--accent`; pass 3 gives it its own token'
-  ],
+  ['focus.ring', '--focus-ring', 'Keyboard focus outline (2px, 2px offset)'],
 
   ['rail.bg', '--fl-rail', 'Activity rail (dark in both skins)'],
   ['rail.ink', '--fl-rail-ink', 'Rail icons'],

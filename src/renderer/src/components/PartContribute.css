@@ -360,7 +360,7 @@ button.pcon__go {
 .pcon__text-btn:focus-visible,
 .pcon__row-close:focus-visible,
 .pcon__row-btn:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 @media (max-width: 640px) {

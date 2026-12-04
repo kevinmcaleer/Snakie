@@ -67,6 +67,9 @@ const PAIRS = [
   ['--accent-contrast', '--accent', 'text', 'Text on a legacy accent fill (Settings segments)'],
   ['--success', '--panel', 'text', 'Success text on panels'],
   // Borders
+  ['--focus-ring', '--panel', 'ui', 'Keyboard focus ring on panels'],
+  ['--focus-ring', '--card', 'ui', 'Keyboard focus ring on the card'],
+  ['--focus-ring', '--desk', 'ui', 'Keyboard focus ring on the desk'],
   ['--border-control', '--panel', 'ui', 'Edge of text boxes and dropdowns on panels'],
   ['--border-control', '--card', 'ui', 'Edge of text boxes and dropdowns on the card'],
   ['--shellbd', '--panel', 'info', 'Decorative hairline between surfaces'],

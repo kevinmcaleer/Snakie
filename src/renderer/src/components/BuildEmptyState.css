@@ -167,6 +167,6 @@
 
 .buildempty button:focus-visible,
 .buildempty__pill:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

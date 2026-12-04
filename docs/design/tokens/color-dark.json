@@ -329,11 +329,11 @@
     "focus": {
       "ring": {
         "$type": "color",
-        "$value": "#d6a23f",
-        "$description": "Keyboard focus outline (2px, 2px offset). Still the legacy brass `--accent`; pass 3 gives it its own token",
+        "$value": "#3fb97a",
+        "$description": "Keyboard focus outline (2px, 2px offset)",
         "$extensions": {
           "com.snakie": {
-            "css": "--accent"
+            "css": "--focus-ring"
           }
         }
       }

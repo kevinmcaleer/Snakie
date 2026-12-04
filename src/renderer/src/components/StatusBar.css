@@ -134,7 +134,7 @@
 }
 
 .statusbar__tip--link:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -171,7 +171,7 @@ button.statusbar__runtime[aria-expanded='true'] {
 }
 
 button.statusbar__runtime:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -298,7 +298,7 @@ button.statusbar__runtime.is-mismatch {
 }
 
 .statusbar__link:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -358,7 +358,7 @@ button.statusbar__runtime.is-mismatch {
 }
 
 .statusbar__version:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -452,6 +452,6 @@ button.statusbar__runtime.is-mismatch {
 
 .statusbar__boards:focus-visible,
 .statusbar__flash:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }

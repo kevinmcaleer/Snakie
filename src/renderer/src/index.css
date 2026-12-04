@@ -852,7 +852,7 @@ body {
 }
 
 .btn:focus-visible {
-  outline: var(--border-w) solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -1868,7 +1868,7 @@ body {
 }
 
 .activitybar__item:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -1930,7 +1930,7 @@ body {
     [role='slider'],
     [role='treeitem']
   ):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

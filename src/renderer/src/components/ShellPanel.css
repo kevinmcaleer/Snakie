@@ -176,7 +176,7 @@
 }
 
 .problems__chip:focus-visible {
-  outline: var(--border-w) solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -206,7 +206,7 @@
 }
 
 .problems__fix-hint:focus-visible {
-  outline: var(--border-w) solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -230,7 +230,7 @@
 }
 
 .problems__why:focus-visible {
-  outline: var(--border-w) solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

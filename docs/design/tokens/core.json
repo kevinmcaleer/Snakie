@@ -445,6 +445,15 @@
           }
         }
       },
+      "focus-ring": {
+        "$type": "dimension",
+        "$value": "var(--green)",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--focus-ring"
+          }
+        }
+      },
       "fs-2xl": {
         "$type": "dimension",
         "$value": "20px",
@@ -723,6 +732,15 @@
         "$extensions": {
           "com.snakie": {
             "css": "--d-toolbar-pad-x"
+          }
+        }
+      },
+      "focus-ring": {
+        "$type": "dimension",
+        "$value": "var(--green)",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--focus-ring"
           }
         }
       },
