@@ -37,7 +37,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  color: color-mix(in srgb, var(--accent) 70%, #6b7079);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ins-dim));
 }
 
 .btnpanel__empty-icon {
@@ -79,13 +79,13 @@
   gap: 9px;
   padding: 6px 9px;
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--ins-shadow);
   border: 1px solid rgba(255, 255, 255, 0.04);
   transition: border-color 0.12s ease, background 0.12s ease;
 }
 
 .btnpanel__row--on {
-  background: color-mix(in srgb, var(--accent) 12%, rgba(0, 0, 0, 0.35));
+  background: color-mix(in srgb, var(--accent) 12%, var(--ins-shadow));
   border-color: var(--accent-border);
 }
 
@@ -109,7 +109,7 @@
 .btnpanel__name {
   font-size: 12px;
   font-weight: 600;
-  color: #cdd2d8;
+  color: var(--ins-ink-cool);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -120,7 +120,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .btnpanel__row--on .btnpanel__state {
@@ -138,14 +138,14 @@
 .btnpanel__edges-num {
   font-size: 13px;
   font-weight: 700;
-  color: color-mix(in srgb, var(--accent) 75%, #cdd2d8);
+  color: color-mix(in srgb, var(--accent) 75%, var(--ins-ink-cool));
 }
 
 .btnpanel__edges-lbl {
   font-size: 7px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 /* --- Bottom 3-column readout strip (mirrors the placeholder/meter strips) --- */
@@ -155,8 +155,8 @@
   gap: 0;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 
 .btnpanel__cell {
@@ -171,13 +171,13 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .btnpanel__cell-val {
   font-size: 13px;
   font-weight: 600;
-  color: color-mix(in srgb, var(--accent) 70%, #9aa0a8);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ins-muted));
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -187,5 +187,5 @@
 .btnpanel__div {
   width: 1px;
   align-self: stretch;
-  background: #1c1f22;
+  background: var(--ins-key-hi);
 }

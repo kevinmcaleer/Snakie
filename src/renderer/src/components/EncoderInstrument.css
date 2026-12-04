@@ -33,7 +33,7 @@
   width: 150px;
   height: 150px;
   display: block;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 3px 6px var(--ins-shadow-deep));
 }
 
 /* detent tick ring (static, around the dial) */
@@ -128,7 +128,7 @@
 .enc__delta {
   font-size: 11px;
   font-weight: 600;
-  color: #7de0a0;
+  color: var(--ins-phosphor-dim);
   letter-spacing: 0.04em;
 }
 
@@ -144,7 +144,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: #1c1f24;
+  background: var(--ins-key-hi);
   border: 1px solid #2c2f36;
   border-radius: 8px;
   padding: 7px 8px;
@@ -159,15 +159,15 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #6a7079;
+  color: var(--ins-dim);
 }
 
 .enc__cell-val {
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
   font-size: 14px;
   font-weight: 600;
-  color: #86ffb6;
-  text-shadow: 0 0 6px rgba(82, 224, 138, 0.45);
+  color: var(--ins-phosphor);
+  text-shadow: 0 0 6px var(--ins-glow-soft);
 }
 
 /* DIR cell: tint the value by sense; BUTTON cell: light up when DOWN */
@@ -179,6 +179,6 @@
 }
 .enc__cell[data-state='idle'] .enc__cell-val,
 .enc__cell[data-state='up'] .enc__cell-val {
-  color: #6a7079;
+  color: var(--ins-dim);
   text-shadow: none;
 }

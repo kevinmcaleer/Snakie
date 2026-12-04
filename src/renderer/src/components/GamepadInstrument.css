@@ -58,7 +58,7 @@
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--accent) 75%, #9aa0a8);
+  color: color-mix(in srgb, var(--accent) 75%, var(--ins-muted));
 }
 
 .gp__live {
@@ -117,7 +117,7 @@
 .gp__empty {
   font-size: 9px;
   letter-spacing: 0.12em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .gp__out {
@@ -131,7 +131,7 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: color-mix(in srgb, var(--accent) 70%, #9aa0a8);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ins-muted));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -141,8 +141,8 @@
   position: relative;
   height: 8px;
   border-radius: 4px;
-  background: #0a0c0e;
-  border: 1px solid #2c3027;
+  background: var(--ins-screen);
+  border: 1px solid var(--ins-line);
   overflow: hidden;
 }
 
@@ -170,7 +170,7 @@
   font-size: 10px;
   font-weight: 600;
   text-align: right;
-  color: color-mix(in srgb, var(--accent) 78%, #cfd3d8);
+  color: color-mix(in srgb, var(--accent) 78%, var(--ins-ink-cool));
   font-variant-numeric: tabular-nums;
 }
 
@@ -188,13 +188,13 @@
   text-transform: uppercase;
   padding: 2px 6px;
   border-radius: 4px;
-  color: #6b7079;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  color: var(--ins-dim);
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 
 .gp__btn--on {
-  color: #07090b;
+  color: var(--ins-well);
   background: var(--accent);
   border-color: var(--accent);
   box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent);
@@ -213,10 +213,10 @@
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.14em;
-  color: color-mix(in srgb, var(--accent) 80%, #cfd3d8);
-  background: #1b1e18;
+  color: color-mix(in srgb, var(--accent) 80%, var(--ins-ink-cool));
+  background: var(--ins-bg);
   border: 1px solid var(--accent-border);
-  box-shadow: 0 2px 0 #050708;
+  box-shadow: 0 2px 0 var(--ins-well);
   cursor: pointer;
   user-select: none;
   touch-action: none;
@@ -228,7 +228,7 @@
 }
 
 .gp__deadman--held {
-  color: #07090b;
+  color: var(--ins-well);
   background: var(--accent);
   box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
   transform: translateY(1px);
@@ -241,7 +241,7 @@
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.1em;
-  color: #fff;
+  color: var(--ins-white);
   background: #c5281c;
   border: 2px solid #7a140c;
   box-shadow: 0 3px 0 #4a0d07;
@@ -283,8 +283,8 @@
   gap: 4px;
   padding: 8px;
   border-radius: 8px;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 
 .gp__editor-head,
@@ -299,7 +299,7 @@
   font-size: 7px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #5a5f67;
+  color: var(--ins-faint);
   padding: 0 2px 2px;
 }
 
@@ -313,8 +313,8 @@
   font-size: 7px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #5a5f67;
-  border-top: 1px solid #2c3027;
+  color: var(--ins-faint);
+  border-top: 1px solid var(--ins-line);
   padding-top: 5px;
 }
 
@@ -328,9 +328,9 @@
 .gp__in {
   font-family: inherit;
   font-size: 9px;
-  color: color-mix(in srgb, var(--accent) 78%, #cfd3d8);
-  background: #15181b;
-  border: 1px solid #26282b;
+  color: color-mix(in srgb, var(--accent) 78%, var(--ins-ink-cool));
+  background: var(--ins-key);
+  border: 1px solid var(--ins-key-edge);
   border-radius: 4px;
   padding: 3px 4px;
   min-width: 0;
@@ -361,9 +361,9 @@
 .gp__add {
   font-family: inherit;
   cursor: pointer;
-  color: #9aa0a8;
-  background: #15181b;
-  border: 1px solid #26282b;
+  color: var(--ins-muted);
+  background: var(--ins-key);
+  border: 1px solid var(--ins-key-edge);
   border-radius: 4px;
 }
 
@@ -380,7 +380,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   padding: 4px 8px;
-  color: color-mix(in srgb, var(--accent) 70%, #cfd3d8);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ins-ink-cool));
 }
 
 .gp__del:hover,
@@ -394,8 +394,8 @@
   align-items: stretch;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 
 .gp__cell {
@@ -410,18 +410,18 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .gp__cell-val {
   font-size: 13px;
   font-weight: 600;
-  color: color-mix(in srgb, var(--accent) 72%, #9aa0a8);
+  color: color-mix(in srgb, var(--accent) 72%, var(--ins-muted));
   font-variant-numeric: tabular-nums;
 }
 
 .gp__div {
   width: 1px;
   align-self: stretch;
-  background: #1c1f22;
+  background: var(--ins-key-hi);
 }

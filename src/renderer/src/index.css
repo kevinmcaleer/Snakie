@@ -54,6 +54,40 @@
   --con-warn: #e5b85c;
   --con-error: #ef8a78;
   --con-link: #8fe6b6;
+  /* Instruments are a dark island in both skins (#1377, #1275), like the
+     console: these never flip with the theme. Surfaces from deepest up. */
+  --ins-well: #07090b; /* deepest screen well, LCD glass */
+  --ins-screen: #0c0e10; /* readout screens */
+  --ins-sunken: #14160f; /* sunken tracks, chips, the window's --panel2 */
+  --ins-bg: #1b1e18; /* the window itself */
+  --ins-raised: #23271f; /* a control sitting on the window */
+  --ins-key: #15171a; /* cool key and button faces */
+  --ins-key-hi: #1c1f22; /* hovered key face */
+  --ins-key-edge: #26282b; /* key edge */
+  --ins-line: #2c3027; /* hairline */
+  --ins-line-strong: #3a3f35; /* control edge */
+  --ins-rule: #4a4f57; /* scale rules, inactive outlines */
+  /* Ink, brightest first. */
+  --ins-white: #fff; /* ink on an accent fill */
+  --ins-ink: #e4e7df; /* = --con-ink */
+  --ins-ink-cool: #cfd3da; /* readout labels on a cool screen */
+  --ins-ink2: #a6ab9e; /* secondary */
+  --ins-soft: #aeb4bd; /* grip lines, glyph outlines */
+  --ins-muted: #9aa0a8; /* captions, units */
+  --ins-tick: #7a7d84; /* scale ticks */
+  --ins-dim: #6b7079; /* idle ink */
+  --ins-faint: #5a5f67; /* off segments, waiting text */
+  /* Readouts. Amber here is a reading in its caution band, not a mode. */
+  --ins-phosphor: #86ffb6;
+  --ins-phosphor-dim: #7fe0a8;
+  --ins-on-phosphor: #04120a; /* ink on a lit phosphor cell */
+  --ins-alarm: #ff6b6b;
+  --ins-caution: #f0b94a;
+  --ins-glow: rgba(82, 224, 138, 0.8);
+  --ins-glow-soft: rgba(82, 224, 138, 0.5);
+  --ins-shadow: rgba(0, 0, 0, 0.4);
+  --ins-shadow-deep: rgba(0, 0, 0, 0.5);
+  --ins-scrim: rgba(6, 9, 11, 0.7);
   --block-parts: #c63923;
   --block-hardware: #d99541;
   --block-wait: #766d15;

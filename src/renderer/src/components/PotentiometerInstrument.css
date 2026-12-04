@@ -11,7 +11,7 @@
 
 /* The meter face: a plain cream card filling the top of the panel (no brass). */
 .potmeter__face {
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 2px 5px var(--ins-shadow));
 }
 .potmeter__svg {
   display: block;
@@ -70,7 +70,7 @@
   stroke: #b3241d;
   stroke-width: 2.4;
   stroke-linecap: round;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 1px 1px var(--ins-shadow));
 }
 .potmeter__hub {
   fill: #3a2f1c;
@@ -92,7 +92,7 @@
   height: 46px;
 }
 .potmeter__knob-body {
-  fill: radial-gradient(#2c2f34, #16181c);
+  fill: radial-gradient(#2c2f34, var(--ins-key));
   fill: #23262b;
   stroke: var(--accent-border, #565b63);
   stroke-width: 2;

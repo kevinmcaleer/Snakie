@@ -81,7 +81,7 @@
   width: 46px;
   height: 1px;
   transform: translate(-50%, -50%);
-  background: color-mix(in srgb, var(--accent) 85%, #fff 0%);
+  background: color-mix(in srgb, var(--accent) 85%, var(--ins-white) 0%);
   opacity: 0.55;
   box-shadow:
     -26px 0 0 -0.5px color-mix(in srgb, var(--accent) 85%, transparent),
@@ -205,7 +205,7 @@
   width: 2px;
   height: 46px;
   margin-left: -1px;
-  background: linear-gradient(0deg, transparent, #86ffb6);
+  background: linear-gradient(0deg, transparent, var(--ins-phosphor));
   box-shadow: 0 0 5px rgba(134, 255, 182, 0.8);
 }
 
@@ -239,8 +239,8 @@
   letter-spacing: 0.16em;
   padding: 2px 6px;
   border-radius: 4px;
-  color: color-mix(in srgb, var(--accent) 80%, #cdd2d8);
-  background: rgba(6, 9, 11, 0.7);
+  color: color-mix(in srgb, var(--accent) 80%, var(--ins-ink-cool));
+  background: var(--ins-scrim);
   border: 1px solid var(--accent-border);
 }
 
@@ -256,15 +256,15 @@
   letter-spacing: 0.12em;
   padding: 3px 7px;
   border-radius: 4px;
-  color: #9aa0a8;
-  background: #14160f;
-  border: 1px solid #26282b;
+  color: var(--ins-muted);
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-key-edge);
   cursor: pointer;
   transition: color 90ms, border-color 90ms, background 90ms;
 }
 
 .imu__btn:hover:not(:disabled) {
-  color: color-mix(in srgb, var(--accent) 75%, #cdd2d8);
+  color: color-mix(in srgb, var(--accent) 75%, var(--ins-ink-cool));
   border-color: var(--accent-border);
 }
 
@@ -276,7 +276,7 @@
 .imu__btn--active {
   color: var(--accent);
   border-color: var(--accent-border);
-  background: color-mix(in srgb, var(--accent) 12%, #0c0e10);
+  background: color-mix(in srgb, var(--accent) 12%, var(--ins-screen));
 }
 
 /* --- Numeric ROLL / PITCH / YAW readout (mirrors placeholder__readout) --- */
@@ -286,8 +286,8 @@
   gap: 0;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 
 .imu__cell {
@@ -302,7 +302,7 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .imu__cell-val {
@@ -310,14 +310,14 @@
   font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--accent) 72%, #cdd2d8);
+  color: color-mix(in srgb, var(--accent) 72%, var(--ins-ink-cool));
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .imu__div {
   width: 1px;
   align-self: stretch;
-  background: #1c1f22;
+  background: var(--ins-key-hi);
 }
 
 /* --- Compass (#215): rotating rose card + heading readout ----------------- */
@@ -327,7 +327,7 @@
   gap: 10px;
   padding: 6px 10px;
   border-radius: 4px;
-  background: rgba(6, 9, 11, 0.7);
+  background: var(--ins-scrim);
   border: 1px solid var(--accent-border);
 }
 
@@ -373,15 +373,15 @@
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 8px;
   font-weight: 700;
-  fill: #9aa0a8;
+  fill: var(--ins-muted);
 }
 
 .imu__rose-lubber {
-  fill: color-mix(in srgb, var(--accent) 85%, #fff);
+  fill: color-mix(in srgb, var(--accent) 85%, var(--ins-white));
 }
 
 .imu__rose-hub {
-  fill: color-mix(in srgb, var(--accent) 70%, #cdd2d8);
+  fill: color-mix(in srgb, var(--accent) 70%, var(--ins-ink-cool));
 }
 
 .imu__compass-readout {
@@ -397,7 +397,7 @@
   font-size: 20px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--accent) 72%, #cdd2d8);
+  color: color-mix(in srgb, var(--accent) 72%, var(--ins-ink-cool));
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
@@ -405,7 +405,7 @@
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 13px;
   font-weight: 700;
-  color: #cdd2d8;
+  color: var(--ins-ink-cool);
 }
 
 .imu__compass-lbl {
@@ -413,7 +413,7 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 @media (prefers-reduced-motion: reduce) {

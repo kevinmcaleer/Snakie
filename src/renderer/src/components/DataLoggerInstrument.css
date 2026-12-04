@@ -75,7 +75,7 @@
 .dlog__btn--rec.is-active {
   background: #d85544;
   border-color: #a5281b;
-  color: #fff;
+  color: var(--ins-white);
 }
 
 /* --- Tractor-feed paper ----------------------------------------------------- */

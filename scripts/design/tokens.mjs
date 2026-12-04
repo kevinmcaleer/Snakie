@@ -237,7 +237,7 @@ export function buildTokens(files = stylesheets()) {
         missing.push(`.instr: ${name}`)
         continue
       }
-      setPath(set.color, path, tok('color', t.value, desc, `.instr ${name}`))
+      setPath(set.color, path, tok('color', resolveVar(t.value, map), desc, `.instr ${name}`))
     }
     const blocks = {}
     for (const name of [...map.keys()].filter((n) => n.startsWith('--block-')).sort())

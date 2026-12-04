@@ -1,0 +1,1 @@
+- **Instruments draw their colours from fixed dark design tokens (#1275).** 

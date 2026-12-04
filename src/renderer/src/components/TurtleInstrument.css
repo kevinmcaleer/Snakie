@@ -48,7 +48,7 @@
 /* X / Y / HEADING / PEN readout strip (mirrors the Range panel's readout). */
 .turtle__readout {
   display: flex;
-  background: #23271f;
+  background: var(--ins-raised);
   border-radius: 9px;
   padding: 9px 13px;
 }
@@ -63,7 +63,7 @@
   font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #7a7d84;
+  color: var(--ins-tick);
 }
 .turtle__cell-val {
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
@@ -124,18 +124,18 @@
   gap: 7px;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid #3a3f35;
+  border: 1px solid var(--ins-line-strong);
   border-radius: 6px;
-  background: #23271f;
-  color: #e4e7df;
+  background: var(--ins-raised);
+  color: var(--ins-ink);
   font-family: var(--font-ui);
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
 }
 .turtle__clear:hover {
-  background: #2c3027;
+  background: var(--ins-line);
 }
 .turtle__clear:active {
-  background: #14160f;
+  background: var(--ins-sunken);
 }

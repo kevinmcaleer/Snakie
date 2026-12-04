@@ -11,7 +11,7 @@
  */
 
 .placeholder {
-  --ph-accent: #9aa0a8;
+  --ph-accent: var(--ins-muted);
   --ph-border: rgba(154, 160, 168, 0.45);
   display: flex;
   flex-direction: column;
@@ -54,7 +54,7 @@
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--ph-accent) 62%, #6b7079);
+  color: color-mix(in srgb, var(--ph-accent) 62%, var(--ins-dim));
 }
 
 /* Faint scanline overlay above the screen base (matches the phosphor screens). */
@@ -72,8 +72,8 @@
   gap: 0;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 
 .placeholder__cell {
@@ -88,17 +88,17 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .placeholder__cell-val {
   font-size: 13px;
   font-weight: 600;
-  color: color-mix(in srgb, var(--ph-accent) 70%, #9aa0a8);
+  color: color-mix(in srgb, var(--ph-accent) 70%, var(--ins-muted));
 }
 
 .placeholder__div {
   width: 1px;
   align-self: stretch;
-  background: #1c1f22;
+  background: var(--ins-key-hi);
 }

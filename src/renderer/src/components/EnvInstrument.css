@@ -10,7 +10,7 @@
   padding: 10px;
   border-radius: 6px;
   /* One uniform dark instrument face behind the whole barometer. */
-  background: rgba(6, 9, 11, 0.7);
+  background: var(--ins-scrim);
   border: 1px solid var(--accent-border);
 }
 
@@ -24,7 +24,7 @@
 .envbaro__face {
   flex: 1 1 auto;
   min-width: 0;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 2px 5px var(--ins-shadow));
 }
 
 .envbaro__svg {
@@ -164,7 +164,7 @@
 /* The much-smaller hygrometer dial tucked into the footer. */
 .envbaro__hygro {
   flex: 0 0 62px;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 1px 3px var(--ins-shadow-deep));
 }
 
 .envhygro__svg {
@@ -247,7 +247,7 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .envbaro__cell-val {
@@ -255,7 +255,7 @@
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--accent) 72%, #cdd2d8);
+  color: color-mix(in srgb, var(--accent) 72%, var(--ins-ink-cool));
 }
 
 .envbaro__src {
@@ -268,7 +268,7 @@
 .envbaro__select {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 11px;
-  color: #cdd2d8;
+  color: var(--ins-ink-cool);
   background: #14181c;
   border: 1px solid var(--accent-border);
   border-radius: 4px;

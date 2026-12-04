@@ -1,10 +1,10 @@
 {
   "note": "Counts may only go down. See scripts/design/lint-design.mjs.",
   "totals": {
-    "colors": 1645,
-    "fontSizes": 1412,
-    "fontFamily": 45,
-    "spacing": 2340
+    "colors": 1084,
+    "fontSizes": 1383,
+    "fontFamily": 43,
+    "spacing": 2275
   },
   "files": {
     "src/renderer/src/code-embed/EmbedApp.css": {
@@ -18,12 +18,6 @@
       "fontSizes": 2,
       "fontFamily": 0,
       "spacing": 5
-    },
-    "src/renderer/src/components/ActionLink.css": {
-      "colors": 0,
-      "fontSizes": 2,
-      "fontFamily": 0,
-      "spacing": 2
     },
     "src/renderer/src/components/AppShell.css": {
       "colors": 3,
@@ -56,7 +50,7 @@
       "spacing": 6
     },
     "src/renderer/src/components/BluetoothInstrument.css": {
-      "colors": 23,
+      "colors": 8,
       "fontSizes": 11,
       "fontFamily": 0,
       "spacing": 12
@@ -110,13 +104,13 @@
       "spacing": 8
     },
     "src/renderer/src/components/ButtonInstrument.css": {
-      "colors": 17,
+      "colors": 5,
       "fontSizes": 8,
       "fontFamily": 1,
       "spacing": 8
     },
     "src/renderer/src/components/BuzzerInstrument.css": {
-      "colors": 69,
+      "colors": 11,
       "fontSizes": 20,
       "fontFamily": 0,
       "spacing": 39
@@ -124,8 +118,8 @@
     "src/renderer/src/components/ChatPanel.css": {
       "colors": 0,
       "fontSizes": 12,
-      "fontFamily": 1,
-      "spacing": 30
+      "fontFamily": 0,
+      "spacing": 0
     },
     "src/renderer/src/components/ChatSettings.css": {
       "colors": 0,
@@ -170,8 +164,8 @@
       "spacing": 15
     },
     "src/renderer/src/components/DataLoggerInstrument.css": {
-      "colors": 30,
-      "fontSizes": 6,
+      "colors": 28,
+      "fontSizes": 5,
       "fontFamily": 0,
       "spacing": 15
     },
@@ -194,7 +188,7 @@
       "spacing": 8
     },
     "src/renderer/src/components/DisplayInstrument.css": {
-      "colors": 54,
+      "colors": 10,
       "fontSizes": 19,
       "fontFamily": 1,
       "spacing": 32
@@ -212,13 +206,13 @@
       "spacing": 8
     },
     "src/renderer/src/components/EncoderInstrument.css": {
-      "colors": 20,
+      "colors": 13,
       "fontSizes": 4,
       "fontFamily": 0,
       "spacing": 4
     },
     "src/renderer/src/components/EnvInstrument.css": {
-      "colors": 33,
+      "colors": 27,
       "fontSizes": 11,
       "fontFamily": 10,
       "spacing": 7
@@ -254,7 +248,7 @@
       "spacing": 11
     },
     "src/renderer/src/components/FontInstrument.css": {
-      "colors": 30,
+      "colors": 9,
       "fontSizes": 9,
       "fontFamily": 0,
       "spacing": 17
@@ -266,7 +260,7 @@
       "spacing": 13
     },
     "src/renderer/src/components/GamepadInstrument.css": {
-      "colors": 46,
+      "colors": 14,
       "fontSizes": 15,
       "fontFamily": 0,
       "spacing": 22
@@ -290,13 +284,13 @@
       "spacing": 18
     },
     "src/renderer/src/components/I2cDetectInstrument.css": {
-      "colors": 37,
+      "colors": 10,
       "fontSizes": 18,
       "fontFamily": 2,
       "spacing": 16
     },
     "src/renderer/src/components/ImuInstrument.css": {
-      "colors": 39,
+      "colors": 18,
       "fontSizes": 9,
       "fontFamily": 6,
       "spacing": 14
@@ -313,12 +307,6 @@
       "fontFamily": 0,
       "spacing": 3
     },
-    "src/renderer/src/components/InstrumentRail.css": {
-      "colors": 13,
-      "fontSizes": 1,
-      "fontFamily": 0,
-      "spacing": 1
-    },
     "src/renderer/src/components/InstrumentRequirement.css": {
       "colors": 6,
       "fontSizes": 4,
@@ -326,16 +314,16 @@
       "spacing": 4
     },
     "src/renderer/src/components/InstrumentWindow.css": {
-      "colors": 88,
+      "colors": 36,
       "fontSizes": 17,
       "fontFamily": 0,
       "spacing": 27
     },
     "src/renderer/src/components/LedInstrument.css": {
-      "colors": 34,
-      "fontSizes": 8,
-      "fontFamily": 1,
-      "spacing": 16
+      "colors": 6,
+      "fontSizes": 1,
+      "fontFamily": 0,
+      "spacing": 6
     },
     "src/renderer/src/components/LessonView.css": {
       "colors": 0,
@@ -386,7 +374,7 @@
       "spacing": 31
     },
     "src/renderer/src/components/Multimeter.css": {
-      "colors": 39,
+      "colors": 20,
       "fontSizes": 15,
       "fontFamily": 1,
       "spacing": 27
@@ -398,7 +386,7 @@
       "spacing": 9
     },
     "src/renderer/src/components/Oscilloscope.css": {
-      "colors": 27,
+      "colors": 10,
       "fontSizes": 7,
       "fontFamily": 0,
       "spacing": 11
@@ -422,25 +410,25 @@
       "spacing": 26
     },
     "src/renderer/src/components/PartCatalog.css": {
-      "colors": 50,
-      "fontSizes": 13,
+      "colors": 6,
+      "fontSizes": 12,
       "fontFamily": 0,
-      "spacing": 15
+      "spacing": 14
     },
     "src/renderer/src/components/PartDetailsView.css": {
-      "colors": 46,
-      "fontSizes": 18,
+      "colors": 2,
+      "fontSizes": 13,
       "fontFamily": 0,
-      "spacing": 19
+      "spacing": 13
     },
     "src/renderer/src/components/PartEditor.css": {
-      "colors": 35,
-      "fontSizes": 87,
+      "colors": 34,
+      "fontSizes": 82,
       "fontFamily": 0,
-      "spacing": 182
+      "spacing": 176
     },
     "src/renderer/src/components/PartFacetPanel.css": {
-      "colors": 12,
+      "colors": 0,
       "fontSizes": 6,
       "fontFamily": 0,
       "spacing": 13
@@ -476,16 +464,16 @@
       "spacing": 80
     },
     "src/renderer/src/components/PlaceholderInstrument.css": {
-      "colors": 10,
+      "colors": 3,
       "fontSizes": 4,
       "fontFamily": 0,
       "spacing": 4
     },
     "src/renderer/src/components/Plotter.css": {
       "colors": 7,
-      "fontSizes": 4,
+      "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 5
+      "spacing": 1
     },
     "src/renderer/src/components/PluginsPanel.css": {
       "colors": 0,
@@ -500,7 +488,7 @@
       "spacing": 12
     },
     "src/renderer/src/components/PotentiometerInstrument.css": {
-      "colors": 16,
+      "colors": 13,
       "fontSizes": 8,
       "fontFamily": 3,
       "spacing": 8
@@ -518,7 +506,7 @@
       "spacing": 2
     },
     "src/renderer/src/components/PsuInstrument.css": {
-      "colors": 21,
+      "colors": 9,
       "fontSizes": 9,
       "fontFamily": 2,
       "spacing": 10
@@ -530,7 +518,7 @@
       "spacing": 1
     },
     "src/renderer/src/components/RangeInstrument.css": {
-      "colors": 56,
+      "colors": 13,
       "fontSizes": 18,
       "fontFamily": 0,
       "spacing": 27
@@ -639,9 +627,9 @@
     },
     "src/renderer/src/components/ServoInstrument.css": {
       "colors": 11,
-      "fontSizes": 8,
+      "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 12
+      "spacing": 7
     },
     "src/renderer/src/components/SettingsDialog.css": {
       "colors": 1,
@@ -728,7 +716,7 @@
       "spacing": 9
     },
     "src/renderer/src/components/TurtleInstrument.css": {
-      "colors": 10,
+      "colors": 3,
       "fontSizes": 5,
       "fontFamily": 0,
       "spacing": 8
@@ -764,7 +752,7 @@
       "spacing": 5
     },
     "src/renderer/src/components/WifiScanInstrument.css": {
-      "colors": 24,
+      "colors": 10,
       "fontSizes": 12,
       "fontFamily": 0,
       "spacing": 14
