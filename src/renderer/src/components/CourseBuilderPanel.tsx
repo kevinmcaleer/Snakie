@@ -8,6 +8,11 @@
  * teacher moves on each week. Lessons after it are labelled "Coming up" rather
  * than dimmed: they are still fully editable (never grey out, Kev's rule).
  *
+ * To keep the list calm, each row's grip, eye and ⋯ show only on hover, on
+ * keyboard focus, while its menu is open, and always on the selected lesson.
+ * Touch has no hover: tapping a row selects it, which shows its tools. A hidden
+ * lesson still says so (struck-through title and the "Hidden" tag).
+ *
  * The lesson itself opens in the editor area as a "lesson tab" beside the code
  * tabs (see LessonEditor).
  */
@@ -232,7 +237,7 @@ export function CourseBuilderPanel(): JSX.Element | null {
         ref={(el) => {
           rowRefs.current[l.id] = el
         }}
-        className={`cb-row${b.lesson?.id === l.id ? ' is-sel' : ''}${l.hidden ? ' is-hidden' : ''}${over === i ? ' is-over' : ''}`}
+        className={`cb-row${b.lesson?.id === l.id ? ' is-sel' : ''}${l.hidden ? ' is-hidden' : ''}${over === i ? ' is-over' : ''}${menu?.kind === 'lesson' && menu.id === l.id ? ' is-menu' : ''}`}
         tabIndex={0}
         draggable={renaming !== l.id}
         aria-label={`Lesson ${i + 1}: ${l.title}${l.hidden ? ', hidden from pupils' : ''}`}
@@ -335,8 +340,8 @@ export function CourseBuilderPanel(): JSX.Element | null {
       rows.push(marker)
       if (current < n)
         rows.push(
-          <li key="later" className="cb-later">
-            Coming up (pupils don’t see these yet)
+          <li key="later" className="cb-later" title="Pupils don’t see these yet. Drag the flag down to open the next one.">
+            Coming up
           </li>
         )
     }
@@ -423,8 +428,8 @@ export function CourseBuilderPanel(): JSX.Element | null {
       )}
       <p className="cb-out__rule">
         {flagMode
-          ? 'Pupils see every lesson up to the flag, so anyone who was away can catch up. Move the flag on each week.'
-          : 'Pupils see every lesson you haven’t hidden. Turn the flag on in course settings to open lessons week by week.'}
+          ? 'Pupils see the lessons above the flag. Move it on each week.'
+          : 'Pupils see every lesson you haven’t hidden. Course settings can open them week by week.'}
       </p>
       <ul
         className="cb-list"
