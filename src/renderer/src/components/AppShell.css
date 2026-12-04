@@ -207,7 +207,25 @@
 }
 .shell[data-size='phone'] .toolbar__side {
   gap: 0.35rem;
-  min-width: 0;
+}
+/* The left cluster keeps its content width, so Run and Reset never slide
+   under the workspace dropdown (it used to shrink below them and overlap). */
+.shell[data-size='phone'] .toolbar__side:not(.toolbar__side--end) {
+  flex: 0 0 auto;
+}
+/* The apps switcher lives in the ☰ menu on phones (bottom of the activity
+   bar), so the top bar keeps room for Run, Reset and the workspace dropdown. */
+.shell[data-size='phone'] .toolbar__brand {
+  display: none;
+}
+.activitybar__apps {
+  display: none;
+}
+.shell[data-size='phone'] .activitybar__apps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
 }
 .shell[data-size='phone'] .toolbar__wordmark,
 .shell[data-size='phone'] .toolbar__divider,
