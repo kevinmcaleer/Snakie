@@ -17,8 +17,8 @@
   gap: 0.35rem;
   width: min(17rem, calc(100vw - 1.5rem));
   padding: 0.5rem 0.65rem 0.55rem;
-  background: var(--card, var(--bg-elevated));
-  border: var(--border-w) solid var(--shellbd, var(--border));
+  background: var(--card);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: var(--pixel-shadow);
   font-family: var(--font-ui);
@@ -40,27 +40,27 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.72rem;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .export-progress__pct {
   flex: 0 0 auto;
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: var(--txt2, var(--text-muted));
+  color: var(--txt2);
   font-variant-numeric: tabular-nums;
 }
 
 .export-progress--failed .export-progress__label {
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
 }
 
 /* --- The bar itself -------------------------------------------------------- */
 
 .export-progress__track {
   height: 0.4rem;
-  background: var(--panel2, var(--bg-sunken));
-  border: var(--border-w) solid var(--shellbd, var(--border));
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -71,12 +71,12 @@
   min-width: 0.4rem;
   overflow: hidden;
   border-radius: inherit;
-  background: var(--grad-run, var(--accent));
+  background: var(--grad-run);
   transition: width 240ms ease-out;
 }
 
 .export-progress--failed .export-progress__fill {
-  background: var(--grad-danger, var(--danger, #c0392b));
+  background: var(--grad-danger);
 }
 
 /* The "still alive" stripe. It rides the FILL, and it is a transform animation

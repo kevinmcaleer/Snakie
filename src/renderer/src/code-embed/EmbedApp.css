@@ -17,10 +17,10 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--panel, var(--bg));
+  background: var(--panel);
   color: var(--text);
   font-family: var(--font-ui);
-  border: 1px solid var(--shellbd, var(--border));
+  border: 1px solid var(--shellbd);
   border-radius: 12px;
   overflow: hidden;
   box-sizing: border-box;
@@ -33,20 +33,20 @@
   gap: 8px;
   flex: 0 0 auto;
   padding: 0 10px;
-  background: var(--shell, var(--bg-elevated));
+  background: var(--shell);
   min-width: 0;
 }
 
 .snk-embed__bar {
   height: 44px;
-  border-bottom: 1px solid var(--shellbd, var(--border));
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .snk-embed__footer {
   height: 34px;
-  border-top: 1px solid var(--shellbd, var(--border));
+  border-top: 1px solid var(--shellbd);
   font-size: 12px;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 .snk-embed__spacer {
@@ -64,7 +64,7 @@
   font-family: var(--font-mono);
   font-weight: 600;
   font-size: 13px;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .snk-embed__edited {
@@ -74,8 +74,8 @@
   font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 600;
-  color: var(--goldink, var(--accent-ink));
-  background: var(--goldbg, var(--bg-sunken));
+  color: var(--goldink);
+  background: var(--goldbg);
 }
 
 .snk-embed__views {
@@ -118,7 +118,7 @@
   /* A short fixed-height box still shows a few lines of code: the REPL
    * below gives way first. */
   min-height: 96px;
-  background: var(--editor, var(--editor-region-bg));
+  background: var(--editor);
 }
 
 /* The app's panes expect to fill a region; give them one. */
@@ -135,7 +135,7 @@
   gap: 8px;
   padding: 24px;
   text-align: center;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   font-size: 13px;
 }
 
@@ -150,7 +150,7 @@
 
 .snk-embed__message a,
 .snk-embed__link {
-  color: var(--greentext, var(--accent-ink));
+  color: var(--greentext);
   font-weight: 600;
   text-decoration: none;
 }
@@ -165,7 +165,7 @@
   flex-direction: column;
   flex: 0 1 170px;
   min-height: 72px;
-  border-top: 1px solid var(--shellbd, var(--border));
+  border-top: 1px solid var(--shellbd);
 }
 
 .snk-embed__repl--plots {
@@ -178,8 +178,8 @@
   flex: 0 0 230px;
   padding: 8px;
   overflow-x: auto;
-  background: var(--card, #fff);
-  border-bottom: 1px solid var(--shellbd, var(--border));
+  background: var(--card);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .snk-embed__plots img {
@@ -258,9 +258,9 @@
 .snk-embed__file {
   max-width: 220px;
   padding: 3px 24px 3px 8px;
-  border: 1px solid var(--shellbd, var(--border));
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
-  background: var(--card, var(--bg-sunken));
+  background: var(--card);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -287,14 +287,14 @@
 .snk-board {
   display: flex;
   min-width: 0;
-  background: var(--panel, var(--bg));
+  background: var(--panel);
   font-size: 12px;
 }
 
 .snk-board--side {
   flex: 0 0 clamp(290px, 40%, 380px);
   flex-direction: column;
-  border-left: 1px solid var(--shellbd, var(--border));
+  border-left: 1px solid var(--shellbd);
 }
 
 .snk-board__head {
@@ -303,7 +303,7 @@
   gap: 8px;
   flex: 0 0 auto;
   padding: 6px 8px 6px 10px;
-  border-bottom: 1px solid var(--shellbd, var(--border));
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .snk-board__title {
@@ -316,7 +316,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 .snk-board__select {
@@ -324,9 +324,9 @@
   min-width: 0;
   max-width: 190px;
   padding: 3px 6px;
-  border: 1px solid var(--shellbd, var(--border));
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
-  background: var(--card, var(--bg-sunken));
+  background: var(--card);
   color: inherit;
   font: inherit;
   font-weight: 600;
@@ -366,7 +366,7 @@
 }
 
 .snk-board__label.is-active {
-  fill: var(--goldink, var(--accent-ink));
+  fill: var(--goldink);
 }
 
 .snk-board__pad {
@@ -435,7 +435,7 @@
 
 .snk-board__warn {
   flex: 0 0 auto;
-  color: var(--danger-ink, #c22032);
+  color: var(--danger-ink);
 }
 
 .snk-board__id {
@@ -450,7 +450,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 .snk-board__pin.has-problem .snk-board__kind {
@@ -463,8 +463,8 @@
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--txt3, var(--text-muted));
-  background: var(--card, var(--bg-sunken));
+  color: var(--txt3);
+  background: var(--card);
 }
 
 .snk-board__state.is-on {
@@ -479,7 +479,7 @@
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  border-top: 1px solid var(--shellbd, var(--border));
+  border-top: 1px solid var(--shellbd);
 }
 
 .snk-board--chips .snk-board__title {
@@ -499,9 +499,9 @@
   flex-wrap: nowrap;
   width: auto;
   white-space: nowrap;
-  border-color: var(--shellbd, var(--border));
+  border-color: var(--shellbd);
   border-radius: 999px;
-  background: var(--card, var(--bg-sunken));
+  background: var(--card);
 }
 
 .snk-board--chips .snk-board__kind {
@@ -530,7 +530,7 @@
   background: transparent;
   font-family: var(--font-mono);
   font-size: 13px;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   cursor: pointer;
 }
 
@@ -541,7 +541,7 @@
 .snk-embed__tab.is-active {
   border-bottom-color: var(--accent);
   font-weight: 600;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .snk-embed__tab:focus-visible {
@@ -557,7 +557,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 /* The robot frame (#1321): a project's URDF, moved by a code frame's Run. */
@@ -567,7 +567,7 @@
   flex-direction: column;
   height: 100vh;
   min-height: 240px;
-  background: var(--editor, var(--bg));
+  background: var(--editor);
   color: var(--text);
   font-family: var(--font-ui);
   overflow: hidden;
@@ -593,7 +593,7 @@
   justify-content: center;
   padding: 24px;
   text-align: center;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 .snk-robot__message--error {
@@ -607,13 +607,13 @@
   gap: 10px;
   padding: 6px 12px;
   border-top: 1px solid var(--border);
-  background: var(--panel, var(--bg));
+  background: var(--panel);
   font-size: 13px;
 }
 
 .snk-robot__name {
   font-weight: 600;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .snk-robot__hint {
@@ -622,7 +622,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 .snk-robot__joints {
@@ -635,7 +635,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--card, var(--panel, var(--bg)));
+  background: var(--card);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
 }
 
@@ -660,7 +660,7 @@
 .snk-robot__joint-value {
   text-align: right;
   font-family: var(--font-mono);
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 .snk-robot__bound {
@@ -710,6 +710,6 @@
   width: 40px;
   padding-right: 12px;
   text-align: right;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   user-select: none;
 }

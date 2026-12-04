@@ -60,7 +60,7 @@
 
 .mini-board__board-select:focus-visible {
   outline: none;
-  border-color: var(--accent, #4ea1ff);
+  border-color: var(--accent);
 }
 
 /* Dark dropdown list (native option list still reads the page colours). */
@@ -86,7 +86,7 @@
   color: #aeb4bd;
   background: #1a1d21;
   border: 1px solid #2a2d33;
-  border-radius: var(--radius, 4px);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -147,7 +147,7 @@
 }
 
 .mini-board__resize:active .mini-board__resize-grip {
-  background: var(--accent, #46e06a);
+  background: var(--accent);
 }
 
 /* The SVG is sized in px to the viewBox aspect (no CSS width/height to fight it),
@@ -318,7 +318,7 @@
 }
 .mini-board__led-ring {
   fill: none;
-  stroke: var(--gold, #e0b23c);
+  stroke: var(--gold);
   stroke-width: 1.6;
   opacity: 0.85;
   transform-box: fill-box;
@@ -347,12 +347,12 @@
   gap: 0.4rem;
   margin: 0;
   padding: 0.25rem 0.6rem;
-  font-family: var(--font-ui, inherit);
+  font-family: var(--font-ui);
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text);
-  background: var(--card, var(--bg-elevated));
-  border: 1px solid var(--shellbd, var(--border));
+  background: var(--card);
+  border: 1px solid var(--shellbd);
   border-radius: 999px;
   box-shadow: 0 2px 8px rgba(30, 25, 10, 0.18);
   pointer-events: none;

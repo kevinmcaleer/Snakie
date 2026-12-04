@@ -8,8 +8,8 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border-top: 1px solid var(--border, rgba(127, 127, 127, 0.25));
-  border-bottom: 1px solid var(--border, rgba(127, 127, 127, 0.25));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .upload-controls__buttons {
@@ -50,15 +50,15 @@
 }
 
 .upload-controls__feedback--success {
-  color: var(--success, #2e8b57);
+  color: var(--success);
 }
 
 .upload-controls__feedback--error {
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
 }
 
 .upload-controls__feedback--info {
-  color: var(--text-muted, #888);
+  color: var(--text-muted);
 }
 
 .upload-controls__spinner {

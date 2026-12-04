@@ -60,16 +60,16 @@
   width: 22px;
   height: 22px;
   padding: 0;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
 }
 .localtree__collapse:hover {
-  color: var(--head, var(--text));
-  border-color: var(--shellbd, var(--border));
-  background: var(--card, var(--bg-elevated));
+  color: var(--head);
+  border-color: var(--shellbd);
+  background: var(--card);
 }
 
 /* Square icon-only buttons for the header actions. */
@@ -113,7 +113,7 @@
   min-width: 0;
   max-width: none;
   font-weight: 600;
-  color: var(--head, var(--text));
+  color: var(--head);
   cursor: default;
 }
 
@@ -143,8 +143,8 @@
 }
 
 .localtree__crumb:hover:not(:disabled) {
-  color: var(--head, var(--text));
-  background: var(--card, var(--bg-elevated));
+  color: var(--head);
+  background: var(--card);
 }
 
 /* The last (current) segment is non-interactive but still legible. */

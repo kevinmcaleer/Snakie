@@ -374,7 +374,7 @@
   margin: 0 0 0.15rem;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .tp__demo-desc {
@@ -387,7 +387,7 @@
 .tp__demo-error {
   margin: 0.35rem 0 0;
   font-size: 0.7rem;
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
 }
 
 .tp__demo-btn {

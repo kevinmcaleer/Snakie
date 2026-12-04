@@ -14,8 +14,8 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  background: var(--bg-elevated, #1e1e1e);
-  border: 1px solid var(--border, #3a3a3a);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   outline: none;
@@ -34,7 +34,7 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--text, #e6e6e6);
+  color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -42,23 +42,23 @@
 
 .context-menu__item:hover:not(:disabled),
 .context-menu__item.is-active:not(:disabled) {
-  background: var(--accent, #0e639c);
-  color: var(--accent-contrast, #fff);
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .context-menu__item:disabled,
 .context-menu__item[aria-disabled='true'] {
-  color: var(--text-muted, #777);
+  color: var(--text-muted);
   cursor: default;
   opacity: 0.6;
 }
 
 .context-menu__item--danger {
-  color: var(--danger-ink, #e06c75);
+  color: var(--danger-ink);
 }
 
 .context-menu__item--danger:hover:not(:disabled),
 .context-menu__item--danger.is-active:not(:disabled) {
-  background: var(--danger, #c0392b);
+  background: var(--danger);
   color: #fff;
 }

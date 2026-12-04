@@ -6,8 +6,8 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--bg, #1b1c1f);
-  color: var(--text, #d6dae0);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
@@ -17,7 +17,7 @@
 }
 
 .dv__empty-text {
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   font-size: 0.8rem;
 }
 
@@ -28,16 +28,16 @@
   align-items: center;
   gap: 0.9rem;
   padding: 0.4rem 0.7rem;
-  border-bottom: 1px solid var(--border, #2c2e33);
-  background: var(--bg-elevated, #212226);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
   font-size: 0.68rem;
 }
 
 .dv__stat {
-  color: var(--text, #d6dae0);
+  color: var(--text);
 }
 .dv__stat--muted {
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 .dv__stat--warn {
   color: #e0a44a;
@@ -54,15 +54,15 @@
   font: inherit;
   font-size: 0.66rem;
   padding: 0.2rem 0.5rem;
-  border: 1px solid var(--border, #3a3d44);
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--bg, #1b1c1f);
-  color: var(--text-muted, #a2a8b2);
+  background: var(--bg);
+  color: var(--text-muted);
   cursor: pointer;
 }
 .dv__btn:hover {
-  color: var(--text, #d6dae0);
-  border-color: var(--text-muted, #6b7078);
+  color: var(--text);
+  border-color: var(--text-muted);
 }
 .dv__btn.is-on {
   color: #7fc4f0;
@@ -73,7 +73,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   cursor: pointer;
   user-select: none;
 }
@@ -109,8 +109,8 @@
 .dv__head {
   display: grid;
   height: 30px;
-  background: var(--bg-elevated, #26282d);
-  border-bottom: 1px solid var(--border, #34363c);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
 }
 
 /* Header cells are sort buttons. */
@@ -121,7 +121,7 @@
   gap: 1px;
   padding: 0 0.5rem;
   overflow: hidden;
-  border-right: 1px solid var(--border, #2c2e33);
+  border-right: 1px solid var(--border);
   font: inherit;
   text-align: left;
   background: transparent;
@@ -148,8 +148,8 @@
 .dv__summary {
   display: grid;
   min-height: 24px;
-  background: var(--bg, #1b1c1f);
-  border-bottom: 1px solid var(--border, #2c2e33);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
 }
 .dv__sum {
   display: flex;
@@ -162,10 +162,10 @@
   white-space: nowrap;
 }
 .dv__sum-main {
-  color: var(--text, #cdd2d9);
+  color: var(--text);
 }
 .dv__sum-sub {
-  color: var(--text-muted, #7d838d);
+  color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -178,8 +178,8 @@
 .dv__filters {
   display: grid;
   min-height: 28px;
-  background: var(--bg-elevated, #212226);
-  border-bottom: 1px solid var(--border, #34363c);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
 }
 .dv__filter {
   display: flex;
@@ -195,9 +195,9 @@
   font: inherit;
   font-size: 0.64rem;
   padding: 2px 4px;
-  background: var(--bg, #17181b);
-  color: var(--text, #d6dae0);
-  border: 1px solid var(--border, #34363c);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 3px;
 }
 .dv__filter-input--range {
@@ -209,9 +209,9 @@
   height: 18px;
   font-size: 0.62rem;
   padding: 0;
-  border: 1px solid var(--border, #34363c);
+  border: 1px solid var(--border);
   border-radius: 3px;
-  background: var(--bg, #17181b);
+  background: var(--bg);
   color: #7fc4f0;
   cursor: pointer;
 }
@@ -222,14 +222,14 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text, #d6dae0);
+  color: var(--text);
 }
 
 .dv__th-type {
   font-size: 0.56rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 .dv__th-type--number {
   color: #7fc4f0;
@@ -281,9 +281,9 @@
   padding-right: 0.4rem;
   text-align: right;
   font-size: 0.62rem;
-  color: var(--text-muted, #6b7078);
-  background: var(--bg, #1b1c1f);
-  border-right: 1px solid var(--border, #2c2e33);
+  color: var(--text-muted);
+  background: var(--bg);
+  border-right: 1px solid var(--border);
   align-self: stretch;
   display: flex;
   align-items: center;
@@ -291,7 +291,7 @@
 }
 
 .dv__gutter--head {
-  background: var(--bg-elevated, #26282d);
+  background: var(--bg-elevated);
   z-index: 1;
 }
 

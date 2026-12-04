@@ -24,9 +24,9 @@
 }
 :root .shell[data-size='wide'] .wsheet > .region.region--shell {
   inset: 0;
-  border: 1px solid var(--conbd, #2a2d24);
+  border: 1px solid var(--conbd);
   border-radius: 16px 16px 8px 8px;
-  background: var(--con, #14160f);
+  background: var(--con);
   box-shadow: var(--wsheet-shadow);
 }
 /* The code card above closes its own bottom now the sheet floats over it. */
@@ -76,7 +76,7 @@
   background: var(--wsheet-grip-hi);
 }
 .wsheet__grip:focus-visible {
-  outline: 2px solid var(--sel-ring, #a7aa9d);
+  outline: 2px solid var(--sel-ring);
   outline-offset: 2px;
   border-radius: 6px;
 }

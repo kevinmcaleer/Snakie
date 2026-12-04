@@ -291,7 +291,7 @@
   background: none;
   font: inherit;
   font-weight: 600;
-  color: var(--greentext, var(--green));
+  color: var(--greentext);
   cursor: pointer;
 }
 

@@ -60,9 +60,9 @@
   cursor: pointer;
   padding: 4px 9px;
   border-radius: 6px;
-  color: var(--head, #2a1c08);
-  background: var(--card, #fff);
-  border: 1px solid var(--fl-border-strong, #c98f1e);
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
 }
 
 .coffee__nudge-cta:hover {

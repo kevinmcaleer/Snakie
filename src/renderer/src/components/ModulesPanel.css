@@ -50,7 +50,7 @@
 .mods__probing {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.7rem;
-  color: var(--accent, #2f9b4a);
+  color: var(--accent);
 }
 
 .mods__hint {
@@ -203,16 +203,16 @@
 }
 
 .mods__stamp--installed {
-  color: var(--success, #2f6b2a);
-  border: 2px solid var(--success, #2f6b2a);
+  color: var(--success);
+  border: 2px solid var(--success);
 }
 
 /* BUILT IN — in the firmware, not on the filesystem. Deliberately a different
    colour from INSTALLED: it is not something Snakie put there, and not
    something it can update or remove. */
 .mods__stamp--frozen {
-  color: var(--accent-ink, #b07d20);
-  border: 2px solid var(--accent-ink, #b07d20);
+  color: var(--accent-ink);
+  border: 2px solid var(--accent-ink);
 }
 
 /* --- Result / notes / log ------------------------------------------------- */
@@ -243,5 +243,5 @@
 }
 
 .mods__log--error {
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
 }

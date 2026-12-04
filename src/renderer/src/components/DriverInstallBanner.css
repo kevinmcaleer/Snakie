@@ -141,7 +141,7 @@
   border-radius: 999px;
   font: 700 12px var(--font-ui), sans-serif;
   color: var(--head);
-  background: var(--goldbg, #f6e7c4);
+  background: var(--goldbg);
   border: 1px solid var(--drv-amber-ring);
   cursor: pointer;
   white-space: nowrap;
@@ -151,13 +151,13 @@
   border-color: var(--drv-amber);
 }
 .drvchip__btn--error {
-  --drv-amber: var(--danger, #c2412d);
-  --drv-amber-ring: var(--danger, #c2412d);
+  --drv-amber: var(--danger);
+  --drv-amber-ring: var(--danger);
 }
 .drvchip__btn--ok {
-  background: var(--greenpill, #e2f2e8);
-  --drv-amber: var(--green, #1d8150);
-  --drv-amber-ring: var(--green, #1d8150);
+  background: var(--greenpill);
+  --drv-amber: var(--green);
+  --drv-amber-ring: var(--green);
 }
 
 .drvchip__dot {
@@ -198,18 +198,18 @@
   padding: 14px 14px 12px;
   background: var(--card);
   color: var(--head);
-  border: 1px solid var(--fl-border-strong, var(--shellbd));
+  border: 1px solid var(--fl-border-strong);
   border-radius: 10px;
-  box-shadow: var(--fl-float-shadow, 0 10px 28px rgba(0, 0, 0, 0.22));
+  box-shadow: var(--fl-float-shadow);
   font: 13px/1.45 var(--font-ui), sans-serif;
   text-align: left;
   --drv-amber: #d99a16;
 }
 .drvchip__pop--error {
-  --drv-amber: var(--danger, #c2412d);
+  --drv-amber: var(--danger);
 }
 .drvchip__pop--ok {
-  --drv-amber: var(--green, #1d8150);
+  --drv-amber: var(--green);
 }
 
 .drvchip__head {
@@ -245,7 +245,7 @@
   padding: 6px 8px;
   border-left: 3px solid #d99a16;
   border-radius: 4px;
-  background: var(--goldbg, #f6e7c4);
+  background: var(--goldbg);
   color: var(--head);
   font-size: 12px;
 }
@@ -277,7 +277,7 @@
   font-size: 11.5px;
 }
 .drvchip__pop .drvbanner__row-error {
-  color: var(--danger-ink, #c2412d);
+  color: var(--danger-ink);
 }
 .drvchip__pop .drvbanner__row-stale {
   color: #b07a0c;
@@ -290,7 +290,7 @@
 }
 .drvchip__primary {
   background: var(--green);
-  color: var(--fl-on-primary, #fff);
+  color: var(--fl-on-primary);
   border: 0;
   border-radius: 7px;
   padding: 7px 12px;
@@ -303,7 +303,7 @@
 .drvchip__secondary {
   background: transparent;
   color: var(--head);
-  border: 1px solid var(--fl-border-strong, var(--shellbd));
+  border: 1px solid var(--fl-border-strong);
   border-radius: 7px;
   padding: 6px 11px;
   font: 600 12.5px var(--font-ui), sans-serif;

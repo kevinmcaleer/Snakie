@@ -18,8 +18,8 @@
      Virtual chip) centres in the 40px under it, so they all line up. */
   padding: 14px 0.5rem 0;
   box-sizing: border-box;
-  background: var(--con, var(--bg-elevated));
-  border: 1px solid var(--conbd, var(--border));
+  background: var(--con);
+  border: 1px solid var(--conbd);
   border-bottom: none;
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.12);
@@ -45,7 +45,7 @@
   width: 40px;
   height: 4px;
   border-radius: 2px;
-  background: var(--txt4, var(--text-muted));
+  background: var(--txt4);
   opacity: 0.7;
 }
 .csheet__grip:hover span,
@@ -64,7 +64,7 @@
   flex: 0 0 auto;
   min-height: 32px;
   padding: 0 0.85rem;
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.78rem;
   font-weight: 600;
   color: #b9bdb2;
@@ -95,8 +95,8 @@
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  background: var(--panel, var(--bg-elevated));
-  border: 1px solid var(--conbd, var(--border));
+  background: var(--panel);
+  border: 1px solid var(--conbd);
   border-top: none;
   border-radius: 0 0 14px 14px;
 }

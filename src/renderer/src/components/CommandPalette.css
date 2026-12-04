@@ -26,9 +26,9 @@
   max-height: min(32rem, calc(100vh - 6rem));
   background: var(--bg-elevated);
   color: var(--text);
-  border: 1px solid var(--fl-border-strong, var(--border));
+  border: 1px solid var(--fl-border-strong);
   border-radius: 12px;
-  box-shadow: var(--fl-float-shadow, 0 8px 24px rgba(0, 0, 0, 0.25));
+  box-shadow: var(--fl-float-shadow);
   font-family: var(--font-ui);
   overflow: hidden;
 }
@@ -49,7 +49,7 @@
 .cmdp__input {
   flex: 1;
   min-width: 0;
-  height: calc(var(--d-control-h, 32px) + 12px);
+  height: calc(var(--d-control-h) + 12px);
   border: 0;
   outline: none;
   background: transparent;
@@ -89,7 +89,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: var(--d-control-h, 32px);
+  min-height: var(--d-control-h);
   padding: 4px 8px;
   border-radius: 6px;
   cursor: pointer;

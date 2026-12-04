@@ -86,7 +86,7 @@
 .envbaro__bezel {
   fill: none;
   stroke-width: 9;
-  stroke: var(--accent, #b58a3a);
+  stroke: var(--accent);
 }
 
 /* Warm parchment face, faintly aged at the rim. */
@@ -145,7 +145,7 @@
 }
 
 .envbaro__hub {
-  fill: var(--accent, #b58a3a);
+  fill: var(--accent);
   stroke: #7a5c22;
   stroke-width: 1;
 }
@@ -176,7 +176,7 @@
 .envhygro__bezel {
   fill: none;
   stroke-width: 6;
-  stroke: var(--accent, #b58a3a);
+  stroke: var(--accent);
 }
 
 .envhygro__dial {
@@ -231,7 +231,7 @@
 }
 
 .envhygro__hub {
-  fill: var(--accent, #b58a3a);
+  fill: var(--accent);
   stroke: #7a5c22;
   stroke-width: 1;
 }

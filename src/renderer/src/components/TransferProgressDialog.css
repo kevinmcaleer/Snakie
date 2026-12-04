@@ -57,7 +57,7 @@
 }
 
 .transfer__bar-fill--error {
-  background: var(--danger, #c0392b);
+  background: var(--danger);
 }
 
 .transfer__count {
@@ -106,7 +106,7 @@
 }
 
 .transfer__row--error {
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
 }
 
 .transfer__tick {
@@ -134,9 +134,9 @@
   margin: 0;
   padding: 0.4rem 0.5rem;
   background: var(--bg-sunken);
-  border: var(--border-w) solid var(--danger, #c0392b);
+  border: var(--border-w) solid var(--danger);
   border-radius: var(--radius);
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
   font-size: 0.75rem;
   word-break: break-word;
 }
@@ -165,7 +165,7 @@
 .transfer__btn--primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast);
 }
 
 .transfer__btn--primary:hover {

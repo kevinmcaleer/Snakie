@@ -17,13 +17,13 @@
   width: min(1120px, 100%);
   height: min(720px, 100%);
   overflow: hidden;
-  color: var(--head, var(--text, #e4e7df));
-  font-family: var(--font-ui, 'Plus Jakarta Sans', system-ui, sans-serif);
+  color: var(--head);
+  font-family: var(--font-ui);
   font-size: 0.82rem;
-  border: 1px solid var(--fl-border-strong, var(--border, #3a3f35));
+  border: 1px solid var(--fl-border-strong);
   border-radius: 12px;
-  background: var(--panel, var(--bg-elevated, #1b1e18));
-  box-shadow: var(--fl-float-shadow, 0 8px 24px rgba(0, 0, 0, 0.18));
+  background: var(--panel);
+  box-shadow: var(--fl-float-shadow);
 }
 .rrender__head {
   flex: 0 0 auto;
@@ -32,7 +32,7 @@
   gap: 12px;
   min-height: 56px;
   padding: 0 12px 0 20px;
-  border-bottom: 1px solid var(--shellbd, var(--border, #2c3027));
+  border-bottom: 1px solid var(--shellbd);
 }
 .rrender__title {
   margin: 0;
@@ -44,7 +44,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
 }
 .rrender__spacer,
 .rrender__grow {
@@ -55,24 +55,24 @@
   padding: 4px 10px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--greentext, #1c7a4d);
+  color: var(--greentext);
   border-radius: 12px;
-  background: var(--greenpill, #e6f4ec);
+  background: var(--greenpill);
 }
 .rrender__close {
   flex: 0 0 auto;
   width: 36px;
   height: 36px;
   font: inherit;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
   border: 0;
   border-radius: 6px;
   background: none;
   cursor: pointer;
 }
 .rrender__close:hover {
-  color: var(--head, var(--text, #e4e7df));
-  background: var(--panel2, rgba(128, 128, 128, 0.16));
+  color: var(--head);
+  background: var(--panel2);
 }
 .rrender__body {
   flex: 1 1 auto;
@@ -95,9 +95,9 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border: 1px solid var(--shellbd, var(--border, #2c3027));
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
-  background: var(--panel2, #23271f);
+  background: var(--panel2);
 }
 .rrender__media {
   display: block;
@@ -112,12 +112,12 @@
   top: 10px;
   right: 12px;
   padding: 2px 6px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
-  border: 1px solid var(--shellbd, var(--border, #2c3027));
+  color: var(--txt2);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
-  background: var(--panel, #1b1e18);
+  background: var(--panel);
 }
 .rrender__status {
   flex: 0 0 auto;
@@ -137,16 +137,16 @@
   font-weight: 600;
 }
 .rrender__mono {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
   white-space: nowrap;
 }
 .rrender__bar {
   height: 8px;
   overflow: hidden;
   border-radius: 4px;
-  background: var(--shellbd, var(--border, #2c3027));
+  background: var(--shellbd);
 }
 .rrender__barfill {
   height: 100%;
@@ -160,7 +160,7 @@
   min-height: 0;
   padding: 20px;
   overflow-y: auto;
-  border-left: 1px solid var(--shellbd, var(--border, #2c3027));
+  border-left: 1px solid var(--shellbd);
 }
 .rrender__field {
   display: flex;
@@ -178,7 +178,7 @@
 .rrender__label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
 }
 .rrender__chips {
   display: flex;
@@ -191,46 +191,46 @@
   padding: 0 10px;
   font: inherit;
   font-weight: 500;
-  color: var(--head, var(--text, #e4e7df));
-  border: 1px solid var(--fl-border-strong, var(--border, #3a3f35));
+  color: var(--head);
+  border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
-  background: var(--card, transparent);
+  background: var(--card);
   cursor: pointer;
 }
 .rrender__chip:hover:not(.is-on),
 .rrender__btn:hover:not(.rrender__btn--primary) {
-  background: var(--panel2, rgba(128, 128, 128, 0.16));
+  background: var(--panel2);
 }
 .rrender__chip.is-on {
   font-weight: 600;
-  color: var(--greentext, #1c7a4d);
-  border-color: var(--green, #1d8150);
-  background: var(--greenpill, #e6f4ec);
+  color: var(--greentext);
+  border-color: var(--green);
+  background: var(--greenpill);
 }
 .rrender__number {
   height: 32px;
   width: 100%;
   box-sizing: border-box;
   padding: 0 10px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.8rem;
-  color: var(--head, var(--text, #e4e7df));
-  border: 1px solid var(--fl-border-strong, var(--border, #3a3f35));
+  color: var(--head);
+  border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
-  background: var(--card, transparent);
+  background: var(--card);
 }
 .rrender__note {
   margin: -6px 0 0;
   font-size: 0.75rem;
   line-height: 1.45;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
 }
 .rrender__note--warn {
   margin: 0;
   padding: 8px 10px;
-  color: var(--goldink, #6b4e17);
+  color: var(--goldink);
   border-radius: 6px;
-  background: var(--goldbg, #f2e2b3);
+  background: var(--goldbg);
 }
 .rrender__link {
   padding: 0;
@@ -258,7 +258,7 @@
   height: 20px;
   margin: 0;
   border-radius: 10px;
-  background: var(--fl-border-strong, #8a8f96);
+  background: var(--fl-border-strong);
   cursor: pointer;
 }
 .rrender__switch::after {
@@ -273,7 +273,7 @@
   transition: transform 0.12s ease;
 }
 .rrender__switch:checked {
-  background: var(--green, #1d8150);
+  background: var(--green);
 }
 .rrender__switch:checked::after {
   transform: translateX(16px);
@@ -290,9 +290,9 @@
 .rrender__btn--primary {
   padding: 0 18px;
   font-weight: 600;
-  color: var(--fl-on-primary, #fff);
-  border-color: var(--green, #1d8150);
-  background: var(--green, #1d8150);
+  color: var(--fl-on-primary);
+  border-color: var(--green);
+  background: var(--green);
 }
 .rrender__btn--primary:hover {
   filter: brightness(1.08);
@@ -303,7 +303,7 @@
 .rrender__number:focus-visible,
 .rrender__switch:focus-visible,
 .rrender__link:focus-visible {
-  outline: 2px solid var(--green, #1d8150);
+  outline: 2px solid var(--green);
   outline-offset: 1px;
 }
 
@@ -348,7 +348,7 @@
     flex: 1 1 auto;
     padding: 12px 16px 0;
     border-left: 0;
-    border-top: 1px solid var(--shellbd, var(--border, #2c3027));
+    border-top: 1px solid var(--shellbd);
   }
   .rrender__chip,
   .rrender__number {
@@ -362,8 +362,8 @@
     bottom: 0;
     margin: 0 -16px;
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--shellbd, var(--border, #2c3027));
-    background: var(--panel, var(--bg-elevated, #1b1e18));
+    border-top: 1px solid var(--shellbd);
+    background: var(--panel);
   }
   .rrender__btn {
     min-height: 44px;

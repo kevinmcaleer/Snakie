@@ -139,7 +139,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--txt3, var(--txt2));
+  color: var(--txt3);
 }
 .projsw__row,
 .projsw__action,
@@ -208,7 +208,7 @@
   opacity: 0.8;
 }
 .projsw__go {
-  color: var(--txt3, var(--txt2));
+  color: var(--txt3);
 }
 .projsw__sep {
   height: 1px;
@@ -353,7 +353,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--txt3, var(--txt2));
+  color: var(--txt3);
 }
 .newproj__input {
   height: 36px;

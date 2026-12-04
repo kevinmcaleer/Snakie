@@ -71,9 +71,9 @@
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0;
-  color: var(--head, var(--text));
-  background: var(--panel, var(--bg-elevated));
-  border: 1px solid var(--shellbd, var(--border));
+  color: var(--head);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
 }
 
@@ -202,8 +202,8 @@
   font-size: 0.8rem;
   /* A real surface, not the desktop's floating glass rows — it sits over the
      robot, so the robot must not show through the text. */
-  background: var(--panel, var(--bg-elevated, #202227));
-  border-top: 1px solid var(--shellbd, var(--border));
+  background: var(--panel);
+  border-top: 1px solid var(--shellbd);
   border-radius: 14px 14px 0 0;
   box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.22);
 }
@@ -454,7 +454,7 @@
     max-height: none;
     padding: 6px 10px 8px calc(10px + env(safe-area-inset-left));
     border-top: 0;
-    border-right: 1px solid var(--shellbd, var(--border));
+    border-right: 1px solid var(--shellbd);
     border-radius: 0;
     box-shadow: 10px 0 30px rgba(0, 0, 0, 0.22);
   }
@@ -499,7 +499,7 @@
   width: auto;
   max-height: 55%;
   border-left: 0;
-  border-top: 1px solid var(--shellbd, var(--border, #2c3027));
+  border-top: 1px solid var(--shellbd);
 }
 .shell[data-size='phone'] .robotdock--full .robotjoints__slider {
   height: 28px;

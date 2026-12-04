@@ -235,7 +235,7 @@
 }
 
 .git__error {
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
   background: var(--bg-sunken);
 }
 

@@ -75,7 +75,7 @@
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 10px;
-  box-shadow: var(--fl-float-shadow, 0 8px 24px rgba(0, 0, 0, 0.18));
+  box-shadow: var(--fl-float-shadow);
   padding: 6px;
   max-height: min(70vh, 560px);
   overflow: auto;
@@ -102,7 +102,7 @@
   cursor: pointer;
 }
 .lsn-pop__item:hover {
-  background: var(--fl-rail-hover, rgba(0, 0, 0, 0.05));
+  background: var(--fl-rail-hover);
 }
 .lsn-pop__item.is-here {
   background: var(--sel);
@@ -126,7 +126,7 @@
 }
 .lsn-pop__num.is-done {
   background: var(--green);
-  color: var(--fl-on-primary, #fff);
+  color: var(--fl-on-primary);
 }
 .lsn-pop__hint {
   margin-left: auto;
@@ -294,7 +294,7 @@
 .md-act--put {
   background: var(--green);
   border-color: var(--green);
-  color: var(--fl-on-primary, #fff);
+  color: var(--fl-on-primary);
 }
 .md-act.is-done {
   outline: 2px solid var(--green);
@@ -336,7 +336,7 @@
 
 /* ── Teacher notes (teacher view only) ───────────────────────────────────── */
 .lsn-teach {
-  border: 1.5px dashed var(--fl-border-strong, var(--line));
+  border: 1.5px dashed var(--fl-border-strong);
   border-radius: 8px;
   background: var(--panel2);
   margin: 0 0 14px;
@@ -451,7 +451,7 @@
 .lsn-ans.is-right .lsn-ans__key {
   background: var(--green);
   border-color: var(--green);
-  color: var(--fl-on-primary, #fff);
+  color: var(--fl-on-primary);
 }
 .lsn-ans.is-right .lsn-ans__mark {
   color: var(--greentext);
@@ -532,7 +532,7 @@
   border-radius: 8px;
   border: 0;
   background: var(--green);
-  color: var(--fl-on-primary, #fff);
+  color: var(--fl-on-primary);
   font: 700 15px var(--font-ui);
   cursor: pointer;
   flex: 1;

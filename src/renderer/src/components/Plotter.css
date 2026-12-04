@@ -20,7 +20,7 @@
   gap: 8px;
   /* Soft Shell (#578): the plotter's frame reads as a `--card` sub-card cradling
      the dark phosphor scope (the screen keeps its intrinsic near-black look). */
-  background: var(--card, var(--bg-sunken));
+  background: var(--card);
   font-family: var(--font-ui);
 }
 

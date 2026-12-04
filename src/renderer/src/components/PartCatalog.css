@@ -94,7 +94,7 @@
    is an outlined button, never a disabled one: pressing it explains how to pick
    (Kev's rule, no greyed-out options). */
 button.pcat__add {
-  height: var(--d-control-h, 34px);
+  height: var(--d-control-h);
   padding: 0 16px;
   font: inherit;
   font-size: var(--d-row-font);
@@ -395,7 +395,7 @@ button.pcat__add {
   min-height: 0;
   overflow-y: auto;
   padding: 12px 10px 24px 16px;
-  border-right: 1px solid var(--shellbd, var(--text));
+  border-right: 1px solid var(--shellbd);
 }
 
 /* The shelves already scroll; inside the row they also need to stop the flex
@@ -416,7 +416,7 @@ button.pcat__add {
     flex: 0 0 auto;
     max-height: 30vh;
     border-right: none;
-    border-bottom: 1px solid var(--shellbd, var(--text));
+    border-bottom: 1px solid var(--shellbd);
     padding: 10px 20px;
   }
 }
@@ -433,8 +433,8 @@ button.pcat__add {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--text-muted, var(--txt3));
-  background: var(--bg-sunken, rgba(128, 128, 128, 0.14));
+  color: var(--text-muted);
+  background: var(--bg-sunken);
   border-radius: 999px;
 }
 

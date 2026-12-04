@@ -11,7 +11,7 @@
      --editor-region-bg (store/settings.ts), and the code editor's region paints
      it. Painting --editor here made a blocks file's Python read as different
      paper from the tab beside it. */
-  background: var(--editor-region-bg, var(--editor));
+  background: var(--editor-region-bg);
 }
 
 .python-pane__header {

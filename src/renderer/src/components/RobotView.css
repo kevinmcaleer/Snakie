@@ -8,7 +8,7 @@
   min-height: 0;
   /* Soft Shell parchment behind the canvas (was a hard #191a1d that flashed dark
      under the light-grid scene in the skeuomorph skin). */
-  background: var(--shell, #191a1d);
+  background: var(--shell);
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 
   /* SOFT SHELL restyle (#580, epic #573) — the Build (Robot) workspace. Every
@@ -18,13 +18,13 @@
      warm parchment + green/gold in one place — no per-rule churn, and the live
      three.js scene + every overlay behaviour stay untouched. Fallbacks keep the
      legacy brushed-metal look if a Soft Shell token is ever missing. */
-  --bg: var(--shell, #1d201a);
-  --bg-elevated: var(--panel, #2a2c30); /* panel / dock slabs */
-  --bg-sunken: var(--panel2, #202226); /* wells, tracks, inputs */
-  --border: var(--shellbd, #3a3d44);
-  --accent: var(--gold, #d6a23f); /* gold — active / selected / playhead */
-  --accent-ink: var(--goldink, #d6a23f); /* gold-ink — titles / labels on panels */
-  --accent-2: var(--green, #3fae5a); /* green — connected / run / saved */
+  --bg: var(--shell);
+  --bg-elevated: var(--panel); /* panel / dock slabs */
+  --bg-sunken: var(--panel2); /* wells, tracks, inputs */
+  --border: var(--shellbd);
+  --accent: var(--gold); /* gold — active / selected / playhead */
+  --accent-ink: var(--goldink); /* gold-ink — titles / labels on panels */
+  --accent-2: var(--green); /* green — connected / run / saved */
   /* Gold #d9a441 is a mid tone: dark ink reads on it in BOTH skins (the legacy
      skeuomorph white-on-brass would be illegible on the lighter gold). */
   --accent-contrast: #191a1d;
@@ -66,7 +66,7 @@
   gap: 0.4rem;
   text-align: center;
   padding: 1.5rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   pointer-events: none;
 }
 
@@ -74,7 +74,7 @@
   margin: 0;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--text, #d6dae0);
+  color: var(--text);
 }
 .robotview__overlay-msg {
   margin: 0;
@@ -99,14 +99,14 @@
   background: var(--panel);
   border: 1px solid var(--shellbd);
   font-size: 0.64rem;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   pointer-events: none;
 }
 .robotview__hud strong {
   color: var(--accent-ink);
 }
 .robotview__hud-hint {
-  color: var(--text-muted, #7d838d);
+  color: var(--text-muted);
 }
 
 /* Navigation zone — top-right of the stage: the ViewCube + a hover-revealed
@@ -134,9 +134,9 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: rgba(31, 32, 36, 0.92);
-  border: 1px solid var(--border, #3a3d44);
+  border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   cursor: pointer;
@@ -167,7 +167,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 5px;
@@ -188,7 +188,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 5px;
@@ -216,9 +216,9 @@
      render wide) + this control's right offset, so the dropdown's left edge stays
      clear of the Pop-out button even on a narrow dock. */
   max-width: min(9rem, calc(100% - 18rem));
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.6rem;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 5px;
@@ -251,7 +251,7 @@
   width: 30px;
   font-family: inherit;
   font-size: 0.6rem;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 6px;
@@ -280,7 +280,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 5px;
@@ -315,8 +315,8 @@
   gap: 4px;
   padding: 5px;
   border-radius: 12px;
-  background: var(--glass, rgba(31, 32, 36, 0.92));
-  border: 1px solid var(--shellbd, #3a3d44);
+  background: var(--glass);
+  border: 1px solid var(--shellbd);
   box-shadow: var(--fl-float-shadow);
   backdrop-filter: blur(6px);
   -webkit-user-select: none;
@@ -332,19 +332,19 @@
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
   font-size: 17px;
   line-height: 1;
-  color: var(--txt2, #c2c7cf);
+  color: var(--txt2);
   background: var(--card);
-  border: 1px solid var(--shellbd, #3d414a);
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
   cursor: pointer;
 }
 .robotview__zbtn:hover {
-  color: var(--head, #fff);
+  color: var(--head);
   border-color: var(--fl-border-strong);
   background: var(--panel2);
 }
 .robotview__zbtn:active {
-  background: var(--panel2, #202227);
+  background: var(--panel2);
 }
 .robotview__zbtn--pct {
   min-width: 48px;
@@ -356,7 +356,7 @@
   width: 1px;
   height: 22px;
   margin: 0 2px;
-  background: var(--shellbd, #3d414a);
+  background: var(--shellbd);
   flex: 0 0 auto;
 }
 
@@ -396,7 +396,7 @@
   align-items: center;
   gap: 0.5rem;
   background: rgba(28, 32, 38, 0.88);
-  border-color: var(--accent, #c8a24a);
+  border-color: var(--accent);
   color: #e8ecf1;
   pointer-events: auto;
 }
@@ -404,10 +404,10 @@
   flex: none;
   padding: 0.22rem 0.5rem;
   border-radius: 5px;
-  border: 1px solid var(--accent, #c8a24a);
-  background: var(--accent, #c8a24a);
+  border: 1px solid var(--accent);
+  background: var(--accent);
   color: #1a1d22;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.6rem;
   font-weight: 600;
   cursor: pointer;
@@ -437,9 +437,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.28rem;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.6rem;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 999px;
@@ -519,9 +519,9 @@
 .robotview__stereo-mode {
   font-family: inherit;
   font-size: 0.6rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.12rem 0.2rem;
   cursor: pointer;
@@ -532,11 +532,11 @@
   gap: 0.3rem;
   font-family: inherit;
   font-size: 0.56rem;
-  color: var(--text-muted, #9aa0a6);
+  color: var(--text-muted);
 }
 .robotview__stereo-depth input[type='range'] {
   width: 78px;
-  accent-color: var(--accent, #e6ab30);
+  accent-color: var(--accent);
 }
 
 /* On a touch screen the Build workspace is a tool surface, not a page of text.

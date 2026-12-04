@@ -33,7 +33,7 @@
 /* The 0→value swept band, in the accent (brass) — the "reading so far". */
 .potmeter__sweep {
   fill: none;
-  stroke: var(--accent, #c8962f);
+  stroke: var(--accent);
   stroke-width: 4.5;
   stroke-linecap: round;
   opacity: 0.85;
@@ -98,12 +98,12 @@
   stroke-width: 2;
 }
 .potmeter__knob-line {
-  stroke: var(--accent, #e0a44a);
+  stroke: var(--accent);
   stroke-width: 3;
   stroke-linecap: round;
 }
 .potmeter__knob-cap {
-  fill: var(--accent, #e0a44a);
+  fill: var(--accent);
 }
 
 .potmeter__readout {
@@ -117,21 +117,21 @@
   font-size: 2rem;
   font-weight: 800;
   line-height: 1;
-  color: var(--text, #e7ebef);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .potmeter__pct-unit {
   font-family: var(--font-mono);
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--accent, #e0a44a);
+  color: var(--accent);
 }
 .potmeter__volts {
   margin-left: auto;
   align-self: center;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-muted, #9aa0a8);
+  color: var(--text-muted);
 }
 
 .potmeter__src {
@@ -144,14 +144,14 @@
   font-family: var(--font-mono);
   font-size: 0.54rem;
   letter-spacing: 0.08em;
-  color: var(--text-muted, #9aa0a8);
+  color: var(--text-muted);
 }
 .potmeter__select {
   padding: 0.22rem 0.3rem;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text, #d6dade);
-  background: var(--bg-sunken, #17181c);
-  border: 1px solid var(--border, #2c2e33);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 5px;
 }

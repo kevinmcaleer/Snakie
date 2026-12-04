@@ -28,7 +28,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--con, var(--ai-bg));
+  background: var(--con);
   color: var(--err-card-ink);
   font-family: var(--font-ui);
   font-size: 13.5px;
@@ -98,7 +98,7 @@
   display: inline-flex;
   align-items: center;
   gap:  8px;
-  min-height: var(--d-seg-h, 30px);
+  min-height: var(--d-seg-h);
   padding:  4px 12px;
   border-radius: 6px;
   border: 1px solid var(--err-card-control);
@@ -355,7 +355,7 @@
   display: inline-flex;
   align-items: center;
   gap:  8px;
-  height: var(--d-seg-h, 30px);
+  height: var(--d-seg-h);
   padding:  0 8px;
   border: 1px solid var(--err-card-control);
   border-radius: 8px;
@@ -439,7 +439,7 @@
   background: var(--ai-changed-bg);
 }
 .monaco-editor .snk-ai-changed-gutter {
-  background: var(--success, var(--ai-changed-mark));
+  background: var(--success);
   width: 4px !important;
   margin-left:  4px;
   border-radius: 2px;
@@ -459,7 +459,7 @@
   white-space: nowrap;
 }
 .snk-ai-chip button {
-  border: 1px solid var(--border-control, var(--border));
+  border: 1px solid var(--border-control);
   border-radius: 6px;
   background: transparent;
   color: var(--text);

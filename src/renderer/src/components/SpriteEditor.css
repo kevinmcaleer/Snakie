@@ -14,7 +14,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--shell, var(--bg-elevated));
+  background: var(--shell);
   color: var(--text);
   -webkit-app-region: no-drag;
   app-region: no-drag;
@@ -27,8 +27,8 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   padding: 0.5rem 0.7rem;
-  background: var(--panel, var(--bg-elevated));
-  border-bottom: 1px solid var(--shellbd, var(--border));
+  background: var(--panel);
+  border-bottom: 1px solid var(--shellbd);
   user-select: none;
 }
 
@@ -37,7 +37,7 @@
   font-weight: 700;
   font-size: 0.82rem;
   letter-spacing: 0.08em;
-  color: var(--head, var(--text));
+  color: var(--head);
   margin-right: 0.3rem;
 }
 
@@ -47,7 +47,7 @@
   font-family: var(--font-mono);
   font-size: 0.74rem;
   color: var(--accent);
-  border: var(--border-w, 1px) solid var(--border);
+  border: var(--border-w) solid var(--border);
   border-radius: 4px;
   padding: 0.1rem 0.35rem;
   margin-right: 0.3rem;
@@ -79,7 +79,7 @@
   font-size: 0.74rem;
   color: var(--text);
   background: var(--bg-sunken);
-  border: var(--border-w, 1px) solid var(--border);
+  border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
   padding: 0.24rem 0.4rem;
 }
@@ -103,7 +103,7 @@
   font-weight: 600;
   color: var(--text);
   background: var(--bg-elevated);
-  border: var(--border-w, 1px) solid var(--border);
+  border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
   padding: 0.28rem 0.6rem;
   cursor: pointer;
@@ -119,9 +119,9 @@
 }
 
 .spred__btn--primary {
-  color: var(--greentext, var(--text));
-  background: var(--greenpill, var(--bg-elevated));
-  border-color: var(--green, var(--border));
+  color: var(--greentext);
+  background: var(--greenpill);
+  border-color: var(--green);
 }
 
 .spred__btn--danger {
@@ -138,12 +138,12 @@
 .spred__btn--close {
   padding-inline: 0.45rem;
   margin-left: auto;
-  border-left: var(--border-w, 1px) solid var(--border);
+  border-left: var(--border-w) solid var(--border);
   padding-left: 0.6rem;
 }
 
 .spred__btn--close:hover:not(:disabled) {
-  color: var(--danger-ink, #c2483a);
+  color: var(--danger-ink);
 }
 
 .spred__btn--play {
@@ -152,9 +152,9 @@
 }
 
 .spred__btn--on {
-  color: var(--goldink, var(--text));
-  background: var(--goldbg, var(--bg-sunken));
-  border-color: var(--gold, var(--border));
+  color: var(--goldink);
+  background: var(--goldbg);
+  border-color: var(--gold);
 }
 
 /* --- Status strip --- */
@@ -164,7 +164,7 @@
   color: var(--text-muted);
   padding: 0.3rem 0.8rem;
   background: var(--bg-sunken);
-  border-bottom: var(--border-w, 1px) solid var(--border);
+  border-bottom: var(--border-w) solid var(--border);
 }
 
 /* --- "Used in" strip (#792) ---
@@ -179,7 +179,7 @@
   gap: 0.3rem;
   padding: 0.3rem 0.8rem;
   background: var(--bg-sunken);
-  border-bottom: var(--border-w, 1px) solid var(--border);
+  border-bottom: var(--border-w) solid var(--border);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--text-muted);
@@ -194,8 +194,8 @@
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--accent);
-  background: var(--card, var(--bg-elevated));
-  border: var(--border-w, 1px) solid var(--border);
+  background: var(--card);
+  border: var(--border-w) solid var(--border);
   border-radius: 4px;
   padding: 0.05rem 0.35rem;
   cursor: pointer;
@@ -229,7 +229,7 @@
   line-height: 1;
   color: var(--text-muted);
   background: transparent;
-  border: var(--border-w, 1px) solid transparent;
+  border: var(--border-w) solid transparent;
   border-radius: 4px;
   padding: 0.1rem 0.3rem;
   cursor: pointer;
@@ -258,8 +258,8 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.6rem 0.45rem;
-  border-right: var(--border-w, 1px) solid var(--border);
-  background: var(--panel, var(--bg-elevated));
+  border-right: var(--border-w) solid var(--border);
+  background: var(--panel);
   overflow-y: auto;
 }
 
@@ -275,7 +275,7 @@
   font-size: 0.95rem;
   color: var(--text);
   background: var(--bg-elevated);
-  border: var(--border-w, 1px) solid var(--border);
+  border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -285,9 +285,9 @@
 }
 
 .spred__tool--on {
-  color: var(--sel-ink, var(--text));
-  background: var(--sel, var(--bg-sunken));
-  border-color: var(--sel-ring, var(--border));
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
 .spred__stage {
@@ -300,7 +300,7 @@
   gap: 0.5rem;
   padding: 1rem;
   overflow: auto;
-  background: var(--desk, var(--bg-sunken));
+  background: var(--desk);
 }
 
 .spred__canvas {
@@ -325,8 +325,8 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.5rem 0.7rem;
-  border-top: var(--border-w, 1px) solid var(--border);
-  background: var(--panel, var(--bg-elevated));
+  border-top: var(--border-w) solid var(--border);
+  background: var(--panel);
 }
 
 .spred__strip {
@@ -352,8 +352,8 @@
 }
 
 .spred__thumb--on {
-  border-color: var(--gold, var(--accent));
-  box-shadow: 0 0 0 1px var(--gold, var(--accent));
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
 }
 
 .spred__thumb--add {

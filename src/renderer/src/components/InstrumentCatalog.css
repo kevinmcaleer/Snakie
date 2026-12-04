@@ -8,7 +8,7 @@
   z-index: 30;
   overflow: auto;
   padding: 20px 24px 40px;
-  background: var(--editor, var(--bg));
+  background: var(--editor);
   color: var(--text);
   font-family: var(--font-ui);
 }
@@ -24,7 +24,7 @@
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .icat__search {
@@ -34,7 +34,7 @@
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--card, var(--bg-elevated));
+  background: var(--card);
   color: var(--text);
   font: inherit;
   font-size: 14px;
@@ -71,7 +71,7 @@
 }
 
 .icat__chip:hover {
-  border-color: var(--sel-ring, var(--border));
+  border-color: var(--sel-ring);
 }
 
 .icat__chip.is-on {
@@ -97,7 +97,7 @@
   padding: 14px 16px 16px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--panel, var(--bg-elevated));
+  background: var(--panel);
 }
 
 .icat__shelf {
@@ -111,7 +111,7 @@
   margin: 0 0 10px;
   font-size: 14px;
   font-weight: 700;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .icat__shelf-h span {
@@ -148,7 +148,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--card, var(--bg-elevated));
+  background: var(--card);
 }
 
 .icat-card__preview {
@@ -181,7 +181,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .icat-card__why {
@@ -240,7 +240,7 @@
   border: 1px solid var(--green);
   border-radius: 7px;
   background: var(--green);
-  color: var(--fl-on-primary, #fff);
+  color: var(--fl-on-primary);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -259,7 +259,7 @@
 
 .icat-card__open--shown {
   background: transparent;
-  color: var(--greentext, var(--green));
+  color: var(--greentext);
 }
 
 /* --- phone: one column, preview on the left ------------------------------- */

@@ -110,13 +110,13 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.35rem 0.6rem 0.4rem;
-  border-top: 1px solid var(--shellbd, var(--border));
+  border-top: 1px solid var(--shellbd);
 }
 .devicetree__disk-bar {
   flex: 1 1 auto;
   height: 6px;
   border-radius: 3px;
-  background: var(--bg-sunken, #17181c);
+  background: var(--bg-sunken);
   overflow: hidden;
 }
 .devicetree__disk-fill {
@@ -124,19 +124,19 @@
   border-radius: 3px;
   /* Soft Shell (#578): a green fill for the healthy flash gauge, amber/red as it
      fills up (below). */
-  background: var(--success, var(--accent, #6aa9ff));
+  background: var(--success);
   transition: width 0.3s ease;
 }
 .devicetree__disk-fill.is-high {
   background: #e0a44a;
 }
 .devicetree__disk-fill.is-full {
-  background: var(--danger, #e0574a);
+  background: var(--danger);
 }
 .devicetree__disk-label {
   flex: 0 0 auto;
   font-size: 0.66rem;
-  color: var(--text-muted, #9aa0a8);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -182,7 +182,7 @@
   padding: 0;
   font-size: 10px;
   line-height: 1;
-  color: var(--text-muted, #9aa0a8);
+  color: var(--text-muted);
   background: transparent;
   border: none;
   border-radius: 3px;
@@ -197,16 +197,16 @@
 }
 
 .tree-row__delete:hover {
-  color: var(--danger-ink, #c4301f);
+  color: var(--danger-ink);
   background: var(--bg-sunken);
 }
 
 /* A folder (or the tree background = root) under a dragged row. */
 .tree-row.is-drop-target,
 .devicetree__tree.is-drop-target {
-  outline: 1.5px dashed var(--accent, #4ea1ff);
+  outline: 1.5px dashed var(--accent);
   outline-offset: -1.5px;
-  background: color-mix(in srgb, var(--accent, #4ea1ff) 10%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 /* --- "the board is busy" hazard bar (#889) ---------------------------------

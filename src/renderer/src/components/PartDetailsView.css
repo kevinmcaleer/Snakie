@@ -41,7 +41,7 @@
   border-bottom: 1px solid var(--shellbd);
 }
 .pdt__back {
-  height: var(--d-control-h, 32px);
+  height: var(--d-control-h);
   padding: 0 12px;
   font: inherit;
   font-size: var(--d-btn-font);
@@ -85,8 +85,8 @@
 }
 .pdt__close {
   flex: 0 0 auto;
-  width: var(--d-control-h, 32px);
-  height: var(--d-control-h, 32px);
+  width: var(--d-control-h);
+  height: var(--d-control-h);
   font-size: var(--cat-fs-m);
   color: var(--txt2);
   background: transparent;

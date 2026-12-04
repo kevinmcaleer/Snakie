@@ -8,10 +8,10 @@
   display: flex;
   gap: 0.2rem;
   padding: 0.2rem;
-  border: 1px solid var(--shellbd, var(--border, #3a3d44));
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
   /* Soft Shell glass — parchment in the light skin, dark glass in the dark skin. */
-  background: var(--glass, rgba(20, 21, 24, 0.55));
+  background: var(--glass);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   backdrop-filter: blur(8px);
 }
@@ -21,22 +21,22 @@
   justify-content: center;
   width: 1.85rem;
   height: 1.85rem;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
 }
 .robottool__btn:hover:not(:disabled) {
-  border-color: var(--border, #3a3d44);
-  color: var(--text, #cdd2d9);
+  border-color: var(--border);
+  color: var(--text);
   background: rgba(128, 128, 128, 0.18);
 }
 /* Active tool: a neutral filled state (no brass) — brighter text on a subtle
    sunken fill so it reads without the hard-to-see orange highlight. */
 .robottool__btn.is-active {
-  color: var(--text, #f2f4f7);
-  border-color: var(--text-muted, #6b7079);
+  color: var(--text);
+  border-color: var(--text-muted);
   background: rgba(128, 128, 128, 0.28);
 }
 .robottool__btn--add {
@@ -51,7 +51,7 @@
   width: 1px;
   align-self: stretch;
   margin: 0.15rem 0.15rem;
-  background: var(--border, #3a3d44);
+  background: var(--border);
 }
 
 /* ── Assemble / Animate (Snakie Flat) ─────────────────────────────────────
@@ -64,19 +64,19 @@
   gap: 2px;
   padding: 2px;
   border-radius: 6px;
-  background: var(--panel2, rgba(128, 128, 128, 0.16));
+  background: var(--panel2);
 }
 .robottool__mode,
 .robottool__text {
   flex: 0 0 auto;
   height: 1.85rem;
   padding: 0 0.7rem;
-  font-family: var(--font-ui, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.78rem;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -88,35 +88,35 @@
 }
 .robottool__mode:hover:not(:disabled):not(.is-on),
 .robottool__text:hover:not(:disabled):not(.is-on) {
-  color: var(--head, var(--text, #e4e7df));
+  color: var(--head);
   background: rgba(128, 128, 128, 0.16);
 }
 .robottool__mode.is-on {
   font-weight: 700;
-  color: var(--sel-ink, #24261f);
-  background: var(--sel, #fffdf8);
-  box-shadow: 0 0 0 1px var(--sel-ring, #cfc7b3);
+  color: var(--sel-ink);
+  background: var(--sel);
+  box-shadow: 0 0 0 1px var(--sel-ring);
 }
 .robottool__text {
-  color: var(--head, var(--text, #e4e7df));
-  border-color: var(--fl-border-strong, var(--border, #3a3f35));
-  background: var(--card, transparent);
+  color: var(--head);
+  border-color: var(--fl-border-strong);
+  background: var(--card);
 }
 .robottool__text.is-on {
   font-weight: 600;
-  color: var(--greentext, #1c7a4d);
-  border-color: var(--green, #1d8150);
-  background: var(--greenpill, #e6f4ec);
+  color: var(--greentext);
+  border-color: var(--green);
+  background: var(--greenpill);
 }
 .robottool__text--primary {
   font-weight: 600;
-  color: var(--fl-on-primary, #fff);
-  border-color: var(--green, #1d8150);
-  background: var(--green, #1d8150);
+  color: var(--fl-on-primary);
+  border-color: var(--green);
+  background: var(--green);
 }
 .robottool__text--primary:hover:not(:disabled):not(.is-on) {
-  color: var(--fl-on-primary, #fff);
-  background: var(--green, #1d8150);
+  color: var(--fl-on-primary);
+  background: var(--green);
   filter: brightness(1.08);
 }
 .robottool__mode:disabled,
@@ -126,6 +126,6 @@
 }
 .robottool__mode:focus-visible,
 .robottool__text:focus-visible {
-  outline: 2px solid var(--green, #1d8150);
+  outline: 2px solid var(--green);
   outline-offset: 1px;
 }

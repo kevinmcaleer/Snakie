@@ -7,10 +7,10 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--shellbd, var(--border, #2c3027));
-  background: var(--panel, var(--bg-elevated, #1b1e18));
-  color: var(--head, var(--text, #e4e7df));
-  font-family: var(--font-ui, 'Plus Jakarta Sans', system-ui, sans-serif);
+  border-left: 1px solid var(--shellbd);
+  background: var(--panel);
+  color: var(--head);
+  font-family: var(--font-ui);
   font-size: 0.8rem;
 }
 .robotjoints__head {
@@ -20,7 +20,7 @@
   justify-content: space-between;
   height: 40px;
   padding: 0 8px 0 12px;
-  border-bottom: 1px solid var(--shellbd, var(--border, #2c3027));
+  border-bottom: 1px solid var(--shellbd);
 }
 .robotjoints__title {
   font-size: 0.86rem;
@@ -32,15 +32,15 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
   background: transparent;
   border: 0;
   border-radius: 6px;
   cursor: pointer;
 }
 .robotjoints__close:hover {
-  color: var(--head, var(--text, #e4e7df));
-  background: var(--panel2, rgba(128, 128, 128, 0.16));
+  color: var(--head);
+  background: var(--panel2);
 }
 .robotjoints__body {
   flex: 1 1 auto;
@@ -58,15 +58,15 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
 }
 .robotjoints__row {
   padding: 6px 4px 8px;
   border-radius: 6px;
 }
 .robotjoints__row.is-active {
-  background: var(--goldbg, #3a3018);
-  color: var(--goldink, #f0dca6);
+  background: var(--goldbg);
+  color: var(--goldink);
 }
 .robotjoints__row-head {
   display: flex;
@@ -87,8 +87,8 @@
   padding: 1px 6px;
   font-size: 0.66rem;
   font-weight: 600;
-  color: var(--greentext, #8fe6b6);
-  background: var(--greenpill, #1e3a2a);
+  color: var(--greentext);
+  background: var(--greenpill);
   border-radius: 8px;
 }
 .robotjoints__num {
@@ -96,7 +96,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace);
+  font-family: var(--font-mono);
   font-size: 0.76rem;
 }
 .robotjoints__num input {
@@ -106,28 +106,28 @@
   font: inherit;
   text-align: right;
   color: inherit;
-  background: var(--card, transparent);
-  border: 1px solid var(--shellbd, var(--border, #2c3027));
+  background: var(--card);
+  border: 1px solid var(--shellbd);
   border-radius: 6px;
 }
 .robotjoints__num input:focus-visible,
 .robotjoints__slider:focus-visible,
 .robotjoints__close:focus-visible {
-  outline: 2px solid var(--green, #3fb97a);
+  outline: 2px solid var(--green);
   outline-offset: 1px;
 }
 .robotjoints__slider {
   display: block;
   width: 100%;
   margin: 4px 0 0;
-  accent-color: var(--green, #3fb97a);
+  accent-color: var(--green);
 }
 .robotjoints__row.is-active .robotjoints__slider {
   accent-color: #d99a1c;
 }
 .robotjoints__empty {
   margin: 8px 4px;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
 }
 
 /* The Sync button floats at the top-right of the whole Build mount, left of the

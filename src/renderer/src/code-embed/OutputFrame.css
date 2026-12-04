@@ -8,10 +8,10 @@
   --out-primary-ink: #fff;
   --out-primary-hover: #176a41;
   --out-stop: #b42318;
-  --out-bar: var(--shell, #f4f1ea);
-  --out-line: var(--shellbd, rgba(0, 0, 0, 0.12));
-  --out-ink: var(--head, var(--text, #1f2328));
-  --out-muted: var(--txt3, var(--text-muted, #5f6670));
+  --out-bar: var(--shell);
+  --out-line: var(--shellbd);
+  --out-ink: var(--head);
+  --out-muted: var(--txt3);
 
   display: flex;
   flex-direction: column;
@@ -21,7 +21,7 @@
   overflow: hidden;
   font-family: var(--font-ui);
   color: var(--out-ink);
-  background: var(--panel, var(--bg));
+  background: var(--panel);
   border: 1px solid var(--out-line);
   border-radius: 12px;
 }
@@ -211,7 +211,7 @@
   flex: 0 0 230px;
   padding: 8px;
   overflow-x: auto;
-  background: var(--card, #fff);
+  background: var(--card);
   border-bottom: 1px solid var(--out-line);
 }
 

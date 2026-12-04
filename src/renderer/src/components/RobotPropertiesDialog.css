@@ -13,12 +13,12 @@
   max-height: calc(100% - 202px);
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border, #3a3d44);
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--panel);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-  color: var(--text, #cdd2d9);
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  color: var(--text);
+  font-family: var(--font-mono);
   font-size: 0.66rem;
 }
 .robotprops__head {
@@ -26,7 +26,7 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.35rem 0.5rem;
-  border-bottom: 1px solid var(--border, #3a3d44);
+  border-bottom: 1px solid var(--border);
   cursor: grab;
   user-select: none;
 }
@@ -34,7 +34,7 @@
   cursor: grabbing;
 }
 .robotprops__grip {
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   letter-spacing: -1px;
 }
 .robotprops__title {
@@ -63,12 +63,12 @@
   font-size: 0.56rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 .robotprops__note {
   margin: 0;
   font-size: 0.58rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   font-style: italic;
 }
 .robotprops__note--warn {
@@ -88,15 +88,15 @@
   align-items: center;
   gap: 0.25rem;
   font-size: 0.58rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 .robotprops__mm input {
   width: 3.2rem;
   font-family: inherit;
   font-size: 0.62rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.12rem 0.25rem;
 }
@@ -106,9 +106,9 @@
   box-sizing: border-box;
   font-family: inherit;
   font-size: 0.64rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 0.2rem 0.3rem;
 }
@@ -121,7 +121,7 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.6rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   cursor: pointer;
 }
 /* Add Joint — the pick slot for Component 1 / 2 (filled by a 3-D click). */
@@ -134,17 +134,17 @@
   box-sizing: border-box;
   font-family: inherit;
   font-size: 0.64rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 0.2rem 0.4rem;
   cursor: pointer;
   text-align: left;
 }
 .robotprops__pick.is-arming {
-  border-color: var(--accent, #d6a23f);
-  outline: 1px solid var(--accent, #d6a23f);
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
   outline-offset: -2px;
 }
 .robotprops__pick-link {
@@ -156,10 +156,10 @@
 .robotprops__pick-role {
   flex: 0 0 auto;
   font-size: 0.56rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 .robotprops__pick-hint {
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 /* Swap parent ↔ child — sits between the two pick slots. */
 .robotprops__swaprow {
@@ -170,16 +170,16 @@
 .robotprops__swap {
   font-family: inherit;
   font-size: 0.58rem;
-  color: var(--text-muted, #8b919b);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text-muted);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 0.1rem 0.5rem;
   cursor: pointer;
 }
 .robotprops__swap:hover:not(:disabled) {
-  color: var(--text, #f2f4f7);
-  border-color: var(--text-muted, #6b7079);
+  color: var(--text);
+  border-color: var(--text-muted);
 }
 .robotprops__swap:disabled {
   opacity: 0.4;
@@ -190,17 +190,17 @@
   flex: 1 1 auto;
   font-family: inherit;
   font-size: 0.6rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 0.18rem 0.2rem;
   cursor: pointer;
 }
 .robotprops__chip.is-on {
-  color: var(--accent-contrast, #15161a);
-  background: var(--accent, #d6a23f);
-  border-color: var(--accent, #d6a23f);
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border-color: var(--accent);
   font-weight: 700;
 }
 .robotprops__foot {
@@ -209,7 +209,7 @@
   justify-content: flex-end;
   gap: 0.4rem;
   padding: 0.4rem 0.5rem;
-  border-top: 1px solid var(--border, #3a3d44);
+  border-top: 1px solid var(--border);
 }
 .robotprops__foot-spacer {
   flex: 1 1 auto;
@@ -217,25 +217,25 @@
 .robotprops__btn {
   font-family: inherit;
   font-size: 0.62rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 0.18rem 0.7rem;
   cursor: pointer;
 }
 .robotprops__btn:hover {
-  border-color: var(--text-muted, #6b7079);
-  color: var(--text, #f2f4f7);
+  border-color: var(--text-muted);
+  color: var(--text);
 }
 .robotprops__btn--ok {
-  color: var(--accent-contrast, #15161a);
-  background: var(--accent, #d6a23f);
-  border-color: var(--accent, #d6a23f);
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border-color: var(--accent);
   font-weight: 700;
 }
 .robotprops__btn--ok:hover {
-  color: var(--accent-contrast, #15161a);
+  color: var(--accent-contrast);
   filter: brightness(1.08);
 }
 .robotprops__btn--danger {
@@ -292,7 +292,7 @@
 }
 .robotprops__poj-inc input {
   margin: 0;
-  accent-color: var(--accent, #d6a23f);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 /* An excluded joint is dimmed — it won't be written to the pose. */
@@ -328,11 +328,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.62rem;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
 }
 .robotprops__poj-slider {
   width: 100%;
-  accent-color: var(--accent, #d6a23f);
+  accent-color: var(--accent);
 }
 .robotprops__poj-valwrap {
   flex: 0 0 auto;
@@ -346,27 +346,27 @@
   text-align: right;
   font-family: inherit;
   font-size: 0.6rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.08rem 0.2rem;
   font-variant-numeric: tabular-nums;
 }
 .robotprops__poj-unit {
   font-size: 0.56rem;
-  color: var(--text-muted, #9aa0a6);
+  color: var(--text-muted);
 }
 .robotprops__poj-val {
   flex: 0 0 auto;
   text-align: right;
   font-size: 0.6rem;
-  color: var(--text-muted, #9aa0a6);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .robotprops__poj--mimic .robotprops__poj-mimic {
   font-size: 0.56rem;
-  color: var(--text-muted, #9aa0a6);
+  color: var(--text-muted);
   font-style: italic;
 }
 .robotprops__savepose {
@@ -382,16 +382,16 @@
   font-size: 0.54rem;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
 }
 .robotprops__masssrc--measured {
   color: #b9f6c9;
   border-color: #2f7d47;
 }
 .robotprops__masssrc--none {
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   font-style: italic;
 }
 .robotprops__massrow {
@@ -404,7 +404,7 @@
   gap: 0.15rem;
   flex: 1;
   font-size: 0.56rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 .robotprops__masssub--wide {
   flex: none;
@@ -425,15 +425,15 @@
   justify-content: space-between;
   gap: 0.5rem;
   font-size: 0.6rem;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
 }
 .robotprops__minibtn {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.56rem;
   /* Dark ink on the gold fill (reads in both skins — the gold-ink label would be
      pale-on-gold in the dark skin). */
-  color: var(--accent-contrast, #191a1d);
-  background: var(--accent, #d6a23f);
+  color: var(--accent-contrast);
+  background: var(--accent);
   border: none;
   border-radius: 4px;
   padding: 0.15rem 0.4rem;
@@ -446,7 +446,7 @@
 .robotprops__masswarn {
   margin: 0;
   font-size: 0.56rem;
-  color: var(--danger-ink, #e06c5a);
+  color: var(--danger-ink);
 }
 
 /* Ground-contact rows (#557) — x/y/z mm inputs + delete. */
@@ -461,30 +461,30 @@
   gap: 0.1rem;
   flex: 1;
   font-size: 0.52rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 .robotprops__contactaxis input {
   width: 100%;
   box-sizing: border-box;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.62rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.12rem 0.2rem;
 }
 .robotprops__contactdel {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.62rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   background: transparent;
-  border: 1px solid var(--border, #3a3d44);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.12rem 0.3rem;
   cursor: pointer;
 }
 .robotprops__contactdel:hover {
-  color: var(--danger-ink, #e06c5a);
-  border-color: var(--danger, #e06c5a);
+  color: var(--danger-ink);
+  border-color: var(--danger);
 }

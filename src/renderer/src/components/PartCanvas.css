@@ -114,7 +114,7 @@
 /* Outline drawn around a selected group (in place of per-member rings). */
 .pcv__group-outline {
   fill: none;
-  stroke: var(--accent, #4ea1ff);
+  stroke: var(--accent);
   stroke-width: 1.5;
   stroke-dasharray: 5 3;
   pointer-events: none;
@@ -586,7 +586,7 @@
 .pcv__btn-label {
   font-family: var(--font-mono);
   font-size: 10px;
-  fill: var(--text, #e9edf1);
+  fill: var(--text);
   text-anchor: middle;
 }
 

@@ -19,10 +19,10 @@
   gap: 0.35rem;
   flex: 1 1 auto;
   min-width: 0;
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.62rem;
   font-weight: 700;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   background: transparent;
   border: none;
   padding: 0.28rem 0.3rem;
@@ -31,13 +31,13 @@
 }
 
 .cpanel__toggle:hover {
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .cpanel__chevron {
   font-size: 0.7rem;
   line-height: 1;
-  color: var(--txt4, var(--text-muted));
+  color: var(--txt4);
 }
 
 .cpanel__title {
@@ -49,7 +49,7 @@
 .cpanel__badge {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
-  color: var(--txt4, var(--text-muted));
+  color: var(--txt4);
   text-transform: none;
   letter-spacing: 0;
 }
