@@ -207,6 +207,9 @@ export function PartPreview({
   // A pad on the back is not on screen while the front is showing, so a stale
   // hover from before the flip would name a pin nobody can point at.
   useEffect(() => setHover(null), [face, mode, part.id])
+  // Zoom/pan starts at "fit" again for another part or the other face.
+  const [fitSignal, setFitSignal] = useState(0)
+  useEffect(() => setFitSignal((n) => n + 1), [face, part.id])
 
   const reading = hover != null && pins[hover] ? pinoutReading(pins[hover].pin, part.mcu) : null
 
@@ -266,6 +269,8 @@ export function PartPreview({
               side={face}
               onHoverPin={pinout ? setHover : undefined}
               hoverPin={hover}
+              zoomable
+              resetSignal={fitSignal}
             />
           </div>
         )}

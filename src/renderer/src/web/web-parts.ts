@@ -81,19 +81,31 @@ export function createWebPartsApi(): Record<string, unknown> {
   // checked before they merge, so a merged fix shows here within minutes
   // instead of waiting for someone to copy it into Snakie.
   const updated = new Map<string, PartDefinition>()
+  // Which catalogue version of each is held, so a re-check (the tab regaining
+  // focus, the catalogue opening) only downloads parts that changed again.
+  const updatedHash: Record<string, string> = {}
   const noModels = (f: string): boolean => !/\.(stl|glb)$/i.test(f)
   const syncVerified = async (index: Awaited<ReturnType<typeof fetchCatalogueIndex>>): Promise<boolean> => {
     if (!index) return false
     const res = await fetchVerifiedUpdates((u) => fetch(u), bundledHashes as Record<string, string>, {
       want: noModels,
-      index
+      index,
+      have: updatedHash
     })
     if (!res.ok) return false
     let changed = false
+    // One the catalogue no longer differs on goes back to the bundled copy.
+    for (const id of [...updated.keys()]) {
+      if (res.wanted[id]) continue
+      updated.delete(id)
+      delete updatedHash[id]
+      changed = true
+    }
     for (const p of res.parts) {
       const def = communityPartDefinition(p)
       if (!def) continue
       updated.set(p.id, def)
+      if (p.hash) updatedHash[p.id] = p.hash
       const mesh = typeof def.mesh === 'string' ? def.mesh.trim() : ''
       if (mesh) liveMeshUrls[`${p.id}/${mesh}`] = `${catalogueFileUrl(p.id, mesh)}?v=${p.hash ?? ''}`
       changed = true

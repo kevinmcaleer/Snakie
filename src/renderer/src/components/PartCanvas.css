@@ -682,3 +682,11 @@
   pointer-events: all;
   cursor: pointer;
 }
+
+/* Read-only board view that can zoom (the part page): drag to pan. */
+.pcv__svg--zoomable {
+  cursor: grab;
+}
+.pcv__svg--zoomable:active {
+  cursor: grabbing;
+}

@@ -1,0 +1,1 @@
+- **Zoom in, out and to fit on a part's board view, with drag, Ctrl/⌘+scroll and pinch.** 

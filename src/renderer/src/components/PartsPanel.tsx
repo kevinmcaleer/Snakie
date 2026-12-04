@@ -53,6 +53,11 @@ export const OPEN_PART_CATALOG_EVENT = 'snakie:open-part-catalog'
 /** Window CustomEvent AppShell fires after the editor saves/closes → refresh. */
 export const PARTS_CHANGED_EVENT = 'snakie:parts-changed'
 
+/** Re-check the parts catalogue when you come back to a tab older than this… */
+const RESYNC_AFTER_MS = 2 * 60 * 1000
+/** …and this often while it stays on screen. */
+const RESYNC_EVERY_MS = 10 * 60 * 1000
+
 /** The bundled "Standard Boards" library id (promote target). */
 const STANDARD_LIBRARY_ID = 'snakie-standard'
 
@@ -353,22 +358,47 @@ export function PartsPanel({
   // each time the panel opens. The desktop keeps them on disk, so a failed
   // fetch only means the last copy stays.
   const [communityState, setCommunityState] = useState<CommunityStatus['state']>('loading')
-  const syncCommunity = useCallback(async (): Promise<void> => {
+  const lastSync = useRef(0)
+  /** `quiet`: a background re-check, which keeps the list as it is meanwhile and
+   *  doesn't swap a good list for an error because one fetch failed. */
+  const syncCommunity = useCallback(async (quiet = false): Promise<void> => {
     const sync = window.api.parts.syncCommunity
     if (typeof sync !== 'function') return setCommunityState('ok')
-    setCommunityState('loading')
+    lastSync.current = Date.now()
+    if (!quiet) setCommunityState('loading')
     try {
       const res = await sync()
-      setCommunityState(res.ok ? 'ok' : 'error')
+      if (res.ok || !quiet) setCommunityState(res.ok ? 'ok' : 'error')
       // The panel's own listener re-reads the libraries.
       if (res.changed) window.dispatchEvent(new Event(PARTS_CHANGED_EVENT))
     } catch {
-      setCommunityState('error')
+      if (!quiet) setCommunityState('error')
     }
   }, [])
   useEffect(() => {
     void syncCommunity()
   }, [syncCommunity])
+  // A tab left open keeps up too: fixes merged into the catalogue are picked up
+  // when you come back to Snakie, when the catalogue opens, and every few
+  // minutes while it's on screen — not only on the next reload.
+  const resyncIfStale = useCallback((): void => {
+    if (document.visibilityState === 'hidden') return
+    if (Date.now() - lastSync.current < RESYNC_AFTER_MS) return
+    void syncCommunity(true)
+  }, [syncCommunity])
+  useEffect(() => {
+    document.addEventListener('visibilitychange', resyncIfStale)
+    window.addEventListener('focus', resyncIfStale)
+    const timer = window.setInterval(resyncIfStale, RESYNC_EVERY_MS)
+    return () => {
+      document.removeEventListener('visibilitychange', resyncIfStale)
+      window.removeEventListener('focus', resyncIfStale)
+      window.clearInterval(timer)
+    }
+  }, [resyncIfStale])
+  useEffect(() => {
+    if (catalogOpen) resyncIfStale()
+  }, [catalogOpen, resyncIfStale])
 
   // Re-read after the editor saves/closes (fired by AppShell).
   useEffect(() => {
