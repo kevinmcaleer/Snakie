@@ -224,7 +224,7 @@ export function ServoInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source={`GP${shownPin} · ${pulseMs} ms`}
       docked={docked}

@@ -64,7 +64,7 @@ export function PlaceholderInstrument({
 }: PlaceholderInstrumentProps): JSX.Element {
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source={`${groupTag(def.group)} · coming soon`}
       docked={docked}

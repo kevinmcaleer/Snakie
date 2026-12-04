@@ -169,9 +169,9 @@
 }
 
 .pcv__align-btn--danger:hover {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 .pcv__align-sep {
@@ -286,9 +286,9 @@
 }
 
 .pcv__ctb-btn--danger:hover {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 /* The mounting-hole size (diameter) dropdown wrapper — same anchoring as the

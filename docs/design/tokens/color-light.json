@@ -192,7 +192,12 @@
       "on": {
         "$type": "color",
         "$value": "#ffffff",
-        "$description": "Ink on a red fill"
+        "$description": "Ink on a red fill",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--on-danger"
+          }
+        }
       }
     },
     "warn": {

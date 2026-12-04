@@ -84,8 +84,8 @@
   opacity: 0.8;
 }
 .posetl__icon--danger:hover:not(:disabled) {
-  color: #c0392b;
-  border-color: #c0392b;
+  color: var(--danger-ink);
+  border-color: var(--danger-ink);
 }
 .posetl__group {
   display: inline-flex;

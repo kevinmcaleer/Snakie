@@ -284,7 +284,7 @@ export function I2cDetectInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source={`I2C${sel.bus}`}
       docked={docked}

@@ -226,7 +226,7 @@ export function LedInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source={following ? 'Follows code' : 'By hand'}
       docked={docked}

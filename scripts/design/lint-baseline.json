@@ -1,7 +1,7 @@
 {
   "note": "Counts may only go down. See scripts/design/lint-design.mjs.",
   "totals": {
-    "colors": 1084,
+    "colors": 1044,
     "fontSizes": 966,
     "fontFamily": 43,
     "spacing": 2275
@@ -146,7 +146,7 @@
       "spacing": 3
     },
     "src/renderer/src/components/ContextMenu.css": {
-      "colors": 2,
+      "colors": 1,
       "fontSizes": 1,
       "fontFamily": 0,
       "spacing": 2
@@ -266,7 +266,7 @@
       "spacing": 22
     },
     "src/renderer/src/components/GitPanel.css": {
-      "colors": 9,
+      "colors": 8,
       "fontSizes": 16,
       "fontFamily": 1,
       "spacing": 38
@@ -404,7 +404,7 @@
       "spacing": 38
     },
     "src/renderer/src/components/PartCanvas.css": {
-      "colors": 59,
+      "colors": 53,
       "fontSizes": 15,
       "fontFamily": 0,
       "spacing": 26
@@ -422,7 +422,7 @@
       "spacing": 13
     },
     "src/renderer/src/components/PartEditor.css": {
-      "colors": 34,
+      "colors": 10,
       "fontSizes": 79,
       "fontFamily": 0,
       "spacing": 176
@@ -434,7 +434,7 @@
       "spacing": 13
     },
     "src/renderer/src/components/PartHelpDrawer.css": {
-      "colors": 19,
+      "colors": 18,
       "fontSizes": 6,
       "fontFamily": 0,
       "spacing": 13
@@ -572,13 +572,13 @@
       "spacing": 8
     },
     "src/renderer/src/components/RobotPoseTimeline.css": {
-      "colors": 6,
+      "colors": 4,
       "fontSizes": 8,
       "fontFamily": 0,
       "spacing": 16
     },
     "src/renderer/src/components/RobotPropertiesDialog.css": {
-      "colors": 7,
+      "colors": 6,
       "fontSizes": 27,
       "fontFamily": 0,
       "spacing": 46
@@ -758,7 +758,7 @@
       "spacing": 14
     },
     "src/renderer/src/components/WiringCanvas.css": {
-      "colors": 127,
+      "colors": 124,
       "fontSizes": 28,
       "fontFamily": 1,
       "spacing": 51
@@ -776,7 +776,7 @@
       "spacing": 0
     },
     "src/renderer/src/flat.css": {
-      "colors": 5,
+      "colors": 4,
       "fontSizes": 1,
       "fontFamily": 0,
       "spacing": 11

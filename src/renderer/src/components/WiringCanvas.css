@@ -569,9 +569,9 @@
 }
 
 .wc__parttb-btn--danger:hover {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 /* Servo → joint binding controls (#): a note (not wired / no joints yet) or the

@@ -365,7 +365,7 @@
 }
 
 .git__mark--deleted {
-  color: #c0392b;
+  color: var(--danger-ink);
 }
 
 .git__mark--conflicted {

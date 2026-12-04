@@ -137,7 +137,7 @@ export function BluetoothInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source="BLE"
       docked={docked}

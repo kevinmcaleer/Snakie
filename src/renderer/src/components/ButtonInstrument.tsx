@@ -82,9 +82,9 @@ export function ButtonInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
-      source="DIGITAL IN"
+      source="Digital in"
       docked={docked}
       onClose={onClose}
       onToggleDock={onToggleDock}

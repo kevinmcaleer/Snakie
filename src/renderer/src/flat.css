@@ -347,7 +347,7 @@
   border-radius: 6px;
   border-color: var(--danger);
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
 :root .btn--primary:hover:not(:disabled),
 :root .btn--danger:hover:not(:disabled) {

@@ -44,6 +44,8 @@
 :root {
   /* Error TEXT colour; flat.css lightens it in the dark skin so it passes AA (#1274). */
   --danger-ink: var(--danger);
+  /* Ink on a red fill (stop, delete), the same in both skins. */
+  --on-danger: #ffffff;
   --border-control: var(--border);
   /* Ink on the console, which is dark in BOTH skins (#1377): never use the
      skin's own --text/--txt* there, they are dark ink in the light skin. */

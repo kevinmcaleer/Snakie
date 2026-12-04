@@ -176,9 +176,9 @@
 
 
 .pe__btn--danger:hover:not(:disabled) {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 /* --- Status line --- */
@@ -199,7 +199,7 @@
   background-color: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--fl-float-shadow);
   pointer-events: none;
   animation: pe-status-in 140ms ease-out;
 }
@@ -226,7 +226,7 @@
 .pe__status--error {
   background-color: color-mix(in srgb, var(--danger) 22%, var(--bg-elevated));
   border-color: rgba(192, 57, 43, 0.55);
-  color: #ff8b7e;
+  color: var(--danger-ink);
 }
 
 .pe__status--info {
@@ -394,7 +394,7 @@
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--fl-float-shadow);
 }
 .pe__mounts-menu-item {
   display: block;
@@ -714,9 +714,9 @@
 }
 
 .pe__icon--danger:hover:not(:disabled) {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 /* --- Preview pane --- */
@@ -887,13 +887,13 @@
 }
 
 .pe__add--danger {
-  color: #ff8b7e;
+  color: var(--danger-ink);
 }
 
 .pe__add--danger:hover {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 .pe__subh {
@@ -1213,7 +1213,7 @@
   background: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: calc(var(--radius) + 2px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--fl-float-shadow);
 }
 
 .pe__menu-item {
@@ -1255,9 +1255,9 @@
 }
 
 .pe__chip--del:not(:disabled):hover {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 .pe__chip--del:disabled {
@@ -1408,7 +1408,7 @@
   background: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: calc(var(--radius) + 2px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--fl-float-shadow);
 }
 
 .pe__addmenu > button {
@@ -1451,7 +1451,7 @@
   background: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: calc(var(--radius) + 2px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--fl-float-shadow);
 }
 
 .pe__bgmenu > button {
@@ -1859,9 +1859,9 @@
 }
 
 .pe__trash:hover {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 /* Background image row, pinned to the bottom of the stack. */
@@ -2195,8 +2195,8 @@
 }
 
 .pe__tag-x:hover {
-  color: #fff;
-  background: #c0392b;
+  color: var(--on-danger);
+  background: var(--danger);
 }
 
 /* "Make this group a connector" (#673) — an icon button in the group row. The
