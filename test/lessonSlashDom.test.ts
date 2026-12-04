@@ -10,4 +10,11 @@ describe('lesson / menu in formatted text', () => {
     d.innerHTML = `<p>Hello <b>there</b></p><p>${MARK}</p><ul><li>one</li></ul>`
     expect(splitAtMark(htmlToMarkdown(d), MARK)).toEqual(['Hello **there**', '- one'])
   })
+
+  it('keeps ## for steps in the lesson text, ### in cards', () => {
+    const d = document.createElement('div')
+    d.innerHTML = '<h2>Try it</h2><p>Press Run</p>'
+    expect(htmlToMarkdown(d, { steps: true })).toBe('## Try it\n\nPress Run')
+    expect(htmlToMarkdown(d)).toBe('### Try it\n\nPress Run')
+  })
 })

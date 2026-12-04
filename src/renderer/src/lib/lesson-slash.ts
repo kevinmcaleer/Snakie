@@ -10,7 +10,7 @@
  *
  * DOM-free so it can be unit tested (`test/lessonSlash.test.ts`).
  */
-import type { LessonBlock } from '../../../shared/course-doc'
+import { blocksToMarkdown, markdownToBlocks, type LessonBlock } from '../../../shared/course-doc'
 
 export type SlashKind = 'code' | 'quiz' | 'teacher' | 'challenge' | 'step' | 'heading' | 'list' | 'numbered'
 
@@ -79,13 +79,54 @@ export function splitAtMark(md: string, mark: string): [string, string] {
   return [md.slice(0, at).replace(/\s+$/, ''), md.slice(at + mark.length).replace(/^\s+/, '')]
 }
 
-/** Put `block` where the `/` line was in text block `i`, splitting the text around it. */
-export function insertAtSplit(blocks: LessonBlock[], i: number, before: string, after: string, block: LessonBlock): { blocks: LessonBlock[]; at: number } {
-  const next = [...blocks]
-  const parts: LessonBlock[] = []
-  if (before) parts.push({ kind: 'text', text: before })
-  parts.push(block)
-  parts.push({ kind: 'text', text: after })
-  next.splice(i, 1, ...parts)
-  return { blocks: flowBlocks(next), at: i + (before ? 1 : 0) }
+/**
+ * What the editor draws: runs of steps and text become one piece of formatted
+ * text (a step is just its `## heading`), and code, quizzes and teacher notes
+ * stay cards between them.
+ */
+export type Piece = { kind: 'flow'; start: number; n: number } | { kind: 'card'; i: number }
+
+const isFlow = (b: LessonBlock): boolean => b.kind === 'text' || b.kind === 'step'
+
+export function lessonPieces(blocks: LessonBlock[]): Piece[] {
+  const out: Piece[] = []
+  for (let i = 0; i < blocks.length; i++) {
+    if (!isFlow(blocks[i])) {
+      out.push({ kind: 'card', i })
+      continue
+    }
+    let j = i
+    while (j < blocks.length && isFlow(blocks[j])) j++
+    out.push({ kind: 'flow', start: i, n: j - i })
+    i = j - 1
+  }
+  return out
+}
+
+/** A run's markdown, headings and all. */
+export const flowMarkdown = (blocks: LessonBlock[], start: number, n: number): string => blocksToMarkdown(blocks.slice(start, start + n)).trim()
+
+/** The same markdown, tidied the way the file will be (so a re-read doesn't move the caret). */
+export const tidyFlow = (md: string): string => blocksToMarkdown(markdownToBlocks(md)).trim()
+
+const parseFlow = (md: string): LessonBlock[] => markdownToBlocks(md)
+
+/** Replace run [start, start+n) with what `md` now says. Not re-flowed: keeps an emptied run while typing. */
+export function replaceFlow(blocks: LessonBlock[], start: number, n: number, md: string): LessonBlock[] {
+  const parts = parseFlow(md)
+  return [...blocks.slice(0, start), ...(parts.length ? parts : [{ kind: 'text', text: '' } as LessonBlock]), ...blocks.slice(start + n)]
+}
+
+/** Put `block` where the `/` line was in run [start, start+n), the text cut around it. */
+export function insertAtSplit(
+  blocks: LessonBlock[],
+  start: number,
+  n: number,
+  before: string,
+  after: string,
+  block: LessonBlock
+): { blocks: LessonBlock[]; at: number } {
+  const next = [...blocks.slice(0, start), ...parseFlow(before), block, ...parseFlow(after), ...blocks.slice(start + n)]
+  const out = flowBlocks(next)
+  return { blocks: out, at: out.indexOf(block) }
 }
