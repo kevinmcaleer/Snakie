@@ -39,6 +39,7 @@ import type {
   InstallResult,
   PackageInfo
 } from '../../../shared/packages/types'
+import { fetchLiveMipIndex, type MipIndex } from '../../../shared/libraries/mip-index'
 import { MipResolveError, resolveMipSpec } from '../../../shared/mip-resolve'
 import { resolveFailureMessage, hostInstallNote } from '../../../shared/install-messages'
 import {
@@ -53,6 +54,9 @@ export function createWebPackagesApi(): Record<string, unknown> {
   return {
     /** The curated starter set — the same offline-safe list main serves. */
     topPackages: async (): Promise<PackageInfo[]> => CURATED_PACKAGES,
+
+    /** The live micropython-lib index (#1454): micropython.org answers the page with CORS. */
+    libraryIndex: (): Promise<MipIndex | null> => fetchLiveMipIndex(),
 
     /**
      * Search PyPI + the curated set. PyPI's JSON API answers

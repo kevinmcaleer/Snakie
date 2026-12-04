@@ -1,3 +1,4 @@
+import { fetchLiveMipIndex, type MipIndex } from '../../shared/libraries/mip-index'
 import { ipcMain } from 'electron'
 import type { IpcResult } from '../device/types'
 import { CURATED_PACKAGES } from '../../shared/packages/registry'
@@ -53,6 +54,13 @@ export function registerPackagesIpc(): void {
   // Discovery: the curated starter set (offline-safe). Returned as-is.
   ipcMain.handle('packages:topPackages', () =>
     wrap<PackageInfo[]>(async () => CURATED_PACKAGES)
+  )
+
+  // The live micropython-lib index for the Libraries catalogue (#1454), fetched
+  // here past the renderer's CSP. Null when it can't be read: the catalogue
+  // keeps its bundled snapshot.
+  ipcMain.handle('packages:libraryIndex', () =>
+    wrap<MipIndex | null>(() => fetchLiveMipIndex())
   )
 
   // Search: PyPI JSON API + curated matches, brokered here past the CSP.
