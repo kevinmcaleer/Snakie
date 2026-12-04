@@ -390,6 +390,61 @@ const fromBase64 = (b64: string): string =>
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
+interface OpenFix {
+  number: number
+  url: string
+  branch: string
+  title: string
+  body: string
+}
+
+/**
+ * The person's pull request for this part that is still waiting, if any:
+ * one Snakie opened (a `snakie/<part>-…` branch on their fork, or on the
+ * catalogue for its owner).
+ */
+async function openFixFor(
+  gh: ReturnType<typeof client>,
+  upstream: string,
+  repo: string,
+  login: string,
+  partId: string
+): Promise<OpenFix | null> {
+  let open: unknown
+  try {
+    open = await gh<unknown>('GET', `/repos/${upstream}/pulls?state=open&per_page=100`)
+  } catch {
+    return null
+  }
+  if (!Array.isArray(open)) return null
+  const prefix = `snakie/${partId}-`
+  const hit = (
+    open as {
+      number: number
+      html_url: string
+      title: string
+      body: string | null
+      user?: { login?: string }
+      head?: { ref?: string; repo?: { full_name?: string } | null }
+    }[]
+  )
+    .filter(
+      (p) =>
+        p.user?.login?.toLowerCase() === login.toLowerCase() &&
+        p.head?.repo?.full_name?.toLowerCase() === repo.toLowerCase() &&
+        String(p.head?.ref ?? '').startsWith(prefix) &&
+        // `pico-…` must not catch `pico-w-…`: the rest is "<item>-<stamp>".
+        FIX_ITEMS.some((i) => String(p.head?.ref).slice(prefix.length).startsWith(`${i}-`))
+    )
+    .sort((a, b) => b.number - a.number)[0]
+  return hit
+    ? { number: hit.number, url: hit.html_url, branch: String(hit.head?.ref), title: hit.title, body: hit.body ?? '' }
+    : null
+}
+
+/** The items a pull request can carry (the rest go as issues). */
+const FIX_ITEMS = ['model-3d', 'photo-front', 'photo-back', 'help', 'description', 'manufacturer', 'dimensions']
+
 /**
  * Send one fix as a pull request on the parts catalogue, from the person's
  * own fork: fork (or reuse the fork), bring it up to date, branch, add the
@@ -475,6 +530,101 @@ export async function sendPartFix(
     await gh('POST', `/repos/${repo}/merge-upstream`, { branch: 'main' }).catch(() => undefined)
   }
 
+  /** A file's blob sha on `branch`, or undefined when it isn't there. */
+  const shaOn = async (path: string, branch: string): Promise<string | undefined> => {
+    try {
+      const f = await gh<{ sha: string }>('GET', `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`)
+      return f.sha
+    } catch (err) {
+      if (err instanceof GhHttpError && err.status === 404) return undefined
+      throw err
+    }
+  }
+  const put = async (branch: string, path: string, bytes: Uint8Array, message: string): Promise<void> => {
+    const sha = await shaOn(path, branch)
+    await gh('PUT', `/repos/${repo}/contents/${path}`, {
+      message,
+      content: base64(bytes),
+      branch,
+      ...(sha ? { sha } : {})
+    })
+  }
+  /** Put the fix's files and its `parts.yml` on `branch`. */
+  const commitFix = async (branch: string, yml: string): Promise<void> => {
+    if (fix.file && fileName) {
+      await put(branch, `${folder}/${fileName}`, fix.file.bytes, `Add ${fix.itemLabel.toLowerCase()} to ${fix.partId}`)
+      await dropReplaced(branch, fileName)
+    }
+    if (helpText)
+      await put(branch, `${folder}/help.md`, textBytes(`${helpText}\n`), `Add how-to notes to ${fix.partId}`)
+    await put(branch, `${folder}/parts.yml`, textBytes(yml), title)
+  }
+  /**
+   * A photo or model sent again in another format (`rear.webp`, then
+   * `rear.png`): drop the earlier one this pull request added, so it doesn't
+   * linger. A file the catalogue already had is left alone (removing it would
+   * need a maintainer).
+   */
+  const dropReplaced = async (branch: string, kept: string): Promise<void> => {
+    const stem = kept.replace(/\.[^.]+$/, '')
+    if (!['model', 'rear', 'image'].includes(stem)) return
+    const list = async (ref: string, r: string): Promise<{ name: string; sha: string }[]> => {
+      try {
+        const got = await gh<unknown>('GET', `/repos/${r}/contents/${folder}?ref=${encodeURIComponent(ref)}`)
+        return Array.isArray(got) ? (got as { name: string; sha: string }[]) : []
+      } catch {
+        return []
+      }
+    }
+    const onMain = new Set((await list('main', upstream)).map((f) => f.name))
+    for (const f of await list(branch, repo)) {
+      if (f.name === kept || onMain.has(f.name)) continue
+      if (f.name.replace(/\.[^.]+$/, '') !== stem) continue
+      await gh('DELETE', `/repos/${repo}/contents/${folder}/${f.name}`, {
+        message: `Replace ${f.name} with ${kept}`,
+        sha: f.sha,
+        branch
+      })
+    }
+  }
+  /** Add this fix to the person's waiting pull request for the part. */
+  const addToWaiting = async (waiting: OpenFix): Promise<GhSent> => {
+    // Build on the pull request's own copy, so what it already changes stays.
+    const f = await gh<{ content: string }>(
+      'GET',
+      `/repos/${repo}/contents/${folder}/parts.yml?ref=${encodeURIComponent(waiting.branch)}`
+    )
+    const yml = applyFixToYaml(fromBase64(f.content), fix, fileName)
+    if (yml == null) return issue('')
+    await commitFix(waiting.branch, yml)
+    const line = `Adds **${fix.itemLabel.toLowerCase()}** to **${fix.partName}** (\`${fix.partId}\`).`
+    const note = fix.note.trim()
+    const body = waiting.body.includes(line)
+      ? waiting.body
+      : waiting.body.replace(credit, '').concat(`\n\n${line}${note && !helpText ? `\n\n${note}` : ''}`, credit)
+    const sameItem = waiting.title === title
+    await gh('PATCH', `/repos/${upstream}/pulls/${waiting.number}`, {
+      ...(sameItem ? {} : { title: `Updates for ${fix.partName}` }),
+      body
+    }).catch(() => undefined)
+    return { url: waiting.url, kind: 'pull' }
+  }
+
+  // One waiting pull request per part per person. Sending again while the
+  // last one is still waiting (a better crop of the same photo, or a model as
+  // well) adds to that pull request instead of opening a second one that
+  // would clash with it: the newest copy of each file wins.
+  const waiting = await openFixFor(gh, upstream, repo, me.login, fix.partId)
+  if (waiting) {
+    try {
+      return await addToWaiting(waiting)
+    } catch (err) {
+      // It merged (and its branch went) while we were sending: start afresh.
+      if (!(err instanceof GhHttpError && (err.status === 404 || err.status === 409 || err.status === 422)))
+        throw err
+    }
+  }
+
   const head = await gh<{ object: { sha: string } }>('GET', `/repos/${upstream}/git/ref/heads/main`)
   const branch = `snakie/${fix.partId}-${fix.itemId}-${Date.now().toString(36)}`
   try {
@@ -491,33 +641,7 @@ export async function sendPartFix(
     throw err
   }
 
-  const put = async (
-    path: string,
-    bytes: Uint8Array,
-    message: string,
-    sha?: string
-  ): Promise<void> => {
-    await gh('PUT', `/repos/${repo}/contents/${path}`, {
-      message,
-      content: base64(bytes),
-      branch,
-      ...(sha ? { sha } : {})
-    })
-  }
-  if (fix.file && fileName)
-    await put(
-      `${folder}/${fileName}`,
-      fix.file.bytes,
-      `Add ${fix.itemLabel.toLowerCase()} to ${fix.partId}`
-    )
-  if (helpText)
-    await put(`${folder}/help.md`, textBytes(`${helpText}\n`), `Add how-to notes to ${fix.partId}`)
-
-  const current = await gh<{ sha: string }>(
-    'GET',
-    `/repos/${repo}/contents/${folder}/parts.yml?ref=${encodeURIComponent(branch)}`
-  )
-  await put(`${folder}/parts.yml`, textBytes(nextYml), `${title}`, current.sha)
+  await commitFix(branch, nextYml)
 
   const note = fix.note.trim()
   const pr = await gh<{ html_url: string }>('POST', `/repos/${upstream}/pulls`, {

@@ -103,7 +103,10 @@ describe('sign-in', () => {
 
 describe('sendPartFix', () => {
   /** A tiny fake GitHub: answers by method + path, records every call. */
-  function fakeGithub(login: string, opts: { partMissing?: boolean } = {}) {
+  function fakeGithub(
+    login: string,
+    opts: { partMissing?: boolean; open?: object[]; branchFiles?: object[]; mainFiles?: object[] } = {}
+  ) {
     const calls: { method: string; path: string; body?: Record<string, unknown> }[] = []
     const yml = btoa(YML)
     const fn: FetchFn = vi.fn(async (input: string, init?: RequestInit) => {
@@ -117,6 +120,9 @@ describe('sendPartFix', () => {
           ? ok({ message: 'Not Found' }, 404)
           : ok({ content: yml, sha: 'ymlsha' })
       }
+      if (method === 'GET' && path.includes('/pulls?state=open')) return ok(opts.open ?? [])
+      if (method === 'GET' && /\/contents\/parts\/[^/?]+\?ref=main/.test(path)) return ok(opts.mainFiles ?? [])
+      if (method === 'GET' && /\/contents\/parts\/[^/?]+\?ref=/.test(path)) return ok(opts.branchFiles ?? [])
       if (path === '/user') return ok({ login })
       if (path.endsWith('/forks')) return ok({ full_name: `${login}/snakie-parts` })
       if (path.includes('/git/ref/heads/main')) return ok({ object: { sha: 'abc' } })
@@ -171,6 +177,91 @@ describe('sendPartFix', () => {
     )
     expect(gh.calls.some((c) => c.path.endsWith('/forks'))).toBe(false)
     expect(String(gh.calls.find((c) => c.path.endsWith('/pulls'))?.body?.head)).toMatch(/^snakie\//)
+  })
+
+  it('adds a second send to the part’s waiting pull request: the newest copy wins', async () => {
+    // Kev sent a back photo, then a cropped, transparent one a minute later.
+    const gh = fakeGithub('kevinmcaleer', {
+      open: [
+        {
+          number: 11,
+          html_url: 'https://github.com/pr/11',
+          title: 'Photo of the back for Board',
+          body: 'Adds **photo of the back** to **Board** (`board`).\n\n---\nSent from Snakie’s “Help finish this part”.',
+          user: { login: 'kevinmcaleer' },
+          head: { ref: 'snakie/board-photo-back-abc', repo: { full_name: 'kevinmcaleer/snakie-parts' } }
+        },
+        // Another part, and a part whose id only starts the same: never touched.
+        {
+          number: 12,
+          html_url: 'https://github.com/pr/12',
+          title: 'x',
+          body: '',
+          user: { login: 'kevinmcaleer' },
+          head: { ref: 'snakie/board-w-photo-back-def', repo: { full_name: 'kevinmcaleer/snakie-parts' } }
+        }
+      ],
+      branchFiles: [
+        { name: 'parts.yml', sha: 's1' },
+        { name: 'image.png', sha: 's2' },
+        { name: 'rear.webp', sha: 's3' }
+      ],
+      mainFiles: [
+        { name: 'parts.yml', sha: 's1' },
+        { name: 'image.png', sha: 's2' }
+      ]
+    })
+    const sent = await sendPartFix(
+      gh.fn,
+      't',
+      {
+        partId: 'board',
+        partName: 'Board',
+        itemId: 'photo-back',
+        itemLabel: 'Photo of the back',
+        note: '',
+        file: { name: 'cropped.png', bytes: new Uint8Array([1]) }
+      },
+      { pauseMs: 0 }
+    )
+    expect(sent).toEqual({ url: 'https://github.com/pr/11', kind: 'pull' })
+    expect(gh.calls.some((c) => c.method === 'POST' && c.path.endsWith('/pulls'))).toBe(false)
+    expect(gh.calls.some((c) => c.path.endsWith('/git/refs'))).toBe(false)
+    const puts = gh.calls.filter((c) => c.method === 'PUT')
+    expect(puts.map((c) => c.path)).toEqual([
+      '/repos/kevinmcaleer/snakie-parts/contents/parts/board/rear.png',
+      '/repos/kevinmcaleer/snakie-parts/contents/parts/board/parts.yml'
+    ])
+    expect(puts.every((c) => c.body?.branch === 'snakie/board-photo-back-abc')).toBe(true)
+    // The earlier rear.webp goes; image.png was already in the catalogue and stays.
+    const dels = gh.calls.filter((c) => c.method === 'DELETE')
+    expect(dels.map((c) => c.path)).toEqual(['/repos/kevinmcaleer/snakie-parts/contents/parts/board/rear.webp'])
+    expect(atob(String(puts[1].body?.content))).toContain('image: rear.png')
+  })
+
+  it('adds a different fix to the waiting pull request too, and retitles it', async () => {
+    const gh = fakeGithub('maker', {
+      open: [
+        {
+          number: 10,
+          html_url: 'https://github.com/pr/10',
+          title: '3D model for Board',
+          body: 'Adds **3d model** to **Board** (`board`).\n\n---\nSent from Snakie’s “Help finish this part”.',
+          user: { login: 'maker' },
+          head: { ref: 'snakie/board-model-3d-abc', repo: { full_name: 'maker/snakie-parts' } }
+        }
+      ]
+    })
+    await sendPartFix(
+      gh.fn,
+      't',
+      { partId: 'board', partName: 'Board', itemId: 'description', itemLabel: 'Description', note: 'A board.' },
+      { pauseMs: 0 }
+    )
+    const patch = gh.calls.find((c) => c.method === 'PATCH')
+    expect(patch?.path).toBe('/repos/kevinmcaleer/snakie-parts/pulls/10')
+    expect(patch?.body?.title).toBe('Updates for Board')
+    expect(String(patch?.body?.body)).toMatch(/3d model[\s\S]*description[\s\S]*Sent from Snakie/)
   })
 
   it('sends pin names, and parts not in the catalogue, as an issue', async () => {
