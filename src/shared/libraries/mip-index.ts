@@ -36,7 +36,8 @@ export interface MipIndex {
   packages: MipIndexPackage[]
 }
 
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+const str = (v: unknown): string | undefined =>
+  typeof v === 'string' && v.trim() ? v.trim() : undefined
 
 /**
  * Read micropython.org's `index.json` (or our own snapshot of it) into the

@@ -1,0 +1,1105 @@
+/* Libraries: the side panel, the catalogue, its cards and peek (#1453).
+   Snakie Flat: hairlines, no gradients, green only for things you press,
+   the current filter is the calm --sel chip. Sizes follow the density tokens. */
+
+:root {
+  --lib-fs-xs: 11.5px;
+  --lib-fs-s: 12.5px;
+  --lib-fs-m: 13px;
+  --lib-fs-body: 13.5px;
+  --lib-fs-l: 14px;
+  --lib-fs-xl: 15px;
+  --lib-fs-input: 16px;
+  --lib-info: #6aa6e8;
+  --lib-info-bg: rgba(106, 166, 232, 0.1);
+  --lib-chip-bg: rgba(255, 255, 255, 0.06);
+  --lib-ok-bg: rgba(63, 185, 122, 0.12);
+}
+:root[data-theme='skeuomorph'] {
+  --lib-info: #2f6fb5;
+  --lib-info-bg: rgba(47, 111, 181, 0.09);
+  --lib-chip-bg: rgba(0, 0, 0, 0.05);
+  --lib-ok-bg: rgba(29, 129, 80, 0.1);
+}
+
+.lib-grow {
+  flex: 1 1 auto;
+}
+.lib-mono {
+  font-family: var(--font-mono);
+}
+
+/* --- Buttons ------------------------------------------------------------- */
+.lib-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--d-control-h, 32px);
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--fl-border-strong, var(--line));
+  background: transparent;
+  color: var(--text);
+  font:
+    600 var(--lib-fs-m) var(--font-ui),
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lib-btn:hover {
+  background: var(--lib-chip-bg);
+}
+.lib-btn:focus-visible,
+.lib-facet:focus-visible,
+.lib-seg button:focus-visible,
+.lib-link:focus-visible {
+  outline: 2px solid var(--sel-ring);
+  outline-offset: 2px;
+}
+.lib-btn--sm {
+  height: 28px;
+  padding: 0 8px;
+  font-size: var(--lib-fs-s);
+}
+.lib-btn--lg {
+  height: max(36px, var(--d-control-h, 32px));
+  padding: 0 16px;
+  font-size: var(--lib-fs-l);
+}
+.lib-btn--go {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary, #fff);
+  font-weight: 700;
+}
+.lib-btn--go:hover {
+  background: var(--green);
+  filter: brightness(1.06);
+}
+.lib-btn--soft {
+  border-color: var(--green);
+  color: var(--greentext);
+}
+.lib-btn--quiet {
+  border-color: transparent;
+  color: var(--txt2);
+}
+.lib-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font:
+    600 var(--lib-fs-s) var(--font-ui),
+    system-ui,
+    sans-serif;
+  color: var(--greentext);
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+}
+.lib-link--quiet {
+  color: var(--txt2);
+  font-weight: 500;
+}
+
+/* --- Chips --------------------------------------------------------------- */
+.lib-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lib-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font:
+    600 var(--lib-fs-xs) var(--font-ui),
+    system-ui,
+    sans-serif;
+  border-radius: 5px;
+  padding: 4px 8px;
+  background: var(--lib-chip-bg);
+  color: var(--txt2);
+  white-space: nowrap;
+  border: 0;
+}
+.lib-chip img {
+  width: 16px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 3px;
+  margin-left: -4px;
+}
+.lib-chip--part {
+  color: var(--text);
+}
+.lib-chip--ok {
+  color: var(--greentext);
+  background: var(--lib-ok-bg);
+}
+.lib-chip--info {
+  color: var(--lib-info);
+  background: var(--lib-info-bg);
+}
+.lib-chip--queued {
+  font-family: var(--font-mono);
+  color: var(--text);
+  cursor: pointer;
+}
+.lib-upd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--greentext);
+  font-weight: 700;
+  font-size: var(--lib-fs-s);
+}
+.lib-upd::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+}
+.lib-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  display: inline-block;
+}
+
+/* --- Progress, foot, errors ---------------------------------------------- */
+.lib-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.lib-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.lib-progress__bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel2);
+  overflow: hidden;
+  min-width: 40px;
+}
+.lib-progress__bar i {
+  display: block;
+  height: 100%;
+  background: var(--success);
+  transition: width 200ms ease;
+}
+.lib-progress__text {
+  font-size: var(--lib-fs-s);
+  color: var(--txt2);
+  white-space: nowrap;
+}
+.lib-error {
+  font-size: var(--lib-fs-s);
+  color: var(--danger-ink, var(--danger));
+  line-height: 1.35;
+  flex-basis: 100%;
+}
+
+/* --- On your board ------------------------------------------------------- */
+.lib-board {
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.lib-board__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--d-row-h, 36px);
+  padding: 8px 16px;
+  border-top: 1px solid var(--shellbd);
+  font-size: var(--lib-fs-m);
+}
+.lib-board__row:first-child {
+  border-top: 0;
+}
+.lib-board__row--muted {
+  color: var(--txt2);
+}
+.lib-board__row--builtin {
+  background: var(--panel2);
+  color: var(--txt2);
+}
+.lib-board__name {
+  font: 600 var(--lib-fs-body) var(--font-mono);
+  width: 150px;
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lib-board__name--plain {
+  font-family: var(--font-ui);
+  font-weight: 600;
+}
+.lib-board__ver {
+  font: var(--lib-fs-s) var(--font-mono);
+  color: var(--txt3);
+  width: 120px;
+  flex: none;
+}
+.lib-board__desc {
+  color: var(--txt2);
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lib-board__row--builtin .lib-board__desc {
+  white-space: normal;
+}
+.lib-board__desc b {
+  color: var(--text);
+  font-weight: 600;
+}
+.lib-board__where {
+  font: var(--lib-fs-s) var(--font-mono);
+  color: var(--txt3);
+  width: 40px;
+  flex: none;
+}
+.lib-board__for {
+  font-size: var(--lib-fs-xs);
+  color: var(--txt2);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lib-board__busy {
+  font-size: var(--lib-fs-s);
+  color: var(--txt2);
+}
+.lib-board--compact .lib-board__row {
+  gap: 8px;
+  padding: 4px 8px;
+}
+.lib-board--compact .lib-board__name {
+  width: auto;
+  flex: 0 1 auto;
+}
+.lib-board--compact .lib-board__ver {
+  width: auto;
+  margin-left: auto;
+  order: 2;
+}
+.lib-board--compact .lib-board__row > button {
+  order: 3;
+}
+
+/* --- No board guide ------------------------------------------------------ */
+.lib-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  background: var(--card);
+  border: 1px dashed var(--fl-border-strong, var(--line));
+  border-radius: 8px;
+  padding: 16px 16px;
+}
+.lib-guide__text {
+  flex: 1 1 320px;
+}
+.lib-guide__title {
+  font-weight: 700;
+  font-size: var(--lib-fs-xl);
+  margin-bottom: 4px;
+}
+.lib-guide p {
+  margin: 0;
+  color: var(--txt2);
+  font-size: var(--lib-fs-m);
+  line-height: 1.45;
+}
+.lib-guide__acts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lib-guide__queue {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--lib-fs-m);
+  color: var(--txt2);
+}
+.lib-guide--compact {
+  padding: 12px;
+  gap: 8px;
+}
+.lib-guide--compact .lib-guide__text {
+  flex-basis: 100%;
+}
+.lib-guide--compact .lib-btn--lg {
+  height: var(--d-control-h, 32px);
+  padding: 0 12px;
+  font-size: var(--lib-fs-m);
+}
+
+/* --- Side panel ---------------------------------------------------------- */
+.lib-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  padding: 0 16px 16px;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  color: var(--text);
+}
+.lib-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 4px 8px;
+}
+.lib-panel__head h2 {
+  margin: 0;
+  font-size: var(--lib-fs-xl);
+  font-weight: 800;
+}
+.lib-panel__board {
+  font-size: var(--lib-fs-s);
+  color: var(--txt2);
+}
+.lib-panel__search input {
+  width: 100%;
+  height: var(--d-control-h, 32px);
+  border: 1px solid var(--fl-border-strong, var(--line));
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  padding: 0 8px;
+  font:
+    var(--lib-fs-body) var(--font-ui),
+    system-ui,
+    sans-serif;
+}
+.lib-panel__h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--lib-fs-s);
+  font-weight: 700;
+  color: var(--txt2);
+  margin: 16px 4px 8px;
+}
+.lib-panel__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--d-row-h, 36px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: var(--lib-fs-m);
+}
+.lib-panel__row:hover {
+  background: var(--lib-chip-bg);
+}
+.lib-panel__row .lib-foot {
+  flex: none;
+}
+.lib-panel__row .lib-progress {
+  flex: 0 1 140px;
+}
+.lib-panel__thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex: none;
+}
+.lib-panel__name {
+  font: 600 var(--lib-fs-m) var(--font-mono);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lib-panel__name--link {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.lib-panel__for {
+  font-size: var(--lib-fs-xs);
+  color: var(--txt2);
+  white-space: nowrap;
+}
+.lib-panel__browse {
+  margin-top: 16px;
+}
+.lib-panel__all {
+  width: 100%;
+}
+.lib-panel__note {
+  font-size: var(--lib-fs-s);
+  color: var(--txt3);
+  line-height: 1.45;
+  margin: 8px 4px 0;
+}
+.lib-panel__note code {
+  font-family: var(--font-mono);
+}
+
+/* --- Catalogue shell ----------------------------------------------------- */
+.lib-cat {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  color: var(--text);
+}
+.lib-cat__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--fl-scrim, rgba(0, 0, 0, 0.45));
+}
+.lib-cat__panel {
+  position: relative;
+  margin: 24px;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: var(--fl-float-shadow);
+  overflow: hidden;
+  animation: lib-in 180ms ease-out;
+}
+@keyframes lib-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lib-cat__panel {
+    animation: none;
+  }
+}
+.lib-cat__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--shellbd);
+  flex-wrap: wrap;
+}
+.lib-cat__title {
+  margin: 0 8px 0 0;
+  font-size: var(--cat-fs-l);
+  font-weight: 800;
+}
+.lib-cat__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 330px;
+  max-width: 100%;
+  height: var(--d-control-h, 34px);
+  padding: 0 12px;
+  border: 1px solid var(--fl-border-strong, var(--line));
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--txt3);
+}
+.lib-cat__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font:
+    var(--lib-fs-body) var(--font-ui),
+    system-ui,
+    sans-serif;
+  outline: none;
+}
+.lib-seg {
+  display: flex;
+  background: var(--panel2);
+  border-radius: 8px;
+  padding: 4px;
+  gap: 4px;
+}
+.lib-seg button {
+  border: 0;
+  background: none;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font:
+    600 var(--lib-fs-m) var(--font-ui),
+    system-ui,
+    sans-serif;
+  color: var(--txt2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lib-seg button.is-on {
+  background: var(--sel);
+  color: var(--sel-ink, var(--text));
+  box-shadow: 0 0 0 1px var(--sel-ring);
+}
+.lib-cat__board {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--lib-fs-m);
+  color: var(--txt2);
+  border: 1px solid var(--shellbd);
+  border-radius: 20px;
+  padding: 4px 12px;
+  background: var(--card);
+}
+.lib-cat__board b {
+  color: var(--text);
+}
+.lib-cat__board--none {
+  cursor: pointer;
+  font:
+    600 var(--lib-fs-m) var(--font-ui),
+    system-ui,
+    sans-serif;
+}
+.lib-cat__close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: var(--txt2);
+  font-size: var(--cat-fs-l);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.lib-cat__close:hover {
+  background: var(--lib-chip-bg);
+}
+.lib-cat__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.lib-rail {
+  width: 220px;
+  flex: none;
+  border-right: 1px solid var(--shellbd);
+  padding: 16px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.lib-rail h4 {
+  font-size: var(--lib-fs-s);
+  font-weight: 700;
+  color: var(--txt2);
+  margin: 0 0 8px 4px;
+}
+.lib-rail h4 + .lib-facet {
+  margin-top: 0;
+}
+.lib-rail .lib-facet + h4 {
+  margin-top: 16px;
+}
+.lib-facet {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 4px 8px;
+  margin-bottom: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font:
+    var(--lib-fs-m) var(--font-ui),
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+  text-align: left;
+}
+.lib-facet:hover {
+  background: var(--lib-chip-bg);
+}
+.lib-facet b {
+  font-weight: 500;
+  color: var(--txt3);
+  font-size: var(--lib-fs-s);
+}
+.lib-facet.is-on {
+  background: var(--sel);
+  box-shadow: 0 0 0 1px var(--sel-ring);
+  font-weight: 600;
+}
+.lib-rail__more {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--shellbd);
+  font-size: var(--lib-fs-s);
+  color: var(--txt2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lib-adv {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--lib-fs-s);
+  color: var(--text);
+}
+.lib-adv label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  line-height: 1.35;
+}
+.lib-adv input[type='checkbox'] {
+  accent-color: var(--green);
+  margin-top: 4px;
+}
+.lib-adv__field {
+  flex-direction: column;
+}
+.lib-adv__field input {
+  width: 100%;
+  height: 30px;
+  border: 1px solid var(--fl-border-strong, var(--line));
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  padding: 0 8px;
+  font: var(--lib-fs-s) var(--font-mono);
+}
+.lib-cat__main {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 24px 80px;
+  overflow-y: auto;
+  position: relative;
+}
+.lib-note {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--lib-info-bg);
+  color: var(--text);
+  font-size: var(--lib-fs-m);
+  line-height: 1.45;
+}
+
+/* --- Shelves and cards --------------------------------------------------- */
+.lib-shelf {
+  margin-bottom: 24px;
+}
+.lib-shelf__title {
+  font-size: var(--lib-fs-xl);
+  font-weight: 700;
+  margin: 4px 0 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lib-shelf__title small {
+  font-size: var(--lib-fs-s);
+  color: var(--txt3);
+  font-weight: 600;
+  background: var(--lib-chip-bg);
+  border-radius: 10px;
+  padding: 0 8px;
+}
+.lib-shelf__hint {
+  font-weight: 500;
+  color: var(--txt2);
+  font-size: var(--lib-fs-s);
+}
+.lib-shelf__all {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  font:
+    600 var(--lib-fs-s) var(--font-ui),
+    system-ui,
+    sans-serif;
+  color: var(--greentext);
+  cursor: pointer;
+}
+.lib-storage {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--lib-fs-s);
+  font-weight: 500;
+  color: var(--txt2);
+}
+.lib-storage__bar {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel2);
+  overflow: hidden;
+}
+.lib-storage__bar i {
+  display: block;
+  height: 100%;
+  background: var(--txt2);
+}
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.lib-card {
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  padding: 12px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 150px;
+  min-width: 0;
+  cursor: pointer;
+}
+.lib-card:hover,
+.lib-card.is-peeked {
+  border-color: var(--fl-border-strong, var(--line));
+}
+.lib-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.lib-card__name {
+  font: 600 var(--lib-fs-l) var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lib-card__ver {
+  margin-left: auto;
+  font: var(--lib-fs-s) var(--font-mono);
+  color: var(--txt3);
+}
+.lib-card__thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--panel2);
+  object-fit: cover;
+  flex: none;
+}
+.lib-card__desc {
+  margin: 0;
+  font-size: var(--lib-fs-m);
+  color: var(--txt2);
+  line-height: 1.42;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lib-card__foot {
+  margin-top: auto;
+  display: flex;
+  min-width: 0;
+}
+.lib-card__foot > * {
+  flex: 1;
+}
+.lib-empty {
+  padding: 32px 0;
+  color: var(--txt2);
+  font-size: var(--lib-fs-l);
+}
+.lib-chiprow {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 0 12px;
+  padding-bottom: 4px;
+}
+.lib-chiprow button {
+  flex: none;
+  border: 1px solid var(--fl-border-strong, var(--line));
+  border-radius: 16px;
+  padding: 8px 12px;
+  background: none;
+  color: var(--txt2);
+  font:
+    600 var(--lib-fs-m) var(--font-ui),
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  min-height: 34px;
+}
+.lib-chiprow button.is-on {
+  background: var(--sel);
+  box-shadow: 0 0 0 1px var(--sel-ring);
+  color: var(--text);
+  border-color: transparent;
+}
+
+/* --- Peek ---------------------------------------------------------------- */
+.lib-peek {
+  position: fixed;
+  z-index: 210;
+  width: 460px;
+  max-width: calc(100vw - 32px);
+  background: var(--panel);
+  border: 1px solid var(--fl-border-strong, var(--line));
+  border-radius: 12px;
+  box-shadow: var(--fl-float-shadow);
+  padding: 16px 20px;
+}
+.lib-peek__name {
+  margin: 0;
+  font: 700 var(--cat-fs-xl) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.lib-peek__sub {
+  color: var(--txt2);
+  font-size: var(--lib-fs-m);
+  margin: 4px 0 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lib-peek__lead {
+  font-size: var(--lib-fs-l);
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+.lib-peek__facts {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.lib-peek__facts span {
+  background: var(--lib-chip-bg);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: var(--lib-fs-s);
+  color: var(--txt2);
+}
+.lib-peek__facts b {
+  color: var(--text);
+  font-weight: 700;
+}
+/* The code snippet stays dark in both skins, like the console. */
+.lib-peek__snip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--cat-stage);
+  color: var(--cat-stage-ink);
+  border-radius: 7px;
+  padding: 8px 8px 8px 12px;
+  margin-bottom: 12px;
+}
+.lib-peek__snip code {
+  flex: 1;
+  font: var(--lib-fs-s) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.lib-peek__snip button {
+  font:
+    600 var(--lib-fs-xs) var(--font-ui),
+    system-ui,
+    sans-serif;
+  color: var(--cat-stage-muted);
+  background: none;
+  border: 1px solid var(--cat-stage-line);
+  border-radius: 5px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.lib-peek__acts {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lib-peek__acts > .lib-foot,
+.lib-peek__acts > .lib-progress {
+  flex: 0 1 auto;
+}
+.lib-peek__esc {
+  font-size: var(--lib-fs-s);
+  color: var(--txt3);
+  margin-top: 8px;
+}
+.lib-peek__esc kbd {
+  font: 600 var(--lib-fs-xs) var(--font-mono);
+  border: 1px solid var(--fl-border-strong, var(--line));
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.lib-peek-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 205;
+  background: var(--fl-scrim, rgba(0, 0, 0, 0.4));
+}
+.lib-peek--sheet {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  width: auto;
+  max-width: none;
+  border-radius: 16px 16px 0 0;
+  padding: 8px 16px calc(24px + env(safe-area-inset-bottom, 0));
+}
+.lib-peek__grip {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--fl-border-strong, var(--line));
+  margin: 0 auto 12px;
+}
+
+/* --- Toast --------------------------------------------------------------- */
+.lib-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 16px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--panel);
+  font-size: var(--lib-fs-body);
+  box-shadow: var(--fl-float-shadow);
+  max-width: calc(100% - 24px);
+}
+.lib-toast .lib-btn:not(.lib-btn--go) {
+  color: inherit;
+  border-color: currentColor;
+}
+
+/* --- Phones -------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .lib-cat__panel {
+    margin: 0;
+    border-radius: 0;
+  }
+  .lib-cat__head {
+    padding: 12px 16px;
+    gap: 8px;
+  }
+  .lib-cat__title {
+    flex: 1;
+  }
+  .lib-cat__close {
+    order: 1;
+  }
+  .lib-seg {
+    order: 2;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .lib-cat__head > .lib-grow {
+    display: none;
+  }
+  .lib-cat__board {
+    order: 3;
+    margin-left: auto;
+  }
+  .lib-cat__search {
+    order: 4;
+    width: 100%;
+    height: 40px;
+  }
+  .lib-cat__search input {
+    font-size: var(--lib-fs-input);
+  }
+  .lib-rail {
+    display: none;
+  }
+  .lib-cat__main {
+    padding: 12px 16px 88px;
+  }
+  .lib-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .lib-card {
+    min-height: 0;
+  }
+  .lib-shelf__hint,
+  .lib-storage {
+    display: none;
+  }
+  .lib-board__desc,
+  .lib-board__where {
+    display: none;
+  }
+  .lib-board__name {
+    width: auto;
+    flex: 1;
+  }
+  .lib-board__ver {
+    width: auto;
+  }
+  .lib-board__row--builtin {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .lib-board__row--builtin .lib-board__desc {
+    display: block;
+    order: 3;
+    flex-basis: 100%;
+  }
+  .lib-toast {
+    left: 12px;
+    right: 12px;
+    transform: none;
+    bottom: 16px;
+  }
+  .lib-btn {
+    min-height: 36px;
+  }
+}
+
+:root[data-density='comfortable'] .lib-btn--sm {
+  height: 36px;
+}

@@ -62,7 +62,7 @@ describe('explain this error (#1409, #1367)', () => {
     expect(card.fix).toMatchObject({ line: 1, from: 'while True', to: 'while True:' })
   })
 
-  it('sends a missing library to Get libraries', () => {
+  it('sends a missing library to Libraries', () => {
     const card = explainError(tb(1, "ImportError: no module named 'ssd1306'")!, 'import ssd1306\n')
     expect(card.action).toBe('libraries')
     expect(card.module).toBe('ssd1306')

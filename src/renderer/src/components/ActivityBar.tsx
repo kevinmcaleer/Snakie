@@ -131,7 +131,7 @@ interface ActivityItem {
 const TOP_ITEMS: ActivityItem[] = [
   { id: 'files', label: 'Files' },
   { id: 'source-control', label: 'Source' },
-  { id: 'packages', label: 'Packages' },
+  { id: 'packages', label: 'Libraries' },
   { id: 'plugins', label: 'Plugins' },
   { id: 'inspect', label: 'Inspect' }
 ]

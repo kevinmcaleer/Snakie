@@ -182,3 +182,19 @@
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
 }
+
+/* Install in context (#1457): what the missing library is, above its buttons. */
+.err-card__note {
+  flex-basis: 100%;
+  font-size: var(--d-btn-font);
+  line-height: 1.45;
+  color: inherit;
+  opacity: 0.85;
+}
+.err-card__note code {
+  font-family: var(--font-mono);
+}
+.err-card__progress {
+  font-size: var(--d-btn-font);
+  opacity: 0.85;
+}

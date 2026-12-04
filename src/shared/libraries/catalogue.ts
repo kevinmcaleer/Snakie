@@ -192,12 +192,27 @@ const NEEDS: Record<string, LibraryNeed[]> = {
 
 /** Words that sort a library onto a shelf, checked in category order. */
 const CATEGORY_WORDS: [LibraryCategory, RegExp][] = [
-  ['displays', /\b(display|oled|lcd|tft|e-?paper|e-?ink|screen|ssd1306|sh1106|st77\d\d|ili9\d+|max7219|framebuf|segment)\b/i],
+  [
+    'displays',
+    /\b(display|oled|lcd|tft|e-?paper|e-?ink|screen|ssd1306|sh1106|st77\d\d|ili9\d+|max7219|framebuf|segment)\b/i
+  ],
   ['motors', /\b(motors?|servos?|stepper|pca9685|h-?bridge|tb6612|drv88\d\d|l298)\b/i],
-  ['leds-sound', /\b(leds?|neopixels?|pixels?|ws2812|apa102|dotstar|buzzer|sound|audio|tone|music|rgb)\b/i],
-  ['sensors', /\b(sensors?|imu|acceleromet\w*|gyro\w*|magnetomet\w*|temperature|humidity|pressure|distance|range|ultrasonic|lidar|light|colou?r|lsm\w*|lis\w*|bm[ei]\d+|bmm\d+|hts\d+|lps\d+|dht\w*|ds18x20|onewire|vl53\w*|mpu\d+|bno\d+|hcsr04|encoder|adc)\b/i],
-  ['networking', /\b(http|https|mqtt|wi-?fi|network|bluetooth|ble|socket|web|websockets?|requests|ntp|ssl|tls|smtp|espnow|lora|usb|aiorepl|webrepl|server|client|url)\b/i],
-  ['files-data', /\b(json|csv|files?|sd ?card|sdcard|base64|binascii|hash\w*|hmac|datetime|time ?zones?|logging|zip|zlib|gzip|tar|cbor|msgpack|pickle|struct|uuid|string|text|copy|calendar|record|log)\b/i]
+  [
+    'leds-sound',
+    /\b(leds?|neopixels?|pixels?|ws2812|apa102|dotstar|buzzer|sound|audio|tone|music|rgb)\b/i
+  ],
+  [
+    'sensors',
+    /\b(sensors?|imu|acceleromet\w*|gyro\w*|magnetomet\w*|temperature|humidity|pressure|distance|range|ultrasonic|lidar|light|colou?r|lsm\w*|lis\w*|bm[ei]\d+|bmm\d+|hts\d+|lps\d+|dht\w*|ds18x20|onewire|vl53\w*|mpu\d+|bno\d+|hcsr04|encoder|adc)\b/i
+  ],
+  [
+    'networking',
+    /\b(http|https|mqtt|wi-?fi|network|bluetooth|ble|socket|web|websockets?|requests|ntp|ssl|tls|smtp|espnow|lora|usb|aiorepl|webrepl|server|client|url)\b/i
+  ],
+  [
+    'files-data',
+    /\b(json|csv|files?|sd ?card|sdcard|base64|binascii|hash\w*|hmac|datetime|time ?zones?|logging|zip|zlib|gzip|tar|cbor|msgpack|pickle|struct|uuid|string|text|copy|calendar|record|log)\b/i
+  ]
 ]
 
 /** The shelf a library goes on, from its name and description. */
@@ -292,7 +307,9 @@ export function buildCatalogue(input: BuildCatalogueInput = {}): Library[] {
   // Snakie picks: a pick outranks the index's plain record for the same name.
   for (const p of CURATED_PACKAGES) {
     const id = p.name.toLowerCase()
-    const description = p.description.replace(/\s*\(micropython-lib\)\.?$/, '.').replace(/\.\.$/, '.')
+    const description = p.description
+      .replace(/\s*\(micropython-lib\)\.?$/, '.')
+      .replace(/\.\.$/, '.')
     const existing = byId.get(id)
     if (existing) {
       existing.pick = true
@@ -323,7 +340,9 @@ export function buildCatalogue(input: BuildCatalogueInput = {}): Library[] {
       description: def.description,
       version: moduleVersion(def),
       origin: 'instrument',
-      category: def.instrument ? INSTRUMENT_CATEGORY[def.instrument] : categorize(def.importName, def.description),
+      category: def.instrument
+        ? INSTRUMENT_CATEGORY[def.instrument]
+        : categorize(def.importName, def.description),
       needs: needsOf(def.importName),
       parts: [],
       instrument: def.instrument ? INSTRUMENT_LABELS[def.instrument] : undefined,
@@ -379,7 +398,10 @@ export function buildCatalogue(input: BuildCatalogueInput = {}): Library[] {
 }
 
 /** The library an `import x` names: the exact id, then its root ("umqtt" → umqtt.simple). */
-export function libraryForImport(catalogue: readonly Library[], importName: string): Library | null {
+export function libraryForImport(
+  catalogue: readonly Library[],
+  importName: string
+): Library | null {
   const want = importName.trim().toLowerCase()
   if (!want) return null
   const exact = catalogue.find((l) => l.id === want)
@@ -450,12 +472,14 @@ export function boardCaps(machine: string | undefined | null): BoardCaps | null 
   const esp32 = /esp32/i.test(m)
   const s2 = /esp32-?s2/i.test(m)
   const picoW = /\bpico\s*(2\s*)?w\b|\bpicow\b|cyw43/i.test(m)
-  const connect = /rp2040 connect|nano esp32|nano 33 (iot|ble)|nicla|portenta|giga|uno r4 wifi/i.test(m)
+  const connect =
+    /rp2040 connect|nano esp32|nano 33 (iot|ble)|nicla|portenta|giga|uno r4 wifi/i.test(m)
   const esp8266 = /esp8266/i.test(m)
   const nrf = /nrf5\d/i.test(m)
   const plainRp = /rp2040|rp2350|\bpico\b|stm32|samd|teensy|mimxrt/i.test(m)
   const wifi = esp32 || picoW || connect || esp8266 ? true : plainRp || nrf ? false : null
-  const bluetooth = (esp32 && !s2) || picoW || connect || nrf ? true : plainRp || esp8266 || s2 ? false : null
+  const bluetooth =
+    (esp32 && !s2) || picoW || connect || nrf ? true : plainRp || esp8266 || s2 ? false : null
   return { short: short || m, wifi, bluetooth }
 }
 
@@ -475,6 +499,7 @@ export function compatibility(lib: Library, board: BoardCaps | null): CompatChip
   }
   const has = board ? (need === 'wifi' ? board.wifi : board.bluetooth) : null
   if (has === true) return { tone: 'ok', text: `Your ${board!.short} has ${feature}`, fits: true }
-  if (has === false) return { tone: 'info', text: `Needs ${feature}: your ${board!.short} has none`, fits: false }
+  if (has === false)
+    return { tone: 'info', text: `Needs ${feature}: your ${board!.short} has none`, fits: false }
   return { tone: 'info', text: `Needs ${feature}`, fits: true }
 }

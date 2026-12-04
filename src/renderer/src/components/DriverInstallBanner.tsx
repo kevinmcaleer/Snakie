@@ -358,17 +358,17 @@ export function DriverInstallBanner({
 
   const one = visibleNeeds.length === 1
   const summary = allOk
-    ? 'Drivers installed'
+    ? 'Libraries installed'
     : allStale
-      ? `${visibleNeeds.length} part${one ? '' : 's'} ha${one ? 's' : 've'} a driver update`
-      : `${visibleNeeds.length} part${one ? '' : 's'} need${one ? 's' : ''} a driver`
+      ? `${visibleNeeds.length} part${one ? '' : 's'} ha${one ? 's' : 've'} a library update`
+      : `${visibleNeeds.length} part${one ? '' : 's'} need${one ? 's' : ''} a library`
   const actionLabel = running
     ? `Installing… ${done}/${total}`
     : errored
       ? 'Retry install'
       : allStale
-        ? 'Update drivers'
-        : 'Install drivers'
+        ? 'Update libraries'
+        : 'Install libraries'
   // Shown once Install was pressed without a board: what is missing, in words.
   const boardHint = waitingForBoard && !connected
     ? 'Connect your board to install. Plug it in and pick it in the console bar; the install starts as soon as it connects.'
@@ -389,7 +389,7 @@ export function DriverInstallBanner({
             {outdated.has(id) && (
               <span
                 className="drvbanner__row-stale"
-                title="An older copy of this driver is on the board — installing updates it"
+                title="An older copy of this library is on the board — installing updates it"
               >
                 update
               </span>
@@ -428,7 +428,7 @@ export function DriverInstallBanner({
                 label: actionLabel,
                 onClick: () => void installAll(),
                 disabled: running,
-                title: allStale ? 'Update the drivers on the board' : 'Install the drivers onto the board'
+                title: allStale ? 'Update the libraries on the board' : 'Install the libraries onto the board'
               }
         }
         onDismiss={() => setDismissed(true)}
@@ -487,7 +487,7 @@ export function DriverInstallBanner({
         title={`${title} — click for details`}
       >
         <span className="drvchip__dot" aria-hidden="true" />
-        {onlyImports ? 'Imports' : 'Drivers'}
+        {onlyImports ? 'Imports' : 'Libraries'}
         {everythingIn && !onlyImports ? (
           <span className="drvchip__count drvchip__count--ok" aria-hidden="true">
             ✓
@@ -500,7 +500,7 @@ export function DriverInstallBanner({
         <div
           className={`drvchip__pop drvchip__pop--${tone}`}
           role="dialog"
-          aria-label="Part drivers and libraries"
+          aria-label="Libraries for your parts"
           style={popPos ?? undefined}
         >
           <div className="drvchip__head">
@@ -521,8 +521,8 @@ export function DriverInstallBanner({
               {allStale
                 ? 'An older copy is on the board. Update it so your code gets the fixed version.'
                 : one
-                  ? `Your code can't use the ${visibleNeeds[0].label} until its driver is on the board.`
-                  : "Your code can't use these parts until their drivers are on the board."}
+                  ? `Your code can't use the ${visibleNeeds[0].label} until its library is on the board.`
+                  : "Your code can't use these parts until their libraries are on the board."}
             </p>
           )}
           {boardHint && <p className="drvchip__hint">{boardHint}</p>}

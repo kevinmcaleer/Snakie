@@ -1,0 +1,1 @@
+- **Libraries catalogue: one Libraries panel and full catalogue for micropython-lib, instrument drivers and part drivers, with On your board first, updates, install queue without a board, and missing-import quick fixes (#1453).** 

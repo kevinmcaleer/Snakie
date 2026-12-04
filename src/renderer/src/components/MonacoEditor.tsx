@@ -37,6 +37,12 @@ import { registerInlineCompletions } from './inline-completions'
 import { setActiveEditor, dispatchOpenFind } from './editorBridge'
 import { setFocusedIdentifier, setHoveredIdentifier } from './code-focus'
 import { CARET_MOVED_EVENT, type CaretMovedDetail } from '../lib/float-board'
+import {
+  applyLibraryMarkers,
+  clearLibraryMarkers,
+  registerLibraryCodeActions
+} from './libraries/library-diagnostics'
+import { subscribeMissingLibraries } from './libraries/library-markers'
 import { installEditorActions } from './editor-actions'
 import { trackPaletteEditor } from '../lib/command-palette'
 import { setCompletionDialect } from './micropython-completions'
@@ -89,6 +95,7 @@ registerInlineCompletions(monaco)
 // Register the board-aware I2C/SPI/UART pin quick-fix provider once at module
 // load. Idempotent + HMR-guarded; offers "change the bus id" on a mismatch.
 registerBoardPinCodeActions(monaco)
+registerLibraryCodeActions(monaco)
 
 // Register the refactoring provider (#634) once at module load. Idempotent +
 // HMR-guarded; turns the shared engine's offers into `refactor.*` code actions
@@ -685,6 +692,27 @@ export function MonacoEditor(): JSX.Element {
     lintingEnabled,
     boardPinsVersion
   ])
+
+  // Missing libraries (#1457): mark imports the board hasn't got, with an
+  // "Install x on the board" quick fix. Re-runs on edits and whenever the
+  // Libraries provider learns something new about the board.
+  const [libraryMarkersVersion, setLibraryMarkersVersion] = useState(0)
+  useEffect(() => subscribeMissingLibraries(() => setLibraryMarkersVersion((n) => n + 1)), [])
+  useEffect(() => {
+    if (!activeFile) return undefined
+    const model = models.current.get(activeFile.id)
+    if (!model || model.isDisposed()) return undefined
+    if (languageForName(activeFile.name) !== 'python') {
+      clearLibraryMarkers(monaco, model)
+      return undefined
+    }
+    const id = activeFile.id
+    const timer = setTimeout(() => {
+      const m = models.current.get(id)
+      if (m && !m.isDisposed()) applyLibraryMarkers(monaco, m)
+    }, LINT_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [activeFile, activeFile?.id, activeFile?.content, activeFile?.name, libraryMarkersVersion])
 
   // Reactive JSON/YAML validation (issue #93): when the active file is a
   // `.json`/`.yml`/`.yaml` file, debounce then run the pure `validateFormat`,
