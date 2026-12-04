@@ -1,1 +1,0 @@
-- **Timed first-win test: open, virtual board, Run, LED blinks, on a slowed Chromebook (#1394).** 

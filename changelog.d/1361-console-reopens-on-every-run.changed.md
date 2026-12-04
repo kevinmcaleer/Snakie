@@ -1,1 +1,0 @@
-- **The console opens on every Run that prints (#1361).** Folding the console sheet away no longer keeps it folded for the rest of the session: each new Run's first program text slides it open again. Folding it during a run is still left alone.

@@ -1,1 +1,0 @@
-- **Board / 3D toggle stays top-left in the console's Board tab.** The toggle floated top-centre in 3D but sat top-left beside the board picker in Board view, so it jumped when switching. It now floats at the board row's exact inset in 3D, and the 3D view's Home and 3-D glasses buttons move top-right beside the pop-out in the big viewer.

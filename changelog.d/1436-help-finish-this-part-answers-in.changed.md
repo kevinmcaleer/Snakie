@@ -1,1 +1,0 @@
-- **Help finish this part answers in place: file, link or text with a preview and one Send, on the web too (#1436).** 

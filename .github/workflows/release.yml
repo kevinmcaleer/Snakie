@@ -169,6 +169,37 @@ jobs:
           security find-identity -v -p codesigning "$KEYCHAIN" | grep -q "Developer ID Application"
           echo "CSC_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
 
+      # Check the Apple notarization login BEFORE the ~2-minute signed build.
+      # v0.93.0 failed inside electron-builder with only
+      #   Unexpected token 'E', "Error: HTT"... is not valid JSON
+      # because @electron/notarize JSON-parses notarytool's output and swallows
+      # Apple's real message (an expired app-specific password, or a developer
+      # agreement waiting to be accepted at developer.apple.com, both show up
+      # as an HTTP 401/403). Running notarytool directly prints that message.
+      # Skipped when the secrets are unset (forks build unsigned).
+      - name: Check Apple notarization login — macOS
+        if: matrix.os == 'macos-latest'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -uo pipefail
+          if [ -z "${APPLE_ID:-}" ] || [ -z "${APPLE_APP_SPECIFIC_PASSWORD:-}" ]; then
+            echo "No Apple ID secrets — notarization will be skipped."
+            exit 0
+          fi
+          if ! out="$(xcrun notarytool history --apple-id "$APPLE_ID" \
+                --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+                --team-id "$APPLE_TEAM_ID" --output-format json 2>&1)"; then
+            echo "::error title=Apple notarization login failed::$out"
+            echo "Fix: sign in at https://developer.apple.com/account and accept any"
+            echo "pending agreement, or make a new app-specific password at"
+            echo "https://account.apple.com and update the APPLE_APP_SPECIFIC_PASSWORD secret."
+            exit 1
+          fi
+          echo "Apple notarization login OK."
+
       - name: Build installers — macOS (signed + notarized)
         if: matrix.os == 'macos-latest'
         run: npm run dist -- ${{ matrix.platform_flag }} --publish never

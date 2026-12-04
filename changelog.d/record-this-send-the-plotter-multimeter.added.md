@@ -1,1 +1,0 @@
-- **Record this: send the Plotter, Multimeter or Oscilloscope to the Data logger with one button.** 

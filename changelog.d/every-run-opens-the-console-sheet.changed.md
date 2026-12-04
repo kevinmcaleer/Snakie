@@ -1,1 +1,0 @@
-- **Every Run opens the console sheet, whether or not the program prints.** 

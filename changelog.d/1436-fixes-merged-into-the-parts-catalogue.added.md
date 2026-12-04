@@ -1,1 +1,0 @@
-- **Fixes merged into the parts catalogue reach Verified parts within minutes (#1436).** 

@@ -1,1 +1,0 @@
-- **Fold arrows and the quick-fix bulb no longer show as empty squares when app.snakie.org is offline (Monaco's icon font is now precached).** 

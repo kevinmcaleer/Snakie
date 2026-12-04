@@ -1,1 +1,0 @@
-- **Action links in Welcome and lessons: open an example, connect, open the instruments, run a menu command (#1392).** 

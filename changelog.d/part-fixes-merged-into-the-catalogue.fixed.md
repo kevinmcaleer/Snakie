@@ -1,1 +1,0 @@
-- **Part fixes merged into the catalogue now show in a tab that's already open (on return to the tab, opening the catalogue, or every 10 minutes).** 

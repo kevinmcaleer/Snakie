@@ -1,1 +1,0 @@
-- **Part tiers and completeness dots in the parts catalogue (#1440).** 
