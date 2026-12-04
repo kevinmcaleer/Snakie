@@ -16,7 +16,7 @@
   height: 100%;
   min-height: 0;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--head);
   background: var(--panel);
 }
@@ -77,7 +77,7 @@
 
 .rack__pwr-label {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--txt3);
 }
@@ -149,7 +149,7 @@
   margin: 0;
   padding: 0.5rem 0.7rem 0.35rem;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--txt2);
 }
@@ -301,7 +301,7 @@
   border-radius: 6px;
   color: var(--greentext);
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -363,7 +363,7 @@
   border-radius: 6px;
   color: var(--head);
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }

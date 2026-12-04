@@ -6,10 +6,10 @@
   flex-direction: column;
   gap: 0.3rem;
   padding: 0.35rem 0.5rem 0.5rem;
-  background: var(--bg-elevated, #202227);
-  border-top: var(--border-w, 1px) solid var(--border, #2c2e33);
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  color: var(--text, #cdd2d9);
+  background: var(--bg-elevated);
+  border-top: var(--border-w) solid var(--border);
+  font-family: var(--font-mono);
+  color: var(--text);
   font-size: 0.66rem;
   max-height: 15rem;
   overflow-y: auto;
@@ -34,11 +34,11 @@
   font-size: 0.58rem;
   font-weight: 600;
   text-transform: uppercase;
-  color: var(--text-muted, #8a8f96);
+  color: var(--text-muted);
   cursor: pointer;
 }
 .robotctl__live input {
-  accent-color: var(--accent, #d6a23f);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 .robotctl__live.is-on {
@@ -48,7 +48,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: var(--border, #3a3d44);
+  background: var(--border);
 }
 .robotctl__live.is-on .robotctl__live-dot {
   background: #34c46b;
@@ -68,9 +68,9 @@
 .robotctl__btn {
   font-family: inherit;
   font-size: 0.64rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, #2a2d33);
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 0.15rem 0.5rem;
   cursor: pointer;
@@ -84,7 +84,7 @@
   cursor: default;
 }
 .robotctl__btn--ok {
-  color: var(--accent-contrast, #191a1d);
+  color: var(--accent-contrast);
   background: var(--accent);
   border-color: var(--accent);
   align-self: flex-start;
@@ -95,16 +95,16 @@
   flex-direction: column;
   gap: 0.3rem;
   padding: 0.35rem;
-  border: 1px solid var(--border, #3a3d44);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: var(--bg-sunken, #2a2d33);
+  background: var(--bg-sunken);
 }
 .robotctl__name {
   font-family: inherit;
   font-size: 0.66rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-elevated, #202227);
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.2rem 0.35rem;
 }
@@ -124,8 +124,8 @@
   align-items: center;
   gap: 0.2rem;
   font-size: 0.62rem;
-  color: var(--accent-contrast, #191a1d);
-  background: var(--accent, #d6a23f);
+  color: var(--accent-contrast);
+  background: var(--accent);
   border-radius: 10px;
   padding: 0.05rem 0.4rem;
 }
@@ -141,9 +141,9 @@
 .robotctl__pool-pose {
   font-family: inherit;
   font-size: 0.62rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-elevated, #202227);
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 0.1rem 0.4rem;
   cursor: pointer;
@@ -180,7 +180,7 @@
   font-family: inherit;
   font-size: 0.64rem;
   font-weight: 600;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -188,8 +188,8 @@
 }
 .robotctl__ctl-name:hover,
 .robotctl__ctl-name:focus {
-  border-color: var(--border, #3a3d44);
-  background: var(--bg-sunken, #2a2d33);
+  border-color: var(--border);
+  background: var(--bg-sunken);
 }
 .robotctl__ctl-poses {
   flex: 1 1 auto;
@@ -204,9 +204,9 @@
   font-family: inherit;
   font-size: 0.62rem;
   line-height: 1;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, #2a2d33);
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.1rem 0.3rem;
   cursor: pointer;
@@ -222,7 +222,7 @@
 }
 .robotctl__slider {
   width: 100%;
-  accent-color: var(--accent, #d6a23f);
+  accent-color: var(--accent);
 }
 .robotctl__ticks {
   position: absolute;
@@ -235,7 +235,7 @@
   position: absolute;
   width: 1px;
   height: 0.4rem;
-  background: var(--text, #cdd2d9);
+  background: var(--text);
   opacity: 0.35;
   transform: translateX(-0.5px);
 }

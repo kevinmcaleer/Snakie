@@ -202,9 +202,9 @@ export function MotorInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
-      source={standby ? 'STANDBY' : linked ? 'A+B linked' : 'A/B independent'}
+      source={standby ? 'Standby' : linked ? 'A+B linked' : 'A/B independent'}
       docked={docked}
       onClose={onClose}
       onToggleDock={onToggleDock}

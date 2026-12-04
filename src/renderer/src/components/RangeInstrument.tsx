@@ -332,9 +332,9 @@ export function RangeInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
-      source="ToF · ULTRASONIC"
+      source="ToF · ultrasonic"
       docked={docked}
       onClose={onClose}
       onToggleDock={onToggleDock}

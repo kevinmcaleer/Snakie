@@ -332,7 +332,7 @@ export function EncoderInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source="A·B · SW"
       docked={docked}

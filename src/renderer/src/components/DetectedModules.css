@@ -12,7 +12,7 @@
 .dmods {
   display: flex;
   flex-direction: column;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--text);
   border-bottom: 1px solid var(--border);
 }
@@ -38,9 +38,9 @@
 }
 
 .dmods__scanning {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: var(--accent, #2f9b4a);
+  color: var(--accent);
 }
 
 .dmods__rescan,
@@ -76,8 +76,8 @@
 }
 
 .dmods__blurb code {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
-  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
 }
 
 /* --- Groups: folder / board --------------------------------------------- */
@@ -95,7 +95,7 @@
 }
 
 .dmods__group-count {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 400;
   text-transform: none;
@@ -160,7 +160,7 @@
 }
 
 .dmods__name {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-family: var(--font-mono);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -169,7 +169,7 @@
 
 .dmods__import {
   padding: 0.02rem 0.28rem;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-family: var(--font-mono);
   font-size: 0.68rem;
   color: var(--text-muted);
   border: 1px solid var(--border);
@@ -182,14 +182,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-family: var(--font-mono);
   font-size: 0.68rem;
   color: var(--text-muted);
 }
 
 .dmods__count {
   padding: 0 0.35rem;
-  color: var(--accent, #2f9b4a);
+  color: var(--accent);
   border: 1px solid currentColor;
   border-radius: 999px;
   font-weight: 700;
@@ -205,7 +205,7 @@
    can be opened, updated or deleted. */
 .dmods__frozen {
   padding: 0 0.35rem;
-  color: var(--accent-ink, #b07d20);
+  color: var(--accent-ink);
   border: 1px solid currentColor;
   border-radius: 999px;
   font-weight: 700;
@@ -278,12 +278,12 @@
 .dmods__kind {
   flex: 0 0 auto;
   min-width: 2.6em;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-family: var(--font-mono);
   font-size: 0.62rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--accent, #2f9b4a);
+  color: var(--accent);
 }
 
 .dmods__member--const .dmods__kind,
@@ -292,7 +292,7 @@
 }
 
 .dmods__sig {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-family: var(--font-mono);
   font-size: 0.76rem;
   word-break: break-word;
 }

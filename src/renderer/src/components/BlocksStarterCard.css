@@ -19,7 +19,7 @@
 }
 
 .blocks-starter-card__emoji {
-  font-size: 1.5rem;
+  font-size: var(--fs-3xl);
   line-height: 1.2;
 }
 

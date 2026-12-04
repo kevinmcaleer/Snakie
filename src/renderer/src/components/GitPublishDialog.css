@@ -35,13 +35,13 @@
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--pixel-shadow);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 .gh-pub__title {
   margin: 0 0 0.25rem;
   font-family: var(--font-ui);
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 
@@ -94,7 +94,7 @@
    the help line below it, which is what a screen reader reaches via
    aria-describedby. */
 .gh-pub__input[aria-invalid='true'] {
-  border-color: var(--danger, #c0392b);
+  border-color: var(--danger);
 }
 
 .gh-pub__help {
@@ -105,7 +105,7 @@
 }
 
 .gh-pub__invalid {
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
 }
 
 /* --- Visibility ----------------------------------------------------------- */
@@ -182,9 +182,9 @@
 }
 
 .gh-pub__error {
-  border-color: var(--danger, #c0392b);
+  border-color: var(--danger);
   background: var(--bg-sunken);
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
 }
 
 /* --- Actions --------------------------------------------------------------- */
@@ -220,7 +220,7 @@
 .gh-pub__btn--primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast);
   font-weight: 600;
 }
 

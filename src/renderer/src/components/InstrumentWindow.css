@@ -5,8 +5,9 @@
  * green source pill, the dock/close keys, the green-phosphor screen treatment,
  * and the dock-rail vs. overlay placement wrappers.
  *
- * Intentionally dark/self-contained (no theme tokens) so it reads identically in
- * every theme, like the Board View it lives in. Fonts: JetBrains Mono.
+ * Intentionally dark in both skins, like the Board View it lives in: colours
+ * come from the fixed `--ins-*` tokens in index.css, which never flip with the
+ * theme (#1377, #1275).
  */
 
 /* --- The 404px instrument window: flat warm charcoal, a 1px hairline --- */
@@ -15,20 +16,20 @@
   box-sizing: border-box;
   border-radius: 8px;
   overflow: hidden;
-  background: #1b1e18;
-  border: 1px solid #2c3027;
+  background: var(--ins-bg);
+  border: 1px solid var(--ins-line);
   font-family: var(--font-ui);
   flex: none;
   /* The window is a dark island in both skins, so themed text inside it
      (footers, readout labels) reads light. */
-  --head: #e4e7df;
-  --txt2: #a6ab9e;
+  --head: var(--ins-ink);
+  --txt2: var(--ins-ink2);
   --txt3: #8f9488;
-  --card: #1b1e18;
-  --panel: #1b1e18;
-  --panel2: #14160f;
-  --shellbd: #2c3027;
-  --bg-sunken: #14160f;
+  --card: var(--ins-bg);
+  --panel: var(--ins-bg);
+  --panel2: var(--ins-sunken);
+  --shellbd: var(--ins-line);
+  --bg-sunken: var(--ins-sunken);
 }
 
 /* --- 34px dark title bar --- */
@@ -38,8 +39,8 @@
   gap: 8px;
   height: 36px;
   padding: 0 8px 0 11px;
-  background: #1b1e18;
-  border-bottom: 1px solid #2c3027;
+  background: var(--ins-bg);
+  border-bottom: 1px solid var(--ins-line);
 }
 
 /* 3-line drag grip. */
@@ -52,21 +53,21 @@
 .instr__grip span {
   width: 11px;
   height: 1.5px;
-  background: #aeb4bd;
+  background: var(--ins-soft);
 }
 
 .instr__name {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
-  color: #e4e7df;
+  color: var(--ins-ink);
 }
 
 /* Source chip: neutral (green is only for things you can press). */
 .instr__source {
-  font-size: 11px;
-  color: #a6ab9e;
-  background: #14160f;
-  border: 1px solid #3a3f35;
+  font-size: var(--fs-xs);
+  color: var(--ins-ink2);
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line-strong);
   border-radius: 6px;
   padding: 1px 6px;
   white-space: nowrap;
@@ -80,7 +81,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  color: #a6ab9e;
+  color: var(--ins-ink2);
 }
 
 .instr__key {
@@ -97,8 +98,8 @@
   padding: 0;
 }
 .instr__key:hover {
-  background: #23271f;
-  color: #e4e7df;
+  background: var(--ins-raised);
+  color: var(--ins-ink);
 }
 
 /* --- LIVE toggle (gates the global instrument poll) --- */
@@ -112,13 +113,13 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #6b7079;
+  color: var(--ins-dim);
 }
 .instr__live-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #4a4f57;
+  background: var(--ins-rule);
   flex: none;
 }
 .instr__live:hover {
@@ -127,11 +128,11 @@
 }
 .instr__live--on {
   background: rgba(82, 224, 138, 0.14);
-  color: #86ffb6;
+  color: var(--ins-phosphor);
 }
 .instr__live--on .instr__live-dot {
   background: #52e08a;
-  box-shadow: 0 0 6px rgba(82, 224, 138, 0.9);
+  box-shadow: 0 0 6px var(--ins-glow);
 }
 .instr__live--on:hover {
   background: rgba(82, 224, 138, 0.22);
@@ -149,7 +150,7 @@
   border-radius: 6px;
   padding: 0;
   background: #0b0d09;
-  border: 1px solid #2c3027;
+  border: 1px solid var(--ins-line);
 }
 
 .instr__screen {
@@ -187,15 +188,15 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #f0b94a;
+  background: var(--ins-caution);
   box-shadow: 0 0 6px rgba(240, 185, 74, 0.9);
   flex: none;
 }
 .instr__slot-text {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  color: #86ffb6;
-  text-shadow: 0 0 5px rgba(82, 224, 138, 0.7);
+  color: var(--ins-phosphor);
+  text-shadow: 0 0 5px var(--ins-glow);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -203,7 +204,7 @@
 .instr__slot-caret {
   margin-left: auto;
   color: #5a7a60;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 /* The source dropdown menu. */
@@ -219,7 +220,7 @@
   background: #14191a;
   border: 1px solid #25351f;
   border-radius: 8px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 12px 28px var(--ins-shadow-deep);
   max-height: 180px;
   overflow: auto;
 }
@@ -232,7 +233,7 @@
   background: none;
   border: none;
   border-radius: 6px;
-  color: #86ffb6;
+  color: var(--ins-phosphor);
   font-family: inherit;
   font-size: 11.5px;
   text-align: left;
@@ -272,11 +273,11 @@
   align-items: center;
   gap: 7px;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   /* Lightened from #5a5f67 — the dock is a fixed near-black island in every
      theme, so the old dark grey was low-contrast (hard to read) in both. */
-  color: #e4e7df;
+  color: var(--ins-ink);
 }
 .instr-dock__stack {
   display: flex;
@@ -298,9 +299,9 @@
 /* Small group caption, sentence case. */
 .instr-dock__group-label {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
-  color: #a6ab9e;
+  color: var(--ins-ink2);
 }
 /* The icon-only toggles wrap so 13+ instruments stay readable in the narrow dock. */
 .instr-dock__group-row {
@@ -325,20 +326,20 @@
   transition: all 0.12s ease;
   background: transparent;
   border: 1px solid transparent;
-  color: #a6ab9e;
+  color: var(--ins-ink2);
 }
 .instr-dock__toggle svg {
   flex: none;
 }
 .instr-dock__toggle:hover {
-  background: #23271f;
-  color: #e4e7df;
+  background: var(--ins-raised);
+  color: var(--ins-ink);
 }
 .instr-dock__toggle--active,
 .instr-dock__toggle--active:hover {
   background: #31362c;
-  border-color: #3a3f35;
-  color: #ffffff;
+  border-color: var(--ins-line-strong);
+  color: var(--ins-white);
 }
 /* In-use marker: a small accent dot on a toggle whose peripheral the code uses. */
 .instr-dock__toggle-dot {
@@ -348,8 +349,8 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #e4e7df;
-  box-shadow: 0 0 0 2px #1b1e18;
+  background: var(--ins-ink);
+  box-shadow: 0 0 0 2px var(--ins-bg);
 }
 
 /* The `+ Add` palette trigger — sits with the toggle rows. */
@@ -362,17 +363,17 @@
   padding: 0 10px;
   border-radius: 6px;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.12s ease;
   background: transparent;
-  border: 1px solid #3a3f35;
+  border: 1px solid var(--ins-line-strong);
   color: #3fb97a;
 }
 .instr-dock__add:hover,
 .instr-dock__add--open {
-  background: #23271f;
+  background: var(--ins-raised);
   color: #8fe6b6;
 }
 
@@ -384,22 +385,22 @@
   padding: 11px;
   border-radius: 10px;
   background: #14191a;
-  border: 1px solid #26282b;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--ins-key-edge);
+  box-shadow: 0 12px 28px var(--ins-shadow-deep);
 }
 .instr-palette__search {
   width: 100%;
   box-sizing: border-box;
   padding: 7px 10px;
   border-radius: 7px;
-  background: #0c0e10;
-  border: 1px solid #26282b;
+  background: var(--ins-screen);
+  border: 1px solid var(--ins-key-edge);
   color: #dfe3e8;
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .instr-palette__search::placeholder {
-  color: #4a4f57;
+  color: var(--ins-rule);
 }
 .instr-palette__search:focus {
   outline: none;
@@ -413,9 +414,9 @@
 .instr-palette__group-label {
   display: block;
   margin-bottom: 4px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
-  color: #a6ab9e;
+  color: var(--ins-ink2);
 }
 .instr-palette__list {
   list-style: none;
@@ -433,7 +434,7 @@
   padding: 7px 8px;
   border-radius: 7px;
   background: #0f1213;
-  border: 1px solid #1c1f22;
+  border: 1px solid var(--ins-key-hi);
   color: #c7cbd1;
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
   text-align: left;
@@ -455,7 +456,7 @@
   width: 26px;
   height: 26px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--toggle-accent) 12%, #0c0e10);
+  background: color-mix(in srgb, var(--toggle-accent) 12%, var(--ins-screen));
   color: var(--toggle-accent);
 }
 .instr-palette__text {
@@ -468,7 +469,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: #dfe3e8;
 }
@@ -486,19 +487,19 @@
   background: color-mix(in srgb, var(--toggle-accent) 16%, transparent);
 }
 .instr-palette__shown {
-  color: #6b7079;
-  background: #1c1f22;
+  color: var(--ins-dim);
+  background: var(--ins-key-hi);
 }
 .instr-palette__desc {
   font-size: 10px;
   line-height: 1.35;
-  color: #6b7079;
+  color: var(--ins-dim);
 }
 .instr-palette__empty {
   margin: 0;
   padding: 8px;
-  font-size: 11px;
-  color: #4a4f57;
+  font-size: var(--fs-xs);
+  color: var(--ins-rule);
   text-align: center;
 }
 
@@ -565,7 +566,7 @@
   background: transparent;
   color: #8fe6b6;
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   cursor: pointer;
 }

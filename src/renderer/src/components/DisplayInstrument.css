@@ -44,14 +44,14 @@
   border-radius: 6px;
   cursor: pointer;
   color: #8b9099;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 
 .i2cd__mode--on {
   color: var(--accent);
   border-color: var(--accent-border);
-  background: color-mix(in srgb, var(--accent) 10%, #0c0e10);
+  background: color-mix(in srgb, var(--accent) 10%, var(--ins-screen));
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
@@ -71,7 +71,7 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .i2cd__select {
@@ -82,8 +82,8 @@
   color: var(--accent);
   padding: 3px 6px;
   border-radius: 6px;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
   cursor: pointer;
 }
 
@@ -128,7 +128,7 @@
 }
 
 .i2cd__px-bg {
-  fill: #060809;
+  fill: var(--ins-well);
 }
 
 .i2cd__px {
@@ -161,7 +161,7 @@
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--accent) 50%, #6b7079);
+  color: color-mix(in srgb, var(--accent) 50%, var(--ins-dim));
 }
 
 .i2cd__standby--char {
@@ -179,13 +179,13 @@
   flex: 1;
   resize: none;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   line-height: 1.45;
   color: #d4d8de;
   padding: 7px 9px;
   border-radius: 6px;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 
 .i2cd__editor:focus-visible {
@@ -205,12 +205,12 @@
   border-radius: 6px;
   cursor: pointer;
   color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, #0c0e10);
+  background: color-mix(in srgb, var(--accent) 10%, var(--ins-screen));
   border: 1px solid var(--accent-border);
 }
 
 .i2cd__push-key:hover {
-  background: color-mix(in srgb, var(--accent) 16%, #0c0e10);
+  background: color-mix(in srgb, var(--accent) 16%, var(--ins-screen));
 }
 
 .i2cd__push-key--sending {
@@ -219,8 +219,8 @@
 }
 
 .i2cd__push-key--sent {
-  color: #86ffb6;
-  border-color: rgba(82, 224, 138, 0.5);
+  color: var(--ins-phosphor);
+  border-color: var(--ins-glow-soft);
 }
 
 .i2cd__push-key--error {
@@ -234,8 +234,8 @@
   align-items: stretch;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 
 .i2cd__cell {
@@ -250,19 +250,19 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .i2cd__cell-val {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
-  color: color-mix(in srgb, var(--accent) 70%, #9aa0a8);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ins-muted));
 }
 
 .i2cd__div {
   width: 1px;
   align-self: stretch;
-  background: #1c1f22;
+  background: var(--ins-key-hi);
 }
 
 /* --- Display wiring (SDA / SCL / ADDR selectors + live status pill) --------- */
@@ -280,7 +280,7 @@
   font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #7a7d84;
+  color: var(--ins-tick);
 }
 .i2cd__pins {
   display: flex;
@@ -295,7 +295,7 @@
 }
 .i2cd__pins--spi .i2cd__select--pin {
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .i2cd__field {
   display: flex;
@@ -306,16 +306,16 @@
   font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #7a7d84;
+  color: var(--ins-tick);
 }
 .i2cd__select--pin {
   height: 30px;
   padding: 0 9px;
-  border: 1px solid #3a3f35;
+  border: 1px solid var(--ins-line-strong);
   border-radius: 7px;
-  background: #23271f;
+  background: var(--ins-raised);
   color: #d7dbe0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .i2cd__select--pin:focus-visible {
@@ -332,7 +332,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, #0c0e10);
+  background: color-mix(in srgb, var(--accent) 12%, var(--ins-screen));
   border: 1px solid var(--accent-border);
 }
 
@@ -345,7 +345,7 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 .i2cd__live-dot {
   width: 6px;
@@ -355,13 +355,13 @@
   box-shadow: 0 0 4px currentColor;
 }
 .i2cd__live--on {
-  color: #86ffb6;
+  color: var(--ins-phosphor);
 }
 .i2cd__live--idle {
   color: var(--accent);
 }
 .i2cd__live--off {
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 .i2cd__live--off .i2cd__live-dot {
   box-shadow: none;
@@ -375,13 +375,13 @@
   padding: 5px 9px;
   border-radius: 5px;
   cursor: pointer;
-  color: #cfd3da;
-  background: #23271f;
-  border: 1px solid #3a3f35;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  color: var(--ins-ink-cool);
+  background: var(--ins-raised);
+  border: 1px solid var(--ins-line-strong);
+  box-shadow: 0 1px 2px var(--ins-shadow);
 }
 .i2cd__btn:hover:not(:disabled) {
-  background: #2c3027;
+  background: var(--ins-line);
 }
 .i2cd__btn:active:not(:disabled) {
 }
@@ -390,12 +390,12 @@
   cursor: not-allowed;
 }
 .i2cd__btn--play {
-  color: #0c0e10;
+  color: var(--ins-screen);
   background: var(--accent);
   border-color: var(--accent-border);
 }
 .i2cd__btn--play:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 88%, #fff);
+  background: color-mix(in srgb, var(--accent) 88%, var(--ins-white));
 }
 
 /* --- Pin warning strips (invalid-pin alert + code-mismatch sync) ------------ */
@@ -405,12 +405,12 @@
   gap: 8px;
   padding: 4px 7px;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--accent) 12%, #07090b);
+  background: color-mix(in srgb, var(--accent) 12%, var(--ins-well));
   border: 1px solid var(--accent-border);
 }
 /* The hard "invalid I²C pair" alert reads in a warm warning red. */
 .i2cd__pinwarn--bad {
-  background: color-mix(in srgb, #ff6b6b 14%, #07090b);
+  background: color-mix(in srgb, var(--ins-alarm) 14%, var(--ins-well));
   border-color: rgba(255, 107, 107, 0.55);
 }
 .i2cd__pinwarn-msg {
@@ -418,7 +418,7 @@
   min-width: 0;
   font-size: 9px;
   line-height: 1.4;
-  color: color-mix(in srgb, var(--accent) 70%, #cfd3da);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ins-ink-cool));
 }
 .i2cd__pinwarn--bad .i2cd__pinwarn-msg {
   color: #ffb0a8;
@@ -427,18 +427,18 @@
   flex: 0 0 auto;
   font-size: 9px;
   padding: 3px 7px;
-  color: #0c0e10;
+  color: var(--ins-screen);
   background: var(--accent);
   border-color: var(--accent-border);
 }
 .i2cd__pinwarn-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 88%, #fff);
+  background: color-mix(in srgb, var(--accent) 88%, var(--ins-white));
 }
 
 /* --- Demo prompt (no Snakie program running) ------------------------------- */
 .i2cd__prompt {
   border-radius: 8px;
-  background: #14160f;
+  background: var(--ins-sunken);
   border: 1px solid var(--accent-border);
   padding: 9px 10px 10px;
   display: flex;
@@ -447,8 +447,8 @@
 }
 .i2cd__prompt-msg {
   margin: 0;
-  font-size: 11px;
-  color: #cfd3da;
+  font-size: var(--fs-xs);
+  color: var(--ins-ink-cool);
 }
 .i2cd__prompt-actions {
   display: flex;
@@ -459,8 +459,8 @@
   margin: 0;
   font-size: 9px;
   line-height: 1.5;
-  color: #6b7079;
+  color: var(--ins-dim);
 }
 .i2cd__prompt-hint code {
-  color: color-mix(in srgb, var(--accent) 70%, #9aa0a8);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ins-muted));
 }

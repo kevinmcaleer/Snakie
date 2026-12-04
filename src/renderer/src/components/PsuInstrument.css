@@ -62,9 +62,9 @@
   text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .psu__seg-unit {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 800;
-  color: color-mix(in srgb, var(--accent) 65%, #9aa0a8);
+  color: color-mix(in srgb, var(--accent) 65%, var(--ins-muted));
   padding-bottom: 3px;
 }
 
@@ -88,7 +88,7 @@
   text-shadow: 0 0 6px rgba(230, 171, 48, 0.55);
 }
 .psu__annun-lamp--off.is-on {
-  color: #9aa0a8;
+  color: var(--ins-muted);
   text-shadow: none;
 }
 
@@ -108,7 +108,7 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: #5a5f67;
+  color: var(--ins-faint);
   white-space: nowrap;
   min-width: 84px;
 }
@@ -118,7 +118,7 @@
   min-width: 0;
 }
 .psu__slider-val {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: color-mix(in srgb, var(--accent) 70%, #c7cbd1);
   min-width: 58px;
@@ -133,12 +133,12 @@
   height: 32px;
   margin-top: 2px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 800;
   letter-spacing: 0.06em;
-  color: #9aa0a8;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  color: var(--ins-muted);
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -155,7 +155,7 @@
 }
 .psu__output--on .psu__output-led {
   background: #0b1410;
-  box-shadow: 0 0 6px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 6px var(--ins-shadow);
 }
 
 /* --- bottom readout strip --- */
@@ -164,8 +164,8 @@
   align-items: stretch;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 .psu__cell {
   flex: 1;
@@ -179,12 +179,12 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 .psu__cell-val {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
-  color: color-mix(in srgb, var(--accent) 70%, #9aa0a8);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ins-muted));
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -193,5 +193,5 @@
 .psu__div {
   width: 1px;
   align-self: stretch;
-  background: #1c1f22;
+  background: var(--ins-key-hi);
 }

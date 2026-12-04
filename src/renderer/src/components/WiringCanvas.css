@@ -569,9 +569,9 @@
 }
 
 .wc__parttb-btn--danger:hover {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 /* Servo → joint binding controls (#): a note (not wired / no joints yet) or the
@@ -625,7 +625,7 @@
 /* --- Bodies are drawn by the real renderers (Board / PartBody / symbols). --- */
 .wc__body-title {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   fill: #e9edf1;
 }
@@ -649,7 +649,7 @@
 }
 .wc__missing-text {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   fill: #cfd6dd;
   text-anchor: middle;
@@ -757,7 +757,7 @@
 
 .wc__browser-title {
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--bptext);
   opacity: 0.8;
@@ -1079,7 +1079,7 @@
 }
 .wc__net-tag-txt {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 800;
   fill: #1a1300;
 }
@@ -1360,7 +1360,7 @@
 
 .wc__refused-why {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   fill: #ffe6e2;
   stroke: #3a0f0c;

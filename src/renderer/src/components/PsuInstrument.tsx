@@ -64,9 +64,9 @@ export function PsuInstrument({ def, onClose, docked = true, onToggleDock, float
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
-      source="ADJUSTABLE SUPPLY"
+      source="Adjustable supply"
       docked={docked}
       onClose={onClose}
       onToggleDock={onToggleDock}

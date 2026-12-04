@@ -44,6 +44,8 @@
 :root {
   /* Error TEXT colour; flat.css lightens it in the dark skin so it passes AA (#1274). */
   --danger-ink: var(--danger);
+  /* Ink on a red fill (stop, delete), the same in both skins. */
+  --on-danger: #ffffff;
   --border-control: var(--border);
   /* Ink on the console, which is dark in BOTH skins (#1377): never use the
      skin's own --text/--txt* there, they are dark ink in the light skin. */
@@ -54,6 +56,40 @@
   --con-warn: #e5b85c;
   --con-error: #ef8a78;
   --con-link: #8fe6b6;
+  /* Instruments are a dark island in both skins (#1377, #1275), like the
+     console: these never flip with the theme. Surfaces from deepest up. */
+  --ins-well: #07090b; /* deepest screen well, LCD glass */
+  --ins-screen: #0c0e10; /* readout screens */
+  --ins-sunken: #14160f; /* sunken tracks, chips, the window's --panel2 */
+  --ins-bg: #1b1e18; /* the window itself */
+  --ins-raised: #23271f; /* a control sitting on the window */
+  --ins-key: #15171a; /* cool key and button faces */
+  --ins-key-hi: #1c1f22; /* hovered key face */
+  --ins-key-edge: #26282b; /* key edge */
+  --ins-line: #2c3027; /* hairline */
+  --ins-line-strong: #3a3f35; /* control edge */
+  --ins-rule: #4a4f57; /* scale rules, inactive outlines */
+  /* Ink, brightest first. */
+  --ins-white: #fff; /* ink on an accent fill */
+  --ins-ink: #e4e7df; /* = --con-ink */
+  --ins-ink-cool: #cfd3da; /* readout labels on a cool screen */
+  --ins-ink2: #a6ab9e; /* secondary */
+  --ins-soft: #aeb4bd; /* grip lines, glyph outlines */
+  --ins-muted: #9aa0a8; /* captions, units */
+  --ins-tick: #7a7d84; /* scale ticks */
+  --ins-dim: #6b7079; /* idle ink */
+  --ins-faint: #5a5f67; /* off segments, waiting text */
+  /* Readouts. Amber here is a reading in its caution band, not a mode. */
+  --ins-phosphor: #86ffb6;
+  --ins-phosphor-dim: #7fe0a8;
+  --ins-on-phosphor: #04120a; /* ink on a lit phosphor cell */
+  --ins-alarm: #ff6b6b;
+  --ins-caution: #f0b94a;
+  --ins-glow: rgba(82, 224, 138, 0.8);
+  --ins-glow-soft: rgba(82, 224, 138, 0.5);
+  --ins-shadow: rgba(0, 0, 0, 0.4);
+  --ins-shadow-deep: rgba(0, 0, 0, 0.5);
+  --ins-scrim: rgba(6, 9, 11, 0.7);
   --block-parts: #c63923;
   --block-hardware: #d99541;
   --block-wait: #766d15;
@@ -652,7 +688,7 @@ body {
    * crisp READABLE monospace. The retro pixel font is applied to chrome only
    * (see the .pixel-chrome rule below). */
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.5;
   background: var(--bg);
   color: var(--text);
@@ -790,7 +826,7 @@ body {
 
 .btn--lg {
   padding: 0.6rem 1.1rem;
-  font-size: 1rem;
+  font-size: var(--fs-xl);
 }
 
 .btn--sm {
@@ -858,9 +894,9 @@ body {
   align-items: center;
   gap: 0;
   flex: 0 0 auto;
-  border: var(--border-w) solid var(--shellbd, var(--border));
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
-  background: var(--rail, var(--bg-sunken));
+  background: var(--rail);
   /* Clips the children's square corners back to the group's radius. */
   overflow: hidden;
 }
@@ -885,7 +921,7 @@ body {
 /* Hairline between segments. On the button's own left edge rather than a
    pseudo-element, so it goes when the button does. */
 .btn-seg .btn + .btn {
-  border-left: var(--border-w) solid var(--shellbd, var(--border));
+  border-left: var(--border-w) solid var(--shellbd);
 }
 
 .btn-seg .btn:hover:not(:disabled) {
@@ -894,7 +930,7 @@ body {
 
 .btn-seg .btn:active:not(:disabled) {
   transform: none;
-  box-shadow: var(--pixel-shadow-active, inset 0 2px 4px rgba(0, 0, 0, 0.3));
+  box-shadow: var(--pixel-shadow-active);
 }
 
 /* A toggle inside the group (the device tree's sync switch) shows its ON state
@@ -1293,7 +1329,7 @@ body {
 .localtree__error,
 .tree-error {
   color: var(--danger-ink);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   padding: 0.25rem 0.6rem;
   word-break: break-word;
 }
@@ -1343,7 +1379,7 @@ body {
 
 .devicetree__error {
   color: var(--danger-ink);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   padding: 0.25rem 0.6rem;
   word-break: break-word;
 }
@@ -1452,7 +1488,7 @@ body {
   /* Soft Shell (#…): the workspace area (right of the dark activity bar) is
      parchment; the panels float on it as rounded cards — see the card block
      at the end of this file. */
-  background: var(--shell, var(--bg));
+  background: var(--shell);
   height: 100%;
   min-height: 0;
 }
@@ -1484,7 +1520,7 @@ body {
   inset: 5px;
   height: auto;
   border-radius: 14px;
-  border: 1px solid var(--shellbd, var(--border));
+  border: 1px solid var(--shellbd);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.1),
     0 6px 16px rgba(0, 0, 0, 0.06);
@@ -1494,7 +1530,7 @@ body {
 .shell__panels > [data-panel-id] > .region--files,
 .shell__panels > [data-panel-id] > .region:not(.region--right),
 .region--shell {
-  background: var(--panel, var(--bg-elevated));
+  background: var(--panel);
 }
 /* The instrument dock is a flex sibling (fixed width), so it cards via margin —
    flexbox subtracts the margin, no overflow. Match the panels' outer margin
@@ -1505,11 +1541,11 @@ body {
 .shell__main .shell__dock {
   margin: 11px 11px 11px 0;
   border-radius: 14px;
-  border: 1px solid var(--shellbd, var(--border));
+  border: 1px solid var(--shellbd);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.1),
     0 6px 16px rgba(0, 0, 0, 0.06);
-  background: var(--panel, var(--bg-elevated));
+  background: var(--panel);
   /* Clip the inner viewers/instruments to the rounded card. */
   overflow: hidden;
 }
@@ -1581,7 +1617,7 @@ body {
   position: absolute;
   inset: 0;
   z-index: 5;
-  background: var(--shell, var(--bg));
+  background: var(--shell);
 }
 /* The Code panel group stays mounted UNDER the solo overlay (so the editor and
    console keep their state across a workspace switch). The overlay covers it at
@@ -1712,15 +1748,15 @@ body {
   width: 24px;
   height: 24px;
   padding: 0;
-  color: var(--txt3, var(--text-muted));
-  background: var(--card, rgba(20, 21, 24, 0.7));
-  border: 1px solid var(--shellbd, var(--border));
+  color: var(--txt3);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
   border-radius: 6px;
   cursor: pointer;
 }
 .robotdock__popout:hover {
-  color: var(--head, var(--text));
-  border-color: var(--gold, var(--accent));
+  color: var(--head);
+  border-color: var(--gold);
 }
 /* Brief loading state shown while the project URDF resolves — replaces the old
    demo-arm flash when a project has a linked model (#…). */
@@ -1732,7 +1768,7 @@ body {
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-muted, var(--txt3));
+  color: var(--text-muted);
 }
 .robotdock__actions {
   position: absolute;
@@ -1745,10 +1781,10 @@ body {
 .robotdock__btn {
   font-family: var(--font-mono);
   font-size: 0.6rem;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   /* Flat card colours live in RobotDockPanel.css. */
   background: rgba(20, 21, 24, 0.78);
-  border: 1px solid var(--border, #3a3d44);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 0.15rem 0.4rem;
   cursor: pointer;
@@ -1759,14 +1795,14 @@ body {
 }
 /* Highlight "New robot" when there's no project robot yet (the demo is a stand-in). */
 .robotdock__btn--cta {
-  color: var(--accent-contrast, #191a1d);
-  background: var(--accent, #c8a24a);
-  border-color: var(--accent, #c8a24a);
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border-color: var(--accent);
   font-weight: 700;
 }
 .robotdock__btn--cta:hover {
-  color: var(--accent-contrast, #191a1d);
-  background: var(--accent, #c8a24a);
+  color: var(--accent-contrast);
+  background: var(--accent);
   filter: brightness(1.08);
 }
 
@@ -1805,7 +1841,7 @@ body {
 }
 
 .activitybar__item-icon {
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   line-height: 1;
 }
 
@@ -1918,7 +1954,7 @@ body {
    (components/blocks-footer-fold.ts): the layout lines under it are hidden, so
    say what they are. */
 .blocks-footer-note {
-  color: var(--txt3, #8a8a80);
+  color: var(--txt3);
   font-style: italic;
   opacity: 0.85;
 }
@@ -1947,5 +1983,5 @@ body {
   touch-action: none;
 }
 .shell__solo-resize:hover {
-  background: var(--sel-ring, var(--border));
+  background: var(--sel-ring);
 }

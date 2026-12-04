@@ -15,15 +15,15 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: min(var(--d-control-h, 32px), 32px);
+  height: min(var(--d-control-h), 32px);
   padding: 0 12px;
   border-radius: 999px;
   font:
-    600 var(--d-btn-sm-font, 12px) var(--font-ui),
+    600 var(--d-btn-sm-font) var(--font-ui),
     sans-serif;
   color: var(--head);
   background: var(--panel2);
-  border: 1px solid var(--fl-border-strong, var(--border));
+  border: 1px solid var(--fl-border-strong);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -33,7 +33,7 @@
 }
 .libchip__btn--error:hover,
 .libchip__btn--error.is-open {
-  border-color: var(--danger, #c2412d);
+  border-color: var(--danger);
 }
 
 .libchip__dot {
@@ -41,10 +41,10 @@
   height: 8px;
   border-radius: 50%;
   flex: 0 0 auto;
-  background: var(--success, var(--green));
+  background: var(--success);
 }
 .libchip__btn--error .libchip__dot {
-  background: var(--danger, #c2412d);
+  background: var(--danger);
 }
 .libchip__dot.is-busy {
   animation: libchip-pulse 1s ease-in-out infinite;
@@ -71,7 +71,7 @@
   background: var(--sel);
   color: var(--sel-ink);
   box-shadow: 0 0 0 1px var(--sel-ring);
-  font-size: var(--d-status-font, 11px);
+  font-size: var(--d-status-font);
   font-weight: 700;
 }
 
@@ -98,9 +98,9 @@
   padding: 16px 16px 12px;
   background: var(--card);
   color: var(--head);
-  border: 1px solid var(--fl-border-strong, var(--shellbd));
+  border: 1px solid var(--fl-border-strong);
   border-radius: 10px;
-  box-shadow: var(--fl-float-shadow, 0 10px 28px rgba(0, 0, 0, 0.22));
+  box-shadow: var(--fl-float-shadow);
   font:
     13px/1.45 var(--font-ui),
     sans-serif;
@@ -116,14 +116,14 @@
 .libchip__title {
   margin: 0;
   flex: 1;
-  font-size: var(--d-btn-font, 13px);
+  font-size: var(--d-btn-font);
   font-weight: 800;
 }
 .libchip__close {
   border: 0;
   background: transparent;
   color: var(--txt3);
-  font-size: var(--d-btn-font, 13px);
+  font-size: var(--d-btn-font);
   cursor: pointer;
   padding: 0 4px;
 }
@@ -146,7 +146,7 @@
   padding: 8px 12px;
   border-radius: 8px;
   background: var(--panel2);
-  font-size: var(--d-btn-sm-font, 12px);
+  font-size: var(--d-btn-sm-font);
 }
 .libchip__row-name {
   font-weight: 800;
@@ -161,7 +161,7 @@
 }
 .libchip__row-error {
   grid-column: 1 / -1;
-  color: var(--danger-ink, #c2412d);
+  color: var(--danger-ink);
 }
 
 .libchip__actions {
@@ -171,7 +171,7 @@
 }
 .libchip__primary {
   background: var(--green);
-  color: var(--fl-on-primary, #fff);
+  color: var(--fl-on-primary);
   border: 0;
   border-radius: 7px;
   padding: 8px 12px;
@@ -189,7 +189,7 @@
 .libchip__secondary {
   background: transparent;
   color: var(--head);
-  border: 1px solid var(--fl-border-strong, var(--border));
+  border: 1px solid var(--fl-border-strong);
   border-radius: 7px;
   padding: 8px 12px;
   font:

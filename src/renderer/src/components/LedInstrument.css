@@ -12,11 +12,11 @@
 .ledpanel {
   --accent: #ff6b5e;
   --accent-border: rgba(255, 107, 94, 0.5);
-  --glow: #15171a;
+  --glow: var(--ins-key);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
 }
 
 /* --- Mode tabs --- */
@@ -31,9 +31,9 @@
   font-family: inherit;
   font-size: var(--d-btn-sm-font);
   font-weight: 600;
-  color: #6b7079;
-  background: #15171a;
-  border: 1px solid #26282b;
+  color: var(--ins-dim);
+  background: var(--ins-key);
+  border: 1px solid var(--ins-key-edge);
   border-radius: 6px;
   cursor: pointer;
   transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
@@ -46,7 +46,7 @@
 .ledpanel__mode--active {
   color: var(--accent);
   border-color: var(--accent-border);
-  background: color-mix(in srgb, var(--accent) 12%, #15171a);
+  background: color-mix(in srgb, var(--accent) 12%, var(--ins-key));
 }
 
 /* --- The bulb: flat, lit in the output's colour --- */
@@ -93,9 +93,9 @@
 
 .ledpanel__slider-val,
 .ledpanel__color-val {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
-  color: color-mix(in srgb, var(--accent) 75%, #cdd2d8);
+  color: color-mix(in srgb, var(--accent) 75%, var(--ins-ink-cool));
   min-width: 48px;
   text-align: right;
 }
@@ -115,9 +115,9 @@
   width: 38px;
   height: 26px;
   padding: 0;
-  border: 1px solid #26282b;
+  border: 1px solid var(--ins-key-edge);
   border-radius: 6px;
-  background: #15171a;
+  background: var(--ins-key);
   cursor: pointer;
 }
 
@@ -170,9 +170,9 @@
   font-family: inherit;
   font-size: var(--d-btn-sm-font);
   font-weight: 600;
-  color: #6b7079;
-  background: #15171a;
-  border: 1px solid #26282b;
+  color: var(--ins-dim);
+  background: var(--ins-key);
+  border: 1px solid var(--ins-key-edge);
   border-radius: 6px;
   cursor: pointer;
   transition: color 0.12s ease, border-color 0.12s ease;
@@ -185,5 +185,5 @@
 .ledpanel__anim--on {
   color: var(--accent);
   border-color: var(--accent-border);
-  background: color-mix(in srgb, var(--accent) 12%, #15171a);
+  background: color-mix(in srgb, var(--accent) 12%, var(--ins-key));
 }

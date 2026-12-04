@@ -22,12 +22,12 @@
   border-radius: 18px 18px 22px 22px;
   padding: 7px;
   background: #e9b912;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 22px var(--ins-shadow);
 }
 .dmm__body {
   border-radius: 13px 13px 16px 16px;
   padding: 9px 9px 11px;
-  background: #2c3027;
+  background: var(--ins-line);
 }
 
 .dmm__brand {
@@ -46,7 +46,7 @@
   font-size: 7px;
   font-weight: 600;
   letter-spacing: 0.1em;
-  color: #aeb4bd;
+  color: var(--ins-soft);
 }
 
 /* --- Grey-green LCD --- */
@@ -108,7 +108,7 @@
 }
 .dmm__lcd-v {
   margin-left: auto;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 800;
   color: #1f261a;
   line-height: 1;
@@ -143,13 +143,13 @@
   left: 52px;
   top: 96px;
   font-size: 9px;
-  color: #aeb4bd;
+  color: var(--ins-soft);
 }
 .dmm__dial-a {
   left: 8px;
   top: 52px;
   font-size: 9px;
-  color: #aeb4bd;
+  color: var(--ins-soft);
 }
 .dmm__dial-tick {
   position: absolute;
@@ -169,14 +169,14 @@
   width: 76px;
   height: 76px;
   border-radius: 50%;
-  background: repeating-conic-gradient(#1b1d21 0deg 6deg, #303338 6deg 12deg);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  background: repeating-conic-gradient(var(--ins-key-hi) 0deg 6deg, #303338 6deg 12deg);
+  box-shadow: 0 4px 10px var(--ins-shadow-deep);
 }
 .dmm__dial-face {
   position: absolute;
   inset: 23px;
   border-radius: 50%;
-  background: #2c3027;
+  background: var(--ins-line);
 }
 .dmm__dial-needle {
   position: absolute;
@@ -199,8 +199,8 @@
   height: 22px;
   margin: -11px 0 0 -11px;
   border-radius: 50%;
-  background: #3a3f35;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  background: var(--ins-line-strong);
+  box-shadow: 0 1px 3px var(--ins-shadow-deep);
 }
 
 /* --- Banana jacks --- */
@@ -215,7 +215,7 @@
   border-radius: 50%;
 }
 .dmm__jack--black {
-  background: #2c3027;
+  background: var(--ins-line);
 }
 .dmm__jack--red {
   background: #9c291e;
@@ -241,14 +241,14 @@
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
   font-size: 27px;
   font-weight: 600;
-  color: #86ffb6;
-  text-shadow: 0 0 8px rgba(82, 224, 138, 0.6);
+  color: var(--ins-phosphor);
+  text-shadow: 0 0 8px var(--ins-glow-soft);
 }
 .dmm__big-unit {
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 600;
-  color: #7de0a0;
+  color: var(--ins-phosphor-dim);
 }
 
 .dmm__bar {
@@ -264,14 +264,14 @@
   top: 0;
   bottom: 0;
   background: #38ad67;
-  box-shadow: 0 0 8px rgba(82, 224, 138, 0.5);
+  box-shadow: 0 0 8px var(--ins-glow-soft);
   transition: width 0.12s linear;
 }
 .dmm__bar-scale {
   display: flex;
   justify-content: space-between;
   font-size: 9px;
-  color: #6a7079;
+  color: var(--ins-dim);
   margin-top: -6px;
 }
 .dmm__bar-raw {
@@ -284,7 +284,7 @@
 }
 .dmm__stat {
   flex: 1;
-  background: #1c1f24;
+  background: var(--ins-key-hi);
   border: 1px solid #2c2f36;
   border-radius: 8px;
   padding: 7px 8px;
@@ -295,13 +295,13 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #6a7079;
+  color: var(--ins-dim);
 }
 .dmm__stat-val {
   display: block;
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  color: #86ffb6;
+  color: var(--ins-phosphor);
   margin-top: 2px;
 }

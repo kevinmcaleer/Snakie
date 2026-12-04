@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--panel, var(--bg-elevated));
+  background: var(--panel);
 }
 
 .miniviewer__head {
@@ -16,7 +16,7 @@
   justify-content: center;
   gap: 0.4rem;
   padding: 0.3rem 0.4rem;
-  border-bottom: var(--border-w, 1px) solid var(--shellbd, var(--border));
+  border-bottom: var(--border-w) solid var(--shellbd);
 }
 
 /* Board / 3D segmented toggle — gold-active, matching the workspace switcher. */
@@ -24,15 +24,15 @@
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  border: var(--border-w, 1px) solid var(--shellbd, var(--border));
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 9px;
-  background: var(--panel2, var(--bg-sunken));
+  background: var(--panel2);
 }
 .miniviewer__seg-btn {
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.62rem;
   font-weight: 600;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   background: transparent;
   border: none;
   border-radius: 7px;
@@ -40,7 +40,7 @@
   cursor: pointer;
 }
 .miniviewer__seg-btn:hover {
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 .miniviewer__seg-btn.is-active {
   background: var(--sel);
@@ -60,16 +60,16 @@
   width: 22px;
   height: 22px;
   padding: 0;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
 }
 .miniviewer__expand:hover {
-  color: var(--head, var(--text));
-  border-color: var(--shellbd, var(--border));
-  background: var(--card, var(--bg-elevated));
+  color: var(--head);
+  border-color: var(--shellbd);
+  background: var(--card);
 }
 
 .miniviewer__body {
@@ -97,7 +97,7 @@
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 /* The big viewer (the console's Board tab, the phone's sheet): the Board / 3D

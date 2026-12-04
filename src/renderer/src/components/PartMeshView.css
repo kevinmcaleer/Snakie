@@ -37,7 +37,7 @@
   justify-content: center;
   padding: 12px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: #aeb4bd;
   pointer-events: none;
 }
@@ -52,7 +52,7 @@
   bottom: 8px;
   transform: translateX(-50%);
   padding: 3px 10px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.02em;
   color: #cfd6dd;
   background: rgba(8, 11, 13, 0.62);

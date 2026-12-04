@@ -187,5 +187,5 @@
   flex: 1 1 100%;
   font-size: 0.7rem;
   line-height: 1.35;
-  color: var(--danger-ink, #b3261e);
+  color: var(--danger-ink);
 }

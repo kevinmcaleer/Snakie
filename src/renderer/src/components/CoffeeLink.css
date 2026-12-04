@@ -6,7 +6,7 @@
 /* The quiet, always-present coffee cup in the status bar. */
 .coffee__link {
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1;
   opacity: 0.6;
   transition:
@@ -34,7 +34,7 @@
   background: #2a2d33;
   border: 1px solid #45494f;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: #d7dbe0;
   animation: coffee-rise 0.28s ease both;
 }
@@ -55,14 +55,14 @@
 
 .coffee__nudge-cta {
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   cursor: pointer;
   padding: 4px 9px;
   border-radius: 6px;
-  color: var(--head, #2a1c08);
-  background: var(--card, #fff);
-  border: 1px solid var(--fl-border-strong, #c98f1e);
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
 }
 
 .coffee__nudge-cta:hover {

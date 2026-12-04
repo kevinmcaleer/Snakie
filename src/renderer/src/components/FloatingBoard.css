@@ -27,7 +27,7 @@
   color: var(--fb-ink);
   border: 1px solid var(--fb-line);
   box-shadow: 0 14px 34px rgba(30, 25, 10, 0.32), 0 2px 6px rgba(30, 25, 10, 0.18);
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
   /* Never taller than the editor: on a short screen the board gets less room
      (and scrolls) instead of the card running over the console (#1406). */
   display: flex;
@@ -122,7 +122,7 @@
   background: rgba(255, 255, 255, 0.07);
 }
 .fboard__seg button {
-  font: 600 11.5px/1 var(--font-ui, sans-serif);
+  font: 600 11.5px/1 var(--font-ui);
   color: rgba(239, 230, 210, 0.7);
   background: transparent;
   border: 0;
@@ -181,7 +181,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font: 0.7rem var(--font-mono, monospace);
+  font: 0.7rem var(--font-mono);
   color: rgba(239, 230, 210, 0.6);
 }
 
@@ -198,7 +198,7 @@
   color: #efe6d2;
   border: 1px solid rgba(255, 244, 220, 0.14);
   box-shadow: 0 8px 22px rgba(30, 25, 10, 0.3);
-  font: 600 12.5px/1 var(--font-ui, sans-serif);
+  font: 600 12.5px/1 var(--font-ui);
   cursor: pointer;
 }
 .fboard-chip:hover {
@@ -216,7 +216,7 @@
 }
 .fboard-chip__sim {
   /* A calm status chip, like the mini board's: amber is for warnings only. */
-  font: 600 10.5px/1 var(--font-ui, sans-serif);
+  font: 600 10.5px/1 var(--font-ui);
   color: #a6ab9e;
   background: #14160f;
   border: 1px solid #3a3f35;

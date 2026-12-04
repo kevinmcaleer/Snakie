@@ -215,7 +215,7 @@
   flex: 1;
 }
 button.ppk__pick {
-  height: var(--d-control-h, 34px);
+  height: var(--d-control-h);
   padding: 0 16px;
   font: inherit;
   font-size: var(--d-row-font);
@@ -231,8 +231,8 @@ button.ppk__pick.is-on {
   background: transparent;
 }
 .ppk__open {
-  width: var(--d-control-h, 34px);
-  height: var(--d-control-h, 34px);
+  width: var(--d-control-h);
+  height: var(--d-control-h);
   display: inline-flex;
   align-items: center;
   justify-content: center;

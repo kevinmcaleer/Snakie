@@ -46,7 +46,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: var(--d-control-h, 32px);
+  height: var(--d-control-h);
   padding: 0 12px;
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
@@ -95,7 +95,7 @@
 }
 
 .pe__tab.is-active {
-  color: var(--sel-ink, var(--text));
+  color: var(--sel-ink);
   background: var(--sel);
   box-shadow: 0 0 0 1px var(--sel-ring);
 }
@@ -111,7 +111,7 @@
 
 /* The single save target, when there is nothing to choose between (#633). */
 .pe__libsel-one {
-  color: var(--head, var(--text));
+  color: var(--head);
   font-weight: 600;
 }
 
@@ -153,7 +153,7 @@
   background: transparent;
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
-  height: var(--d-control-h, 32px);
+  height: var(--d-control-h);
   padding: 0 16px;
   cursor: pointer;
 }
@@ -176,9 +176,9 @@
 
 
 .pe__btn--danger:hover:not(:disabled) {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 /* --- Status line --- */
@@ -199,7 +199,7 @@
   background-color: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--fl-float-shadow);
   pointer-events: none;
   animation: pe-status-in 140ms ease-out;
 }
@@ -220,13 +220,13 @@
 .pe__status--ok {
   background-color: color-mix(in srgb, var(--green) 22%, var(--bg-elevated));
   border-color: rgba(47, 107, 42, 0.55);
-  color: var(--accent-2, #46e06a);
+  color: var(--accent-2);
 }
 
 .pe__status--error {
   background-color: color-mix(in srgb, var(--danger) 22%, var(--bg-elevated));
   border-color: rgba(192, 57, 43, 0.55);
-  color: #ff8b7e;
+  color: var(--danger-ink);
 }
 
 .pe__status--info {
@@ -322,7 +322,7 @@
    (#741). `--accent-ink` is the token that stays readable on BOTH the dark
    chrome and the parchment; plain `--accent` gold is not. */
 .pe__meshwarn {
-  color: var(--accent-ink, var(--accent));
+  color: var(--accent-ink);
   font-weight: 600;
 }
 
@@ -373,8 +373,8 @@
   cursor: pointer;
 }
 .pe__mounts-add:hover:not(:disabled) {
-  border-color: var(--accent, #3ec46d);
-  color: var(--accent, #3ec46d);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .pe__mounts-add:disabled {
   opacity: 0.5;
@@ -391,10 +391,10 @@
   max-height: min(50vh, 320px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--panel, var(--card, #fff));
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--fl-float-shadow);
 }
 .pe__mounts-menu-item {
   display: block;
@@ -412,7 +412,7 @@
   cursor: pointer;
 }
 .pe__mounts-menu-item:hover {
-  background: color-mix(in srgb, var(--accent, #3ec46d) 16%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .pe__mounts-list {
   list-style: none;
@@ -455,10 +455,10 @@
 .pe__mounts-fp {
   font-family: var(--font-ui);
   font-size: 0.68rem;
-  color: var(--accent, #3ec46d);
+  color: var(--accent);
 }
 .pe__mounts-fp.is-empty {
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
   font-style: italic;
 }
 .pe__mounts-remove {
@@ -471,8 +471,8 @@
   font-size: 0.8rem;
 }
 .pe__mounts-remove:hover {
-  color: var(--danger-ink, #c0392b);
-  background: color-mix(in srgb, var(--danger, #c0392b) 12%, transparent);
+  color: var(--danger-ink);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
 /* --- Fields --- */
@@ -694,7 +694,7 @@
   width: 1.5rem;
   height: 1.5rem;
   padding: 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   line-height: 1;
   color: var(--text-muted);
   background: var(--bg-elevated);
@@ -714,9 +714,9 @@
 }
 
 .pe__icon--danger:hover:not(:disabled) {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 /* --- Preview pane --- */
@@ -795,13 +795,13 @@
    would be unreadable on the symbol. */
 .sc__pin-label {
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   fill: #eef1f5;
 }
 
 .sc__title {
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   fill: #ffffff;
   text-anchor: middle;
@@ -887,13 +887,13 @@
 }
 
 .pe__add--danger {
-  color: #ff8b7e;
+  color: var(--danger-ink);
 }
 
 .pe__add--danger:hover {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 .pe__subh {
@@ -943,10 +943,10 @@
   font-family: var(--font-ui);
   font-size: 0.72rem;
   line-height: 1.35;
-  color: var(--text, #e9edf1);
-  background: var(--bg-sunken, #0c0f12);
-  border: var(--border-w, 1px) solid var(--border, #2a2d33);
-  border-radius: var(--radius, 4px);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius);
   padding: 0.25rem 0.35rem;
   resize: vertical;
 }
@@ -970,15 +970,15 @@
   padding: 0 0.35rem;
   font-family: var(--font-ui);
   font-size: 0.74rem;
-  color: var(--text, #e9edf1);
-  background: var(--bg-sunken, #0c0f12);
-  border: var(--border-w, 1px) solid var(--border, #2a2d33);
-  border-radius: var(--radius, 4px);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
 .pe__tbtn:hover {
-  border-color: var(--text-muted, #8b919b);
+  border-color: var(--text-muted);
 }
 
 .pe__tbtn.is-active {
@@ -991,7 +991,7 @@
   width: 1px;
   align-self: stretch;
   margin: 0.1rem 0.15rem;
-  background: var(--border, #2a2d33);
+  background: var(--border);
 }
 
 /* --- Toggle button (e.g. Lock aspect ratio) --- */
@@ -1103,7 +1103,7 @@
 .pe__lock.is-locked {
   /* Locked: a full-strength CLOSED padlock in the accent colour. */
   opacity: 1;
-  color: var(--accent, #e6ab30);
+  color: var(--accent);
 }
 
 .pe__layer-tools {
@@ -1213,7 +1213,7 @@
   background: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: calc(var(--radius) + 2px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--fl-float-shadow);
 }
 
 .pe__menu-item {
@@ -1255,9 +1255,9 @@
 }
 
 .pe__chip--del:not(:disabled):hover {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 .pe__chip--del:disabled {
@@ -1408,7 +1408,7 @@
   background: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: calc(var(--radius) + 2px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--fl-float-shadow);
 }
 
 .pe__addmenu > button {
@@ -1451,7 +1451,7 @@
   background: var(--bg-elevated);
   border: var(--border-w) solid var(--border);
   border-radius: calc(var(--radius) + 2px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--fl-float-shadow);
 }
 
 .pe__bgmenu > button {
@@ -1694,7 +1694,7 @@
   color: var(--text-muted);
 }
 .pe__flattype--io {
-  color: var(--accent, #c8912a);
+  color: var(--accent);
 }
 .pe__flattype--pwr {
   color: #d0524a;
@@ -1748,7 +1748,7 @@
 }
 .pe__pin-col.is-sorted {
   opacity: 1;
-  color: var(--accent, #c8912a);
+  color: var(--accent);
 }
 .pe__pin-col--name {
   flex: 1 1 auto;
@@ -1859,9 +1859,9 @@
 }
 
 .pe__trash:hover {
-  color: #fff;
-  background: #c0392b;
-  border-color: #a5281b;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 /* Background image row, pinned to the bottom of the stack. */
@@ -2195,8 +2195,8 @@
 }
 
 .pe__tag-x:hover {
-  color: #fff;
-  background: #c0392b;
+  color: var(--on-danger);
+  background: var(--danger);
 }
 
 /* "Make this group a connector" (#673) — an icon button in the group row. The

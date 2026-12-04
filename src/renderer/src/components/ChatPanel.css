@@ -28,7 +28,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--con, var(--ai-bg));
+  background: var(--con);
   color: var(--err-card-ink);
   font-family: var(--font-ui);
   font-size: 13.5px;
@@ -81,7 +81,7 @@
 }
 .chat__setup-title {
   margin:  0 0 4px;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 .chat__setup .settings-section {
@@ -98,7 +98,7 @@
   display: inline-flex;
   align-items: center;
   gap:  8px;
-  min-height: var(--d-seg-h, 30px);
+  min-height: var(--d-seg-h);
   padding:  4px 12px;
   border-radius: 6px;
   border: 1px solid var(--err-card-control);
@@ -184,7 +184,7 @@
 
 .chat__sent {
   align-self: flex-end;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--err-card-muted2);
   border: 1px solid var(--err-card-line);
   border-radius: 999px;
@@ -326,7 +326,7 @@
   font-size: inherit;
 }
 .shell[data-size='phone'] .chat__input {
-  font-size: 16px;
+  font-size: var(--fs-xl);
 }
 .chat__input::placeholder {
   color: var(--err-card-muted);
@@ -355,7 +355,7 @@
   display: inline-flex;
   align-items: center;
   gap:  8px;
-  height: var(--d-seg-h, 30px);
+  height: var(--d-seg-h);
   padding:  0 8px;
   border: 1px solid var(--err-card-control);
   border-radius: 8px;
@@ -439,7 +439,7 @@
   background: var(--ai-changed-bg);
 }
 .monaco-editor .snk-ai-changed-gutter {
-  background: var(--success, var(--ai-changed-mark));
+  background: var(--success);
   width: 4px !important;
   margin-left:  4px;
   border-radius: 2px;
@@ -459,7 +459,7 @@
   white-space: nowrap;
 }
 .snk-ai-chip button {
-  border: 1px solid var(--border-control, var(--border));
+  border: 1px solid var(--border-control);
   border-radius: 6px;
   background: transparent;
   color: var(--text);

@@ -191,7 +191,7 @@ export function EnvInstrument({
   if (!hasData) {
     return (
       <InstrumentWindow
-        name={def.name.toUpperCase()}
+        name={def.name}
         helpId={`inst-${def.id}`}
         source="waiting for ENV"
         docked={docked}
@@ -248,7 +248,7 @@ export function EnvInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source={`${channel} · ENV`}
       docked={docked}

@@ -44,9 +44,9 @@
 
 .lp__search {
   width: min(300px, 40vw);
-  min-height: var(--d-control-h, 36px);
+  min-height: var(--d-control-h);
   padding: 0 12px;
-  border: 1px solid var(--border-control, var(--border));
+  border: 1px solid var(--border-control);
   border-radius: 8px;
   background: var(--card);
   color: var(--text);
@@ -76,7 +76,7 @@
 
 /* "‹ Back to Blocks": the one way back, on Learn and the course builder. */
 .lp-back {
-  min-height: var(--d-control-h, 36px);
+  min-height: var(--d-control-h);
   padding: 0 12px;
   border: 0;
   border-radius: 8px;
@@ -142,7 +142,7 @@
   text-align: left;
 }
 .lp__course { cursor: pointer; }
-.lp__course:hover { border-color: var(--accent, var(--sel-ring)); }
+.lp__course:hover { border-color: var(--accent); }
 .lp__card-ic { font-size: var(--lp-fs-icon); line-height: 1; }
 .lp__card-title { font-size: var(--lp-fs-lg); font-weight: 700; }
 .lp__card-desc { margin: 0; color: var(--txt2); font-size: var(--lp-fs-body); line-height: 1.45; }
@@ -207,9 +207,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: var(--d-control-h, 36px);
+  min-height: var(--d-control-h);
   padding: 0 16px;
-  border: 1px solid var(--border-control, var(--border));
+  border: 1px solid var(--border-control);
   border-radius: 8px;
   background: var(--card);
   color: var(--text);

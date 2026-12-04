@@ -281,11 +281,11 @@ export function GamepadInstrument({
     setButtonMappings((prev) => [...prev, { name: `btn${prev.length + 1}`, index: prev.length }])
   }, [])
 
-  const source = padId ? `PAD · ${padId.slice(0, 16)}` : 'TELEOP · virtual'
+  const source = padId ? `Pad · ${padId.slice(0, 16)}` : 'Teleop · virtual'
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source={source}
       docked={docked}

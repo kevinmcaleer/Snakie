@@ -23,7 +23,7 @@
   height: 100%;
   color: var(--txt4);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 .blocks-split__note {
@@ -44,7 +44,7 @@
   background: var(--card);
   color: var(--txt3);
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   line-height: 1.45;
 }
 
@@ -77,7 +77,7 @@
   background: var(--panel);
   color: var(--txt2);
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 
@@ -112,7 +112,7 @@
   color: var(--txt2);
   cursor: pointer;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
@@ -141,7 +141,7 @@
   background: var(--card);
   color: var(--head);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 .blocks-split__conflict p {
@@ -150,7 +150,7 @@
 
 .blocks-split__conflict-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 
@@ -162,7 +162,7 @@
 
 .blocks-split__hint {
   color: var(--txt2);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 /* ---------------------------------------------------------------------------
@@ -207,7 +207,7 @@
   border: 0;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   line-height: 1;
 }
 
@@ -260,7 +260,7 @@
 
 .blocks-split__graduated-title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
   color: var(--text);
 }

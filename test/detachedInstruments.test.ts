@@ -38,7 +38,7 @@ describe('instruments render in a detached window (no WorkspaceProvider)', () =>
       const def = defOf(id)
       const html = renderToStaticMarkup(createElement(Comp, { def }))
       expect(html.length).toBeGreaterThan(0)
-      expect(html).toContain(def.name.toUpperCase()) // the title-bar name is drawn
+      expect(html).toContain(def.name) // the title-bar name is drawn
     })
   }
 })

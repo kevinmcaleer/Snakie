@@ -12,7 +12,7 @@ describe('Data Logger instrument (#242)', () => {
   it('registers the logger singleton', () => {
     expect(def).toBeDefined()
     expect(def.kind).toBe('singleton')
-    expect(def.name).toBe('Data Logger')
+    expect(def.name).toBe('Data logger')
     expect(INSTRUMENTS.filter((d) => d.id === 'logger')).toHaveLength(1)
   })
 

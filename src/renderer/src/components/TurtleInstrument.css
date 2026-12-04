@@ -17,7 +17,7 @@
   box-sizing: border-box;
   padding: 10px;
   gap: 10px;
-  background: var(--card, var(--bg-sunken));
+  background: var(--card);
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
@@ -48,7 +48,7 @@
 /* X / Y / HEADING / PEN readout strip (mirrors the Range panel's readout). */
 .turtle__readout {
   display: flex;
-  background: #23271f;
+  background: var(--ins-raised);
   border-radius: 9px;
   padding: 9px 13px;
 }
@@ -63,11 +63,11 @@
   font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #7a7d84;
+  color: var(--ins-tick);
 }
 .turtle__cell-val {
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--accent);
   text-shadow: 0 0 6px rgba(111, 206, 127, 0.4);
@@ -84,8 +84,8 @@
   gap: 9px;
 }
 .turtle__status {
-  font-size: 11px;
-  color: var(--txt3, #4a4f57);
+  font-size: var(--fs-xs);
+  color: var(--txt3);
 }
 /* THE PACE, as a thing you can reach for (#1046). Sits between the segment
    count and CLEAR, so the footer reads left to right as "what has been drawn,
@@ -95,8 +95,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
-  color: var(--txt3, #4a4f57);
+  font-size: var(--fs-xs);
+  color: var(--txt3);
   cursor: pointer;
 }
 .turtle__speed-lbl {
@@ -105,7 +105,7 @@
 }
 .turtle__speed-range {
   width: 92px;
-  accent-color: var(--accent, #d8a13a);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 /* Fixed width and tabular figures so the number changing does not shuffle the
@@ -114,7 +114,7 @@
   min-width: 52px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  color: var(--txt2, #333);
+  color: var(--txt2);
 }
 
 .turtle__clear {
@@ -124,18 +124,18 @@
   gap: 7px;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid #3a3f35;
+  border: 1px solid var(--ins-line-strong);
   border-radius: 6px;
-  background: #23271f;
-  color: #e4e7df;
+  background: var(--ins-raised);
+  color: var(--ins-ink);
   font-family: var(--font-ui);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 .turtle__clear:hover {
-  background: #2c3027;
+  background: var(--ins-line);
 }
 .turtle__clear:active {
-  background: #14160f;
+  background: var(--ins-sunken);
 }

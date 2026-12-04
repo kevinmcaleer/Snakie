@@ -2,9 +2,9 @@
    CSS is scoped under .snakie-embed at build time, with its :root tokens moved
    onto it, so a host can override any token on its own .snakie-embed rule. */
 .snakie-embed {
-  color: var(--text, #2a2a26);
-  font-family: var(--font-ui, 'Plus Jakarta Sans', system-ui, sans-serif);
-  font-size: 13px;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
   line-height: 1.4;
 }
 .snakie-embed *,
@@ -19,7 +19,7 @@
   height: 100%;
   min-height: 480px;
   overflow: hidden;
-  background: var(--editor, #f4efe3);
+  background: var(--editor);
 }
 .snakie-embed--wiring > * {
   height: 100%;

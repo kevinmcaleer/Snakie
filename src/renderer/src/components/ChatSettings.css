@@ -108,7 +108,7 @@
 .chat-settings__warn {
   margin: 0;
   font-size: 0.74rem;
-  color: var(--warn, #9a6b1e);
+  color: var(--warn);
   line-height: 1.4;
 }
 

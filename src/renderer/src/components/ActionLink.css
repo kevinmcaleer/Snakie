@@ -3,7 +3,7 @@
    something. See lib/action-link.ts. */
 
 .action-link {
-  color: var(--greentext, var(--green));
+  color: var(--greentext);
   font-weight: 600;
   text-decoration: none;
   display: inline-flex;
@@ -31,7 +31,7 @@
   padding: 0 16px;
   border-radius: 9px;
   background: var(--green);
-  color: var(--fl-on-primary, #fff);
+  color: var(--fl-on-primary);
   font-size: var(--d-row-font);
   gap: 8px;
 }
@@ -48,10 +48,10 @@
 /* Inside lesson markdown, beat `.md a` (the course's accent colour): an action
    is green like every other thing you can press. */
 .md a.action-link {
-  color: var(--greentext, var(--green));
+  color: var(--greentext);
 }
 .md a.action-link--button {
-  color: var(--fl-on-primary, #fff);
+  color: var(--fl-on-primary);
 }
 .md a.action-link--button:hover {
   text-decoration: none;
