@@ -1,5 +1,697 @@
 {
   "source": "https://micropython.org/pi/v2/index.json",
-  "updated": null,
-  "packages": []
+  "updated": "2026-12-04T23:35:27.495Z",
+  "packages": [
+    {
+      "name": "__future__",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "abc",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "aioble",
+      "version": "0.6.2",
+      "license": "MIT"
+    },
+    {
+      "name": "aioble-central",
+      "version": "0.3.0",
+      "license": "MIT"
+    },
+    {
+      "name": "aioble-client",
+      "version": "0.3.0",
+      "license": "MIT"
+    },
+    {
+      "name": "aioble-core",
+      "version": "0.4.0",
+      "license": "MIT"
+    },
+    {
+      "name": "aioble-l2cap",
+      "version": "0.2.1",
+      "license": "MIT"
+    },
+    {
+      "name": "aioble-peripheral",
+      "version": "0.2.1",
+      "license": "MIT"
+    },
+    {
+      "name": "aioble-security",
+      "version": "0.2.1",
+      "license": "MIT"
+    },
+    {
+      "name": "aioble-server",
+      "version": "0.4.1",
+      "license": "MIT"
+    },
+    {
+      "name": "aioespnow",
+      "version": "0.1.0",
+      "description": "Extends the micropython espnow module with methods to support asyncio.",
+      "license": "MIT"
+    },
+    {
+      "name": "aiohttp",
+      "version": "0.0.8",
+      "description": "HTTP client module for MicroPython asyncio module",
+      "license": "MIT"
+    },
+    {
+      "name": "aiorepl",
+      "version": "0.2.4",
+      "description": "Provides an asynchronous REPL that can run concurrently with an asyncio, also allowing await expressions.",
+      "license": "MIT"
+    },
+    {
+      "name": "argparse",
+      "version": "0.5.0",
+      "license": "MIT"
+    },
+    {
+      "name": "base64",
+      "version": "3.3.7",
+      "license": "MIT"
+    },
+    {
+      "name": "binascii",
+      "version": "2.5.0",
+      "license": "MIT"
+    },
+    {
+      "name": "bisect",
+      "version": "0.5.0",
+      "license": "MIT"
+    },
+    {
+      "name": "bmi270",
+      "version": "1.0.0",
+      "description": "BOSCH BMI270 IMU driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "bmm150",
+      "version": "1.0.0",
+      "description": "BOSCH BMM150 magnetometer driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "bundle-networking",
+      "version": "0.2.0",
+      "description": "Common networking packages for all network-capable deployments of MicroPython.",
+      "license": "MIT"
+    },
+    {
+      "name": "cbor2",
+      "version": "1.0.0",
+      "license": "MIT"
+    },
+    {
+      "name": "cmd",
+      "version": "3.4.1",
+      "license": "MIT"
+    },
+    {
+      "name": "collections",
+      "version": "0.2.0",
+      "license": "MIT"
+    },
+    {
+      "name": "collections-defaultdict",
+      "version": "0.4.0",
+      "license": "MIT"
+    },
+    {
+      "name": "collections-deque",
+      "version": "0.1.3",
+      "license": "MIT"
+    },
+    {
+      "name": "colorsys",
+      "version": "1.0.0",
+      "license": "MIT"
+    },
+    {
+      "name": "contextlib",
+      "version": "3.4.4",
+      "description": "Port of contextlib for micropython",
+      "license": "MIT"
+    },
+    {
+      "name": "copy",
+      "version": "3.3.5",
+      "license": "MIT"
+    },
+    {
+      "name": "curses.ascii",
+      "version": "3.4.4",
+      "license": "MIT"
+    },
+    {
+      "name": "datetime",
+      "version": "4.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "dht",
+      "version": "0.1.0",
+      "description": "DHT11 & DHT22 temperature/humidity sensor driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "ds18x20",
+      "version": "0.1.0",
+      "description": "DS18x20 temperature sensor driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "errno",
+      "version": "0.3.0",
+      "license": "MIT"
+    },
+    {
+      "name": "espflash",
+      "version": "0.1.0",
+      "description": "Provides a minimal ESP32 bootloader protocol implementation.",
+      "license": "MIT"
+    },
+    {
+      "name": "fnmatch",
+      "version": "0.6.1",
+      "license": "MIT"
+    },
+    {
+      "name": "functools",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "gzip",
+      "version": "1.0.1",
+      "license": "MIT"
+    },
+    {
+      "name": "hashlib",
+      "version": "2.5.0",
+      "license": "MIT"
+    },
+    {
+      "name": "hashlib-core",
+      "version": "1.0.0",
+      "license": "MIT"
+    },
+    {
+      "name": "hashlib-sha224",
+      "version": "1.0.0",
+      "description": "Adds the SHA224 hash algorithm to hashlib.",
+      "license": "MIT"
+    },
+    {
+      "name": "hashlib-sha256",
+      "version": "1.0.0",
+      "description": "Adds the SHA256 hash algorithm to hashlib.",
+      "license": "MIT"
+    },
+    {
+      "name": "hashlib-sha384",
+      "version": "1.0.0",
+      "description": "Adds the SHA384 hash algorithm to hashlib.",
+      "license": "MIT"
+    },
+    {
+      "name": "hashlib-sha512",
+      "version": "1.0.0",
+      "description": "Adds the SHA512 hash algorithm to hashlib.",
+      "license": "MIT"
+    },
+    {
+      "name": "heapq",
+      "version": "0.9.3",
+      "license": "MIT"
+    },
+    {
+      "name": "hmac",
+      "version": "3.4.4",
+      "license": "MIT"
+    },
+    {
+      "name": "hs3003",
+      "version": "1.0.0",
+      "description": "Renesas HS3003 Humidity and Temperature sensor driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "html",
+      "version": "3.3.4",
+      "license": "MIT"
+    },
+    {
+      "name": "hts221",
+      "version": "0.1.0",
+      "description": "HTS221 temperature/humidity sensor driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "inspect",
+      "version": "0.2.1",
+      "license": "MIT"
+    },
+    {
+      "name": "io",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "iperf3",
+      "version": "0.2.0",
+      "license": "MIT"
+    },
+    {
+      "name": "itertools",
+      "version": "0.2.3",
+      "license": "MIT"
+    },
+    {
+      "name": "json",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "keyword",
+      "version": "0.0.1",
+      "license": "MIT"
+    },
+    {
+      "name": "lcd160cr",
+      "version": "0.1.0",
+      "description": "LCD160CR driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "locale",
+      "version": "0.0.2",
+      "license": "MIT"
+    },
+    {
+      "name": "logging",
+      "version": "0.6.2",
+      "license": "MIT"
+    },
+    {
+      "name": "lora",
+      "version": "0.2.0",
+      "license": "MIT"
+    },
+    {
+      "name": "lora-async",
+      "version": "0.1.1",
+      "license": "MIT"
+    },
+    {
+      "name": "lora-stm32wl5",
+      "version": "0.1",
+      "license": "MIT"
+    },
+    {
+      "name": "lora-sx126x",
+      "version": "0.1.6",
+      "license": "MIT"
+    },
+    {
+      "name": "lora-sx127x",
+      "version": "0.1.2",
+      "license": "MIT"
+    },
+    {
+      "name": "lora-sync",
+      "version": "0.1.1",
+      "license": "MIT"
+    },
+    {
+      "name": "lps22h",
+      "version": "0.1.0",
+      "description": "LPS22H temperature/pressure sensor driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "lsm6dsox",
+      "version": "1.1.0",
+      "description": "ST LSM6DSOX imu driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "lsm9ds1",
+      "version": "1.0.0",
+      "description": "Driver for ST LSM9DS1 IMU.",
+      "license": "MIT"
+    },
+    {
+      "name": "mhz19",
+      "version": "0.1.0",
+      "description": "Driver for MH-Z19 CO2 sensor.",
+      "license": "MIT"
+    },
+    {
+      "name": "mip",
+      "version": "0.5.1",
+      "description": "On-device package installer for network-capable boards",
+      "license": "MIT"
+    },
+    {
+      "name": "mip-cmdline",
+      "version": "0.1.0",
+      "description": "Optional support for running `micropython -m mip`",
+      "license": "MIT"
+    },
+    {
+      "name": "neopixel",
+      "version": "0.1.0",
+      "description": "WS2812/NeoPixel driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "nrf24l01",
+      "version": "0.2.0",
+      "description": "nrf24l01 2.4GHz radio driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "ntptime",
+      "version": "0.2.2",
+      "description": "NTP client.",
+      "license": "MIT"
+    },
+    {
+      "name": "onewire",
+      "version": "0.1.0",
+      "description": "Onewire driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "operator",
+      "version": "0.2.0",
+      "license": "MIT"
+    },
+    {
+      "name": "os",
+      "version": "0.7.0",
+      "license": "MIT"
+    },
+    {
+      "name": "os-path",
+      "version": "0.2.0",
+      "license": "MIT"
+    },
+    {
+      "name": "pathlib",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "pickle",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "pkg_resources",
+      "version": "0.2.1",
+      "license": "MIT"
+    },
+    {
+      "name": "pkgutil",
+      "version": "0.1.1",
+      "license": "MIT"
+    },
+    {
+      "name": "pprint",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "pyjwt",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "quopri",
+      "version": "0.5.1",
+      "license": "MIT"
+    },
+    {
+      "name": "random",
+      "version": "0.2.0",
+      "license": "MIT"
+    },
+    {
+      "name": "requests",
+      "version": "1.1.1",
+      "license": "MIT"
+    },
+    {
+      "name": "sdcard",
+      "version": "0.2.1",
+      "description": "SDCard block device driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "senml",
+      "version": "0.1.1",
+      "description": "SenML serialisation for MicroPython.",
+      "license": "MIT"
+    },
+    {
+      "name": "shutil",
+      "version": "0.0.5",
+      "license": "MIT"
+    },
+    {
+      "name": "ssd1306",
+      "version": "0.1.0",
+      "description": "SSD1306 OLED driver.",
+      "license": "MIT"
+    },
+    {
+      "name": "ssl",
+      "version": "0.2.1",
+      "license": "MIT"
+    },
+    {
+      "name": "stat",
+      "version": "0.5.1",
+      "license": "MIT"
+    },
+    {
+      "name": "string",
+      "version": "0.2.0",
+      "license": "MIT"
+    },
+    {
+      "name": "struct",
+      "version": "0.1.1",
+      "license": "MIT"
+    },
+    {
+      "name": "tarfile",
+      "version": "0.4.2",
+      "description": "Read-only implementation of Python's tarfile.",
+      "license": "MIT"
+    },
+    {
+      "name": "tarfile-write",
+      "version": "0.1.2",
+      "description": "Adds write (create/append) support to tarfile.",
+      "license": "MIT"
+    },
+    {
+      "name": "tempfile",
+      "version": "0.0.1",
+      "license": "MIT"
+    },
+    {
+      "name": "textwrap",
+      "version": "3.4.3",
+      "license": "MIT"
+    },
+    {
+      "name": "threading",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "time",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "traceback",
+      "version": "0.3.0",
+      "license": "MIT"
+    },
+    {
+      "name": "types",
+      "version": "0.0.1",
+      "license": "MIT"
+    },
+    {
+      "name": "uaiohttpclient",
+      "version": "0.5.3",
+      "description": "HTTP client module for MicroPython asyncio module",
+      "license": "MIT"
+    },
+    {
+      "name": "ucontextlib",
+      "version": "0.1.1",
+      "description": "Minimal subset of contextlib for MicroPython low-memory ports",
+      "license": "MIT"
+    },
+    {
+      "name": "udnspkt",
+      "version": "0.2.0",
+      "description": "Make and parse DNS packets (Sans I/O approach).",
+      "license": "MIT"
+    },
+    {
+      "name": "umqtt.robust",
+      "version": "1.0.3",
+      "description": "Lightweight MQTT client for MicroPython (\"robust\" version).",
+      "license": "MIT"
+    },
+    {
+      "name": "umqtt.simple",
+      "version": "1.8.1",
+      "description": "Lightweight MQTT client for MicroPython.",
+      "license": "MIT"
+    },
+    {
+      "name": "unittest",
+      "version": "0.11.0",
+      "license": "MIT"
+    },
+    {
+      "name": "unittest-discover",
+      "version": "0.1.3",
+      "license": "MIT"
+    },
+    {
+      "name": "upysh",
+      "version": "0.6.1",
+      "description": "Minimalistic file shell using native Python syntax.",
+      "license": "MIT"
+    },
+    {
+      "name": "urequests",
+      "version": "0.8.0",
+      "license": "MIT"
+    },
+    {
+      "name": "urllib.urequest",
+      "version": "0.8.0",
+      "license": "MIT"
+    },
+    {
+      "name": "usb-device",
+      "version": "0.2.1",
+      "license": "MIT"
+    },
+    {
+      "name": "usb-device-cdc",
+      "version": "0.1.4",
+      "license": "MIT"
+    },
+    {
+      "name": "usb-device-hid",
+      "version": "0.2.0",
+      "license": "MIT"
+    },
+    {
+      "name": "usb-device-keyboard",
+      "version": "0.1.1",
+      "license": "MIT"
+    },
+    {
+      "name": "usb-device-midi",
+      "version": "0.1.1",
+      "license": "MIT"
+    },
+    {
+      "name": "usb-device-mouse",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "utarfile",
+      "version": "0.4.0",
+      "description": "Read-only implementation of Python's tarfile.",
+      "license": "MIT"
+    },
+    {
+      "name": "utarfile-write",
+      "version": "0.1",
+      "description": "Adds write (create/append) support to utarfile.",
+      "license": "MIT"
+    },
+    {
+      "name": "utop",
+      "version": "0.1.0",
+      "description": "Provides a top-like live overview of the running system.",
+      "license": "MIT"
+    },
+    {
+      "name": "uu",
+      "version": "0.5.1",
+      "license": "MIT"
+    },
+    {
+      "name": "uuid",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "venv",
+      "version": "0.1.0",
+      "description": "Support for creating MicroPython virtual environments using `micropython -m venv`",
+      "license": "MIT"
+    },
+    {
+      "name": "warnings",
+      "version": "0.1.1",
+      "license": "MIT"
+    },
+    {
+      "name": "webrepl",
+      "version": "0.1.0",
+      "description": "WebREPL server.",
+      "license": "MIT"
+    },
+    {
+      "name": "wm8960",
+      "version": "0.1.1",
+      "description": "WM8960 codec.",
+      "license": "MIT"
+    },
+    {
+      "name": "xmltok",
+      "version": "0.2.1",
+      "description": "Simple XML tokenizer",
+      "license": "MIT"
+    },
+    {
+      "name": "zipfile",
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "zlib",
+      "version": "1.0.0",
+      "description": "Compression and decompression using the deflate algorithm",
+      "license": "MIT"
+    }
+  ]
 }
