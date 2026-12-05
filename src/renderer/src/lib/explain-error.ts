@@ -364,8 +364,8 @@ export function explainError(parsed: ParsedTraceback, code: string): ErrorCard {
         ? `This board doesn’t have the \`${module}\` library`
         : 'A library this program needs isn’t on the board',
       body: module
-        ? `The program imports \`${module}\`, and the board hasn’t got it. Install it from Get libraries, then Run again. If it’s your own file, copy it to the board.`
-        : 'Install the library from Get libraries, then Run again.',
+        ? `The program imports \`${module}\`, and the board hasn’t got it. If it’s your own file, copy it to the board.`
+        : 'Install the library from Libraries, then Run again.',
       action: 'libraries',
       ...(module ? { module } : {}),
       helpId: 'ref-imports',
@@ -383,7 +383,7 @@ export function explainError(parsed: ParsedTraceback, code: string): ErrorCard {
           what === 'module' ? `That library has no \`${attr}\`` : `A ${what} can’t do \`${attr}\``,
         body:
           what === 'module'
-            ? `Check the spelling of \`${attr}\`, including capitals. If it’s right, the library on the board may be an older version: update it from Get libraries.`
+            ? `Check the spelling of \`${attr}\`, including capitals. If it’s right, the library on the board may be an older version: update it from Libraries.`
             : `${where} asks a ${what} for \`${attr}\`, and it hasn’t got one. Check the spelling, including capitals, and that the variable holds what you think it does.`,
         helpId: 'ref-exceptions',
         helpLabel: 'Errors and exceptions'

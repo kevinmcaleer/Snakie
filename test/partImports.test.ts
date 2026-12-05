@@ -104,7 +104,7 @@ describe('missingImports / missingOnBoard', () => {
   })
 })
 
-describe('the parts check rides in the Drivers chip (#166, no banner)', () => {
+describe('the parts check rides in the Libraries chip (#166, no banner)', () => {
   const render = async (parts: object): Promise<string> => {
     const { createElement } = await import('react')
     const { renderToStaticMarkup } = await import('react-dom/server')
@@ -124,7 +124,7 @@ describe('the parts check rides in the Drivers chip (#166, no banner)', () => {
   })
   it('counts a board library that only has a mip source', async () => {
     const html = await render({ missingOnBoard: [{ module: 'ssd1306', parts: ['OLED'], url: 'github:x/ssd1306' }] })
-    expect(html).toContain('Drivers')
+    expect(html).toContain('Libraries')
     expect(html).toContain('drvchip__count">1<')
   })
   it('leaves a driver-file module to the driver rows (no double count)', async () => {

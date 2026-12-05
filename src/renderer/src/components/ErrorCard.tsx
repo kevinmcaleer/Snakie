@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import {
   applyErrorFix,
   dismissLastError,
@@ -8,6 +8,8 @@ import {
 import { useAiAccess } from '../lib/ai-access'
 import { askAiAboutError } from '../lib/ask-ai'
 import { dispatchMenuCommand, dispatchOpenHelp, dispatchOpenView } from './editorBridge'
+import { useLibraries, type LibrariesApi } from './libraries/LibrariesProvider'
+import { progressText } from './libraries/library-bits'
 import './ErrorCard.css'
 
 /**
@@ -83,15 +85,7 @@ export function ErrorCard(): JSX.Element | null {
             {card.fix.label}
           </button>
         )}
-        {card.action === 'libraries' && (
-          <button
-            type="button"
-            className={`err-card__btn${card.fix ? '' : ' err-card__btn--go'}`}
-            onClick={() => dispatchOpenView('packages')}
-          >
-            Get libraries
-          </button>
-        )}
+        {card.action === 'libraries' && <LibraryFix module={card.module} green={!card.fix} />}
         {showLine && (
           <button
             type="button"
@@ -127,6 +121,99 @@ export function ErrorCard(): JSX.Element | null {
       )}
     </div>
   )
+}
+
+/**
+ * INSTALL IN CONTEXT (#1457): a missing import gets its fix right here.
+ *
+ * A library the catalogue knows: "Install and run again" (one green action),
+ * with progress in the button's place, then the program runs. One it doesn't
+ * know: say so plainly, install nothing, and offer to search the catalogue.
+ */
+function LibraryFix({ module, green }: { module?: string; green: boolean }): JSX.Element {
+  const libs = useLibraries()
+  const [runAfter, setRunAfter] = useState<string | null>(null)
+  const lib = module && libs ? libs.findForImport(module) : null
+  const st = lib && libs ? libs.installs[lib.id] : undefined
+
+  // Run again once the install lands.
+  useEffect(() => {
+    if (!runAfter || !libs) return
+    const s = libs.installs[runAfter]
+    if (s?.status === 'done') {
+      setRunAfter(null)
+      dismissLastError()
+      dispatchMenuCommand('device.run')
+    } else if (s?.status === 'error') setRunAfter(null)
+  }, [runAfter, libs])
+
+  if (!libs) {
+    return (
+      <button
+        type="button"
+        className={`err-card__btn${green ? ' err-card__btn--go' : ''}`}
+        onClick={() => dispatchOpenView('packages')}
+      >
+        Libraries
+      </button>
+    )
+  }
+  if (!lib) {
+    return (
+      <>
+        <span className="err-card__note">
+          Snakie doesn&rsquo;t know a library called <code>{module}</code>, so nothing was
+          installed. Check the spelling, or search for it.
+        </span>
+        <button
+          type="button"
+          className={`err-card__btn${green ? ' err-card__btn--go' : ''}`}
+          onClick={() => libs.openCatalog({ query: module ?? '' })}
+        >
+          Search libraries for &ldquo;{module}&rdquo;
+        </button>
+      </>
+    )
+  }
+  return (
+    <>
+      <span className="err-card__note">{describe(lib, libs)}</span>
+      {st?.status === 'installing' ? (
+        <span className="err-card__progress" role="status">
+          {progressText(st.total, st.done)}
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={`err-card__btn${green ? ' err-card__btn--go' : ''}`}
+          onClick={() => {
+            setRunAfter(lib.id)
+            libs.install(lib)
+          }}
+        >
+          {st?.status === 'error' ? 'Try the install again' : 'Install and run again'}
+        </button>
+      )}
+      <button
+        type="button"
+        className="err-card__btn"
+        onClick={() => libs.openCatalog({ focus: lib.id })}
+      >
+        See it in Libraries
+      </button>
+      {st?.status === 'error' && st.message && <span className="err-card__note">{st.message}</span>}
+    </>
+  )
+}
+
+function describe(
+  lib: ReturnType<LibrariesApi['findForImport']> & object,
+  libs: LibrariesApi
+): string {
+  const what = lib.title ?? lib.description.replace(/\.$/, '')
+  const part = lib.parts[0] ? ` It's the driver for the ${lib.parts[0].name}.` : ''
+  const board = libs.board?.short ? `your ${libs.board.short}` : 'the board'
+  return `${lib.name}: ${what}.${part} Snakie can put it on ${board} and run your program again.`
 }
 
 /** `backticks` in the rules' words become code. */

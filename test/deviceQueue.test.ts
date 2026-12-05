@@ -274,8 +274,8 @@ describe('the wiring holds the pieces together', () => {
       // The two driver banners share this installer, so wrapping it here queues
       // both of them.
       ['src/renderer/src/components/driver-install.ts', 'enqueueDeviceTask'],
-      ['src/renderer/src/components/ModulesPanel.tsx', 'enqueueDeviceTask'],
-      ['src/renderer/src/components/PackagesPanel.tsx', 'enqueueDeviceTask'],
+      // Every Install in the Libraries panel, catalogue and error card.
+      ['src/renderer/src/components/libraries/LibrariesProvider.tsx', 'enqueueDeviceTask'],
       ['src/renderer/src/components/PartsPanel.tsx', 'enqueueDeviceTask'],
       // The instruments-library banner + the missing-library banner's mip route.
       ['src/renderer/src/components/AppShell.tsx', 'enqueueDeviceTask'],

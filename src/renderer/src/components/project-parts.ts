@@ -141,7 +141,7 @@ export function offerLibraryInstall(part: PartDefinition): void {
     .install(lib.url)
     .then((r) => {
       if (!r.ok) {
-        window.alert(`Couldn't install ${mod}.\n${r.log || 'Open the Packages panel for details.'}`)
+        window.alert(`Couldn't install ${mod}.\n${r.log || 'Open Libraries for details.'}`)
       } else {
         // Files landed on the board — the main window's Device Files tree +
         // library banners refresh off this broadcast.

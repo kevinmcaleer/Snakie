@@ -174,6 +174,7 @@ if (!w.api) {
     },
     packages: {
       topPackages: P([]),
+      libraryIndex: P(null),
       search: P([]),
       install: P({ name: '', ok: false, log: '', notes: [] })
     },

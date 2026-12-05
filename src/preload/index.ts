@@ -12,6 +12,7 @@ import { electronAPI } from '@electron-toolkit/preload'
 ipcRenderer.setMaxListeners(40)
 import type { FlashMethod } from '../shared/board-profiles'
 import type { FirmwareRuntime } from '../shared/firmware-runtime'
+import type { MipIndex } from '../shared/libraries/mip-index'
 import type { BoardIdentity } from '../shared/esptool-identify'
 import type { MenuState, RendererMenuCommand } from '../shared/menu-commands'
 import type {
@@ -518,6 +519,8 @@ async function writeFilesToBoard(
 const packages = {
   /** Curated discovery list of popular MicroPython libraries (offline-safe). */
   topPackages: (): Promise<PackageInfo[]> => unwrap(ipcRenderer.invoke('packages:topPackages')),
+  /** The live micropython-lib index for the Libraries catalogue, or null when it can't be read. */
+  libraryIndex: (): Promise<MipIndex | null> => unwrap(ipcRenderer.invoke('packages:libraryIndex')),
   /** Search PyPI + the curated set for `query`. Degrades to curated offline. */
   search: (query: string): Promise<PackageInfo[]> =>
     unwrap(ipcRenderer.invoke('packages:search', query)),

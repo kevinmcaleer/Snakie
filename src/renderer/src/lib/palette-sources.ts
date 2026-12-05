@@ -12,6 +12,7 @@
  * node and holds no React.
  */
 import type { PaletteCommand } from './command-palette'
+import { requestLibraryCatalog } from '../components/libraries/library-markers'
 import type { HelpNode } from '../components/help-content'
 import type { InstrumentDef } from '../components/instruments-registry'
 
@@ -29,7 +30,11 @@ export interface PalettePanel {
 export const PALETTE_PANELS: readonly PalettePanel[] = [
   { id: 'files', label: 'Files', keywords: ['folder', 'tree', 'explorer', 'board files'] },
   { id: 'source-control', label: 'Source control', desktopOnly: true, keywords: ['git', 'commit'] },
-  { id: 'packages', label: 'Packages', keywords: ['libraries', 'mip', 'install', 'get libraries'] },
+  {
+    id: 'packages',
+    label: 'Libraries',
+    keywords: ['packages', 'modules', 'drivers', 'mip', 'install', 'get libraries']
+  },
   { id: 'plugins', label: 'Plugins', desktopOnly: true, keywords: ['extensions'] },
   { id: 'inspect', label: 'Inspect', keywords: ['variables', 'outline', 'memory'] },
   { id: 'report-bug', label: 'Report a bug', keywords: ['feedback', 'issue'] },
@@ -125,6 +130,17 @@ export function shellPaletteCommands(d: ShellPaletteDeps): PaletteCommand[] {
     }))
   ]
 
+  // The Libraries catalogue (#1456): its own door, like the instruments'.
+  const libraries: PaletteCommand[] = [
+    {
+      id: 'libraries.catalogue',
+      title: 'Browse all libraries',
+      category: 'Libraries',
+      keywords: ['install a library', 'packages', 'modules', 'drivers', 'mip', 'pypi', 'catalogue'],
+      run: () => requestLibraryCatalog()
+    }
+  ]
+
   const articles: PaletteCommand[] = helpArticles(d.help).map((a) => ({
     id: `help:${a.id}`,
     title: a.title,
@@ -136,5 +152,5 @@ export function shellPaletteCommands(d: ShellPaletteDeps): PaletteCommand[] {
     run: () => d.openHelp(a.id)
   }))
 
-  return [...panels, ...skins, ...instruments, ...articles]
+  return [...panels, ...skins, ...instruments, ...libraries, ...articles]
 }

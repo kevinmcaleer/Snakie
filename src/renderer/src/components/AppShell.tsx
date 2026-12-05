@@ -50,7 +50,8 @@ import { BugReportPanel } from './BugReportPanel'
 import { PanelHeader } from './PanelHeader'
 import { FilePanel } from './FilePanel'
 import { GitPanel } from './GitPanel'
-import { PackagesPanel } from './PackagesPanel'
+import { LibrariesPanel } from './libraries/LibrariesPanel'
+import { LibrariesProvider } from './libraries/LibrariesProvider'
 import { PluginsPanel } from './PluginsPanel'
 import { InspectPanel } from './InspectPanel'
 import { HelpPanel } from './HelpPanel'
@@ -263,8 +264,8 @@ function LeftView({
       )
     case 'packages':
       return (
-        <LeftRegion title="Packages" showHeader={false}>
-          <PackagesPanel />
+        <LeftRegion title="Libraries" showHeader={false}>
+          <LibrariesPanel />
         </LeftRegion>
       )
     case 'plugins':
@@ -2374,7 +2375,10 @@ export function AppShell(): JSX.Element {
     return commands.filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)))
   }, [paletteOpen, menuContext, theme, setTheme, aiAccess, activeFile?.name, openSettings, showSheetTab, openAiTab])
 
-  return (
+  // Libraries (#1453): one provider shares what is on the board, the
+  // catalogue and running installs with the side panel, the catalogue, the
+  // console's error card and the editor's missing-import quick fix.
+  const shell = (
     <div
       className="shell"
       data-size={viewport}
@@ -2831,4 +2835,5 @@ export function AppShell(): JSX.Element {
       {finderOpen && <BoardFinder onClose={() => setFinderOpen(false)} />}
     </div>
   )
+  return <LibrariesProvider requiredModules={requiredModules}>{shell}</LibrariesProvider>
 }
