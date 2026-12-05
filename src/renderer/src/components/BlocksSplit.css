@@ -178,8 +178,8 @@
   z-index: 6;
   max-width: 24rem;
   padding: 0.6rem 0.75rem 0.75rem;
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: var(--pixel-shadow);
 }
@@ -195,7 +195,7 @@
   font-family: var(--font-ui);
   font-size: 0.78rem;
   font-weight: 650;
-  color: var(--text-muted);
+  color: var(--txt2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -205,23 +205,23 @@
   padding: 0 0.3rem;
   background: none;
   border: 0;
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: pointer;
   font-size: var(--fs-xl);
   line-height: 1;
 }
 
 .blocks-split__popover-close:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .blocks-split__popover-code {
   margin: 0;
   padding: 0.5rem 0.6rem;
   overflow-x: auto;
-  background: var(--bg-sunken);
+  background: var(--panel2);
   border-radius: calc(var(--radius) / 1.5);
-  color: var(--text);
+  color: var(--head);
   font-family: var(--font-mono);
   font-size: 0.8rem;
   line-height: 1.5;
@@ -230,7 +230,7 @@
 
 .blocks-split__popover-none {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-family: var(--font-ui);
   font-size: 0.8rem;
   line-height: 1.5;
@@ -246,7 +246,7 @@
  * ------------------------------------------------------------------------- */
 .blocks-split__graduated {
   padding: 0.85rem 1rem;
-  background: color-mix(in srgb, var(--accent-2) 14%, var(--bg-elevated));
+  background: color-mix(in srgb, var(--accent-2) 14%, var(--panel));
   border-bottom: var(--border-w) solid var(--accent-2);
   font-family: var(--font-ui);
   font-size: 0.85rem;
@@ -255,14 +255,14 @@
 
 .blocks-split__graduated p {
   margin: 0.3rem 0 0;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .blocks-split__graduated-title {
   margin: 0;
   font-size: var(--fs-xl);
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
 }
 
 .blocks-split__graduated .blocks-split__actions {

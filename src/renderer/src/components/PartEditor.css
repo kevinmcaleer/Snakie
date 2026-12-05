@@ -15,8 +15,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--bg-elevated);
-  color: var(--text);
+  background: var(--panel);
+  color: var(--head);
   /* Chrome speaks the UI font; the body default is mono for code. */
   font-family: var(--font-ui);
   /* The editor overlays the Board Viewer window, whose title bar is an OS drag
@@ -51,7 +51,7 @@
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
   background: transparent;
-  color: var(--text);
+  color: var(--head);
   font: 600 var(--d-btn-font) var(--font-ui);
   cursor: pointer;
 }
@@ -66,13 +66,13 @@
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: var(--text);
+  color: var(--head);
   font: 700 calc(var(--d-btn-font) + 3px) var(--font-ui);
   text-overflow: ellipsis;
 }
-.pe__name:hover { border-color: var(--border); }
+.pe__name:hover { border-color: var(--shellbd); }
 .pe__name:focus { outline: none; border-color: var(--sel-ring); background: var(--card); }
-.pe__name::placeholder { color: var(--text-muted); font-weight: 600; }
+.pe__name::placeholder { color: var(--txt2); font-weight: 600; }
 
 .pe__viewtabs {
   display: flex;
@@ -86,7 +86,7 @@
   font-family: var(--font-ui);
   font-size: var(--d-btn-font);
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -106,7 +106,7 @@
   gap: 0.35rem;
   min-width: 0;
   font-size: var(--d-btn-sm-font);
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* The single save target, when there is nothing to choose between (#633). */
@@ -126,7 +126,7 @@
   text-align: left;
   font-family: var(--font-mono);
   font-size: 0.64rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: none;
   border: none;
   padding: 0 0.2rem;
@@ -149,7 +149,7 @@
   font-family: var(--font-ui);
   font-size: var(--d-btn-font);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
@@ -196,8 +196,8 @@
   padding: 0.4rem 0.8rem;
   font-size: 0.76rem;
   text-align: center;
-  background-color: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  background-color: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 8px;
   box-shadow: var(--fl-float-shadow);
   pointer-events: none;
@@ -218,19 +218,19 @@
 /* Semantic tint layered OVER the solid base (background-image, not background)
    so the text stays readable when the toast floats over the canvas. */
 .pe__status--ok {
-  background-color: color-mix(in srgb, var(--green) 22%, var(--bg-elevated));
+  background-color: color-mix(in srgb, var(--green) 22%, var(--panel));
   border-color: rgba(47, 107, 42, 0.55);
   color: var(--accent-2);
 }
 
 .pe__status--error {
-  background-color: color-mix(in srgb, var(--danger) 22%, var(--bg-elevated));
+  background-color: color-mix(in srgb, var(--danger) 22%, var(--panel));
   border-color: rgba(192, 57, 43, 0.55);
   color: var(--danger-ink);
 }
 
 .pe__status--info {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* The one thing a notice can offer to click (#750's "Reload from disk"). The
@@ -265,19 +265,19 @@
   flex: 0 0 clamp(280px, 26%, 360px);
   overflow: auto;
   padding: 0.5rem 0.75rem;
-  border-right: var(--border-w) solid var(--border);
+  border-right: var(--border-w) solid var(--shellbd);
 }
 
 /* On the breadboard view the properties sit on the RIGHT. */
 .pe__panels--right {
   border-right: none;
-  border-left: var(--border-w) solid var(--border);
+  border-left: var(--border-w) solid var(--shellbd);
 }
 
 .pe__section {
   margin-bottom: 1rem;
   padding-bottom: 0.8rem;
-  border-bottom: 1px dashed var(--border);
+  border-bottom: 1px dashed var(--shellbd);
 }
 
 .pe__h {
@@ -287,7 +287,7 @@
   margin: 0 0 0.5rem;
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .pe__add {
@@ -295,16 +295,16 @@
   font-family: var(--font-ui);
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.18rem 0.45rem;
   cursor: pointer;
 }
 
 .pe__add:hover {
-  border-color: var(--text-muted);
+  border-color: var(--txt2);
 }
 
 .pe__add--inline {
@@ -314,7 +314,7 @@
 .pe__hint {
   margin: 0.25rem 0;
   font-size: 0.7rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   line-height: 1.4;
 }
 
@@ -345,7 +345,7 @@
 
 .pe__hint code {
   font-family: var(--font-ui);
-  background: var(--bg-sunken);
+  background: var(--panel2);
   padding: 0 0.2rem;
   border-radius: 3px;
 }
@@ -360,16 +360,16 @@
   justify-content: space-between;
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .pe__mounts-add {
   font-size: 0.7rem;
   font-weight: 600;
   padding: 0.1rem 0.45rem;
   border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--bg-sunken);
-  color: var(--text);
+  border: 1px solid var(--shellbd);
+  background: var(--panel2);
+  color: var(--head);
   cursor: pointer;
 }
 .pe__mounts-add:hover:not(:disabled) {
@@ -392,7 +392,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
   box-shadow: var(--fl-float-shadow);
 }
@@ -404,7 +404,7 @@
   border: 0;
   border-radius: 5px;
   background: none;
-  color: var(--text);
+  color: var(--head);
   font-size: 0.8rem;
   white-space: nowrap;
   overflow: hidden;
@@ -426,10 +426,10 @@
   display: flex;
   align-items: stretch;
   gap: 0.25rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 7px;
   overflow: hidden;
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 .pe__mounts-list li.is-sel {
   background: var(--sel);
@@ -445,7 +445,7 @@
   background: none;
   border: 0;
   cursor: pointer;
-  color: var(--text);
+  color: var(--head);
   text-align: left;
 }
 .pe__mounts-name {
@@ -463,9 +463,9 @@
 }
 .pe__mounts-remove {
   border: 0;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--shellbd);
   background: none;
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: pointer;
   padding: 0 0.5rem;
   font-size: 0.8rem;
@@ -486,13 +486,13 @@
 
 /* Connector inspector: a faint rule between each contact's editor block. */
 .pe__conn-pin + .pe__conn-pin {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--shellbd);
   padding-top: 0.4rem;
   margin-top: 0.2rem;
 }
 
 .pe__field > span {
-  color: var(--text-muted);
+  color: var(--txt2);
   font-weight: 600;
 }
 
@@ -518,9 +518,9 @@
 .pe select {
   font-family: var(--font-ui);
   font-size: var(--d-btn-font);
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.26rem 0.4rem;
   min-width: 0;
@@ -530,7 +530,7 @@
   width: 100%;
   height: 1.9rem;
   padding: 0.1rem;
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   background: var(--card);
   cursor: pointer;
@@ -543,7 +543,7 @@
   flex: 1 1 3rem;
   min-width: 3rem;
   font-size: 0.64rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .pe__num input,
@@ -568,15 +568,15 @@
 .pe__padname {
   font-family: var(--font-ui);
   font-size: 0.74rem;
-  color: var(--text);
+  color: var(--head);
 }
 
 /* --- Header + pin editor --- */
 .pe__header {
   margin-bottom: 0.7rem;
   padding: 0.45rem;
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: calc(var(--radius) + 2px);
 }
 
@@ -586,7 +586,7 @@
 
 .pe__count {
   font-size: 0.68rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .pe__spacer {
@@ -596,8 +596,8 @@
 .pe__pin {
   margin-bottom: 0.4rem;
   padding: 0.3rem;
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -621,7 +621,7 @@
   align-items: center;
   gap: 0.25rem;
   font-size: 0.66rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: pointer;
 }
 
@@ -636,7 +636,7 @@
 }
 
 .pe__check--board strong {
-  color: var(--text);
+  color: var(--head);
 }
 
 .pe__caps {
@@ -656,7 +656,7 @@
 .pe__pinrot > span {
   flex: 1 1 auto;
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* The live rotation readout (so it's clear the value is set + saved). */
@@ -664,7 +664,7 @@
   flex: 0 0 auto;
   font-family: var(--font-ui);
   font-size: 0.66rem;
-  color: var(--text);
+  color: var(--head);
   min-width: 2.2rem;
   text-align: right;
 }
@@ -674,17 +674,17 @@
   align-items: center;
   gap: 0.2rem;
   font-size: 0.62rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   padding: 0.06rem 0.3rem;
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .pe__cap.is-on {
-  color: var(--text);
-  border-color: var(--text-muted);
-  background: var(--bg-sunken);
+  color: var(--head);
+  border-color: var(--txt2);
+  background: var(--panel2);
 }
 
 .pe__icon {
@@ -696,16 +696,16 @@
   padding: 0;
   font-size: var(--fs-sm);
   line-height: 1;
-  color: var(--text-muted);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  color: var(--txt2);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .pe__icon:hover:not(:disabled) {
-  border-color: var(--text-muted);
-  color: var(--text);
+  border-color: var(--txt2);
+  color: var(--head);
 }
 
 .pe__icon:disabled {
@@ -726,7 +726,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  background: var(--bc-mat, var(--bg-sunken));
+  background: var(--bc-mat, var(--panel2));
 }
 
 .pe__preview-head {
@@ -734,19 +734,19 @@
   align-items: center;
   justify-content: center;
   padding: 0.4rem;
-  border-bottom: var(--border-w) solid var(--border);
-  background: var(--bg-elevated);
+  border-bottom: var(--border-w) solid var(--shellbd);
+  background: var(--panel);
 }
 
 .pe__preview-title {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .pe__seg {
   display: inline-flex;
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -755,8 +755,8 @@
   font-family: var(--font-ui);
   font-size: 0.7rem;
   font-weight: 600;
-  color: var(--text-muted);
-  background: var(--bg-sunken);
+  color: var(--txt2);
+  background: var(--panel2);
   border: none;
   padding: 0.22rem 0.7rem;
   cursor: pointer;
@@ -823,7 +823,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  background: var(--bc-mat, var(--bg-sunken));
+  background: var(--bc-mat, var(--panel2));
 }
 
 .pe__toolbar {
@@ -832,25 +832,25 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.4rem 0.5rem;
-  border-bottom: var(--border-w) solid var(--border);
-  background: var(--bg-elevated);
+  border-bottom: var(--border-w) solid var(--shellbd);
+  background: var(--panel);
 }
 
 .pe__tool {
   font-family: var(--font-ui);
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--text-muted);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--txt2);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.22rem 0.5rem;
   cursor: pointer;
 }
 
 .pe__tool:hover {
-  border-color: var(--text-muted);
-  color: var(--text);
+  border-color: var(--txt2);
+  color: var(--head);
 }
 
 .pe__tool.is-active {
@@ -865,7 +865,7 @@
   align-items: center;
   gap: 0.2rem;
   font-size: 0.68rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: pointer;
 }
 
@@ -880,8 +880,8 @@
 
 /* --- Inspector additions --- */
 .pe__section--sel {
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: calc(var(--radius) + 2px);
   padding: 0.5rem;
 }
@@ -903,7 +903,7 @@
   margin: 0.6rem 0 0.4rem;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .pe__hint--muted {
@@ -943,9 +943,9 @@
   font-family: var(--font-ui);
   font-size: 0.72rem;
   line-height: 1.35;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.25rem 0.35rem;
   resize: vertical;
@@ -970,15 +970,15 @@
   padding: 0 0.35rem;
   font-family: var(--font-ui);
   font-size: 0.74rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .pe__tbtn:hover {
-  border-color: var(--text-muted);
+  border-color: var(--txt2);
 }
 
 .pe__tbtn.is-active {
@@ -991,7 +991,7 @@
   width: 1px;
   align-self: stretch;
   margin: 0.1rem 0.15rem;
-  background: var(--border);
+  background: var(--shellbd);
 }
 
 /* --- Toggle button (e.g. Lock aspect ratio) --- */
@@ -1003,16 +1003,16 @@
   font-family: var(--font-ui);
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--text-muted);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--txt2);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.3rem 0.5rem;
   cursor: pointer;
 }
 
 .pe__togglebtn:hover {
-  border-color: var(--text-muted);
+  border-color: var(--txt2);
 }
 
 .pe__togglebtn-dot {
@@ -1038,8 +1038,8 @@
 .pe__layer {
   margin-bottom: 0.3rem;
   padding: 0.35rem 0.4rem;
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -1063,8 +1063,8 @@
 
 .pe__layer-count {
   font-size: 0.62rem;
-  color: var(--text-muted);
-  background: var(--bg-elevated);
+  color: var(--txt2);
+  background: var(--panel);
   border-radius: 999px;
   padding: 0 0.4rem;
   min-width: 1.4rem;
@@ -1097,7 +1097,7 @@
 
 .pe__lock:hover {
   opacity: 1;
-  border-color: var(--border);
+  border-color: var(--shellbd);
 }
 
 .pe__lock.is-locked {
@@ -1118,16 +1118,16 @@
   font-family: var(--font-ui);
   font-size: 0.66rem;
   font-weight: 600;
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.16rem 0.4rem;
   cursor: pointer;
 }
 
 .pe__chip:hover {
-  border-color: var(--text-muted);
+  border-color: var(--txt2);
 }
 
 .pe__chip.is-active {
@@ -1146,16 +1146,16 @@
   width: 1.9rem;
   height: 1.7rem;
   padding: 0;
-  color: var(--text-muted);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--txt2);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .pe__iconbtn:hover {
-  color: var(--text);
-  border-color: var(--text-muted);
+  color: var(--head);
+  border-color: var(--txt2);
 }
 
 .pe__iconbtn:disabled {
@@ -1164,8 +1164,8 @@
 }
 
 .pe__iconbtn:disabled:hover {
-  color: var(--text-muted);
-  border-color: var(--border);
+  color: var(--txt2);
+  border-color: var(--shellbd);
 }
 
 .pe__iconbtn.is-active {
@@ -1179,7 +1179,7 @@
   width: 1px;
   align-self: stretch;
   margin: 0.1rem 0.2rem;
-  background: var(--border);
+  background: var(--shellbd);
 }
 
 .pe__caret {
@@ -1210,8 +1210,8 @@
   margin: 0;
   padding: 0.25rem;
   list-style: none;
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: calc(var(--radius) + 2px);
   box-shadow: var(--fl-float-shadow);
 }
@@ -1221,7 +1221,7 @@
   text-align: left;
   font-family: var(--font-ui);
   font-size: 0.74rem;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: none;
   border-radius: var(--radius);
@@ -1231,14 +1231,14 @@
 
 .pe__menu-item:hover,
 .pe__menu-item.is-active {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 /* --- Layer collapsible lists --- */
 .pe__layer-caret {
   width: 1rem;
   font-size: 0.6rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: none;
   border: none;
   cursor: pointer;
@@ -1275,7 +1275,7 @@
 
 .pe__layer-empty {
   font-size: 0.66rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   padding: 0.2rem 0.3rem;
 }
 
@@ -1314,16 +1314,16 @@
   padding: 0;
   font-size: 0.5rem;
   line-height: 1;
-  color: var(--text-muted);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  color: var(--txt2);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 3px;
   cursor: pointer;
 }
 
 .pe__ordbtn:hover:not(:disabled) {
-  color: var(--text);
-  border-color: var(--text-muted);
+  color: var(--head);
+  border-color: var(--txt2);
 }
 
 .pe__ordbtn:disabled {
@@ -1339,7 +1339,7 @@
   width: 100%;
   text-align: left;
   font-size: 0.7rem;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: none;
   border-radius: var(--radius);
@@ -1348,12 +1348,12 @@
 }
 
 .pe__item:hover {
-  background: var(--bg-elevated);
+  background: var(--panel);
 }
 
 .pe__item.is-active {
-  background: var(--bg-elevated);
-  outline: 1px solid var(--text-muted);
+  background: var(--panel);
+  outline: 1px solid var(--txt2);
 }
 
 .pe__item-name {
@@ -1365,7 +1365,7 @@
 .pe__item-sub {
   font-family: var(--font-ui);
   font-size: 0.6rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   flex: 0 0 auto;
 }
 
@@ -1405,8 +1405,8 @@
   flex-direction: column;
   min-width: 8rem;
   padding: 0.25rem;
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: calc(var(--radius) + 2px);
   box-shadow: var(--fl-float-shadow);
 }
@@ -1415,7 +1415,7 @@
   text-align: left;
   font-family: var(--font-ui);
   font-size: 0.74rem;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: none;
   border-radius: var(--radius);
@@ -1424,17 +1424,17 @@
 }
 
 .pe__addmenu > button:hover {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 /* Section heading inside a menu (the housing menu's Port type / Family groups). */
 .pe__addmenu-head {
   padding: 0.35rem 0.5rem 0.15rem;
   margin-top: 0.15rem;
-  border-top: var(--border-w) solid var(--border);
+  border-top: var(--border-w) solid var(--shellbd);
   font-family: var(--font-ui);
   font-size: 0.66rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* Background-removal popup — like the add menu but wide enough for the slider. */
@@ -1448,8 +1448,8 @@
   gap: 0.1rem;
   min-width: 12rem;
   padding: 0.25rem;
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: calc(var(--radius) + 2px);
   box-shadow: var(--fl-float-shadow);
 }
@@ -1458,7 +1458,7 @@
   text-align: left;
   font-family: var(--font-ui);
   font-size: 0.72rem;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: none;
   border-radius: var(--radius);
@@ -1467,7 +1467,7 @@
 }
 
 .pe__bgmenu > button:hover:not(:disabled) {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 .pe__bgmenu > button.is-active {
@@ -1489,7 +1489,7 @@
   padding: 0.1rem 0.5rem 0.25rem 1.1rem;
   font-family: var(--font-ui);
   font-size: 0.66rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: pointer;
 }
 
@@ -1502,7 +1502,7 @@
 .pe__bgmenu-sep {
   margin: 0.2rem 0.3rem;
   border: none;
-  border-top: var(--border-w) solid var(--border);
+  border-top: var(--border-w) solid var(--shellbd);
 }
 
 /* Tolerance slider row inside the BG popup. */
@@ -1513,7 +1513,7 @@
   padding: 0.2rem 0.5rem;
   font-family: var(--font-ui);
   font-size: 0.66rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .pe__bgtol input[type='range'] {
@@ -1527,7 +1527,7 @@
   flex: 0 0 auto;
   min-width: 1.6rem;
   text-align: right;
-  color: var(--text);
+  color: var(--head);
 }
 
 /* The flat list itself. */
@@ -1554,7 +1554,7 @@
 }
 
 .pe__flatrow:hover {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 /* The selected row is FILLED with the `--sel` chip — the same signal the toolbar
@@ -1632,7 +1632,7 @@
   text-align: center;
   font-size: 0.7rem;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: grab;
   opacity: 0.35;
   user-select: none;
@@ -1653,7 +1653,7 @@
   align-items: baseline;
   text-align: left;
   font-size: 0.7rem;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: none;
   padding: 0.1rem 0.15rem;
@@ -1670,7 +1670,7 @@
   flex: 0 0 auto;
   font-family: var(--font-ui);
   font-size: 0.58rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   opacity: 0;
   transition: opacity 0.1s ease;
   white-space: nowrap;
@@ -1691,7 +1691,7 @@
   font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .pe__flattype--io {
   color: var(--accent);
@@ -1700,10 +1700,10 @@
   color: #d0524a;
 }
 .pe__flattype--gnd {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .pe__flattype--group {
-  color: var(--text-muted);
+  color: var(--txt2);
   opacity: 0.7;
 }
 
@@ -1714,7 +1714,7 @@
   text-align: right;
   font-family: var(--font-mono);
   font-size: 0.62rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   opacity: 0.85;
 }
 
@@ -1725,7 +1725,7 @@
   align-items: center;
   gap: 0.25rem; /* match .pe__flatrow so the right-aligned columns line up */
   padding: 0.05rem 0.2rem 0.15rem;
-  border-bottom: var(--border-w) solid var(--border);
+  border-bottom: var(--border-w) solid var(--shellbd);
   margin-bottom: 0.15rem;
 }
 .pe__pin-col {
@@ -1738,7 +1738,7 @@
   font-size: 0.56rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: var(--text-muted);
+  color: var(--txt2);
   opacity: 0.75;
   text-align: right;
   white-space: nowrap;
@@ -1769,13 +1769,13 @@
   padding: 0;
   background: none;
   border: none;
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: pointer;
   font-size: 0.7rem;
   line-height: 1;
 }
 .pe__flatcaret:hover {
-  color: var(--text);
+  color: var(--head);
 }
 .pe__flatrow--group .pe__item-name {
   font-weight: 600;
@@ -1784,7 +1784,7 @@
   margin-left: 0.35rem;
   font-family: var(--font-ui);
   font-size: 0.56rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   opacity: 0.8;
 }
 .pe__flatrow--member {
@@ -1811,8 +1811,8 @@
   padding: 0.05rem 0.3rem;
   font: inherit;
   font-size: 0.72rem;
-  color: var(--text);
-  background: var(--bg-sunken);
+  color: var(--head);
+  background: var(--panel2);
   border: var(--border-w) solid var(--accent);
   border-radius: var(--radius);
 }
@@ -1823,13 +1823,13 @@
   padding: 0;
   font-size: 0.8rem;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: none;
   border: none;
   cursor: pointer;
 }
 .pe__group-ungroup:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .pe__flatspacer {
@@ -1844,7 +1844,7 @@
   padding: 0;
   font-size: 0.72rem;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: transparent;
   border: var(--border-w) solid transparent;
   border-radius: var(--radius);
@@ -1879,17 +1879,17 @@
   font-size: 0.72rem;
   line-height: 1.5;
   padding: 0.4rem 0.5rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 6px;
 }
 
 .pe__help-preview {
   margin-top: 0.4rem;
   padding: 0.4rem 0.5rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 6px;
 }
 
@@ -1897,7 +1897,7 @@
   cursor: pointer;
   font-size: 0.66rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .pe__help-preview[open] > summary {
@@ -1917,7 +1917,7 @@
   padding: 0;
   font-size: 0.62rem;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: transparent;
   border: 0;
   border-radius: 3px;
@@ -1927,7 +1927,7 @@
 }
 
 .pe__rowflag:hover {
-  color: var(--text);
+  color: var(--head);
   opacity: 1;
   background: var(--card);
 }
@@ -1983,7 +1983,7 @@
   width: 1.05rem;
   height: 1.05rem;
   padding: 0;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: transparent;
   border: 0;
   border-radius: 3px;
@@ -2021,9 +2021,9 @@
   padding: 0.24rem 0.6rem;
   font-size: 0.68rem;
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 999px;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
   cursor: pointer;
@@ -2114,8 +2114,8 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.2rem 0.3rem;
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -2123,7 +2123,7 @@
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
 }
 
 /* The device this address usually is — context, so a wrong number is obvious. */
@@ -2134,7 +2134,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.68rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .pe__addr-warn {
@@ -2165,9 +2165,9 @@
   max-width: 100%;
   padding: 0.1rem 0.2rem 0.1rem 0.4rem;
   font-size: 0.68rem;
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 999px;
 }
 
@@ -2187,7 +2187,7 @@
   padding: 0;
   font-size: 0.6rem;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: none;
   border: none;
   border-radius: 50%;
@@ -2215,7 +2215,7 @@
   width: 1.15rem;
   height: 1.15rem;
   padding: 0;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: none;
   border: none;
   border-radius: var(--radius);
@@ -2224,8 +2224,8 @@
 }
 
 .pe__group-plug:hover {
-  color: var(--text);
-  background: var(--bg-sunken);
+  color: var(--head);
+  background: var(--panel2);
   opacity: 1;
 }
 
@@ -2264,7 +2264,7 @@
 .pe__contacts-head {
   font-size: 0.6rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--txt2);
   padding-bottom: 0.1rem;
 }
 
@@ -2278,7 +2278,7 @@
 .pe__contact-n {
   font-family: var(--font-ui);
   font-size: 0.64rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   text-align: right;
 }
 
@@ -2328,13 +2328,13 @@
   font-family: var(--font-ui);
   font-size: 0.66rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .pe__rails td {
   padding: 0.2rem 0.35rem 0.2rem 0;
   vertical-align: top;
-  border-top: var(--border-w) solid var(--border);
+  border-top: var(--border-w) solid var(--shellbd);
 }
 
 .pe__rails td:last-child,
@@ -2348,9 +2348,9 @@
   min-width: 3.5rem;
   font-family: var(--font-ui);
   font-size: 0.74rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.2rem 0.35rem;
 }
@@ -2381,9 +2381,9 @@
 .pe__rail-add {
   font-family: var(--font-ui);
   font-size: 0.68rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: transparent;
-  border: var(--border-w) dashed var(--border);
+  border: var(--border-w) dashed var(--shellbd);
   border-radius: var(--radius);
   padding: 0.1rem 0.2rem;
   cursor: pointer;
@@ -2397,7 +2397,7 @@
 }
 
 .pe__rail-del {
-  color: var(--text-muted);
+  color: var(--txt2);
   background: transparent;
   border: none;
   font-size: 0.9rem;
@@ -2419,8 +2419,8 @@
 
 .pe__drv {
   padding: 0.3rem 0.35rem;
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -2449,8 +2449,8 @@
   font-weight: 700;
   padding: 0.12rem 0.3rem;
   border-radius: var(--radius);
-  border: var(--border-w) solid var(--border);
-  color: var(--text-muted);
+  border: var(--border-w) solid var(--shellbd);
+  color: var(--txt2);
   align-self: center;
 }
 
@@ -2462,7 +2462,7 @@
 .pe__drv-target-ro {
   font-family: var(--font-ui);
   font-size: 0.7rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   padding: 0.2rem 0;
 }
 
@@ -2497,7 +2497,7 @@
 /* The checklist / type-the-names column. */
 .pe__body > .pg-panel {
   flex: 0 0 clamp(300px, 28%, 380px);
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--shellbd);
 }
 /* The inspector shown above the checklist when a shape is selected. */
 .pe__panels > .pg-panel__back {
@@ -2561,7 +2561,7 @@
     max-height: 46%;
     border-left: 0;
     border-right: 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--shellbd);
     border-radius: 16px 16px 0 0;
     box-shadow: var(--fl-float-shadow);
   }

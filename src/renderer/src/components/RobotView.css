@@ -66,7 +66,7 @@
   gap: 0.4rem;
   text-align: center;
   padding: 1.5rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   pointer-events: none;
 }
 
@@ -74,7 +74,7 @@
   margin: 0;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
 }
 .robotview__overlay-msg {
   margin: 0;
@@ -99,14 +99,14 @@
   background: var(--panel);
   border: 1px solid var(--shellbd);
   font-size: 0.64rem;
-  color: var(--text);
+  color: var(--head);
   pointer-events: none;
 }
 .robotview__hud strong {
   color: var(--accent-ink);
 }
 .robotview__hud-hint {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* Navigation zone — top-right of the stage: the ViewCube + a hover-revealed
@@ -134,9 +134,9 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  color: var(--text);
+  color: var(--head);
   background: rgba(31, 32, 36, 0.92);
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   cursor: pointer;
@@ -167,7 +167,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  color: var(--text);
+  color: var(--head);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 5px;
@@ -188,7 +188,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  color: var(--text);
+  color: var(--head);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 5px;
@@ -218,7 +218,7 @@
   max-width: min(9rem, calc(100% - 18rem));
   font-family: var(--font-mono);
   font-size: 0.6rem;
-  color: var(--text);
+  color: var(--head);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 5px;
@@ -251,7 +251,7 @@
   width: 30px;
   font-family: inherit;
   font-size: 0.6rem;
-  color: var(--text);
+  color: var(--head);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 6px;
@@ -280,7 +280,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text);
+  color: var(--head);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 5px;
@@ -439,7 +439,7 @@
   gap: 0.28rem;
   font-family: var(--font-mono);
   font-size: 0.6rem;
-  color: var(--text);
+  color: var(--head);
   background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 999px;
@@ -464,7 +464,7 @@
   align-items: center;
   gap: 3px;
   font-size: var(--fs-xs);
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -519,9 +519,9 @@
 .robotview__stereo-mode {
   font-family: inherit;
   font-size: 0.6rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
   padding: 0.12rem 0.2rem;
   cursor: pointer;
@@ -532,7 +532,7 @@
   gap: 0.3rem;
   font-family: inherit;
   font-size: 0.56rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .robotview__stereo-depth input[type='range'] {
   width: 78px;

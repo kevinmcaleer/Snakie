@@ -15,7 +15,7 @@
   grid-template-columns: 36px minmax(0, 1fr);
   gap: 12px;
   padding: 12px;
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 10px;
   background: var(--panel);
 }
@@ -45,7 +45,7 @@
   background: color-mix(in srgb, #7c3aed 14%, transparent);
 }
 .share__badge--gh {
-  color: var(--text);
+  color: var(--head);
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
@@ -78,7 +78,7 @@
 }
 
 .share__pills li.share__pill--off {
-  color: var(--text-muted);
+  color: var(--txt2);
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 

@@ -10,7 +10,7 @@
   align-self: stretch;
   width: var(--border-w);
   margin: 0.4rem 0.15rem;
-  background: var(--border);
+  background: var(--shellbd);
 }
 
 /* Product brand: snake mark + wordmark at the far left of the toolbar. */
@@ -65,16 +65,16 @@
   margin-right: 8px;
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: var(--d-btn-font);
 }
 .toolbar__find-keys {
   font-family: var(--font-mono);
   font-size: var(--d-status-font);
   padding: 0 4px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 .shell:not([data-size='wide']) .toolbar__find-keys {
   display: none;

@@ -21,7 +21,7 @@
  * and on a dark ground each board is its own lit object. The catalogue is the
  * content here, not the chrome.
  *
- * So the colours below are the gallery's OWN — no `var(--panel)`, no `var(--text)`
+ * So the colours below are the gallery's OWN — no `var(--panel)`, no `var(--head)`
  * — and they are literally the Soft Shell DARK skin's values, copied rather than
  * referenced so the skeuomorph skin cannot repaint them. Structural tokens stay
  * as tokens (`--radius`, the fonts): those are theme intent, not foreground colour,

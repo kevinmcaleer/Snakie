@@ -32,8 +32,8 @@
   align-items: center;
   gap: 0.2rem;
   padding: 0.2rem;
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: 0 4px 12px var(--bv-shadow);
 }
@@ -46,15 +46,15 @@
   height: 1.5rem;
   font-size: 0.9rem;
   line-height: 1;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .pcv__zoom-btn:hover {
-  border-color: var(--text-muted);
+  border-color: var(--txt2);
 }
 
 .pcv__zoom-btn.is-active {
@@ -68,7 +68,7 @@
   width: 1px;
   align-self: stretch;
   margin: 0.1rem 0.15rem;
-  background: var(--border);
+  background: var(--shellbd);
 }
 
 .pcv__zoom-pct {
@@ -76,7 +76,7 @@
   text-align: center;
   font-family: var(--font-mono);
   font-size: 0.66rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* Multi-select rings + rubber-band marquee. */
@@ -130,8 +130,8 @@
   align-items: center;
   gap: 0.2rem;
   padding: 0.2rem 0.3rem;
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: 0 4px 12px var(--bv-shadow);
   z-index: 5;
@@ -140,7 +140,7 @@
 .pcv__align-count {
   font-family: var(--font-mono);
   font-size: 0.64rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   margin: 0 0.2rem;
 }
 
@@ -152,15 +152,15 @@
   height: 1.5rem;
   font-size: 0.85rem;
   line-height: 1;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .pcv__align-btn:hover {
-  border-color: var(--text-muted);
+  border-color: var(--txt2);
 }
 
 .pcv__align-btn:disabled {
@@ -178,7 +178,7 @@
   width: 1px;
   align-self: stretch;
   margin: 0.1rem 0.15rem;
-  background: var(--border);
+  background: var(--shellbd);
 }
 
 /* Contextual pin-placement hint — a small unobtrusive chip at the bottom-left
@@ -193,9 +193,9 @@
   gap: 0.35rem;
   padding: 0.25rem 0.5rem;
   font-size: 0.62rem;
-  color: var(--text-muted);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  color: var(--txt2);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: 0 4px 12px var(--bv-shadow);
   pointer-events: none;
@@ -214,9 +214,9 @@
   font-size: 0.6rem;
   line-height: 1;
   padding: 0.1rem 0.3rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 3px;
 }
 
@@ -547,13 +547,13 @@
    Board View render the same `.pcv__*` labels but are intentionally DARK islands
    in every theme (#181), so they must keep the default light-on-dark palette. */
 .pe .pcv__pin-label {
-  fill: var(--text);
+  fill: var(--head);
 }
 /* The number box is a solid dark chip in every theme now, so its white text +
    dark fill are NOT overridden for the light editor (they'd become invisible). */
 
 .pe .pcv__pin-var {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* A pin's label annotation can be dragged to a hand-placed spot (#…). */
@@ -586,7 +586,7 @@
 .pcv__btn-label {
   font-family: var(--font-mono);
   font-size: 10px;
-  fill: var(--text);
+  fill: var(--head);
   text-anchor: middle;
 }
 

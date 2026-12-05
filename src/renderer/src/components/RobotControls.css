@@ -6,10 +6,10 @@
   flex-direction: column;
   gap: 0.3rem;
   padding: 0.35rem 0.5rem 0.5rem;
-  background: var(--bg-elevated);
-  border-top: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border-top: var(--border-w) solid var(--shellbd);
   font-family: var(--font-mono);
-  color: var(--text);
+  color: var(--head);
   font-size: 0.66rem;
   max-height: 15rem;
   overflow-y: auto;
@@ -34,7 +34,7 @@
   font-size: 0.58rem;
   font-weight: 600;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: pointer;
 }
 .robotctl__live input {
@@ -48,7 +48,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: var(--border);
+  background: var(--shellbd);
 }
 .robotctl__live.is-on .robotctl__live-dot {
   background: #34c46b;
@@ -68,9 +68,9 @@
 .robotctl__btn {
   font-family: inherit;
   font-size: 0.64rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 5px;
   padding: 0.15rem 0.5rem;
   cursor: pointer;
@@ -95,16 +95,16 @@
   flex-direction: column;
   gap: 0.3rem;
   padding: 0.35rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 6px;
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 .robotctl__name {
   font-family: inherit;
   font-size: 0.66rem;
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
   padding: 0.2rem 0.35rem;
 }
@@ -141,9 +141,9 @@
 .robotctl__pool-pose {
   font-family: inherit;
   font-size: 0.62rem;
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 5px;
   padding: 0.1rem 0.4rem;
   cursor: pointer;
@@ -180,7 +180,7 @@
   font-family: inherit;
   font-size: 0.64rem;
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -188,8 +188,8 @@
 }
 .robotctl__ctl-name:hover,
 .robotctl__ctl-name:focus {
-  border-color: var(--border);
-  background: var(--bg-sunken);
+  border-color: var(--shellbd);
+  background: var(--panel2);
 }
 .robotctl__ctl-poses {
   flex: 1 1 auto;
@@ -204,9 +204,9 @@
   font-family: inherit;
   font-size: 0.62rem;
   line-height: 1;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
   padding: 0.1rem 0.3rem;
   cursor: pointer;
@@ -235,7 +235,7 @@
   position: absolute;
   width: 1px;
   height: 0.4rem;
-  background: var(--text);
+  background: var(--head);
   opacity: 0.35;
   transform: translateX(-0.5px);
 }

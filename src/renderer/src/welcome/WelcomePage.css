@@ -6,7 +6,7 @@
   inset: 0;
   overflow: auto;
   background: var(--editor);
-  color: var(--text);
+  color: var(--head);
   font-family: var(--font-ui);
 }
 
@@ -74,7 +74,7 @@
   font-size: var(--fs-md);
   padding: 1px 5px;
   border-radius: 4px;
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 /* A blockquote is the start card. */
@@ -161,7 +161,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: transparent;
-  color: var(--text);
+  color: var(--head);
   font: 600 var(--d-row-font) var(--font-ui);
   text-align: left;
   cursor: pointer;
@@ -247,7 +247,7 @@
   display: grid;
   place-items: center;
   color: var(--txt2);
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 .welcome-step > .action-link {

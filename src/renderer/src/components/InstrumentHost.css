@@ -112,8 +112,8 @@
   gap: 10px;
   height: 100vh;
   padding: 20px 22px;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--shell);
+  color: var(--head);
   font-family: var(--font-ui);
 }
 .instr-offline__title {
@@ -127,5 +127,5 @@
   margin: 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--text-muted);
+  color: var(--txt2);
 }

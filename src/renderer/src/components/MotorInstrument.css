@@ -78,7 +78,7 @@
 .motorpanel__note {
   margin: 0.4rem 0 0;
   font-size: 0.66rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .motorpanel__row {
@@ -93,7 +93,7 @@
   align-items: center;
   gap: 0.3rem;
   width: 4.2rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .motorpanel__row input[type='range'] {
@@ -120,9 +120,9 @@
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.04em;
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }

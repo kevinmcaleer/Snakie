@@ -7,8 +7,8 @@
   height: 100%;
   min-height: 0;
   overflow: auto;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--shell);
+  color: var(--head);
   font-family: var(--font-ui);
   font-size: 0.82rem;
   line-height: 1.5;
@@ -28,7 +28,7 @@
   text-align: center;
 }
 .mpyv__message--muted {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .mpyv__message--error {
   color: var(--danger-ink);
@@ -37,7 +37,7 @@
 /* --- Header ---------------------------------------------------------------- */
 .mpyv__head {
   padding: 1.1rem 1.3rem 0.9rem;
-  border-bottom: var(--border-w) solid var(--border);
+  border-bottom: var(--border-w) solid var(--shellbd);
 }
 
 .mpyv__title {
@@ -51,7 +51,7 @@
 .mpyv__lede {
   margin: 0.35rem 0 0;
   max-width: 70ch;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* --- Cards ----------------------------------------------------------------- */
@@ -64,9 +64,9 @@
 
 .mpyv__card {
   padding: 0.85rem 1rem 0.95rem;
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
-  background: var(--bg-elevated);
+  background: var(--panel);
 }
 
 /* The honesty section. Marked by a rule down its leading edge rather than a
@@ -81,15 +81,15 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .mpyv__count {
   margin-left: 0.4rem;
   padding: 0.05rem 0.35rem;
   border-radius: 999px;
-  background: var(--bg-sunken);
-  color: var(--text-muted);
+  background: var(--panel2);
+  color: var(--txt2);
   font-size: 0.62rem;
   letter-spacing: 0;
 }
@@ -97,14 +97,14 @@
 .mpyv__note {
   margin: 0.7rem 0 0;
   max-width: 78ch;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.72rem;
   line-height: 1.55;
 }
 
 .mpyv__empty {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .mpyv code {
@@ -121,7 +121,7 @@
 }
 
 .mpyv__fact-label {
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.72rem;
 }
 
@@ -129,7 +129,7 @@
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.76rem;
-  color: var(--text);
+  color: var(--head);
 }
 
 /* --- The scope tree -------------------------------------------------------- */
@@ -144,7 +144,7 @@
 .mpyv__tree--nested {
   margin: 0.15rem 0 0.15rem 0.55rem;
   padding-left: 0.7rem;
-  border-left: var(--border-w) solid var(--border);
+  border-left: var(--border-w) solid var(--shellbd);
 }
 
 .mpyv__node {
@@ -166,10 +166,10 @@
 
 .mpyv__tag {
   padding: 0.02rem 0.35rem;
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 999px;
-  background: var(--bg-sunken);
-  color: var(--text-muted);
+  background: var(--panel2);
+  color: var(--txt2);
   font-size: 0.6rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -187,10 +187,10 @@
 
 .mpyv__chip {
   padding: 0.08rem 0.4rem;
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 4px;
-  background: var(--bg-sunken);
-  color: var(--text);
+  background: var(--panel2);
+  color: var(--head);
   font-family: var(--font-mono);
   font-size: 0.72rem;
 }
@@ -210,7 +210,7 @@
 }
 
 .mpyv__const-kind {
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.68rem;
   text-align: right;
 }
@@ -236,7 +236,7 @@
   margin: 0;
   padding-left: 1.05rem;
   max-width: 78ch;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .mpyv__absent li + li {
@@ -244,6 +244,6 @@
 }
 
 .mpyv__absent strong {
-  color: var(--text);
+  color: var(--head);
   font-weight: 600;
 }

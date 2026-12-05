@@ -30,9 +30,9 @@
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
   padding: 1.1rem 1.2rem;
-  background: var(--bg-elevated);
-  color: var(--text);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  color: var(--head);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: var(--pixel-shadow);
   font-size: var(--fs-md);
@@ -47,7 +47,7 @@
 
 .gh-pub__note {
   margin: 0 0 0.35rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   line-height: 1.5;
 }
 
@@ -55,7 +55,7 @@
 .gh-pub__help code {
   font-family: var(--font-mono);
   font-size: 0.92em;
-  color: var(--text);
+  color: var(--head);
 }
 
 /* The "this is taking a while" line under a running publish. */
@@ -72,15 +72,15 @@
 
 .gh-pub__optional {
   font-weight: 400;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .gh-pub__input {
   font-family: var(--font-mono);
   font-size: 0.9rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.45rem 0.55rem;
 }
@@ -101,7 +101,7 @@
   margin: 0 0 0.35rem;
   font-size: 0.78rem;
   line-height: 1.45;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .gh-pub__invalid {
@@ -124,9 +124,9 @@
   gap: 0.55rem;
   align-items: flex-start;
   padding: 0.45rem 0.55rem;
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
-  background: var(--bg-sunken);
+  background: var(--panel2);
   cursor: pointer;
   line-height: 1.4;
 }
@@ -148,7 +148,7 @@
 
 .gh-pub__radio-note {
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* --- Messages -------------------------------------------------------------- */
@@ -161,14 +161,14 @@
   flex-direction: column;
   gap: 0.45rem;
   line-height: 1.5;
-  color: var(--text);
+  color: var(--head);
 }
 
 .gh-pub__warn,
 .gh-pub__error {
   margin: 0.25rem 0;
   padding: 0.55rem 0.65rem;
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   line-height: 1.5;
 }
@@ -177,13 +177,13 @@
    stays readable on the parchment skin as well as the dark one. */
 .gh-pub__warn {
   border-color: var(--accent);
-  background: var(--bg-sunken);
-  color: var(--text);
+  background: var(--panel2);
+  color: var(--head);
 }
 
 .gh-pub__error {
   border-color: var(--danger);
-  background: var(--bg-sunken);
+  background: var(--panel2);
   color: var(--danger-ink);
 }
 
@@ -201,9 +201,9 @@
   font-family: var(--font-ui);
   font-size: 0.85rem;
   padding: 0.45rem 0.8rem;
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }

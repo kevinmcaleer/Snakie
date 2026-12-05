@@ -10,8 +10,8 @@
      pane and, because the stage canvas is absolutely positioned, collapses the
      3-D view entirely. The body flex-fills + scrolls within this cap. */
   max-height: 50%;
-  background: var(--bg-elevated);
-  border-top: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border-top: var(--border-w) solid var(--shellbd);
   font-family: var(--font-mono);
 }
 
@@ -21,7 +21,7 @@
   align-items: stretch;
   gap: 0.1rem;
   padding: 0 0.4rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 .motiondock.is-collapsed .motiondock__tabs {
   border-bottom: none;
@@ -31,7 +31,7 @@
   position: relative;
   font-family: inherit;
   font-size: 0.64rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
@@ -40,10 +40,10 @@
   white-space: nowrap;
 }
 .motiondock__tab:hover {
-  color: var(--text);
+  color: var(--head);
 }
 .motiondock__tab.is-active {
-  color: var(--text);
+  color: var(--head);
   border-bottom-color: var(--accent);
   font-weight: 600;
 }
@@ -64,14 +64,14 @@
   font-family: inherit;
   font-size: 0.8rem;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: none;
   border: none;
   padding: 0.2rem 0.45rem;
   cursor: pointer;
 }
 .motiondock__collapse:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .motiondock__body {

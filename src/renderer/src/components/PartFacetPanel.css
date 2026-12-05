@@ -13,7 +13,7 @@
   font-family: var(--font-ui);
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--txt2);
   margin-bottom: 0.25rem;
 }
 
@@ -33,9 +33,9 @@
   padding: 0.16rem 0.42rem;
   font-family: var(--font-ui);
   font-size: 0.68rem;
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 999px;
   cursor: pointer;
 }
@@ -60,11 +60,11 @@
 
 .pl__facet-count {
   font-size: 0.6rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .pl__facet-btn.is-on .pl__facet-count {
-  color: var(--text);
+  color: var(--head);
 }
 
 .pl__facet-chips {
@@ -91,7 +91,7 @@
 .pl__facet-more {
   font-family: var(--font-ui);
   font-size: 0.64rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: none;
   border: none;
   padding: 0.1rem 0.2rem;
@@ -101,13 +101,13 @@
 
 .pl__facet-clear:hover,
 .pl__facet-more:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .pl__facet-total {
   margin-left: auto;
   font-size: 0.62rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* In the catalog's sidebar the panel is a COLUMN, so each group stacks and its
@@ -143,12 +143,12 @@
 /* --- The catalog sidebar is a LIGHT surface, whatever the app theme ---------
    Everything above is token-based, which is right for a panel that sits on the
    themed shell. This one doesn't: `.pcat__panel` is a deliberately
-   theme-independent light card (var(--panel)), so in the DARK theme `var(--text)`
-   and `var(--text-muted)` resolved to near-white and the group headings, counts
+   theme-independent light card (var(--panel)), so in the DARK theme `var(--head)`
+   and `var(--txt2)` resolved to near-white and the group headings, counts
    and links became invisible against it.
 
    So inside the sidebar the panel borrows the catalog's own palette — the same
-   ink (var(--text)), muted grey (var(--txt3)) and teal (var(--green)) its cards use. Scoped
+   ink (var(--head)), muted grey (var(--txt3)) and teal (var(--green)) its cards use. Scoped
    to `.pcat__sidebar` rather than replacing the tokens outright, so the panel
    still themes correctly if it is ever mounted on the themed shell. */
 .pcat__sidebar .pl__facet-head,
@@ -160,7 +160,7 @@
 }
 
 .pcat__sidebar .pl__facet-btn {
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
   border: 1px solid var(--shellbd);
 }
@@ -169,7 +169,7 @@
 .pcat__sidebar .pl__facet-clear:hover,
 .pcat__sidebar .pl__facet-more:hover {
   border-color: var(--fl-border-strong);
-  color: var(--text);
+  color: var(--head);
 }
 
 /* The current filter is the calm selected chip, not green (green = press me). */

@@ -8,7 +8,7 @@
   height: 100%;
   min-height: 0;
   background: var(--panel);
-  color: var(--text);
+  color: var(--head);
   font-family: var(--font-ui);
   position: relative;
 }
@@ -35,7 +35,7 @@
   border: 1px solid transparent;
   border-radius: 6px;
   padding: 6px 8px;
-  color: var(--text);
+  color: var(--head);
   font: 600 13px var(--font-ui);
   cursor: pointer;
   text-align: left;
@@ -96,7 +96,7 @@
   border-radius: 6px;
   border: 0;
   background: none;
-  color: var(--text);
+  color: var(--head);
   font: 14px var(--font-ui);
   text-align: left;
   cursor: pointer;
@@ -289,7 +289,7 @@
   cursor: pointer;
   border: 1px solid var(--line);
   background: var(--card);
-  color: var(--text);
+  color: var(--head);
 }
 .md-act--put {
   background: var(--green);
@@ -408,7 +408,7 @@
   width: 100%;
   text-align: left;
   font: 500 14px/1.35 var(--font-ui);
-  color: var(--text);
+  color: var(--head);
   background: var(--panel);
   border: 1.5px solid var(--line);
   border-radius: 8px;
@@ -519,7 +519,7 @@
 }
 .lsn__back:hover {
   background: var(--sel);
-  color: var(--text);
+  color: var(--head);
 }
 .lsn__next {
   margin-left: auto;

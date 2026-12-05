@@ -235,7 +235,7 @@ button.statusbar__runtime.is-mismatch {
   background: var(--danger);
   border: 1px solid var(--danger);
   border-radius: var(--radius);
-  color: var(--bg);
+  color: var(--shell);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -379,7 +379,7 @@ button.statusbar__runtime.is-mismatch {
   height: 7px;
   border-radius: 50%;
   background: var(--success);
-  box-shadow: 0 0 0 1px var(--bg);
+  box-shadow: 0 0 0 1px var(--shell);
 }
 
 .statusbar__fw-popup {

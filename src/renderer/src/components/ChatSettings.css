@@ -18,9 +18,9 @@
   font: inherit;
   font-size: 0.85rem;
   padding: 0.4rem 0.55rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -36,7 +36,7 @@
 
 .chat-settings__field-label {
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .chat-settings__row {
@@ -51,9 +51,9 @@
   font: inherit;
   font-size: 0.8rem;
   padding: 0.35rem 0.75rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -78,7 +78,7 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.8rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: pointer;
 }
 
@@ -100,8 +100,8 @@
   letter-spacing: 0.12em;
   padding: 0.3rem 0.6rem;
   color: var(--accent);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -126,9 +126,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 .chat-settings__age-title {

@@ -12,7 +12,7 @@
   flex-direction: column;
   min-height: 0;
   background: var(--panel);
-  color: var(--text);
+  color: var(--head);
   font-family: var(--font-ui), system-ui, sans-serif;
 }
 /* The shared board stage's chrome, restated for this page's theme: the current
@@ -46,14 +46,14 @@
   font: inherit;
   font-size: var(--d-btn-font);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
   cursor: pointer;
 }
 .pdt__back:hover {
-  border-color: var(--text);
+  border-color: var(--head);
 }
 .pdt__crumb {
   min-width: 0;
@@ -64,7 +64,7 @@
   color: var(--txt2);
 }
 .pdt__crumb b {
-  color: var(--text);
+  color: var(--head);
 }
 .pdt__spacer {
   flex: 1 1 auto;
@@ -95,7 +95,7 @@
   cursor: pointer;
 }
 .pdt__close:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .pdt__scroll {
@@ -137,13 +137,13 @@
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.02em;
-  color: var(--text);
+  color: var(--head);
 }
 .pdt__lede {
   margin: 8px 0 16px;
   font-size: var(--cat-fs-lede);
   line-height: 1.5;
-  color: var(--text);
+  color: var(--head);
   max-width: 60ch;
 }
 .pdt__glance {
@@ -295,7 +295,7 @@ button.pdt__select {
   margin: 0 0 12px;
   font-size: var(--cat-fs-m);
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
 }
 /* The help page repeats the part's name as its title; the page already says it. */
 .pdt__md > h1:first-child {
@@ -330,7 +330,7 @@ button.pdt__select {
   min-width: 0;
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -360,7 +360,7 @@ button.pdt__select {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: var(--fs-sm);
   padding: 1px 6px;
-  color: var(--text);
+  color: var(--head);
   background: var(--panel2);
   border-radius: 5px;
 }
@@ -385,7 +385,7 @@ button.pdt__select {
 .pdt__driver-name {
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   overflow-wrap: anywhere;
 }
 
@@ -426,7 +426,7 @@ button.pdt__select {
 .pdt__work-name {
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
 }
 
 .pdt__work-unlocks {
@@ -454,26 +454,26 @@ button.pdt__select {
 .pdt__md {
   font-size: 13.5px;
   line-height: 1.6;
-  color: var(--text);
+  color: var(--head);
 }
 .pdt__md h1,
 .pdt__md h2,
 .pdt__md h3,
 .pdt__md h4 {
-  color: var(--text);
+  color: var(--head);
 }
 .pdt__md a {
   color: var(--green);
 }
 .pdt__md code {
   font-family: var(--font-mono), ui-monospace, monospace;
-  color: var(--text);
+  color: var(--head);
   background: var(--panel2);
 }
 .pdt__md pre {
   background: var(--panel);
   border: 1px solid var(--shellbd);
-  color: var(--text);
+  color: var(--head);
 }
 .pdt__md img {
   max-width: 100%;

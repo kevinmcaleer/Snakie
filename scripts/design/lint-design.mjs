@@ -6,6 +6,9 @@
 //   fontSizes   font-size not taken from a token
 //   fontFamily  font-family / font shorthand not taken from a token
 //   spacing     padding / margin / gap / inset values off the 4px grid
+//   legacy      var() of a retired chrome token (--text, --text-muted, --border,
+//               --bg, --bg-elevated, --bg-sunken): use --head, --txt2,
+//               --shellbd, --shell, --panel, --panel2 (#1275)
 //
 // The committed baseline (scripts/design/lint-baseline.json) holds today's
 // counts. A file may only go DOWN; a new file starts at zero. When you remove
@@ -22,8 +25,9 @@ import { stylesheets, parseRules, rel } from './css-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const BASELINE = join(HERE, 'lint-baseline.json')
-export const KINDS = ['colors', 'fontSizes', 'fontFamily', 'spacing']
+export const KINDS = ['colors', 'fontSizes', 'fontFamily', 'spacing', 'legacy']
 
+const LEGACY_RE = /var\(--(?:text|text-muted|border|bg|bg-elevated|bg-sunken)\s*[,)]/g
 const COLOR_RE = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)/g
 const SPACING = /^(padding|margin|gap|row-gap|column-gap|inset)(-|$)/
 const isRootBlock = (r) =>
@@ -38,12 +42,13 @@ export function measure(files = stylesheets()) {
   const out = {}
   for (const f of files) {
     const rules = parseRules(readFileSync(f, 'utf8'))
-    const c = { colors: 0, fontSizes: 0, fontFamily: 0, spacing: 0 }
+    const c = { colors: 0, fontSizes: 0, fontFamily: 0, spacing: 0, legacy: 0 }
     for (const r of rules) {
       if (isRootBlock(r)) continue
       for (const d of r.decls) {
         const v = d.value.replace(/var\((--[\w-]+)\s*,[^)]*\)/g, 'var($1)')
         c.colors += (v.match(COLOR_RE) || []).length
+        c.legacy += (d.value.match(LEGACY_RE) || []).length
         if (d.prop.startsWith('--')) continue
         if (d.prop === 'font-size' && !/var\(|^(inherit|inherit|1em|100%|smaller|larger)$/.test(v))
           c.fontSizes++
@@ -112,7 +117,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     if (bad.length) {
       console.error(
         '\nNew raw design values. Use a token from flat.css (colours, --d-* sizes, --font-*),\n' +
-          'or a 4px-grid spacing value:\n  ' +
+          'the Flat names instead of retired ones, or a 4px-grid spacing value:\n  ' +
           bad.join('\n  ')
       )
       process.exit(1)

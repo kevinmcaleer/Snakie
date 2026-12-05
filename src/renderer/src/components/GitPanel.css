@@ -13,7 +13,7 @@
   height: 100%;
   min-height: 0;
   font-size: var(--fs-md);
-  color: var(--text);
+  color: var(--head);
 }
 
 /* --- Empty / non-repo states ---------------------------------------------- */
@@ -27,7 +27,7 @@
 .git__empty-note {
   margin: 0;
   padding: 0.6rem 0.85rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   line-height: 1.5;
 }
 
@@ -47,7 +47,7 @@
 .git--empty .git__notice {
   align-self: stretch;
   padding: 0.5rem 0.6rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -58,7 +58,7 @@
   align-items: center;
   gap: 6px;
   padding: 0.5rem 0.7rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .git__branch {
@@ -72,7 +72,7 @@
 }
 
 .git__branch-icon {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* Unborn HEAD: a freshly-initialised repo whose branch is still only a name
@@ -80,9 +80,9 @@
 .git__unborn {
   margin-left: 6px;
   padding: 1px 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 999px;
-  background: var(--bg-sunken);
+  background: var(--panel2);
   color: var(--accent);
   font-weight: 500;
   font-size: 0.68rem;
@@ -94,7 +94,7 @@
   display: inline-flex;
   gap: 6px;
   margin-left: 6px;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-weight: 400;
   font-size: 0.78rem;
 }
@@ -107,9 +107,9 @@
 
 .git__btn {
   padding: 0.3rem 0.7rem;
-  background: var(--bg-sunken);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--head);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
   font-family: inherit;
   font-size: 0.8rem;
@@ -117,7 +117,7 @@
 }
 
 .git__btn:hover:not(:disabled) {
-  background: var(--bg-elevated);
+  background: var(--panel);
 }
 
 .git__btn:disabled {
@@ -144,7 +144,7 @@
   height: 24px;
   padding: 0 4px;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--txt2);
   border: 1px solid transparent;
   border-radius: var(--radius);
   font-size: 0.95rem;
@@ -153,8 +153,8 @@
 }
 
 .git__icon-btn:hover:not(:disabled) {
-  background: var(--bg-elevated);
-  color: var(--text);
+  background: var(--panel);
+  color: var(--head);
 }
 
 .git__icon-btn:disabled {
@@ -178,11 +178,11 @@
   align-items: center;
   gap: 8px;
   padding: 0.4rem 0.7rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .git__branches-label {
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.74rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -192,9 +192,9 @@
   flex: 1 1 auto;
   min-width: 0;
   padding: 0.25rem 0.4rem;
-  background: var(--bg-sunken);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--head);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
   font-family: inherit;
   font-size: 0.8rem;
@@ -207,16 +207,16 @@
   flex-direction: column;
   gap: 6px;
   padding: 0.6rem 0.7rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .git__commit-msg {
   width: 100%;
   box-sizing: border-box;
   padding: 0.4rem 0.5rem;
-  background: var(--bg-sunken);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--head);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
   font-family: inherit;
   font-size: 0.82rem;
@@ -236,11 +236,11 @@
 
 .git__error {
   color: var(--danger-ink);
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 .git__notice {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* --- File lists ------------------------------------------------------------ */
@@ -252,7 +252,7 @@
 }
 
 .git__group {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .git__group-head {
@@ -260,7 +260,7 @@
   align-items: center;
   gap: 8px;
   padding: 0.45rem 0.7rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -327,7 +327,7 @@
 }
 
 .git__file:hover {
-  background: var(--bg-elevated);
+  background: var(--panel);
 }
 
 .git__file-main {
@@ -352,7 +352,7 @@
   text-align: center;
   font-weight: 700;
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .git__mark--modified {
@@ -382,7 +382,7 @@
 .git__file-dir {
   flex: 1 1 auto;
   min-width: 0;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.72rem;
   white-space: nowrap;
   overflow: hidden;
@@ -408,7 +408,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--shellbd);
 }
 
 .git__diff-head {
@@ -417,7 +417,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 0.4rem 0.7rem;
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 .git__diff-title {
@@ -431,7 +431,7 @@
   margin: 0;
   padding: 0.3rem 0;
   overflow: auto;
-  background: var(--bg-sunken);
+  background: var(--panel2);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.74rem;
   line-height: 1.45;
@@ -456,7 +456,7 @@
 }
 
 .git__diff-line--meta {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* --- Footer ---------------------------------------------------------------- */
@@ -467,13 +467,13 @@
   align-items: center;
   gap: 8px;
   padding: 0.4rem 0.7rem;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--shellbd);
 }
 
 .git__repo-path {
   flex: 1 1 auto;
   min-width: 0;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.72rem;
   white-space: nowrap;
   overflow: hidden;

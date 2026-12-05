@@ -21,22 +21,22 @@
   justify-content: center;
   width: 1.85rem;
   height: 1.85rem;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
 }
 .robottool__btn:hover:not(:disabled) {
-  border-color: var(--border);
-  color: var(--text);
+  border-color: var(--shellbd);
+  color: var(--head);
   background: rgba(128, 128, 128, 0.18);
 }
 /* Active tool: a neutral filled state (no brass) — brighter text on a subtle
    sunken fill so it reads without the hard-to-see orange highlight. */
 .robottool__btn.is-active {
-  color: var(--text);
-  border-color: var(--text-muted);
+  color: var(--head);
+  border-color: var(--txt2);
   background: rgba(128, 128, 128, 0.28);
 }
 .robottool__btn--add {
@@ -51,7 +51,7 @@
   width: 1px;
   align-self: stretch;
   margin: 0.15rem 0.15rem;
-  background: var(--border);
+  background: var(--shellbd);
 }
 
 /* ── Assemble / Animate (Snakie Flat) ─────────────────────────────────────

@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: 1px solid var(--border);
-  background: var(--bg-elevated);
+  border-left: 1px solid var(--shellbd);
+  background: var(--panel);
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
@@ -17,8 +17,8 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border);
+  color: var(--txt2);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .dcp__list {
@@ -33,9 +33,9 @@
 
 /* --- One column card ------------------------------------------------------- */
 .dcp__card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 5px;
-  background: var(--bg);
+  background: var(--shell);
   overflow: hidden;
 }
 .dcp__card.is-expanded {
@@ -51,7 +51,7 @@
   font: inherit;
   background: transparent;
   border: none;
-  color: var(--text);
+  color: var(--head);
   cursor: pointer;
 }
 .dcp__card-head:hover {
@@ -61,7 +61,7 @@
 .dcp__card-caret {
   flex: 0 0 auto;
   font-size: 0.6rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .dcp__card-name {
@@ -80,7 +80,7 @@
   font-size: 0.52rem;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .dcp__card-type--number {
   color: var(--data-num);
@@ -108,7 +108,7 @@
   padding: 0.2rem 0.5rem 0.5rem;
   font-size: 0.62rem;
   font-style: italic;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* Histogram (bars). */
@@ -136,7 +136,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 0.58rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .dcp__range-mid {
   color: var(--data-num);
@@ -154,17 +154,17 @@
   justify-content: space-between;
 }
 .dcp__stats dt {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .dcp__stats dd {
   margin: 0;
-  color: var(--text);
+  color: var(--head);
 }
 
 /* Text: frequency bars. */
 .dcp__uniq {
   font-size: 0.58rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   margin-bottom: 0.25rem;
 }
 .dcp__freq {
@@ -188,7 +188,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text);
+  color: var(--head);
   z-index: 1;
 }
 .dcp__freq-bar {
@@ -200,10 +200,10 @@
 }
 .dcp__freq-count {
   margin-left: auto;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .dcp__more {
   margin-top: 0.25rem;
   font-size: 0.56rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }

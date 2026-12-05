@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  color: var(--text);
+  color: var(--head);
   /* The learning system reads in a friendly, legible SANS (the rest of the app
      stays retro-mono); code blocks below switch back to mono so they stand out. */
   font-family: var(--font-learn);
@@ -26,12 +26,12 @@
 .tp__sub {
   margin: 6px 0 0;
   font-size: 12.5px;
-  color: var(--text-muted);
+  color: var(--txt2);
   line-height: 1.45;
 }
 .tp__empty {
   padding: 0 14px;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .tp__section {
   padding: 10px 14px 4px;
@@ -42,7 +42,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .tp__grid {
   display: grid;
@@ -58,8 +58,8 @@
   border-radius: 12px;
   cursor: pointer;
   color: inherit;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-left: 5px solid var(--accent);
   transition: transform 0.08s ease, box-shadow 0.12s ease;
 }
@@ -87,7 +87,7 @@
 }
 .tp__card-desc {
   font-size: var(--fs-sm);
-  color: var(--text-muted);
+  color: var(--txt2);
   margin-top: 3px;
   line-height: 1.4;
 }
@@ -107,8 +107,8 @@
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  border-bottom: 1px solid var(--shellbd);
 }
 .tp__bar-emoji {
   font-size: 18px;
@@ -122,9 +122,9 @@
   white-space: nowrap;
 }
 .tp__all {
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--txt2);
   border-radius: 14px;
   padding: 4px 10px;
   font-size: var(--fs-sm);
@@ -132,8 +132,8 @@
   cursor: pointer;
 }
 .tp__all:hover {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--head);
+  background: color-mix(in srgb, var(--head) 10%, transparent);
 }
 
 /* ── Splash ──────────────────────────────────────────────────────────────── */
@@ -150,7 +150,7 @@
 }
 .tp__splash-desc {
   font-size: var(--fs-md);
-  color: var(--text-muted);
+  color: var(--txt2);
   line-height: 1.5;
 }
 .tp__splash-meta {
@@ -196,7 +196,7 @@
   font-size: var(--fs-md);
 }
 .tp__toc-item:hover {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
+  background: color-mix(in srgb, var(--head) 8%, transparent);
 }
 .tp__toc-num {
   flex: none;
@@ -267,8 +267,8 @@
 .tp__bottom {
   position: sticky;
   bottom: 0;
-  background: var(--bg-elevated);
-  border-top: 1px solid var(--border);
+  background: var(--panel);
+  border-top: 1px solid var(--shellbd);
 }
 .tp__foot {
   display: flex;
@@ -279,7 +279,7 @@
 .tp__nav {
   background: transparent;
   color: inherit;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 16px;
   padding: 6px 12px;
   font-weight: 600;
@@ -287,7 +287,7 @@
   cursor: pointer;
 }
 .tp__nav:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  background: color-mix(in srgb, var(--head) 10%, transparent);
 }
 .tp__nav:disabled {
   opacity: 0.4;
@@ -326,14 +326,14 @@
   border: none;
   padding: 0;
   cursor: pointer;
-  background: var(--border);
+  background: var(--shellbd);
 }
 .tp__dot--on {
   background: var(--accent);
   transform: scale(1.25);
 }
 .tp__tipbtn {
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   background: transparent;
   border-radius: 50%;
   width: 30px;
@@ -381,7 +381,7 @@
   margin: 0;
   font-size: 0.72rem;
   line-height: 1.45;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .tp__demo-error {

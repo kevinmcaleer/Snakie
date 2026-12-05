@@ -76,6 +76,7 @@ makers wiring a robot. The design system exists so that every screen:
 | Board view (fixed) | Chrome around the Electronics mat, part canvas, mini board | `--bv-*`, and `--bp-*` for panels floating on the mat | same | #26282d |
 | Blocks (fixed) | Block categories, same in both skins | `--block-*` | luminance 0.15 | same |
 | *Legacy* | Soft Shell brass accent: **retire** | `--accent`, `--accent-ink`, `--accent-contrast` | #b07d1e | #d6a23f |
+| *Retired names* | Still defined for older code, but `lint:design` fails a stylesheet that uses them | `--text` → `--head`, `--text-muted` → `--txt2`, `--border` → `--shellbd`, `--bg` → `--shell`, `--bg-elevated` → `--panel`, `--bg-sunken` → `--panel2` | | |
 
 `--accent` (brass) is still used 592 times as the active, selected or link
 colour. Under Flat, a selected or active state is `--sel`, an action is green,

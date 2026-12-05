@@ -25,9 +25,9 @@
   width: min(34rem, 100%);
   max-height: calc(100vh - 2rem);
   padding: 1rem 1.1rem;
-  background: var(--bg-elevated);
-  color: var(--text);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  color: var(--head);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: var(--pixel-shadow);
   font-family: var(--font-ui);
@@ -72,8 +72,8 @@
   font-size: 0.72rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
-  border-bottom: var(--border-w) solid var(--border);
+  color: var(--txt2);
+  border-bottom: var(--border-w) solid var(--shellbd);
   padding-bottom: 0.25rem;
 }
 
@@ -81,7 +81,7 @@
   margin: 0.15rem 0 0;
   font-size: 0.76rem;
   font-style: italic;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .shortcuts__list {
@@ -101,7 +101,7 @@
 }
 
 .shortcuts__row:nth-child(odd) {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 .shortcuts__label {
@@ -125,8 +125,8 @@
   text-align: center;
   white-space: nowrap;
   color: var(--accent-ink);
-  background: var(--bg);
-  border: var(--border-w) solid var(--border);
+  background: var(--shell);
+  border: var(--border-w) solid var(--shellbd);
   border-bottom-width: 2px;
   border-radius: 4px;
 }
@@ -134,8 +134,8 @@
 .shortcuts__foot {
   margin: 0;
   padding-top: 0.5rem;
-  border-top: var(--border-w) solid var(--border);
+  border-top: var(--border-w) solid var(--shellbd);
   font-size: 0.72rem;
   line-height: 1.5;
-  color: var(--text-muted);
+  color: var(--txt2);
 }

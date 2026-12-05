@@ -350,7 +350,7 @@
   font-family: var(--font-ui);
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
   border: 1px solid var(--shellbd);
   border-radius: 999px;

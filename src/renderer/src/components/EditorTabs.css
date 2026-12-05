@@ -110,7 +110,7 @@
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .editor-tab--active .editor-tab__glyph {

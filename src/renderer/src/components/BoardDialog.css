@@ -15,7 +15,7 @@
   max-height: calc(100vh - 32px);
   overflow-y: auto;
   background: var(--card);
-  color: var(--text);
+  color: var(--head);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--fl-float-shadow);
@@ -41,7 +41,7 @@
   cursor: pointer;
 }
 .bdlg__close:hover {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 .bdlg__title {
   margin: 0 0 6px;
@@ -55,7 +55,7 @@
   color: var(--txt2);
 }
 .bdlg__body strong {
-  color: var(--text);
+  color: var(--head);
 }
 .bdlg__row {
   display: flex;

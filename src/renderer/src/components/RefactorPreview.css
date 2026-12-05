@@ -27,8 +27,8 @@
   max-height: min(44rem, 92vh);
   padding: 1rem 1.1rem;
   background: var(--panel);
-  color: var(--text);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: var(--pixel-shadow);
 }
@@ -81,7 +81,7 @@
   padding: 0.4rem 0.55rem;
   font-family: var(--font-ui);
   font-size: 0.8rem;
-  color: var(--text);
+  color: var(--head);
   background: color-mix(in srgb, var(--warn) 16%, var(--card));
   border-left: 3px solid var(--warn);
   border-radius: var(--radius);
@@ -108,7 +108,7 @@
   min-height: 6rem;
   overflow: auto;
   background: var(--editor);
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -122,7 +122,7 @@
 
 /* A gap between hunks reads as "…and elsewhere in the file". */
 .refactor-diff__hunk + .refactor-diff__hunk {
-  border-top: var(--border-w) dashed var(--border);
+  border-top: var(--border-w) dashed var(--shellbd);
   margin-top: 0.35rem;
   padding-top: 0.35rem;
 }
@@ -147,13 +147,13 @@
 }
 
 .refactor-diff__gutter {
-  color: var(--text);
+  color: var(--head);
   opacity: 0.75;
   text-align: center;
 }
 
 .refactor-diff__num {
-  color: var(--text);
+  color: var(--head);
   opacity: 0.4;
   text-align: right;
   font-size: 0.7rem;
@@ -174,7 +174,7 @@
   gap: 0.35rem;
   padding: 0.5rem 0.6rem;
   background: var(--card);
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
 }
 

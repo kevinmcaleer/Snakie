@@ -13,8 +13,8 @@
   max-width: 34rem;
   margin: auto;
   padding: 1.75rem 1.75rem 1.4rem;
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: calc(var(--radius) * 1.5);
   box-shadow: var(--pixel-shadow);
   font-family: var(--font-ui);
@@ -25,14 +25,14 @@
   margin: 0 0 0.4rem;
   font-size: 1.15rem;
   font-weight: 650;
-  color: var(--text);
+  color: var(--head);
 }
 
 .blocks-start__lead {
   margin: 0 0 1.1rem;
   font-size: 0.85rem;
   line-height: 1.5;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .blocks-start__actions {
@@ -48,9 +48,9 @@
   padding: 0.7rem 0.9rem;
   text-align: left;
   cursor: pointer;
-  background: var(--bg-sunken);
-  color: var(--text);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  color: var(--head);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: var(--pixel-shadow);
   font-family: inherit;
@@ -101,7 +101,7 @@
   margin: 1.1rem 0 0;
   font-size: var(--fs-sm);
   line-height: 1.5;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .blocks-start__foot code {
