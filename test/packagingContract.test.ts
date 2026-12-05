@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'fs'
-import { resolve } from 'path'
+import { readdirSync, readFileSync } from 'fs'
+import { extname, join, resolve } from 'path'
+import { MESH_EXTENSIONS } from '../src/shared/part-mesh-file'
 import { parse } from 'yaml'
 
 /**
@@ -66,5 +67,31 @@ describe('bundled parts library packaging contract', () => {
   it('ships the part definitions and their bundled help documents', () => {
     expect(FILTER).toContain('**/*.yml') // parts.yml — the part itself
     expect(FILTER).toContain('**/*.md') // help.md — the bundled offline help
+  })
+
+  // 0.94.0 shipped the Standard library without its `.py` drivers or `.stl`
+  // models, because the allow-list above had neither: the SG90's Install
+  // drivers failed with ENOENT on servo.py. Every kind of file a bundled part
+  // actually holds must be on the list.
+  it.each(MESH_EXTENSIONS)('the installer ships part 3-D models in .%s', (ext) => {
+    expect(FILTER).toContain(`**/*.${ext}`)
+  })
+
+  it.each(['py', 'mpy'])('the installer ships part drivers in .%s', (ext) => {
+    expect(FILTER).toContain(`**/*.${ext}`)
+  })
+
+  it('ships every kind of file the bundled parts hold', () => {
+    const dir = resolve(ROOT, 'examples/parts/snakie-standard')
+    const exts = new Set<string>()
+    const walk = (d: string): void => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        if (e.isDirectory()) walk(join(d, e.name))
+        else if (e.isFile() && !e.name.startsWith('.')) exts.add(extname(e.name).slice(1).toLowerCase())
+      }
+    }
+    walk(dir)
+    const missing = [...exts].filter((x) => !FILTER.includes(`**/*.${x}`))
+    expect(missing).toEqual([])
   })
 })

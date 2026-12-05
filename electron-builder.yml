@@ -68,6 +68,14 @@ extraResources:
       - '**/*.svg'
       - '**/*.gif'
       - '**/*.webp'
+      # A part's 3-D model (`MESH_EXTENSIONS` in src/shared/part-mesh-file.ts).
+      - '**/*.stl'
+      - '**/*.dae'
+      # A part's MicroPython driver, copied onto the board by the Drivers chip.
+      # Leaving these out is how 0.94.0 shipped an SG90 whose "Install drivers"
+      # failed with ENOENT on servo.py.
+      - '**/*.py'
+      - '**/*.mpy'
   # Ship the servo-arm DEMO PROJECT — the one artefact that is the same robot in
   # all three workspaces (wiring in Electronics, the arm in Robot, sweep.py in
   # Code). It is how a new user discovers the three are connected at all, so it
