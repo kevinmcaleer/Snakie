@@ -3,12 +3,12 @@
    the current filter is the calm --sel chip. Sizes follow the density tokens. */
 
 :root {
-  --lib-fs-xs: 11.5px;
-  --lib-fs-s: 12.5px;
-  --lib-fs-m: 13px;
-  --lib-fs-body: 13.5px;
-  --lib-fs-l: 14px;
-  --lib-fs-xl: 15px;
+  --lib-fs-xs: var(--fs-xs);
+  --lib-fs-s: var(--fs-sm);
+  --lib-fs-m: var(--fs-md);
+  --lib-fs-body: var(--fs-md);
+  --lib-fs-l: var(--fs-lg);
+  --lib-fs-xl: var(--fs-xl);
   --lib-fs-input: 16px;
   --lib-info: #6aa6e8;
   --lib-info-bg: rgba(106, 166, 232, 0.1);
