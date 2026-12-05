@@ -22,7 +22,7 @@ import { parseQuiz } from '../../../shared/quiz'
 import { QuizFormDialog } from './QuizFormDialog'
 import { fileBytes, openLearnPanel, pickFile } from '../lib/course-actions'
 import { htmlToMarkdown, markdownToHtml } from '../lib/rich-text'
-import { CHALLENGE_MD, flowBlocks, insertAtSplit, matchSlash, slashQuery, splitAtMark, type SlashItem, type SlashKind } from '../lib/lesson-slash'
+import { CHALLENGE_MD, flowBlocks, flowMarkdown, insertAtSplit, lessonPieces, matchSlash, replaceFlow, slashQuery, splitAtMark, tidyFlow, type SlashItem, type SlashKind } from '../lib/lesson-slash'
 import { highlightPython } from '../lib/py-highlight'
 import { dispatchRunSource } from './lesson-editor'
 import { MenuItem, PopMenu } from './CourseBuilderPanel'
@@ -229,7 +229,8 @@ function RichText({
   onFocusEl,
   onCaret,
   onKey,
-  className = ''
+  className = '',
+  steps = false
 }: {
   value: string
   onChange: (v: string) => void
@@ -242,6 +243,8 @@ function RichText({
   /** First look at a key (the `/` menu's arrows, Enter and Esc). True = handled. */
   onKey?: (e: React.KeyboardEvent<HTMLDivElement>) => boolean
   className?: string
+  /** The lesson's own text: a level-2 heading is a step (`## Title`). */
+  steps?: boolean
 }): JSX.Element {
   const ref = useRef<HTMLDivElement | null>(null)
   // The markdown this element last showed or wrote: our own edits don't re-render
@@ -250,9 +253,14 @@ function RichText({
   useEffect(() => {
     const el = ref.current
     if (!el || value === shown.current) return
+    // Our own edit, read back and tidied (a run re-cut into steps): leave the caret be.
+    if (steps && shown.current != null && tidyFlow(value) === tidyFlow(shown.current)) {
+      shown.current = value
+      return
+    }
     el.innerHTML = markdownToHtml(value)
     shown.current = value
-  }, [value])
+  }, [value, steps])
   useEffect(() => {
     if (autoFocus) ref.current?.focus()
     // Only on mount.
@@ -274,7 +282,7 @@ function RichText({
         if (!el) return
         // A card emptied by the user keeps no stray <br>, so the hint shows again.
         if (!el.textContent?.trim() && !el.querySelector('img')) el.innerHTML = ''
-        const md = htmlToMarkdown(el)
+        const md = htmlToMarkdown(el, { steps })
         shown.current = md
         onChange(md)
         onCaret?.(el)
@@ -307,8 +315,9 @@ function RichText({
 /** The open `/` menu: on a `/` line in text block `i`, or from the Add button. */
 interface SlashState {
   via: 'slash' | 'add'
-  /** The text block it came from, or -1 (Add with no text block focused). */
+  /** The run of text it came from (first block, count), or i = -1 (Add with nothing focused). */
   i: number
+  n: number
   el: HTMLDivElement | null
   line: Node | null
   query: string
@@ -325,21 +334,19 @@ export function LessonEditor(): JSX.Element | null {
   const written = useRef<string>(lesson?.body ?? '')
   const [editing, setEditing] = useState<number | null>(null)
   const [sel, setSel] = useState<number | null>(null)
-  const [quizForm, setQuizForm] = useState<{ at: number; replace: boolean; split?: { i: number; before: string; after: string } } | null>(null)
+  const [quizForm, setQuizForm] = useState<{ at: number; replace: boolean; split?: { i: number; n: number; before: string; after: string } } | null>(null)
   const [markdownMode, setMarkdownMode] = useState(false)
   const [codeOpen, setCodeOpen] = useState<'code' | 'answer' | null>(null)
   const [codeNote, setCodeNote] = useState<string | null>(null)
   const activeArea = useRef<{ el: HTMLTextAreaElement; index: number } | null>(null)
   const activeRich = useRef<HTMLDivElement | null>(null)
   /** The text block being typed in (null when it's a teacher note). */
-  const activeText = useRef<number | null>(null)
+  const activeText = useRef<{ start: number; n: number } | null>(null)
   const [slash, setSlash] = useState<SlashState | null>(null)
   // A `/` line the teacher pressed Esc on: left as text until it changes.
   const dismissed = useRef<{ line: Node; text: string } | null>(null)
   const [moreMenu, setMoreMenu] = useState<DOMRect | null>(null)
   const prompt = usePrompt()
-  const focusStep = useRef<number | null>(null)
-  const stepRefs = useRef<Record<number, HTMLInputElement | null>>({})
 
   // A different lesson, or a change from outside (undo, Markdown mode): re-read.
   useEffect(() => {
@@ -359,12 +366,6 @@ export function LessonEditor(): JSX.Element | null {
     setSlash(null)
   }, [lesson?.id])
   const closeSlash = useCallback(() => setSlash(null), [])
-  useEffect(() => {
-    if (focusStep.current != null) {
-      stepRefs.current[focusStep.current]?.select()
-      focusStep.current = null
-    }
-  })
 
   const active = openFiles.find((f) => f.id === activeId) ?? null
   const steps = useMemo(() => blocks.filter((x) => x.kind === 'step').length, [blocks])
@@ -390,8 +391,7 @@ export function LessonEditor(): JSX.Element | null {
     next.splice(at, 0, block)
     commit(next)
     setSel(at)
-    if (block.kind === 'step') focusStep.current = at
-    else if (edit && block.kind !== 'quiz') setEditing(at)
+    if (edit && block.kind !== 'quiz' && block.kind !== 'step') setEditing(at)
   }
   const insertAt = (): number => (sel != null ? sel + 1 : editing != null ? editing + 1 : blocks.length)
   const insert = (block: LessonBlock, edit = true): void => insertAtIndex(insertAt(), block, edit)
@@ -406,11 +406,12 @@ export function LessonEditor(): JSX.Element | null {
           ? { kind: 'step', title: 'New step' }
           : null
 
-  /** After typing or moving the caret in text block `i`: open, narrow or close the `/` menu; mark an empty line. */
-  const onCaret = (i: number, el: HTMLDivElement): void => {
+  /** After typing or moving the caret in the run at `i` (`n` blocks): open, narrow or close the `/` menu; mark an empty line. */
+  const onCaret = (i: number, n: number, el: HTMLDivElement): void => {
     const line = caretLine(el)
-    el.querySelectorAll('[data-hint]').forEach((n) => n.removeAttribute('data-hint'))
-    if (line && line.nodeType === 1 && !(line.textContent ?? '').trim() && el.textContent?.trim()) (line as Element).setAttribute('data-hint', '')
+    el.querySelectorAll('[data-hint]').forEach((x) => x.removeAttribute('data-hint'))
+    if (line && line.nodeType === 1 && /^(P|DIV)$/.test((line as Element).tagName) && !(line.textContent ?? '').trim() && el.textContent?.trim())
+      (line as Element).setAttribute('data-hint', '')
     const text = line ? (line.textContent ?? '') : (el.textContent ?? '')
     const q = slashQuery(text)
     const d = dismissed.current
@@ -422,6 +423,7 @@ export function LessonEditor(): JSX.Element | null {
     setSlash((cur) => ({
       via: 'slash',
       i,
+      n,
       el,
       line,
       query: q,
@@ -470,7 +472,7 @@ export function LessonEditor(): JSX.Element | null {
       return
     }
     const line = s.line && el.contains(s.line) ? s.line : null
-    if (kind === 'heading' || kind === 'list' || kind === 'numbered') {
+    if (kind === 'heading' || kind === 'list' || kind === 'numbered' || kind === 'step') {
       // Formatting the line itself: clear the `/…` and format it in place.
       el.focus()
       if (s.via === 'slash' && line) {
@@ -484,7 +486,28 @@ export function LessonEditor(): JSX.Element | null {
         sel0?.removeAllRanges()
         sel0?.addRange(r)
       }
-      if (kind === 'heading') document.execCommand('formatBlock', false, 'h3')
+      if (kind === 'step') {
+        // A step is just a ## heading in the text: start one with its title picked.
+        if (s.via !== 'slash' || !line) {
+          const p = document.createElement('p')
+          p.appendChild(document.createElement('br'))
+          el.insertBefore(p, line ? line.nextSibling : null)
+          const r = document.createRange()
+          r.setStart(p, 0)
+          r.collapse(true)
+          window.getSelection()?.removeAllRanges()
+          window.getSelection()?.addRange(r)
+        }
+        document.execCommand('formatBlock', false, 'h2')
+        document.execCommand('insertText', false, 'New step')
+        const h = caretLine(el)
+        if (h) {
+          const r = document.createRange()
+          r.selectNodeContents(h)
+          window.getSelection()?.removeAllRanges()
+          window.getSelection()?.addRange(r)
+        }
+      } else if (kind === 'heading') document.execCommand('formatBlock', false, 'h3')
       else document.execCommand(kind === 'list' ? 'insertUnorderedList' : 'insertOrderedList')
       el.dispatchEvent(new Event('input', { bubbles: true }))
       return
@@ -495,24 +518,23 @@ export function LessonEditor(): JSX.Element | null {
     if (s.via === 'slash' && line) el.replaceChild(mark, line)
     else if (line) el.insertBefore(mark, line.nextSibling)
     else el.appendChild(mark)
-    const md = htmlToMarkdown(el)
+    const md = htmlToMarkdown(el, { steps: true })
     mark.remove()
     const [before, after] = splitAtMark(md, MARK)
     if (kind === 'challenge') {
-      setBlock(s.i, { text: [before, CHALLENGE_MD, after].filter(Boolean).join('\n\n') })
+      commit(replaceFlow(blocks, s.i, s.n, [before, CHALLENGE_MD, after].filter(Boolean).join('\n\n')))
       return
     }
     if (kind === 'quiz') {
-      setQuizForm({ at: s.i, replace: false, split: { i: s.i, before, after } })
+      setQuizForm({ at: s.i, replace: false, split: { i: s.i, n: s.n, before, after } })
       return
     }
     const blk = blockFor(kind)
     if (!blk) return
-    const res = insertAtSplit(blocks, s.i, before, after, blk)
+    const res = insertAtSplit(blocks, s.i, s.n, before, after, blk)
     commit(res.blocks)
     setSel(res.at)
-    if (blk.kind === 'step') focusStep.current = res.at
-    else setEditing(res.at)
+    setEditing(res.at)
   }
 
   const openAdd = (btn: HTMLElement): void => {
@@ -521,8 +543,8 @@ export function LessonEditor(): JSX.Element | null {
     // Focus is still in the text (the button keeps it): add where the caret is.
     const r = activeRich.current
     const k = activeText.current
-    const i = r && document.activeElement === r && k != null && blocks[k]?.kind === 'text' ? k : -1
-    setSlash({ via: 'add', i, el: i >= 0 ? r : null, line: i >= 0 && r ? caretLine(r) : null, query: '', rect, pick: 0 })
+    const i = r && document.activeElement === r && k ? k.start : -1
+    setSlash({ via: 'add', i, n: k?.n ?? 0, el: i >= 0 ? r : null, line: i >= 0 && r ? caretLine(r) : null, query: '', rect, pick: 0 })
   }
 
   const wrap = (kind: Wrap): void => {
@@ -685,62 +707,9 @@ export function LessonEditor(): JSX.Element | null {
     </div>
   )
 
-  let stepNo = 0
-  const cards = blocks.map((blk, i) => {
+  const card = (blk: LessonBlock, i: number): JSX.Element | null => {
     const isSel = sel === i ? ' is-sel' : ''
     switch (blk.kind) {
-      case 'step':
-        stepNo++
-        return (
-          <div className="cb-step cb-step--head" key={i} onClick={() => setSel(i)}>
-            <span className="cb-step__n">
-              <IStep />
-              Step {stepNo}
-            </span>
-            <input
-              ref={(el) => {
-                stepRefs.current[i] = el
-              }}
-              className="cb-step__input"
-              aria-label={`Step ${stepNo} title`}
-              value={blk.title}
-              onFocus={() => setSel(i)}
-              onChange={(e) => setBlock(i, { title: e.target.value })}
-            />
-            <button type="button" className="cb-icon cb-block__x" title="Remove this step divider (its text stays)" aria-label={`Remove the step ${blk.title} divider`} onClick={() => remove(i)}>
-              <ITrash />
-            </button>
-          </div>
-        )
-      case 'text': {
-        const last = i === blocks.length - 1
-        const onlyOne = blocks.length === 1
-        return (
-          <div className={`cb-textcard cb-flow${last ? ' is-last' : ''}`} key={i}>
-            <RichText
-              label="Lesson text"
-              placeholder={onlyOne ? 'Start typing, or type / for code, a quiz, a teacher note, a challenge or a new step' : 'Type / for blocks'}
-              value={blk.text}
-              autoFocus={editing === i}
-              onCaret={(el) => onCaret(i, el)}
-              onKey={onSlashKey}
-              onChange={(v) => {
-                // Keep empty text while typing; blocksToMarkdown drops it on save.
-                const next = blocks.map((x, j) => (j === i ? { ...x, text: v } : x)) as LessonBlock[]
-                setBlocks(next)
-                const body = blocksToMarkdown(next)
-                written.current = body
-                b.updateLesson(lesson.id, { body })
-              }}
-              onFocusEl={(el) => {
-                activeRich.current = el
-                activeText.current = i
-                setSel(i)
-              }}
-            />
-          </div>
-        )
-      }
       case 'code':
         return (
           <div className={`cb-block${isSel}`} key={i} onFocus={() => setSel(i)}>
@@ -860,6 +829,42 @@ export function LessonEditor(): JSX.Element | null {
         )
     }
     return null
+  }
+
+  const pieces = lessonPieces(blocks)
+  const body = pieces.map((pc) => {
+    if (pc.kind === 'card') return <div key={`c${pc.i}`}>{card(blocks[pc.i], pc.i)}</div>
+    const { start, n: count } = pc
+    const md = flowMarkdown(blocks, start, count)
+    const last = start + count === blocks.length
+    const onlyOne = pieces.length === 1 && !md
+    return (
+      <div className={`cb-textcard cb-flow${last ? ' is-last' : ''}`} key={`f${start}`}>
+        <RichText
+          steps
+          label="Lesson text"
+          placeholder={onlyOne ? 'Start typing, or type / for code, a quiz, a teacher note, a challenge or a new step' : 'Type / for blocks'}
+          value={md}
+          autoFocus={editing === start}
+          onCaret={(el) => onCaret(start, count, el)}
+          onKey={onSlashKey}
+          onChange={(v) => {
+            // Re-cut into steps and text; empty text stays while typing, and is dropped on save.
+            const next = replaceFlow(blocks, start, count, v)
+            activeText.current = { start, n: count + next.length - blocks.length }
+            setBlocks(next)
+            const out = blocksToMarkdown(next)
+            written.current = out
+            b.updateLesson(lesson.id, { body: out })
+          }}
+          onFocusEl={(el) => {
+            activeRich.current = el
+            activeText.current = { start, n: count }
+            setSel(start + count - 1)
+          }}
+        />
+      </div>
+    )
   })
 
   const n = b.open.lessons.length
@@ -949,7 +954,7 @@ export function LessonEditor(): JSX.Element | null {
               }}
             />
           ) : (
-            cards
+            body
           )}
         </div>
       </div>
@@ -987,13 +992,13 @@ export function LessonEditor(): JSX.Element | null {
           onClose={() => {
             // Cancelled from `/quiz`: the `/quiz` line goes, the text around it stays.
             const sp = quizForm.split
-            if (sp) setBlock(sp.i, { text: [sp.before, sp.after].filter(Boolean).join('\n\n') })
+            if (sp) commit(replaceFlow(blocks, sp.i, sp.n, [sp.before, sp.after].filter(Boolean).join('\n\n')))
             setQuizForm(null)
           }}
           onSave={(md) => {
             if (quizForm.split) {
               const sp = quizForm.split
-              const res = insertAtSplit(blocks, sp.i, sp.before, sp.after, { kind: 'quiz', text: md })
+              const res = insertAtSplit(blocks, sp.i, sp.n, sp.before, sp.after, { kind: 'quiz', text: md })
               commit(res.blocks)
               setSel(res.at)
             } else if (quizForm.replace) {

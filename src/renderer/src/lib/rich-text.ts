@@ -60,7 +60,7 @@ function inline(node: Node): string {
       return src ? `![${el.getAttribute('alt') ?? ''}](${src})` : ''
     }
     default:
-      if (BLOCK.has(el.tagName)) return block(el).trim()
+      if (BLOCK.has(el.tagName)) return block(el, stepsMode).trim()
       return kids()
   }
 }
@@ -93,7 +93,7 @@ function list(el: Element, ordered: boolean, depth: number): string {
     .join('\n')
 }
 
-function block(el: Element): string {
+function block(el: Element, steps = false): string {
   const out: string[] = []
   let run = ''
   const flush = (): void => {
@@ -121,21 +121,23 @@ function block(el: Element): string {
       case 'H4':
       case 'H5':
       case 'H6': {
-        // ## starts a step, so a level-2 heading in a text card becomes ###.
+        // ## starts a step: in a card a level-2 heading becomes ###; in the lesson's
+        // own text (`steps`) it stays ##, and a level-1 heading becomes a step too.
         const level = Number(e.tagName[1])
-        out.push('#'.repeat(level === 2 ? 3 : level) + ' ' + block(e).replace(/^#+\s*/, '').trim())
+        const out2 = steps ? (level <= 2 ? 2 : level) : level === 2 ? 3 : level
+        out.push('#'.repeat(out2) + ' ' + block(e, steps).replace(/^#+\s*/, '').trim())
         break
       }
       case 'BLOCKQUOTE':
         out.push(
-          block(e)
+          block(e, steps)
             .split('\n')
             .map((l) => '> ' + l)
             .join('\n')
         )
         break
       default: {
-        const t = block(e)
+        const t = block(e, steps)
         if (t.trim()) out.push(t.trim())
       }
     }
@@ -144,9 +146,20 @@ function block(el: Element): string {
   return out.join('\n\n')
 }
 
-/** A contentEditable card's DOM → markdown. */
-export function htmlToMarkdown(root: Element): string {
-  return block(root)
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
+// Set while converting the lesson's own text, for inline() → block() calls.
+let stepsMode = false
+
+/**
+ * A contentEditable card's DOM → markdown. `steps`: the lesson's own text,
+ * where a level-2 heading is a step (`## Title`); elsewhere it becomes `###`.
+ */
+export function htmlToMarkdown(root: Element, opts: { steps?: boolean } = {}): string {
+  stepsMode = !!opts.steps
+  try {
+    return block(root, stepsMode)
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  } finally {
+    stepsMode = false
+  }
 }
