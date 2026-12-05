@@ -226,6 +226,33 @@ button.pdt__select {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
+/* Secondary actions beside it: pick for later, improve this part. */
+button.pdt__pick {
+  height: 40px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--d-btn-font);
+  font-weight: 600;
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pdt__pick.is-on {
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
+}
+.pdt__pick:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.pdt__ver {
+  margin: 12px 0 0;
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt2);
+}
 .pdt__trust {
   font-size: var(--d-btn-sm-font);
   color: var(--txt2);

@@ -51,6 +51,22 @@ export interface RobotPart {
    * to the name match, or let the #717 sync flag it — never as proof of a body.
    */
   urdfLink?: string
+  /**
+   * Which catalogue copy of the part this project was made with (#1448, epic
+   * #1445): its folder fingerprint, the commit it came from and its version.
+   * When the catalogue's copy changes, Snakie offers the update and says what
+   * changed; until the user agrees the project keeps the wiring it had. `keep`
+   * is a newer fingerprint the user chose not to take, so it isn't offered again.
+   */
+  catalogue?: RobotPartPin
+}
+
+/** A placed part's pinned catalogue copy ({@link RobotPart.catalogue}). */
+export interface RobotPartPin {
+  hash: string
+  commit?: string
+  version?: string
+  keep?: string
 }
 
 /** The electrical net of a wire — drives its colour. */

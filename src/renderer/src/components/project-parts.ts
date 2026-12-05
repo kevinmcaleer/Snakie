@@ -20,7 +20,10 @@
  *     revert anything another window saved while the meshes were copying.
  */
 import type { PartDefinition, PartLibraryWithParts } from '../../../shared/part'
-import type { RobotDefinition, RobotPart } from '../../../shared/robot'
+import type { RobotDefinition, RobotPart, RobotPartPin } from '../../../shared/robot'
+import { catalogueStamp } from '../../../shared/part-pins'
+import { libraryTier } from '../../../shared/part-tier'
+import { cachedCatalogueIndex, entryFor } from '../lib/catalogue-index'
 import { readRobotModel } from '../../../shared/krf'
 import { attachPartBody, mirroredOrigin } from './robot-part-mesh'
 import { errorMessage, reportError } from '../lib/report-error'
@@ -41,6 +44,8 @@ export interface AddPartItem {
   libraryId: string
   part: PartDefinition
   pos?: { x: number; y: number }
+  /** The catalogue copy it comes from (#1448), recorded so the project keeps it. */
+  pin?: RobotPartPin
 }
 
 /**
@@ -63,12 +68,13 @@ export function planPartAdditions(
   willAttachBodies: boolean
 ): { placed: RobotPart[]; next: RobotDefinition; urdfName: string } {
   const ids = new Set(['board', ...robot.parts.map((p) => p.id)])
-  const placed = items.map(({ libraryId, part, pos }) => {
+  const placed = items.map(({ libraryId, part, pos, pin }) => {
     let id = part.id
     let n = 2
     while (ids.has(id)) id = `${part.id}${n++}`
     ids.add(id)
     const row: RobotPart = { id, lib: libraryId, part: part.id, label: part.name }
+    if (pin) row.catalogue = pin
     if (pos) {
       row.x = Math.round(pos.x)
       row.y = Math.round(pos.y)
@@ -92,7 +98,16 @@ export function planPartAdditions(
 export function addPartsToProject(host: PartsProjectHost, items: AddPartItem[]): void {
   if (items.length === 0) return
   const folder = host.folder ?? ''
-  const { placed, next, urdfName } = planPartAdditions(host.robot, items, Boolean(folder))
+  // Pin catalogue parts to the copy they come from (#1448).
+  const index = cachedCatalogueIndex()
+  const pinned = items.map((it) => {
+    if (it.pin || !index) return it
+    const lib = host.libraries.find((l) => l.id === it.libraryId)
+    if (libraryTier(lib) === 'local') return it
+    const pin = catalogueStamp(entryFor(index, it.part.id))
+    return pin ? { ...it, pin } : it
+  })
+  const { placed, next, urdfName } = planPartAdditions(host.robot, pinned, Boolean(folder))
   host.saveRobot(next)
   if (!folder) return
   const pxPerMm = canvasPxPerMm()

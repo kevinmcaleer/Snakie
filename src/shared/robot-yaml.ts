@@ -52,6 +52,18 @@ function coercePart(raw: unknown): RobotPart | null {
   }
   const urdfLink = str(r.urdfLink)
   if (urdfLink) out.urdfLink = urdfLink
+  // The catalogue copy it was made with (#1448).
+  const cat = r.catalogue && typeof r.catalogue === 'object' ? (r.catalogue as Record<string, unknown>) : null
+  const hash = cat ? str(cat.hash) : undefined
+  if (cat && hash) {
+    out.catalogue = { hash }
+    const commit = str(cat.commit)
+    const version = str(cat.version)
+    const keep = str(cat.keep)
+    if (commit) out.catalogue.commit = commit
+    if (version) out.catalogue.version = version
+    if (keep) out.catalogue.keep = keep
+  }
   return out
 }
 
@@ -120,6 +132,13 @@ export function robotToYaml(def: RobotDefinition): string {
       o.mount = p.mount
     }
     if (p.urdfLink) o.urdfLink = p.urdfLink
+    if (p.catalogue?.hash) {
+      const c: Record<string, unknown> = { hash: p.catalogue.hash }
+      if (p.catalogue.commit) c.commit = p.catalogue.commit
+      if (p.catalogue.version) c.version = p.catalogue.version
+      if (p.catalogue.keep) c.keep = p.catalogue.keep
+      o.catalogue = c
+    }
     return o
   })
   obj.connections = (def.connections ?? []).map((c) => {

@@ -1,0 +1,1 @@
+- **One shared parts catalogue: credits, works with, Improve this part, Make Verified, project pins and update list (#1445).** 

@@ -1,0 +1,138 @@
+/* "Parts in this project have updates" (#1448). Floats, so it has the float
+   shadow; amber only on a change to wiring; one green press. */
+.pup__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--fl-scrim);
+}
+.pup__sheet {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 20px 24px;
+  color: var(--head);
+  background: var(--panel);
+  border-radius: 16px;
+  box-shadow: var(--fl-float-shadow);
+  font-family: var(--font-ui);
+}
+.pup__title {
+  margin: 0 0 4px;
+  font-size: var(--fs-xl, 20px);
+  color: var(--head);
+}
+.pup__sub {
+  margin: 0 0 12px;
+  font-size: var(--d-btn-font);
+  color: var(--txt2);
+}
+.pup__row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  margin: 8px 0;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 12px;
+}
+.pup__img {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--txt3);
+  overflow: hidden;
+}
+.pup__img img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.pup__name {
+  color: var(--head);
+}
+.pup__what {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: var(--d-btn-font);
+  color: var(--txt2);
+}
+.pup__warn {
+  color: var(--head);
+}
+.pup__warn span {
+  color: var(--warn);
+}
+.pup__acts,
+.pup__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pup__foot {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.pup__btn,
+.pup__primary {
+  min-height: 40px;
+  padding: 0 16px;
+  font: 600 var(--d-btn-font) var(--font-ui);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pup__btn {
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+}
+.pup__primary {
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border: 1px solid var(--green);
+}
+.pup__link {
+  min-height: 40px;
+  padding: 0 8px;
+  font: var(--d-btn-font) var(--font-ui);
+  color: var(--txt2);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.pup__btn:focus-visible,
+.pup__primary:focus-visible,
+.pup__link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.pup__toast {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 40;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(640px, calc(100% - 32px));
+  padding: 8px 16px;
+  font: var(--d-btn-font) var(--font-ui);
+  color: var(--head);
+  background: var(--panel);
+  border: 1px solid var(--warn);
+  border-radius: 12px;
+  box-shadow: var(--fl-float-shadow);
+}

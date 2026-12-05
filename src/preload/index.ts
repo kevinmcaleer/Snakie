@@ -1,4 +1,5 @@
 import type { ProductPageResult } from '../shared/product-page-fetch'
+import type { CatalogueIndex } from '../shared/part-catalogue-index'
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
@@ -1374,6 +1375,9 @@ const parts = {
    *  library. `changed` says whether to reload the parts list. Never rejects. */
   syncCommunity: (): Promise<{ ok: boolean; changed: boolean; count: number; error?: string }> =>
     ipcRenderer.invoke('parts:syncCommunity'),
+  /** The last catalogue index Snakie read (#1445), or null before the first. */
+  catalogueIndex: (): Promise<CatalogueIndex | null> =>
+    ipcRenderer.invoke('parts:catalogueIndex'),
   importMesh: (
     libraryId: string,
     partId: string,
@@ -1509,7 +1513,10 @@ const github: GithubApi = {
   finishSignIn: () => ipcRenderer.invoke('github:finishSignIn'),
   signOut: () => ipcRenderer.invoke('github:signOut'),
   sendPartFix: (fix: GhPartFix) => ipcRenderer.invoke('github:sendPartFix', fix),
-  shareCourse: (share: GhCourseShare) => ipcRenderer.invoke('github:shareCourse', share)
+  shareCourse: (share: GhCourseShare) => ipcRenderer.invoke('github:shareCourse', share),
+  partSends: (partId: string) => ipcRenderer.invoke('github:partSends', partId),
+  approvePartChange: (n: number) => ipcRenderer.invoke('github:approvePartChange', n),
+  makeVerified: (partId: string) => ipcRenderer.invoke('github:makeVerified', partId)
 }
 
 /**

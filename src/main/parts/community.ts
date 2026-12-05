@@ -26,6 +26,7 @@ import {
   fetchCatalogueIndex,
   fetchCommunityParts,
   fetchVerifiedUpdates,
+  readCatalogueIndex,
   type CatalogueFetcher,
   type FetchedCommunityPart
 } from '../../shared/part-community'
@@ -48,6 +49,24 @@ const HASHES = '.catalogue-hashes.json'
 const fetcher: CatalogueFetcher = (url) => net.fetch(url, { signal: AbortSignal.timeout(15_000) })
 
 let inFlight: Promise<CommunitySyncResult> | null = null
+
+// The last catalogue index read (#1445): the part page's credits, badges, use
+// count and the pins projects store. Kept on disk so it works offline.
+const INDEX_COPY = '.catalogue-index.json'
+let lastIndex: CatalogueIndex | null = null
+
+/** The last catalogue index seen, from this run or a previous one. */
+export async function lastCatalogueIndex(): Promise<CatalogueIndex | null> {
+  if (lastIndex) return lastIndex
+  try {
+    lastIndex = readCatalogueIndex(
+      JSON.parse(await fsp.readFile(join(partsDir(), COMMUNITY_LIBRARY_ID, INDEX_COPY), 'utf-8'))
+    )
+  } catch {
+    lastIndex = null
+  }
+  return lastIndex
+}
 
 /** Mirror the catalogue parts. Concurrent calls share one run; never throws. */
 export function syncCommunityParts(): Promise<CommunitySyncResult> {
@@ -118,6 +137,9 @@ async function run(): Promise<CommunitySyncResult> {
   try {
     const index = await fetchCatalogueIndex(fetcher)
     if (!index) return { ok: false, changed: false, count: 0, error: "Couldn't read the parts catalogue." }
+    lastIndex = index
+    await fsp.mkdir(libDir, { recursive: true })
+    await fsp.writeFile(join(libDir, INDEX_COPY), JSON.stringify(index), 'utf-8').catch(() => undefined)
 
     const verifiedChanged = await syncVerified(index).catch((err) => {
       reportError('parts: catalogue verified sync', err)
@@ -154,7 +176,7 @@ async function run(): Promise<CommunitySyncResult> {
       if (part.hash) held[part.id] = part.hash
     }
 
-    await prune(libDir, keep, ['library.yml', STAMP, HASHES])
+    await prune(libDir, keep, ['library.yml', STAMP, HASHES, INDEX_COPY])
     await fsp.writeFile(join(libDir, HASHES), JSON.stringify(held), 'utf-8')
     await fsp.writeFile(join(libDir, STAMP), res.built, 'utf-8')
     return { ok: true, changed: true, count: keep.size }

@@ -47,7 +47,7 @@ import {
 } from './library'
 import { checkUpdates, fetchRegistry, installLibrary } from './registry'
 import { fetchProductPage } from '../../shared/product-page-fetch'
-import { syncCommunityParts } from './community'
+import { lastCatalogueIndex, syncCommunityParts } from './community'
 import type { LibraryUpdate, PartDefinition, PartLibrary, RegistryEntry } from '../../shared/part'
 
 /** Result of the most recent update check — primed once on startup (#194) so the
@@ -96,6 +96,10 @@ export function registerPartsIpc(): void {
     if (res.changed) broadcastPartsChanged()
     return res
   })
+
+  // The last catalogue index (#1445): credits, badges and use counts on the
+  // part page, and the version a project pins.
+  ipcMain.handle('parts:catalogueIndex', () => lastCatalogueIndex())
 
   // #633: the Part Editor shows WHERE a saved part lands, so "My Parts" is a
   // place on disk rather than an abstraction.

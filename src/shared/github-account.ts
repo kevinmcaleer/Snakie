@@ -98,6 +98,12 @@ export interface GithubApi {
   sendPartFix(fix: GhPartFix): Promise<GhResult<GhSent>>
   /** Put a course's pupil zip in the teacher's snakie-courses repository (#1562). */
   shareCourse(share: GhCourseShare): Promise<GhResult<GhCourseShared>>
+  /** What has been sent for a part lately, and where each send is (#1450). */
+  partSends(partId: string): Promise<GhResult<GhPartSends>>
+  /** Agree to a held change as the part's author or a maintainer (#1451). */
+  approvePartChange(number: number): Promise<GhResult<null>>
+  /** Maintainer only: list the part in verified.yml (#1452). */
+  makeVerified(partId: string): Promise<GhResult<GhSent>>
 }
 
 // --- Sign-in ----------------------------------------------------------------
@@ -659,6 +665,137 @@ export async function sendPartFix(
   return { url: pr.html_url, kind: 'pull' }
 }
 
+// --- Where sends are, held changes, Verified (#1450, #1451, #1452) -------------
+
+/** The catalogue merge job's own comment marker (snakie-parts tools/merge-part.mjs). */
+const MERGE_MARK = '<!-- snakie-parts-check -->'
+
+export interface GhPartSend {
+  number: number
+  url: string
+  title: string
+  /** GitHub login of whoever sent it. */
+  by: string
+  mine: boolean
+  /** `live`: merged. `waiting`: held for the author or a maintainer.
+   *  `fix`: something to change. `checking`: not decided yet. */
+  state: 'live' | 'waiting' | 'fix' | 'checking'
+  /** The merge job's reasons, as plain sentences. */
+  reasons: string[]
+  /** Day it merged, for live ones. */
+  merged?: string
+}
+
+export interface GhPartSends {
+  me: string
+  sends: GhPartSend[]
+}
+
+interface PullSummary {
+  number: number
+  html_url: string
+  title: string
+  state: string
+  merged_at: string | null
+  user?: { login?: string }
+  head?: { ref?: string; sha?: string }
+}
+
+/** The state a merge-job comment puts a pull request in, and its reasons. */
+export function readMergeComment(body: string): { state: GhPartSend['state']; reasons: string[] } {
+  const reasons = body
+    .split('\n')
+    .filter((l) => l.startsWith('- '))
+    .map((l) => l.slice(2).trim())
+    .filter(Boolean)
+  if (/not in the catalogue yet|what to change/i.test(body)) return { state: 'fix', reasons }
+  if (/author or a maintainer|waiting for a maintainer/i.test(body)) return { state: 'waiting', reasons }
+  return { state: 'checking', reasons }
+}
+
+/** Sends for a part (branches `snakie/<id>-…`): open ones and those merged lately. */
+export async function partSends(fetchFn: FetchFn, token: string, partId: string): Promise<GhPartSends> {
+  const gh = client(fetchFn, token)
+  const me = await githubUser(fetchFn, token)
+  const upstream = `${PARTS_OWNER}/${PARTS_REPO}`
+  const list = await gh<PullSummary[]>('GET', `/repos/${upstream}/pulls?state=all&sort=updated&direction=desc&per_page=100`)
+  const prefix = `snakie/${partId}-`
+  const recent = Date.now() - 45 * 24 * 3600 * 1000
+  const hits = (Array.isArray(list) ? list : [])
+    .filter((p) => String(p.head?.ref ?? '').startsWith(prefix))
+    .filter((p) => p.state === 'open' || (p.merged_at && Date.parse(p.merged_at) > recent))
+    .slice(0, 6)
+  const sends: GhPartSend[] = []
+  for (const p of hits) {
+    const by = p.user?.login ?? ''
+    const base = { number: p.number, url: p.html_url, title: p.title, by, mine: by.toLowerCase() === me.login.toLowerCase() }
+    if (p.merged_at) {
+      sends.push({ ...base, state: 'live', reasons: [], merged: p.merged_at.slice(0, 10) })
+      continue
+    }
+    let state: GhPartSend['state'] = 'checking'
+    let reasons: string[] = []
+    try {
+      const comments = await gh<Array<{ body?: string }>>('GET', `/repos/${upstream}/issues/${p.number}/comments?per_page=100`)
+      const mark = [...comments].reverse().find((c) => String(c.body ?? '').includes(MERGE_MARK))
+      if (mark) ({ state, reasons } = readMergeComment(String(mark.body)))
+    } catch {
+      /* leave it as checking */
+    }
+    sends.push({ ...base, state, reasons })
+  }
+  return { me: me.login, sends }
+}
+
+/** Approve the pull request's newest commit, which lets the merge job merge it. */
+export async function approvePartChange(fetchFn: FetchFn, token: string, number: number): Promise<null> {
+  const gh = client(fetchFn, token)
+  const upstream = `${PARTS_OWNER}/${PARTS_REPO}`
+  const pr = await gh<{ head: { sha: string } }>('GET', `/repos/${upstream}/pulls/${number}`)
+  await gh('POST', `/repos/${upstream}/pulls/${number}/reviews`, {
+    commit_id: pr.head.sha,
+    event: 'APPROVE',
+    body: 'Agreed in Snakie.'
+  })
+  return null
+}
+
+/** Add a part to verified.yml: straight onto main, or as a pull request if main refuses. */
+export async function makeVerified(fetchFn: FetchFn, token: string, partId: string): Promise<GhSent> {
+  const gh = client(fetchFn, token)
+  const upstream = `${PARTS_OWNER}/${PARTS_REPO}`
+  const f = await gh<{ content: string; sha: string }>('GET', `/repos/${upstream}/contents/verified.yml?ref=main`)
+  const text = fromBase64(f.content)
+  if (new RegExp(`^\\s*-\\s*["']?${partId}["']?\\s*$`, 'm').test(text)) {
+    return { url: `https://github.com/${upstream}/blob/main/verified.yml`, kind: 'pull' }
+  }
+  const next = `${text.replace(/\s*$/, '')}\n- ${partId}\n`
+  const message = `Verify ${partId}`
+  try {
+    const put = await gh<{ commit: { html_url: string } }>('PUT', `/repos/${upstream}/contents/verified.yml`, {
+      message,
+      content: base64(textBytes(next)),
+      sha: f.sha,
+      branch: 'main'
+    })
+    return { url: put.commit.html_url, kind: 'pull' }
+  } catch (err) {
+    if (!(err instanceof GhHttpError && (err.status === 409 || err.status === 422 || err.status === 403))) throw err
+  }
+  // main is protected: send it as a pull request instead.
+  const head = await gh<{ object: { sha: string } }>('GET', `/repos/${upstream}/git/ref/heads/main`)
+  const branch = `verify/${partId}-${Date.now().toString(36)}`
+  await gh('POST', `/repos/${upstream}/git/refs`, { ref: `refs/heads/${branch}`, sha: head.object.sha })
+  await gh('PUT', `/repos/${upstream}/contents/verified.yml`, { message, content: base64(textBytes(next)), sha: f.sha, branch })
+  const pr = await gh<{ html_url: string }>('POST', `/repos/${upstream}/pulls`, {
+    title: message,
+    head: branch,
+    base: 'main',
+    body: `Lists **${partId}** as Verified. Sent from Snakie's part page.`
+  })
+  return { url: pr.html_url, kind: 'pull' }
+}
+
 // --- Courses (#1562) -------------------------------------------------------------
 
 /** The repository Snakie keeps a teacher's shared courses in, in their own account. */
@@ -816,6 +953,18 @@ export class GithubSession {
 
   async shareCourse(share: GhCourseShare): Promise<GhResult<GhCourseShared>> {
     return this.withToken((token) => shareCourse(this.fetchFn, token, share))
+  }
+
+  async partSends(partId: string): Promise<GhResult<GhPartSends>> {
+    return this.withToken((token) => partSends(this.fetchFn, token, partId))
+  }
+
+  async approvePartChange(number: number): Promise<GhResult<null>> {
+    return this.withToken((token) => approvePartChange(this.fetchFn, token, number))
+  }
+
+  async makeVerified(partId: string): Promise<GhResult<GhSent>> {
+    return this.withToken((token) => makeVerified(this.fetchFn, token, partId))
   }
 
   private async withToken<T>(run: (token: string) => Promise<T>): Promise<GhResult<T>> {

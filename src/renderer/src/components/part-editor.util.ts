@@ -1989,6 +1989,11 @@ export function normalisePart(part: PartDefinition): PartDefinition {
     if (Object.keys(props).length) out.properties = props
   }
   set('version', text(part.version))
+  for (const key of ['aliases', 'worksWith'] as const) {
+    if (!Array.isArray(part[key])) continue
+    const list = part[key]!.map((t) => String(t).trim()).filter((t) => t !== '')
+    if (list.length) out[key] = list
+  }
   set('mcu', text(part.mcu))
   if (part.micropython === false) out.micropython = false
   set('pcbColor', text(part.pcbColor))

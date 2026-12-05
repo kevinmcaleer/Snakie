@@ -11,6 +11,8 @@ import { canRedo as histCanRedo, canUndo as histCanUndo, historyInit, type Histo
 import { commitRobot, redoRobot, undoRobot } from './robot-history'
 import { useWorkspace } from '../store/workspace'
 import { useWorkspaceLayout } from '../store/layout'
+import { withProjectPins } from '../lib/catalogue-index'
+import { PartUpdates } from './PartUpdates'
 import { useEditorSettings } from '../store/settings'
 import type {
   PartDefinition,
@@ -96,7 +98,9 @@ export function BoardPane({ mat }: BoardPaneProps = {}): JSX.Element {
   useEffect(() => {
     const load = (): void => {
       window.api.parts.listLibraries()
-        .then((l) => {
+        .then((all) => {
+          // This project's pinned catalogue copies (#1448) in place of today's.
+          const l = withProjectPins(all)
           cachedLibraries = l
           // Decode the board photos BEFORE the canvas paints, so parts don't show
           // as bare PCB + shapes for a frame first (this pane unmounts on every
@@ -400,6 +404,16 @@ export function BoardPane({ mat }: BoardPaneProps = {}): JSX.Element {
         // Connections strip's title.
         headerActions={<SyncControl folder={folder} />}
       />
+      {!mat && (
+        <PartUpdates
+          folder={folder}
+          robot={robot}
+          ready={ready}
+          libraries={libraries}
+          save={saveRobot}
+          commit={commit}
+        />
+      )}
       {editing && (
         <PartEditor
           libraryId={editing.libraryId}
