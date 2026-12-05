@@ -300,15 +300,15 @@ export function LessonView({ variant = 'panel' }: { variant?: 'panel' | 'sheet' 
                 <div className="lsn-teach__head">
                   {I.hat}Teacher notes<small>Pupils don&apos;t see this</small>
                 </div>
-                <Markdown source={seg.text} className="lsn-teach__body" actions={actions} />
+                <Markdown source={seg.text} className="lsn-teach__body" actions={actions} breaks={false} />
               </div>
             ) : null
-          return <Markdown key={i} source={seg.text} className="lsn__md" onCodeAction={onCodeAction} actions={actions} />
+          return <Markdown key={i} source={seg.text} className="lsn__md" onCodeAction={onCodeAction} actions={actions} breaks={false} />
         })}
         {stepIndex === 0 && lesson.tip && (
           <div className="lsn-tip" role="note">
             <b>Tip</b>
-            <Markdown source={lesson.tip} className="lsn-tip__md" actions={actions} />
+            <Markdown source={lesson.tip} className="lsn-tip__md" actions={actions} breaks={false} />
           </div>
         )}
       </div>
