@@ -52,7 +52,7 @@
 }
 
 .md a {
-  color: var(--accent);
+  color: var(--greentext);
   text-decoration: none;
 }
 .md a:hover {

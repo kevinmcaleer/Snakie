@@ -41,13 +41,13 @@
 }
 
 .pl__facet-btn:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 /* Chosen: the accent carries it, with the count still legible. */
 .pl__facet-btn.is-on {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, var(--card));
+  border-color: var(--sel-ring);
+  background: color-mix(in srgb, var(--sel) 18%, var(--card));
   font-weight: 600;
 }
 
@@ -81,7 +81,7 @@
   padding: 0.14rem 0.4rem;
   font-size: 0.66rem;
   color: var(--panel);
-  background: var(--accent);
+  background: var(--sel);
   border: none;
   border-radius: 999px;
   cursor: pointer;

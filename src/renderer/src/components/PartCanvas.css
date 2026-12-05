@@ -114,7 +114,7 @@
 /* Outline drawn around a selected group (in place of per-member rings). */
 .pcv__group-outline {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--bv-select);
   stroke-width: 1.5;
   stroke-dasharray: 5 3;
   pointer-events: none;
@@ -602,13 +602,13 @@
    hence the pulse and the open halo instead of the group outline's dashed box. */
 .pcv__peek-ring {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--bv-select);
   stroke-width: 2;
 }
 
 .pcv__peek-halo {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--bv-select);
   stroke-width: 1.5;
   opacity: 0.45;
   transform-box: fill-box;

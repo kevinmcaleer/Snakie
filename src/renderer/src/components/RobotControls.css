@@ -38,7 +38,7 @@
   cursor: pointer;
 }
 .robotctl__live input {
-  accent-color: var(--accent);
+  accent-color: var(--green);
   cursor: pointer;
 }
 .robotctl__live.is-on {
@@ -77,16 +77,16 @@
   white-space: nowrap;
 }
 .robotctl__btn:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 .robotctl__btn:disabled {
   opacity: 0.45;
   cursor: default;
 }
 .robotctl__btn--ok {
-  color: var(--accent-contrast);
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border-color: var(--green);
   align-self: flex-start;
 }
 
@@ -124,8 +124,8 @@
   align-items: center;
   gap: 0.2rem;
   font-size: 0.62rem;
-  color: var(--accent-contrast);
-  background: var(--accent);
+  color: var(--sel-ink);
+  background: var(--sel);
   border-radius: 10px;
   padding: 0.05rem 0.4rem;
 }
@@ -149,7 +149,7 @@
   cursor: pointer;
 }
 .robotctl__pool-pose:hover {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 .robotctl__list {
@@ -222,7 +222,7 @@
 }
 .robotctl__slider {
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--green);
 }
 .robotctl__ticks {
   position: absolute;

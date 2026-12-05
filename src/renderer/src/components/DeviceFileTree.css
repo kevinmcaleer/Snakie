@@ -204,9 +204,9 @@
 /* A folder (or the tree background = root) under a dragged row. */
 .tree-row.is-drop-target,
 .devicetree__tree.is-drop-target {
-  outline: 1.5px dashed var(--accent);
+  outline: 1.5px dashed var(--sel-ring);
   outline-offset: -1.5px;
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  background: color-mix(in srgb, var(--sel) 10%, transparent);
 }
 
 /* --- "the board is busy" hazard bar (#889) ---------------------------------
@@ -228,8 +228,8 @@
   height: 4px;
   background-image: repeating-linear-gradient(
     45deg,
-    var(--accent) 0,
-    var(--accent) 6px,
+    var(--warn) 0,
+    var(--warn) 6px,
     transparent 6px,
     transparent 12px
   );

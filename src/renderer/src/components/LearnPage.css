@@ -142,7 +142,7 @@
   text-align: left;
 }
 .lp__course { cursor: pointer; }
-.lp__course:hover { border-color: var(--accent); }
+.lp__course:hover { border-color: var(--fl-border-strong); }
 .lp__card-ic { font-size: var(--lp-fs-icon); line-height: 1; }
 .lp__card-title { font-size: var(--lp-fs-lg); font-weight: 700; }
 .lp__card-desc { margin: 0; color: var(--txt2); font-size: var(--lp-fs-body); line-height: 1.45; }

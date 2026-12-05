@@ -539,7 +539,7 @@
 }
 
 .snk-embed__tab.is-active {
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--sel-ring);
   font-weight: 600;
   color: var(--head);
 }
@@ -667,8 +667,8 @@
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--sel);
+  color: var(--sel-ink);
   font-family: var(--font-ui);
   font-size: 10px;
 }

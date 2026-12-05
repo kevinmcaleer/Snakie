@@ -59,7 +59,7 @@
 }
 
 .chat-settings__btn:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 .chat-settings__btn:disabled {
@@ -68,9 +68,9 @@
 }
 
 .chat-settings__btn--primary {
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border-color: var(--accent);
+  background: var(--green);
+  color: var(--fl-on-primary);
+  border-color: var(--green);
 }
 
 .chat-settings__switch {
@@ -99,7 +99,7 @@
   font-size: 1.1rem;
   letter-spacing: 0.12em;
   padding: 0.3rem 0.6rem;
-  color: var(--accent);
+  color: var(--greentext);
   background: var(--panel2);
   border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);

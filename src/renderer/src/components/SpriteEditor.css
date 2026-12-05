@@ -46,7 +46,7 @@
 .spred__file {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  color: var(--accent);
+  color: var(--greentext);
   border: var(--border-w) solid var(--shellbd);
   border-radius: 4px;
   padding: 0.1rem 0.35rem;
@@ -193,7 +193,7 @@
 .spred__use {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--accent);
+  color: var(--greentext);
   background: var(--card);
   border: var(--border-w) solid var(--shellbd);
   border-radius: 4px;
@@ -203,7 +203,7 @@
 
 .spred__use:hover,
 .spred__use:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--focus-ring);
   background: var(--panel);
 }
 
@@ -236,7 +236,7 @@
 }
 
 .spred__used-again:hover:not(:disabled) {
-  color: var(--accent);
+  color: var(--greentext);
   border-color: var(--shellbd);
 }
 

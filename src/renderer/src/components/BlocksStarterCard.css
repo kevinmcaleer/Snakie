@@ -47,7 +47,7 @@
 .blocks-starter-card__button {
   padding: 0.45rem 0.8rem;
   background: var(--accent-2);
-  color: var(--accent-contrast);
+  color: var(--sel-ink);
   border: var(--border-w) solid var(--accent-2);
   border-radius: var(--radius);
   box-shadow: var(--pixel-shadow);

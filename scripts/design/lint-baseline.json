@@ -1,7 +1,7 @@
 {
   "note": "Counts may only go down. See scripts/design/lint-design.mjs.",
   "totals": {
-    "colors": 884,
+    "colors": 883,
     "fontSizes": 929,
     "fontFamily": 36,
     "spacing": 2212,
@@ -9,7 +9,7 @@
   },
   "files": {
     "src/renderer/src/code-embed/EmbedApp.css": {
-      "colors": 11,
+      "colors": 10,
       "fontSizes": 3,
       "fontFamily": 0,
       "spacing": 37,

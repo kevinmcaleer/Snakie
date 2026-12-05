@@ -173,8 +173,8 @@
 }
 
 .problems__chip--on {
-  color: var(--accent-ink);
-  border-color: var(--accent);
+  color: var(--sel-ink);
+  border-color: var(--sel-ring);
 }
 
 .problems__chip:focus-visible {
@@ -196,15 +196,15 @@
   padding: 0 var(--d-btn-sm-pad-x);
   font-family: var(--font-ui);
   font-size: var(--d-btn-sm-font);
-  color: var(--accent-ink);
+  color: var(--txt2);
   background: transparent;
-  border: var(--border-w) solid var(--accent);
+  border: var(--border-w) solid var(--green);
   border-radius: var(--radius);
   white-space: nowrap;
 }
 
 .problems__fix-hint:hover {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
 }
 
 .problems__fix-hint:focus-visible {
@@ -221,14 +221,14 @@
   padding: 0 0.35rem;
   font-family: var(--font-ui);
   font-size: 0.7rem;
-  color: var(--accent-ink);
+  color: var(--txt2);
   background: transparent;
   border: var(--border-w) solid transparent;
   border-radius: var(--radius);
 }
 
 .problems__why:hover {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 .problems__why:focus-visible {
@@ -297,7 +297,7 @@
 }
 
 .problems__sev--info {
-  color: var(--accent);
+  color: var(--txt2);
 }
 
 .problems__sev--hint {

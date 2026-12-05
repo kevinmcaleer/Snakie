@@ -83,7 +83,7 @@
   border: 1px solid var(--shellbd);
   border-radius: 999px;
   background: var(--panel2);
-  color: var(--accent);
+  color: var(--warn);
   font-weight: 500;
   font-size: 0.68rem;
   letter-spacing: 0.02em;
@@ -126,14 +126,14 @@
 }
 
 .git__btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--green);
+  border-color: var(--green);
   color: #fff;
 }
 
 .git__btn--primary:hover:not(:disabled) {
   filter: brightness(1.08);
-  background: var(--accent);
+  background: var(--green);
 }
 
 .git__icon-btn {
@@ -165,7 +165,7 @@
 .git__link-btn {
   background: none;
   border: none;
-  color: var(--accent);
+  color: var(--greentext);
   font-size: var(--fs-sm);
   cursor: pointer;
   padding: 0;
@@ -286,9 +286,9 @@
      white on it. The quiet version -- muted ink on a sunken panel -- was
      unreadable on the light skin, where both tokens land close together. A
      bulk action wants to look deliberate anyway. */
-  background: var(--accent);
+  background: var(--green);
   color: #fff;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--green);
   border-radius: 999px;
   font-family: inherit;
   font-size: 0.68rem;
@@ -304,7 +304,7 @@
   /* Brighten rather than invert, so the contrast never drops on hover -- the
      bug this rule replaced. */
   filter: brightness(1.08);
-  background: var(--accent);
+  background: var(--focus-ring);
   color: #fff;
 }
 
@@ -452,7 +452,7 @@
 }
 
 .git__diff-line--hunk {
-  color: var(--accent);
+  color: var(--num);
 }
 
 .git__diff-line--meta {
@@ -492,9 +492,9 @@
   font-weight: 600;
   white-space: nowrap;
   padding: 0.22rem 0.5rem;
-  color: var(--accent-contrast);
-  background: var(--accent);
-  border: var(--border-w) solid var(--accent);
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border: var(--border-w) solid var(--green);
   border-radius: var(--radius);
   cursor: pointer;
 }

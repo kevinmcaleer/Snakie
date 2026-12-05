@@ -328,8 +328,8 @@
 /* Active node-voltage overlay toggle (#604) — accent so it's distinct from is-on. */
 .wc__zoom-btn.is-active {
   color: #fff;
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--bv-select);
+  background: var(--bv-select);
 }
 
 /* Voltage badge over a wire midpoint when the overlay is on (#604) — white with a
@@ -378,7 +378,7 @@
 /* Grab handles on the selected wire's ends (#…) — accent dots you drag to
    re-attach that end to another pin. */
 .wc__wire-handle {
-  fill: var(--accent);
+  fill: var(--bv-select);
   stroke: #fff;
   stroke-width: 1.6;
   cursor: grab;
@@ -391,19 +391,19 @@
    wire — grab it to move the route, click it to un-pin. */
 .wc__wire-pin {
   fill: var(--panel);
-  stroke: var(--accent);
+  stroke: var(--bv-select);
   stroke-width: 2.2;
   cursor: grab;
 }
 .wc__wire-pin:hover {
-  fill: var(--accent);
+  fill: var(--bv-select);
 }
 .wc__wire-pin:active {
   cursor: grabbing;
 }
 /* The same pins on an UNSELECTED wire: just enough to see the route was placed. */
 .wc__wire-stud {
-  fill: var(--accent);
+  fill: var(--bv-select);
   stroke: none;
 }
 

@@ -40,7 +40,7 @@
 .dmods__scanning {
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: var(--accent);
+  color: var(--txt2);
 }
 
 .dmods__rescan,
@@ -189,7 +189,7 @@
 
 .dmods__count {
   padding: 0 0.35rem;
-  color: var(--accent);
+  color: var(--txt2);
   border: 1px solid currentColor;
   border-radius: 999px;
   font-weight: 700;
@@ -205,7 +205,7 @@
    can be opened, updated or deleted. */
 .dmods__frozen {
   padding: 0 0.35rem;
-  color: var(--accent-ink);
+  color: var(--txt2);
   border: 1px solid currentColor;
   border-radius: 999px;
   font-weight: 700;
@@ -283,7 +283,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--txt2);
 }
 
 .dmods__member--const .dmods__kind,

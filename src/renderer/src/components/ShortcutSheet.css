@@ -124,7 +124,7 @@
   line-height: 1.4;
   text-align: center;
   white-space: nowrap;
-  color: var(--accent-ink);
+  color: var(--txt2);
   background: var(--shell);
   border: var(--border-w) solid var(--shellbd);
   border-bottom-width: 2px;

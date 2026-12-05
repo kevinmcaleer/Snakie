@@ -43,7 +43,7 @@
 }
 
 .syncind__btn--syncing {
-  color: var(--accent);
+  color: var(--txt2);
 }
 
 .syncind__btn--syncing svg {

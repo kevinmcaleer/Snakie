@@ -63,10 +63,10 @@
 /* A block is over the zone: the answer is one drop away, and it says so. */
 .block-doctor--over {
   border-style: solid;
-  border-color: var(--accent);
+  border-color: var(--sel-ring);
   background: var(--card);
   opacity: 1;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sel-ring) 35%, transparent);
 }
 
 .block-doctor--open {

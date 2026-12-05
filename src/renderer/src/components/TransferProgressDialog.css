@@ -52,7 +52,7 @@
 
 .transfer__bar-fill {
   height: 100%;
-  background: var(--accent);
+  background: var(--success);
   transition: width 120ms linear;
 }
 
@@ -116,7 +116,7 @@
 }
 
 .transfer__row--done .transfer__tick {
-  color: var(--accent);
+  color: var(--txt2);
 }
 
 .transfer__name {
@@ -163,14 +163,14 @@
 }
 
 .transfer__btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary);
 }
 
 .transfer__btn--primary:hover {
   filter: brightness(1.08);
-  background: var(--accent);
+  background: var(--green);
 }
 
 .transfer__btn:focus-visible {

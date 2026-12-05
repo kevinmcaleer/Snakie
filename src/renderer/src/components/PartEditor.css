@@ -135,7 +135,7 @@
 }
 
 .pe__libsel-path:hover {
-  color: var(--accent);
+  color: var(--greentext);
 }
 
 .pe__bar-actions {
@@ -322,7 +322,7 @@
    (#741). `--accent-ink` is the token that stays readable on BOTH the dark
    chrome and the parchment; plain `--accent` gold is not. */
 .pe__meshwarn {
-  color: var(--accent-ink);
+  color: var(--txt2);
   font-weight: 600;
 }
 
@@ -373,8 +373,8 @@
   cursor: pointer;
 }
 .pe__mounts-add:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--fl-border-strong);
+  color: var(--greentext);
 }
 .pe__mounts-add:disabled {
   opacity: 0.5;
@@ -412,7 +412,7 @@
   cursor: pointer;
 }
 .pe__mounts-menu-item:hover {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: color-mix(in srgb, var(--sel) 16%, transparent);
 }
 .pe__mounts-list {
   list-style: none;
@@ -455,7 +455,7 @@
 .pe__mounts-fp {
   font-family: var(--font-ui);
   font-size: 0.68rem;
-  color: var(--accent);
+  color: var(--txt2);
 }
 .pe__mounts-fp.is-empty {
   color: var(--danger-ink);
@@ -1103,7 +1103,7 @@
 .pe__lock.is-locked {
   /* Locked: a full-strength CLOSED padlock in the accent colour. */
   opacity: 1;
-  color: var(--accent);
+  color: var(--sel-ink);
 }
 
 .pe__layer-tools {
@@ -1694,7 +1694,7 @@
   color: var(--txt2);
 }
 .pe__flattype--io {
-  color: var(--accent);
+  color: var(--txt2);
 }
 .pe__flattype--pwr {
   color: #d0524a;
@@ -1748,7 +1748,7 @@
 }
 .pe__pin-col.is-sorted {
   opacity: 1;
-  color: var(--accent);
+  color: var(--sel-ink);
 }
 .pe__pin-col--name {
   flex: 1 1 auto;
@@ -1813,7 +1813,7 @@
   font-size: 0.72rem;
   color: var(--head);
   background: var(--panel2);
-  border: var(--border-w) solid var(--accent);
+  border: var(--border-w) solid var(--sel-ring);
   border-radius: var(--radius);
 }
 .pe__group-ungroup {
@@ -1935,7 +1935,7 @@
 /* Held on — hidden or locked. Accent, never a hardcoded gold, so it reads in
    both the dark and skeuomorph skins. */
 .pe__rowflag.is-on {
-  color: var(--accent);
+  color: var(--sel-ink);
   opacity: 1;
 }
 
@@ -1943,7 +1943,7 @@
    it's visibly different from a flag the row owns. */
 .pe__rowflag.is-inherited {
   opacity: 0.7;
-  outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline: 1px dashed color-mix(in srgb, var(--sel-ring) 55%, transparent);
   outline-offset: -1px;
 }
 
@@ -1998,7 +1998,7 @@
 }
 
 .pe__group-edit:hover {
-  color: var(--accent);
+  color: var(--greentext);
   opacity: 1;
   background: var(--card);
 }
@@ -2031,8 +2031,8 @@
 }
 
 .pe__flip:hover:not(:disabled) {
-  color: var(--accent);
-  border-color: var(--accent);
+  color: var(--greentext);
+  border-color: var(--fl-border-strong);
 }
 
 .pe__flip:disabled {
@@ -2087,8 +2087,8 @@
   font-family: var(--font-ui);
   font-size: 0.5rem;
   font-weight: 700;
-  color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--txt2);
+  border: 1px solid color-mix(in srgb, var(--sel-ring) 55%, transparent);
   border-radius: 3px;
 }
 
@@ -2232,7 +2232,7 @@
 /* Housed: the group IS a connector — solid, and in the accent so it reads as a
    state rather than another affordance. */
 .pe__group-plug.is-on {
-  color: var(--accent);
+  color: var(--sel-ink);
   opacity: 1;
 }
 
@@ -2366,16 +2366,16 @@
 .pe__rail-pin {
   font-family: var(--font-ui);
   font-size: 0.68rem;
-  color: var(--accent-ink);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  border: var(--border-w) solid color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--txt2);
+  background: color-mix(in srgb, var(--sel) 18%, transparent);
+  border: var(--border-w) solid color-mix(in srgb, var(--sel-ring) 45%, transparent);
   border-radius: var(--radius);
   padding: 0.1rem 0.3rem;
   cursor: pointer;
 }
 
 .pe__rail-pin:hover {
-  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  background: color-mix(in srgb, var(--sel) 32%, transparent);
 }
 
 .pe__rail-add {
@@ -2455,7 +2455,7 @@
 }
 
 .pe__drv-method--module {
-  color: var(--accent);
+  color: var(--txt2);
 }
 
 /* A module row's target is derived from the catalog, not typed. */

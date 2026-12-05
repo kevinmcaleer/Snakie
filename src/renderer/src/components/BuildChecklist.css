@@ -5,7 +5,7 @@
 .bcl {
   margin: 10px 14px 4px;
   border: 1px solid var(--shellbd);
-  border-left: 5px solid var(--accent);
+  border-left: 5px solid var(--sel-ring);
   border-radius: 12px;
   background: var(--panel);
   overflow: hidden;
@@ -86,7 +86,7 @@
 .bcl__row--done .bcl__tick {
   border-color: var(--success);
   background: var(--success);
-  color: var(--accent-contrast);
+  color: var(--sel-ink);
   font-weight: 700;
 }
 

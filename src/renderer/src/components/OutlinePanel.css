@@ -77,8 +77,8 @@
   border-radius: 4px;
   font-size: var(--fs-sm);
   font-weight: 700;
-  color: var(--accent-contrast);
-  background: var(--accent);
+  color: var(--sel-ink);
+  background: var(--sel);
 }
 
 .outline__glyph--class {

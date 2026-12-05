@@ -45,7 +45,7 @@
   font-family: var(--font-mono);
   font-size: 0.98rem;
   font-weight: 600;
-  color: var(--accent-ink);
+  color: var(--txt2);
 }
 
 .mpyv__lede {
@@ -72,7 +72,7 @@
 /* The honesty section. Marked by a rule down its leading edge rather than a
    different fill, so it reads as an aside in either skin. */
 .mpyv__card--absent {
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--warn);
 }
 
 .mpyv__h2 {

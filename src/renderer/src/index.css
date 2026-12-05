@@ -844,7 +844,7 @@ body {
 }
 
 .btn:hover {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 /* Hard "press" — element shifts down/right, shadow collapses. */
@@ -883,9 +883,9 @@ body {
 }
 
 .btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary);
 }
 
 .btn--danger {
@@ -900,8 +900,8 @@ body {
 
 .btn--ghost.is-active {
   background: var(--panel2);
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--sel-ring);
+  color: var(--sel-ink);
 }
 
 /* --- Segmented icon group: the "mini toolbar" (#865) ----------------------
@@ -1447,7 +1447,7 @@ body {
 
 .tree-row.is-selected {
   background: var(--panel2);
-  color: var(--accent);
+  color: var(--sel-ink);
 }
 
 .tree-row__glyph {
@@ -1829,19 +1829,19 @@ body {
   cursor: pointer;
 }
 .robotdock__btn:hover {
-  border-color: var(--accent-ink);
-  color: var(--accent-ink);
+  border-color: var(--txt2);
+  color: var(--txt2);
 }
 /* Highlight "New robot" when there's no project robot yet (the demo is a stand-in). */
 .robotdock__btn--cta {
-  color: var(--accent-contrast);
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border-color: var(--green);
   font-weight: 700;
 }
 .robotdock__btn--cta:hover {
-  color: var(--accent-contrast);
-  background: var(--accent);
+  color: var(--fl-on-primary);
+  background: var(--green);
   filter: brightness(1.08);
 }
 

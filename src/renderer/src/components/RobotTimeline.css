@@ -29,7 +29,7 @@
   white-space: nowrap;
 }
 .robottimeline__btn:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 .robottimeline__btn:disabled {
   opacity: 0.45;
@@ -37,8 +37,8 @@
 }
 .robottimeline__btn.is-on {
   color: #191a1d;
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 .robottimeline__btn--del:hover:not(:disabled) {
   border-color: #b4544e;
@@ -63,12 +63,12 @@
 .robottimeline__scrub {
   flex: 1 1 auto;
   min-width: 4rem;
-  accent-color: var(--accent);
+  accent-color: var(--green);
   cursor: pointer;
 }
 .robottimeline__time {
   flex: 0 0 auto;
-  color: var(--accent);
+  color: var(--txt2);
   font-variant-numeric: tabular-nums;
   min-width: 3.2rem;
   text-align: right;
@@ -112,7 +112,7 @@
   cursor: pointer;
 }
 .robottimeline__mirpair input {
-  accent-color: var(--accent);
+  accent-color: var(--green);
   cursor: pointer;
 }
 
@@ -131,7 +131,7 @@
   bottom: 0;
   width: 2px;
   margin-left: 6.5rem; /* line up with the track start (after the name column) */
-  background: var(--accent);
+  background: var(--sel);
   pointer-events: none;
   z-index: 3;
 }
@@ -228,7 +228,7 @@
   top: 0;
   bottom: 0;
   width: 2px;
-  background: var(--accent);
+  background: var(--sel);
   pointer-events: none;
   z-index: 2;
 }

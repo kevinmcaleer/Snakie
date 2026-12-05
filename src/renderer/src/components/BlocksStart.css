@@ -72,7 +72,7 @@
 /* The starter leads, so it wears the same green as Run. */
 .blocks-start__button--primary {
   background: var(--accent-2);
-  color: var(--accent-contrast);
+  color: var(--fl-on-primary);
   border-color: var(--accent-2);
 }
 

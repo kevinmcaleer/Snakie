@@ -58,7 +58,7 @@
 .bugpanel__input:focus,
 .bugpanel__textarea:focus {
   outline: 2px solid var(--focus-ring);
-  border-color: var(--accent);
+  border-color: var(--focus-ring);
 }
 
 .bugpanel__hint {

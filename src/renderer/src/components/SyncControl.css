@@ -24,7 +24,7 @@
 }
 
 /* The mesh-couldn't-load banner shares that row (it sits left of the cube at
-   right:216px), so shift it clear of the button — ONLY in the Build workspace,
+   right: 216px), so shift it clear of the button — ONLY in the Build workspace,
    since the compact mini viewer and the editor-mounted RobotView carry no Sync
    button and their narrower stages need the space. */
 .robotdock--full .robotview__notes {
@@ -57,7 +57,7 @@
 
 /* Out of sync — the amber accent says "look", not "broken". */
 .esync__button--due {
-  border-color: var(--accent);
+  border-color: var(--warn);
 }
 
 .esync__badge {
@@ -66,8 +66,8 @@
   font-size: 0.64rem;
   font-weight: 700;
   text-align: center;
-  color: var(--panel);
-  background: var(--accent);
+  color: var(--ongold);
+  background: var(--gold);
   border-radius: 999px;
 }
 
@@ -173,7 +173,7 @@
 }
 
 .esync__acts button:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 .esync__acts button:disabled {

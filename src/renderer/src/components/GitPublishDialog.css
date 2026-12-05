@@ -132,12 +132,12 @@
 }
 
 .gh-pub__radio:hover {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 .gh-pub__radio input {
   margin-top: 0.15rem;
-  accent-color: var(--accent);
+  accent-color: var(--green);
 }
 
 .gh-pub__radio > span {
@@ -176,7 +176,7 @@
 /* The secrets warning uses the accent token rather than a literal gold, so it
    stays readable on the parchment skin as well as the dark one. */
 .gh-pub__warn {
-  border-color: var(--accent);
+  border-color: var(--warn);
   background: var(--panel2);
   color: var(--head);
 }
@@ -209,7 +209,7 @@
 }
 
 .gh-pub__btn:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 .gh-pub__btn:disabled {
@@ -218,9 +218,9 @@
 }
 
 .gh-pub__btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary);
   font-weight: 600;
 }
 

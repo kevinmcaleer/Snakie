@@ -73,8 +73,8 @@
   font: 600 11px/1.6 var(--font-ui);
   padding: 0 8px;
   border-radius: 999px;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--txt2);
+  background: color-mix(in srgb, var(--sel) 14%, transparent);
 }
 
 .share__pills li.share__pill--off {

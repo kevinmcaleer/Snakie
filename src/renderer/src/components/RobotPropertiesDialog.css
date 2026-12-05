@@ -44,7 +44,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 700;
-  color: var(--accent-ink);
+  color: var(--txt2);
 }
 .robotprops__body {
   display: flex;
@@ -143,8 +143,8 @@
   text-align: left;
 }
 .robotprops__pick.is-arming {
-  border-color: var(--accent);
-  outline: 1px solid var(--accent);
+  border-color: var(--sel-ring);
+  outline: 1px solid var(--sel-ring);
   outline-offset: -2px;
 }
 .robotprops__pick-link {
@@ -198,9 +198,9 @@
   cursor: pointer;
 }
 .robotprops__chip.is-on {
-  color: var(--accent-contrast);
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
   font-weight: 700;
 }
 .robotprops__foot {
@@ -229,13 +229,13 @@
   color: var(--head);
 }
 .robotprops__btn--ok {
-  color: var(--accent-contrast);
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border-color: var(--green);
   font-weight: 700;
 }
 .robotprops__btn--ok:hover {
-  color: var(--accent-contrast);
+  color: var(--fl-on-primary);
   filter: brightness(1.08);
 }
 .robotprops__btn--danger {
@@ -292,7 +292,7 @@
 }
 .robotprops__poj-inc input {
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--green);
   cursor: pointer;
 }
 /* An excluded joint is dimmed — it won't be written to the pose. */
@@ -332,7 +332,7 @@
 }
 .robotprops__poj-slider {
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--green);
 }
 .robotprops__poj-valwrap {
   flex: 0 0 auto;
@@ -432,8 +432,8 @@
   font-size: 0.56rem;
   /* Dark ink on the gold fill (reads in both skins — the gold-ink label would be
      pale-on-gold in the dark skin). */
-  color: var(--accent-contrast);
-  background: var(--accent);
+  color: var(--fl-on-primary);
+  background: var(--green);
   border: none;
   border-radius: 4px;
   padding: 0.15rem 0.4rem;

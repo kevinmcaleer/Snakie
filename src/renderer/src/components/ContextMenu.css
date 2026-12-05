@@ -42,8 +42,8 @@
 
 .context-menu__item:hover:not(:disabled),
 .context-menu__item.is-active:not(:disabled) {
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--sel);
+  color: var(--sel-ink);
 }
 
 .context-menu__item:disabled,

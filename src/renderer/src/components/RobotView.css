@@ -103,7 +103,7 @@
   pointer-events: none;
 }
 .robotview__hud strong {
-  color: var(--accent-ink);
+  color: var(--txt2);
 }
 .robotview__hud-hint {
   color: var(--txt2);
@@ -174,8 +174,8 @@
   cursor: pointer;
 }
 .robotview__minihome:hover {
-  color: var(--accent-ink);
-  border-color: var(--accent-ink);
+  color: var(--txt2);
+  border-color: var(--txt2);
 }
 /* 3-D glasses toggle in the mini-viewer — right of Home (#521 / #623). */
 .robotview__miniglasses {
@@ -195,8 +195,8 @@
   cursor: pointer;
 }
 .robotview__miniglasses:hover {
-  color: var(--accent-ink);
-  border-color: var(--accent-ink);
+  color: var(--txt2);
+  border-color: var(--txt2);
 }
 .robotview__miniglasses.is-on {
   color: var(--sel-ink);
@@ -226,8 +226,8 @@
   cursor: pointer;
 }
 .robotview__minipose:hover {
-  color: var(--accent-ink);
-  border-color: var(--accent-ink);
+  color: var(--txt2);
+  border-color: var(--txt2);
 }
 /* The ViewCube's own canvas is appended here (2× — was 96px). */
 .robotview__viewcube {
@@ -396,7 +396,7 @@
   align-items: center;
   gap: 0.5rem;
   background: rgba(28, 32, 38, 0.88);
-  border-color: var(--accent);
+  border-color: var(--sel-ring);
   color: #e8ecf1;
   pointer-events: auto;
 }
@@ -404,8 +404,8 @@
   flex: none;
   padding: 0.22rem 0.5rem;
   border-radius: 5px;
-  border: 1px solid var(--accent);
-  background: var(--accent);
+  border: 1px solid var(--green);
+  background: var(--green);
   color: #1a1d22;
   font-family: var(--font-mono);
   font-size: 0.6rem;
@@ -457,7 +457,7 @@
 }
 .robotview__explode input[type='range'] {
   width: 90px;
-  accent-color: var(--accent);
+  accent-color: var(--green);
 }
 .robotview__explode-orbit {
   display: inline-flex;
@@ -536,7 +536,7 @@
 }
 .robotview__stereo-depth input[type='range'] {
   width: 78px;
-  accent-color: var(--accent);
+  accent-color: var(--green);
 }
 
 /* On a touch screen the Build workspace is a tool surface, not a page of text.

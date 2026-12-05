@@ -82,8 +82,8 @@
 }
 
 .blocks-split__held-button:hover {
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  border-color: var(--fl-border-strong);
+  color: var(--txt2);
 }
 
 /* Narrow layout (epic #903): one pane at a time with a tab pair, because two

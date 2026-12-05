@@ -44,7 +44,7 @@
 }
 .motiondock__tab.is-active {
   color: var(--head);
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--sel-ring);
   font-weight: 600;
 }
 .motiondock__badge {
@@ -52,7 +52,7 @@
   width: 0.32rem;
   height: 0.32rem;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--gold);
   margin-left: 0.28rem;
   vertical-align: middle;
 }
