@@ -1209,6 +1209,11 @@ body {
   text-overflow: ellipsis;
 }
 
+.conn-control > .btn {
+  /* Connect/Disconnect and the memory cog never shrink under the board name. */
+  flex-shrink: 0;
+}
+
 .conn-control__select:disabled {
   opacity: 0.6;
 }

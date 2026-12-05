@@ -36,10 +36,12 @@ export function VirtualBadge({
         onClick={() => setOpen(!open)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        title="You’re on the virtual board. Click for what it can do, or to use a real board."
+        // The board name can be cut short with … in a tight console bar, so the
+        // tooltip always says it in full.
+        title={`${withBoard ? `${label}. ` : ''}You’re on the virtual board. Click for what it can do, or to use a real board.`}
       >
         <VirtualIcon />
-        <span>{label}</span>
+        <span className="vbadge__label">{label}</span>
         {withBoard && (
           <span className="vbadge__caret" aria-hidden="true">
             ▾
