@@ -100,6 +100,44 @@ export function onboardLedToken(): string | null {
 }
 
 /**
+ * THE ONBOARD LED AS A PIN CHOICE.
+ * ---------------------------------------------------------------------------
+ *
+ * `toggle LED on [GP15 ▾]` is the blink lesson's block, and on its own it needs
+ * an LED wired to GP15 before anything happens. Every board in the room already
+ * has an LED on it, so the LED blocks offer it at the top of their menu.
+ *
+ * NOT A GPIO NUMBER, because on a Pico W or Pico 2 W there isn't one: the LED
+ * hangs off the wireless chip and MicroPython reaches it as `Pin("LED")`. On a
+ * plain Pico it is 25. The field holds this marker and the generator asks the
+ * board for the real token when it writes the line, so the same saved program
+ * is right on both.
+ *
+ * Hyphenated on purpose: a pin field can also hold a learner's NAME for a pin,
+ * and names are Python identifiers, so this can never collide with one.
+ */
+export const ONBOARD_LED = 'onboard-led'
+
+/** Does this pin-field value mean the board's own LED? */
+export function isOnboardLed(value: string | null | undefined): boolean {
+  return String(value ?? '').trim() === ONBOARD_LED
+}
+
+/**
+ * The onboard LED's token for generated code, with a fallback.
+ *
+ * `"LED"` when the board declares none: MicroPython's rp2, ESP32 and most other
+ * ports name the onboard LED that way, and a guess that usually works beats a
+ * block that writes nothing.
+ */
+export function onboardLedPin(): string {
+  return onboardLed ?? '"LED"'
+}
+
+/** The menu entry, first in the LED blocks' pin dropdowns. */
+export const ONBOARD_LED_OPTION: [string, string] = ['Onboard LED', ONBOARD_LED]
+
+/**
  * NAMED PINS.
  * ---------------------------------------------------------------------------
  *
@@ -288,7 +326,7 @@ export function resolvePinGpio(value: string, declared: readonly PinAlias[] = al
 
 /** Is this field value a NAME rather than a GPIO number? */
 export function isPinName(value: string): boolean {
-  return !/^\d+$/.test(value.trim())
+  return !/^\d+$/.test(value.trim()) && !isOnboardLed(value)
 }
 
 /**
@@ -300,7 +338,7 @@ export function isPinName(value: string): boolean {
  * declaration means we don't know, and "we don't know" must not read as "this
  * pin can't".
  */
-export function pinOptionsFor(capability?: string): [string, string][] {
+export function pinOptionsFor(capability?: string, onboardLed = false): [string, string][] {
   const pins = current.filter((p) => !capability || capable(p, capability))
   const usable = pins.length > 0 ? pins : current
   // NAMED PINS FIRST, and filtered by the same rule: a name standing for GP15
@@ -317,7 +355,14 @@ export function pinOptionsFor(capability?: string): [string, string][] {
       return !pin || !capability || capable(pin, capability)
     })
     .map((a) => [`${a.name} (${pinLabel(a.gpio)})`, a.name])
-  return [...named, ...usable.map((p): [string, string] => [p.label, String(p.gpio)])]
+  // THE BOARD'S OWN LED FIRST, on the blocks that light an LED: it is the one
+  // that works with no wiring at all, which is what a first blink needs.
+  const onboard: [string, string][] = onboardLed ? [ONBOARD_LED_OPTION] : []
+  return [
+    ...onboard,
+    ...named,
+    ...usable.map((p): [string, string] => [p.label, String(p.gpio)])
+  ]
 }
 
 /** Does `pin` claim `capability` — or claim nothing at all, which is not a no? */
@@ -335,6 +380,7 @@ function capable(pin: BlockPin, capability: string): boolean {
  */
 export function pinLabel(gpio: string | number, declared: readonly PinAlias[] = aliases): string {
   const raw = String(gpio)
+  if (isOnboardLed(raw)) return 'the onboard LED'
   if (isPinName(raw)) {
     const match = declared.find((a) => a.name === raw.trim())
     return match ? `${match.name} (${pinLabel(match.gpio, [])})` : raw
@@ -384,6 +430,8 @@ export function circuitPythonPin(
   // name cannot survive into the generated line the way it does on the
   // MicroPython side. It resolves here rather than further up so every
   // CircuitPython emitter gets it from one place.
+  // The onboard LED is `board.LED` on every CircuitPython board that has one.
+  if (isOnboardLed(String(gpio))) return 'board.LED'
   const n = resolvePinGpio(String(gpio), declared) ?? Number(gpio)
   const pin = boardPins().find((p) => p.gpio === n)
   return `board.${pin?.label ?? `GP${n}`}`

@@ -39,7 +39,7 @@ lessons:
               type: snakie_led_toggle
               id: l1-toggle
               fields:
-                PIN: '15'
+                PIN: onboard-led
               next:
                 block:
                   type: snakie_wait_ms

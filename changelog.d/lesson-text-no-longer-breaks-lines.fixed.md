@@ -1,0 +1,1 @@
+- **Lesson text no longer breaks lines mid-sentence.** The lesson panel and course builder preview render markdown with `breaks: false`, so hard-wrapped lesson files flow as paragraphs. Part help keeps single-newline breaks (new `breaks` prop on `Markdown`, default on).

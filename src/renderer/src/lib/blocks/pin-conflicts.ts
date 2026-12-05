@@ -4,6 +4,7 @@ import {
   isInputDirection,
   pinAliasesIn,
   pinLabel,
+  isOnboardLed,
   resolvePinGpio,
   setPinAliases,
   type PinDirection
@@ -172,6 +173,10 @@ export function collectPinClaims(workspace: Blockly.Workspace): PinClaim[] {
     if (!spec) continue
     const pin = block.getFieldValue(spec.field)
     if (pin === null || pin === undefined) continue
+    // The board's own LED is not a header pin: nothing can be wired to it, so
+    // nothing can clash with it, and "this board has no …" would be wrong on
+    // the Pico W, where it has no GPIO number at all.
+    if (isOnboardLed(String(pin))) continue
     const named = declared.find((a) => a.name === String(pin).trim())
     claims.push({
       blockId: block.id,

@@ -159,7 +159,7 @@ function PupilPreview(): JSX.Element {
                 </div>
               ) : null
             }
-            return <Markdown key={i} source={seg.text} className="cbp-prev__md" actions="remote" />
+            return <Markdown key={i} source={seg.text} className="cbp-prev__md" actions="remote" breaks={false} />
           })}
           {!segments.length && !(at === 0 && lesson.code?.trim()) && (
             <p className="cb-hint">Nothing on this step yet. What you write in the middle shows here.</p>

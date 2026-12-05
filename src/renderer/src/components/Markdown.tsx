@@ -42,7 +42,8 @@ export function Markdown({
   source,
   className,
   onCodeAction,
-  actions
+  actions,
+  breaks = true
 }: {
   source: string
   className?: string
@@ -55,10 +56,17 @@ export function Markdown({
    * stripped like any other unknown address (part help, community parts).
    */
   actions?: ActionTrust
+  /**
+   * Whether a single newline is a line break. On by default, for part help
+   * typed in a text box where Enter means a new line. Lessons turn it off:
+   * their files are hard-wrapped prose, and a break at every wrap put
+   * "makes something / happen" on two lines in the lesson panel.
+   */
+  breaks?: boolean
 }): JSX.Element {
   const withActions = !!onCodeAction
   const html = useMemo(() => {
-    const raw = marked.parse(source ?? '', { async: false, gfm: true, breaks: true }) as string
+    const raw = marked.parse(source ?? '', { async: false, gfm: true, breaks }) as string
     let clean = DOMPurify.sanitize(
       raw,
       actions ? { ADD_ATTR: ['target', 'rel'], ALLOWED_URI_REGEXP: ACTION_URI_OK } : { ADD_ATTR: ['target', 'rel'] }
@@ -73,7 +81,7 @@ export function Markdown({
     return clean
       .replace(/<pre>/g, `<div class="md-code${withActions ? ' md-code--acts' : ''}">${COPY_BUTTON}<pre>`)
       .replace(/<\/pre>/g, `</pre>${withActions ? CODE_ACTIONS : ''}</div>`)
-  }, [source, withActions, actions])
+  }, [source, withActions, actions, breaks])
 
   const onClick = (e: React.MouseEvent<HTMLDivElement>): void => {
     const el = e.target as HTMLElement
