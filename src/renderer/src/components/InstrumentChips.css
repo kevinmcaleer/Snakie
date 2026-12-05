@@ -37,11 +37,32 @@
   min-width: 96px;
   margin-left: auto;
 }
+/* With no chips yet, the row is just "+ Instruments": keep it whole rather than
+   squeezing it under its neighbours. */
+.region--shell > .panel-header .shell-actions > .ichips:has(> .ichip--add:only-child) {
+  min-width: max-content;
+}
 /* One row: the chips scroll sideways before the bar wraps to a second line. */
 .wsheet .region--shell > .panel-header .shell-actions {
   flex-wrap: nowrap;
 }
-/* Only the chips give way when the bar is tight, so Console, the board picker
+/* The board picker's parts sit straight in the bar's row, so when the bar is
+   tight the board name gives way (it ends in …) and nothing can slide under
+   Disconnect: flex items never overlap, a box narrower than its content can. */
+.wsheet .region--shell > .panel-header .shell-actions .conn-control {
+  display: contents;
+}
+/* On a very tight bar "+ Instruments" becomes just "+" (it keeps its tooltip
+   and label for screen readers) before anything runs off the end. */
+.wsheet .region--shell > .panel-header {
+  container: conbar / inline-size;
+}
+@container conbar (max-width: 660px) {
+  .shell-actions > .ichips > .ichip--add > .ichip__name {
+    display: none;
+  }
+}
+/* Only the chips and the board name give way when the bar is tight, so Console
    and Disconnect never squash into each other. */
 .wsheet .region--shell > .panel-header .shell-actions > .shell-toggle,
 .wsheet .region--shell > .panel-header .shell-actions > .conn-control,

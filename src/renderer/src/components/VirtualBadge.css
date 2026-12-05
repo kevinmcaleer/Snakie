@@ -48,6 +48,20 @@
 .vbadge__caret {
   opacity: 0.7;
   font-size: 10px;
+  flex: none;
+}
+/* In the console bar the board name gives way first: it ends in … (the full
+   name is in the tooltip) so Disconnect and the instrument chips keep their
+   room on a narrow window, like a Raspberry Pi's. */
+.conn-control > .vbadge {
+  flex: 0 1 auto;
+  /* Icon and ▾ always show, so it still reads as the board button. */
+  min-width: 58px;
+}
+.conn-control > .vbadge > .vbadge__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .vpop {

@@ -1,0 +1,1 @@
+- **Console bar: the board name shortens with … so Disconnect and the instrument chips never overlap on narrow windows.** 
