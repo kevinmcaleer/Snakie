@@ -18,6 +18,8 @@ import {
   shouldRevealConsole,
   type ConsoleTextDetail
 } from '../lib/console-reveal'
+import { lessonBackTipSeen, markLessonBackTipSeen } from '../lib/lesson-back-tip'
+import { liveWarningVisible } from './instrument-host'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import { isPlotPrint } from './Plotter.parse'
 import {
@@ -182,7 +184,7 @@ import { isSheetFolded, nextSheetSnap, sheetBarPx, sheetSnaps } from './sheet-sn
 import { openCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 import { LessonSeeder } from './LessonSeeder'
 import { readSidePanelPx, SoloPanelResizer, writeSidePanelPx } from './side-panel-width'
-import { LessonSheetNav, LessonView } from './LessonView'
+import { LessonSheetNav, LessonStepLabel, LessonView } from './LessonView'
 import { useTutorials } from '../store/tutorials'
 import { useCourseBuilder } from '../store/course-builder'
 import { CoursePreviewBanner } from './CoursePreviewBanner'
@@ -508,6 +510,15 @@ export function AppShell(): JSX.Element {
   const compactRef = useRef(compact)
   compactRef.current = compact
   const [sheetTab, setSheetTab] = useState<SheetTab>('console')
+  const sheetTabRef = useRef(sheetTab)
+  sheetTabRef.current = sheetTab
+  // The one-time tip at Back to lesson, after Run first moves the sheet from
+  // the lesson to the console (lib/lesson-back-tip.ts).
+  const [lessonBackTip, setLessonBackTip] = useState(false)
+  const doneLessonBackTip = useCallback((): void => {
+    setLessonBackTip(false)
+    markLessonBackTipSeen()
+  }, [])
   // The quiet first minute (#1361): on a brand-new user's phone the floating
   // board would sit over the starter code, so it waits for their first Run —
   // and then appears just as the LED starts blinking.
@@ -621,11 +632,15 @@ export function AppShell(): JSX.Element {
       const snaps = sheetSnaps(col, sheetBarPx())
       const [, sheet = 0] = group.getLayout()
       const folded = shell.isCollapsed() || isSheetFolded(sheet, snaps, col)
+      // Small screens: a lesson open in the sheet hides the console, so Run
+      // shows the output even though the sheet is already up (Kev, 2026-12-05).
+      const onLessonTab = compactRef.current && sheetTabRef.current === 'lesson'
       if (
         !shouldRevealConsole({
           ranThisSession: hasRunThisSession(),
           revealedThisRun: revealedRef.current,
-          sheetFolded: folded
+          sheetFolded: folded,
+          onLessonTab
         })
       )
         return
@@ -636,6 +651,11 @@ export function AppShell(): JSX.Element {
       // instruments opens on them, one that prints opens on the console.
       const forInstruments = !!(e as CustomEvent<ConsoleTextDetail>).detail?.instruments
       if (compactRef.current) setSheetTab(forInstruments ? 'instruments' : 'console')
+      // Leaving the lesson for the output: the bar's Back to lesson is the way
+      // back, and the first time a tip points at it.
+      if (onLessonTab && !lessonBackTipSeen()) setLessonBackTip(true)
+      // Already up on the lesson: keep the height they chose.
+      if (!folded) return
       openPanel(shellRef)
       const target = Math.min(
         Math.max(openTo.current ?? snaps[1], snaps[1]),
@@ -2632,6 +2652,26 @@ export function AppShell(): JSX.Element {
                         ai={!aiHidden(aiAccess)}
                         lesson={lessonOpen ? <LessonView variant="sheet" /> : undefined}
                         lessonNav={lessonOpen ? <LessonSheetNav /> : undefined}
+                        lessonStep={lessonOpen ? <LessonStepLabel /> : undefined}
+                        backTip={lessonBackTip}
+                        onBackTipDone={doneLessonBackTip}
+                        liveWarning={
+                          liveWarningVisible(
+                            instrumentsLive,
+                            deviceStatus.state === 'connected',
+                            openInstruments.length
+                          ) ? (
+                            <span
+                              className="csheet__live"
+                              title="The instrument live poll enters the REPL and interrupts a running program every ~0.8s"
+                            >
+                              Live polling is interrupting the board
+                              <button type="button" onClick={stopInstrumentsLive}>
+                                Stop
+                              </button>
+                            </span>
+                          ) : undefined
+                        }
                         onTab={(tab) => {
                           if (tab === 'ai') {
                             showAiTab()

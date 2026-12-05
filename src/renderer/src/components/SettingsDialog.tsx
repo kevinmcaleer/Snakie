@@ -25,6 +25,9 @@ import {
   useProjectLanguage
 } from '../lib/blocks/use-blocks-language'
 import { classLink, ROLES, ROLE_TEXT, setRole, useRole } from '../lib/role'
+import { useStatusRelay } from '../lib/status-relay'
+import { updateButtonView } from './updateButton'
+import { applyUpdateKeepingWork } from '../lib/unsaved-work'
 import './SettingsDialog.css'
 
 /**
@@ -125,6 +128,7 @@ export function SettingsDialog({
       >
         <header className="settings-dialog__head">
           <h2 className="settings-dialog__title">Settings</h2>
+          <AboutSnakie />
           <button
             type="button"
             className="settings-dialog__close"
@@ -703,5 +707,42 @@ function StatusHistorySettings(): JSX.Element {
         Clear history now
       </button>
     </section>
+  )
+}
+
+/**
+ * The app version and updates (Kev, 2026-12-05). On small screens there is no
+ * status bar, so this is where you see which Snakie you have, check for a new
+ * one, and install one that is ready (the gear carries a dot until then).
+ */
+function AboutSnakie(): JSX.Element | null {
+  const { version, update } = useStatusRelay()
+  const view = updateButtonView(update, version)
+  if (!view.label) return null
+  const act = (): void => {
+    if (view.action === 'download') void window.api.updates.download()
+    else if (view.action === 'quitAndInstall')
+      void applyUpdateKeepingWork(() => window.api.updates.quitAndInstall())
+    else void window.api.updates.check()
+  }
+  return (
+    <span className="settings-about">
+      {view.isUpdate ? (
+        view.clickable ? (
+          <button type="button" className="btn btn--primary btn--sm" title={view.title} onClick={act}>
+            {view.label}
+          </button>
+        ) : (
+          <span title={view.title}>{view.label}</span>
+        )
+      ) : (
+        <>
+          Snakie {view.label}
+          <button type="button" className="settings-about__check" onClick={act}>
+            Check for updates
+          </button>
+        </>
+      )}
+    </span>
   )
 }

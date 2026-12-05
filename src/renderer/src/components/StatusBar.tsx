@@ -51,6 +51,12 @@ import {
 import { pushSimDialect, setSimDialect, useSimDialect } from '../store/sim-dialect'
 import { SESSION } from '../lib/first-minute'
 import { useFirstMinute } from '../hooks/useFirstMinute'
+import { BoardMenu } from './BoardMenu'
+import {
+  BOARD_MENU_EVENT,
+  publishStatus,
+  type BoardMenuDetail
+} from '../lib/status-relay'
 import './StatusBar.css'
 import './VirtualBadge.css'
 
@@ -474,6 +480,34 @@ export function StatusBar({
     void window.api.updates.check()
   }
 
+  // Small screens have no status bar (Kev, 2026-12-05): the side bar and
+  // Settings show what it found (lib/status-relay.ts)…
+  const firmwareDot = !!fwUpdate && !fwDismissed
+  useEffect(() => {
+    publishStatus({ version, update, firmwareUpdate: firmwareDot })
+  }, [version, update, firmwareDot])
+  // …and the side bar's Board button opens the Board menu, which this bar
+  // renders because it owns the board status, the switcher and the flasher.
+  const [boardMenu, setBoardMenu] = useState<BoardMenuDetail['rect'] | null>(null)
+  useEffect(() => {
+    const onOpen = (e: Event): void => {
+      const rect = (e as CustomEvent<BoardMenuDetail>).detail?.rect
+      setBoardMenu((open) => (open || !rect ? null : rect))
+    }
+    window.addEventListener(BOARD_MENU_EVENT, onOpen)
+    return () => window.removeEventListener(BOARD_MENU_EVENT, onOpen)
+  }, [])
+  const closeBoardMenu = useCallback(() => setBoardMenu(null), [])
+  // Plugin messages show briefly as a toast above the sheet on small screens
+  // (CSS hides the toast on wide ones, where the bar shows them).
+  const [toast, setToast] = useState<string | null>(null)
+  useEffect(() => {
+    if (!pluginMsg?.text) return
+    setToast(pluginMsg.text)
+    const id = window.setTimeout(() => setToast(null), 6000)
+    return () => window.clearTimeout(id)
+  }, [pluginMsg])
+
   return (
     <footer className="statusbar" role="contentinfo" aria-label="Status bar">
       <div className="statusbar__group statusbar__group--left">
@@ -744,6 +778,43 @@ export function StatusBar({
         />
       )}
       {historyFull && <StatusHistoryView onClose={() => setHistoryFull(false)} />}
+
+      {boardMenu && (
+        <BoardMenu
+          anchor={boardMenu}
+          onClose={closeBoardMenu}
+          state={simulated ? 'sim' : connected ? 'connected' : 'disconnected'}
+          label={connLabel}
+          simulated={simulated}
+          connected={connected}
+          rows={runtimeRows.map((row) => ({
+            key: row.key,
+            label: row.label,
+            checked: row.checked,
+            onSelect: () => runSwitcherAction(row.action)
+          }))}
+          firmwareNote={
+            fwUpdate && !fwDismissed ? (
+              <>
+                {FIRMWARE_RUNTIME_LABEL[fwUpdate.runtime]}{' '}
+                <strong>{displayVersion(fwUpdate.runtime, fwUpdate.latest)}</strong> is available
+                (the board runs {displayVersion(fwUpdate.runtime, fwUpdate.current)}).
+              </>
+            ) : undefined
+          }
+          sync={<SyncIndicator />}
+          onFlash={() => {
+            setFlasherOpen(true)
+            setFwDismissed(true)
+          }}
+          flashLabel="Flash firmware"
+        />
+      )}
+      {toast && (
+        <div className="statusbar__toast" role="status">
+          {toast}
+        </div>
+      )}
 
       {flasherOpen && (
         <FirmwareFlasher

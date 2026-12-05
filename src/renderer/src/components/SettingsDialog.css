@@ -298,3 +298,28 @@
 .settings-role__copy:hover {
   text-decoration: underline;
 }
+
+/* Which Snakie this is, and updates, beside the title (Kev, 2026-12-05): on
+   small screens there is no status bar to do it. */
+.settings-about {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--txt2);
+}
+.settings-about__check {
+  min-height: 32px;
+  padding: 0 8px;
+  font: 600 var(--fs-sm) var(--font-ui);
+  color: var(--greentext);
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.settings-about__check:hover {
+  background: var(--sel);
+}

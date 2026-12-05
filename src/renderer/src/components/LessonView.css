@@ -560,12 +560,36 @@
 }
 
 /* ── Bottom sheet (small screens) ────────────────────────────────────────── */
+/* One slim header (Kev, 2026-12-05): the course menu, a thin progress line
+   and the step title. The step count and Back / Next are in the sheet's bar,
+   so the lesson's own "Lesson 1 ·" and "Step 2 of 3" lines step aside. */
 .lsn--sheet .lsn__foot,
-.lsn--sheet .lsn__title {
+.lsn--sheet .lsn__lesson,
+.lsn--sheet .lsn__stepno {
   display: none;
 }
+.lsn--sheet .lsn__head {
+  padding: 4px 10px 0 8px;
+  border-bottom: none;
+}
+.lsn--sheet .lsn__menu {
+  padding: 4px 8px;
+}
 .lsn--sheet .lsn__titlebox {
-  padding: 10px 16px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 16px 4px;
+}
+.lsn--sheet .lsn__prog {
+  order: -1;
+}
+.lsn--sheet .lsn__seg {
+  height: 4px;
+}
+.lsn--sheet .lsn__title {
+  font-size: var(--fs-xl);
+  margin: 0;
 }
 .lsn--sheet .lsn__body {
   padding: 4px 16px 16px;

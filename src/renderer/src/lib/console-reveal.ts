@@ -112,6 +112,11 @@ export function shouldRevealConsole(opts: {
   ranThisSession: boolean
   revealedThisRun: boolean
   sheetFolded: boolean
+  /** Small screens: the sheet is up on the Lesson tab, so the console it would
+   *  print into is hidden behind the lesson. Run shows it too (Kev, 2026-12-05). */
+  onLessonTab?: boolean
 }): boolean {
-  return opts.ranThisSession && !opts.revealedThisRun && opts.sheetFolded
+  return (
+    opts.ranThisSession && !opts.revealedThisRun && (opts.sheetFolded || !!opts.onLessonTab)
+  )
 }

@@ -455,3 +455,41 @@ button.statusbar__runtime.is-mismatch {
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
+
+/* Small screens (compact and phone): no status bar (Kev, 2026-12-05). Every
+ * row counts there and most of the bar repeats what is on screen already. The
+ * bar stays mounted, so its dialogs, checks and the Board menu keep working:
+ * only its row folds away. Board status, the Python switcher and Flash
+ * firmware are in the side bar's Board menu; the version and updates are in
+ * Settings; the live-poll warning rides in the sheet's bar; plugin messages
+ * show as a toast. */
+:root .shell:not([data-size='wide']) > .statusbar {
+  height: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+:root .shell:not([data-size='wide']) > .statusbar > .statusbar__group,
+:root .shell:not([data-size='wide']) > .statusbar > .statusbar__spacer {
+  display: none;
+}
+
+.statusbar__toast {
+  display: none;
+}
+:root .shell:not([data-size='wide']) .statusbar__toast {
+  display: block;
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  z-index: 65;
+  transform: translateX(-50%);
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: var(--head);
+  color: var(--panel);
+  font: 600 var(--fs-md) / 1.4 var(--font-ui);
+  box-shadow: var(--fl-float-shadow);
+}

@@ -1,4 +1,12 @@
-import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type RefObject
+} from 'react'
+import { createPortal } from 'react-dom'
 import { SHEET_DRAG_SLOP, sheetBarPx, sheetRestAt, sheetSizeAt, sheetSnaps } from './sheet-snap'
 import { VirtualBadgeWhenVirtual } from './VirtualBadge'
 import { CONSOLE_POPOUT_EVENT } from './ShellPanel'
@@ -37,6 +45,10 @@ export function CompactSheet({
   lesson,
   lessonNav,
   chips,
+  lessonStep,
+  backTip = false,
+  onBackTipDone,
+  liveWarning,
   ai = false
 }: {
   tab: SheetTab
@@ -57,7 +69,21 @@ export function CompactSheet({
   chips?: ReactNode
   /** Whether the Ask AI tab is there (AI isn't hidden). */
   ai?: boolean
+  /** Where the open lesson is ("Step 2 of 3"), for the Back to lesson button
+   *  the bar shows on every other tab. */
+  lessonStep?: ReactNode
+  /** Show the one-time tip pointing at Back to lesson (Run just moved the
+   *  sheet from the lesson to the console). */
+  backTip?: boolean
+  /** The tip was answered: Got it, Back to lesson, or the Lesson tab. */
+  onBackTipDone?: () => void
+  /** The instrument live-poll warning, when it is on (the status bar's job on
+   *  wide screens). */
+  liveWarning?: ReactNode
 }): JSX.Element {
+  const backRef = useRef<HTMLButtonElement>(null)
+  const lessonTabRef = useRef<HTMLButtonElement>(null)
+  const showBack = !!lesson && tab !== 'lesson'
   // Dragging the bar. The press may land on a tab: it only becomes a drag once
   // the finger has moved, and then the click that follows is swallowed, so a
   // tab is never switched by the end of a drag.
@@ -77,7 +103,7 @@ export function CompactSheet({
     const col = bar.closest('.shell__vgroup')?.getBoundingClientRect()
     if (!col) return
     // Taps on the lesson's Back / Next are buttons, not a drag of the sheet.
-    if ((e.target as HTMLElement).closest?.('.lsn-nav button')) return
+    if ((e.target as HTMLElement).closest?.('.lsn-nav button, .csheet__back')) return
     drag.current = {
       id: e.pointerId,
       y0: e.clientY,
@@ -144,11 +170,15 @@ export function CompactSheet({
           ).map((t) => (
             <button
               key={t.id}
+              ref={t.id === 'lesson' ? lessonTabRef : undefined}
               type="button"
               role="tab"
               aria-selected={tab === t.id}
-              className={`csheet__tab${tab === t.id ? ' is-active' : ''}`}
-              onClick={() => onTab(t.id)}
+              className={`csheet__tab${tab === t.id ? ' is-active' : ''}${t.id === 'lesson' ? ' csheet__tab--lesson' : ''}`}
+              onClick={() => {
+                if (t.id === 'lesson') onBackTipDone?.()
+                onTab(t.id)
+              }}
             >
               {t.id === 'ai' && (
                 <span className="csheet__spark" aria-hidden="true">
@@ -162,7 +192,33 @@ export function CompactSheet({
           {tab !== 'lesson' && tab !== 'ai' && chips}
         </div>
         {/* Always in view on a phone while on the virtual board (#1398). */}
+        {tab !== 'lesson' && liveWarning}
         {tab !== 'lesson' && tab !== 'ai' && <VirtualBadgeWhenVirtual />}
+        {showBack && (
+          <button
+            ref={backRef}
+            type="button"
+            className="csheet__back"
+            onClick={() => {
+              onBackTipDone?.()
+              onTab('lesson')
+            }}
+            title="Back to the lesson"
+          >
+            <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M10 3 5 8l5 5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Back to lesson
+            {lessonStep && <span className="csheet__back-step">{lessonStep}</span>}
+          </button>
+        )}
         {tab === 'ai' && <AiBarSlot />}
         {tab === 'console' && (
           <button
@@ -186,6 +242,7 @@ export function CompactSheet({
         )}
         {tab === 'lesson' && lesson ? lessonNav : null}
       </div>
+      {showBack && backTip && <BackTip anchors={[backRef, lessonTabRef]} onDone={() => onBackTipDone?.()} />}
       {tab !== 'console' && tab !== 'ai' && (
         <div
           className={`csheet__pane${tab === 'lesson' ? ' csheet__pane--lesson' : ''}${tab === 'instruments' ? ' csheet__pane--instruments' : ''}`}
@@ -195,5 +252,74 @@ export function CompactSheet({
         </div>
       )}
     </>
+  )
+}
+
+/** The one-time tip above Back to lesson: after the first Run moves the sheet
+ *  from the lesson to the console, it says where the lesson went. Fixed to the
+ *  window (the sheet's panel clips), placed from the button's own box. */
+function BackTip({
+  anchors,
+  onDone
+}: {
+  /** The first one that is on screen: Back to lesson, or on a phone (where
+   *  that button steps aside for the tabs) the Lesson tab. */
+  anchors: RefObject<HTMLButtonElement>[]
+  onDone: () => void
+}): JSX.Element | null {
+  const tipRef = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ left: number; top: number; arrow: number } | null>(null)
+  const [onTab, setOnTab] = useState(false)
+  useLayoutEffect(() => {
+    const place = (): void => {
+      const boxes = anchors.map((r) => r.current?.getBoundingClientRect())
+      const i = boxes.findIndex((b) => !!b && b.width > 0)
+      const a = boxes[i]
+      setOnTab(i > 0)
+      const t = tipRef.current
+      if (!a || !t || a.width === 0) {
+        setPos(null)
+        return
+      }
+      const w = t.offsetWidth
+      const h = t.offsetHeight
+      const mid = a.left + a.width / 2
+      const left = Math.max(12, Math.min(window.innerWidth - w - 12, mid - w + 46))
+      // The arrow sits under the anchor's middle, wherever the tip had to go.
+      const next = { left, top: a.top - h - 12, arrow: Math.max(12, left + w - mid - 6) }
+      setPos((p) =>
+        p && p.left === next.left && p.top === next.top && p.arrow === next.arrow ? p : next
+      )
+    }
+    place()
+    window.addEventListener('resize', place)
+    const id = window.setInterval(place, 400)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.clearInterval(id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are stable
+  }, [])
+  return createPortal(
+    <div
+      ref={tipRef}
+      className="csheet-tip"
+      role="status"
+      style={
+        pos
+          ? { left: pos.left, top: pos.top }
+          : { left: -9999, top: 0 }
+      }
+    >
+      <span className="csheet-tip__arrow" style={{ right: pos?.arrow ?? 40 }} aria-hidden="true" />
+      <span className="csheet-tip__title">Your output is here</span>
+      Your lesson is still open. Press <b>{onTab ? 'Lesson' : 'Back to lesson'}</b> to carry on.
+      <div className="csheet-tip__row">
+        <button type="button" className="csheet-tip__ok" onClick={onDone}>
+          Got it
+        </button>
+      </div>
+    </div>,
+    document.body
   )
 }
