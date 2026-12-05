@@ -524,6 +524,8 @@ export function partToYaml(part: PartDefinition): string {
     partNumber: part.partNumber,
     properties: part.properties,
     version: part.version,
+    aliases: part.aliases,
+    worksWith: part.worksWith,
     mcu: part.mcu,
     micropython: part.micropython === false ? false : undefined,
     pcbColor: part.pcbColor,
@@ -650,6 +652,8 @@ export function partFromYaml(text: string): PartDefinition {
     if (Object.keys(props).length) part.properties = props
   }
   assign('version', str(raw.version))
+  assign('aliases', strArray(raw.aliases))
+  assign('worksWith', strArray(raw.worksWith))
   assign('mcu', str(raw.mcu))
   if (raw.micropython === false) part.micropython = false
   assign('pcbColor', str(raw.pcbColor))

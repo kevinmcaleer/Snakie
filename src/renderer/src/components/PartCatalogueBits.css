@@ -1,0 +1,126 @@
+/* The shared catalogue on the part page (#1445). Flat: the --sel chip for
+   badges, amber only for a held change, green only for something to press. */
+.pcb__credit {
+  margin: 4px 0 0;
+  font-size: var(--d-btn-font);
+  color: var(--txt2);
+}
+.pcb__more {
+  padding: 0;
+  font: inherit;
+  color: var(--txt2);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.pcb__works {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: var(--d-btn-font);
+}
+.pcb__lab {
+  color: var(--txt2);
+}
+.pcb__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--sel-ink);
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--sel-ring);
+}
+.pcb__badge span {
+  color: var(--greentext);
+}
+.pcb__ver {
+  margin: 8px 0 0;
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt2);
+}
+.pcb__btn {
+  min-height: 40px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--d-btn-font);
+  font-weight: 600;
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pcb__btn[aria-busy='true'] {
+  cursor: progress;
+}
+.pcb__btn:focus-visible,
+.pcb__more:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.pcb__sends {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.pcb__send {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 4px 8px;
+  padding: 8px 16px;
+  background: var(--card);
+  border: 1px solid var(--shellbd);
+  border-radius: 10px;
+  font-size: var(--d-btn-font);
+}
+.pcb__send b {
+  color: var(--head);
+}
+.pcb__send-ic {
+  line-height: 1.4;
+  color: var(--txt2);
+}
+.pcb__send--live .pcb__send-ic {
+  color: var(--greentext);
+}
+.pcb__send--waiting,
+.pcb__send--fix {
+  border-color: var(--warn);
+}
+.pcb__send--waiting .pcb__send-ic,
+.pcb__send--fix .pcb__send-ic {
+  color: var(--warn);
+}
+.pcb__send-body {
+  grid-column: 2;
+  color: var(--txt2);
+}
+.pcb__send-body p,
+.pcb__send-body ul {
+  margin: 4px 0 0;
+}
+.pcb__send-body ul {
+  padding-left: 16px;
+}
+.pcb__send-acts a {
+  color: var(--txt2);
+}
+.pcb__note {
+  margin: 0;
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt2);
+}
+.pcb__verify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}

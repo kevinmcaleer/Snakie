@@ -14,6 +14,8 @@
  */
 
 import { partCompleteness, type CompletenessInput } from './part-completeness'
+import type { PartCredit } from './part-credits'
+import { worksWith } from './part-works-with'
 
 export type CatalogueTier = 'verified' | 'community'
 
@@ -35,6 +37,28 @@ export interface CatalogueIndexEntry {
   /** Fingerprint of the folder's files (`part-content-hash.ts`), so Snakie can
    *  tell when the catalogue's copy of a part it ships has changed. */
   hash?: string
+  /** The part's own `version` from parts.yml (#1445). */
+  version?: string
+  /** The last catalogue commit that changed the folder: with {@link hash}, what
+   *  a project pins to fetch exactly this copy again (#1448). */
+  commit?: string
+  /** Day that commit landed (`YYYY-MM-DD`), for "updated 2 days ago". */
+  updated?: string
+  /** Other ids the part is known by (#1446). */
+  aliases?: string[]
+  /** Board ids it works with (`part-works-with.ts`, #1449). */
+  worksWith?: string[]
+  /** Who added what (`credits.yml`, #1452). */
+  credits?: PartCredit[]
+  /** Published kevsrobots.com projects that use it (`usage.json`, written by a
+   *  nightly job). Absent until counted. */
+  usedIn?: number
+}
+
+/** What the catalogue knows about a folder beyond its own files. */
+export interface CatalogueExtras {
+  credits?: Record<string, PartCredit[]>
+  usage?: Record<string, number>
 }
 
 export interface CatalogueIndex {
@@ -90,21 +114,41 @@ export function catalogueIndexEntry(
   }
   const image = str(p.image)
   if (image && files.includes(image)) entry.image = image
+  const version = str(p.version)
+  if (version) entry.version = version
+  if (Array.isArray(p.aliases)) {
+    const aliases = p.aliases.map((t) => String(t).trim()).filter((t) => t !== '' && t !== folder)
+    if (aliases.length) entry.aliases = aliases
+  }
+  const ww = worksWith({
+    family: str(p.family),
+    voltage: str(p.voltage),
+    mcu: str(p.mcu),
+    worksWith: Array.isArray(p.worksWith) ? p.worksWith.map(String) : undefined
+  })
+  if (ww.length) entry.worksWith = ww
   return entry
 }
 
 /** The whole index: hidden parts left out, sorted by name. */
 export function buildCatalogueIndex(
-  folders: Array<{ folder: string; part: unknown; files: string[]; hash?: string }>,
+  folders: Array<{ folder: string; part: unknown; files: string[]; hash?: string; commit?: string; updated?: string }>,
   verified: Set<string>,
   hidden: Set<string>,
-  built: string
+  built: string,
+  extras: CatalogueExtras = {}
 ): CatalogueIndex {
   const parts = folders
     .filter((f) => !hidden.has(f.folder))
     .map((f) => {
       const entry = catalogueIndexEntry(f.folder, f.part, f.files, verified)
       if (f.hash) entry.hash = f.hash
+      if (f.commit) entry.commit = f.commit
+      if (f.updated) entry.updated = f.updated
+      const credits = extras.credits?.[f.folder]
+      if (credits?.length) entry.credits = credits.map(({ name, login, made, what }) => ({ name, login, made, what }))
+      const used = extras.usage?.[f.folder]
+      if (typeof used === 'number' && used >= 0) entry.usedIn = Math.floor(used)
       return entry
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'en'))

@@ -71,6 +71,14 @@
   border: 1.5px dashed var(--txt3);
   border-radius: 50%;
 }
+.pcon__todo.is-done {
+  display: grid;
+  place-items: center;
+  font-size: var(--d-status-font);
+  color: var(--greentext);
+  border-style: solid;
+  border-color: var(--greentext);
+}
 .pcon__row-lab {
   flex: 1;
   min-width: 0;

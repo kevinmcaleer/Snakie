@@ -23,6 +23,9 @@ import {
 } from './part-editor-events'
 import type { PartDefinition } from '../../../shared/part'
 import type { PartLibraryWithParts } from '../../../preload/index.d'
+import { useGithub } from './PartContribute'
+import { isMaintainer, readyForVerified } from './PartCatalogueBits'
+import { entryFor, useCatalogueIndex } from '../lib/catalogue-index'
 import './PartCatalog.css'
 
 /**
@@ -248,6 +251,11 @@ export function PartCatalog({
   const [tier, setTier] = useState<PartTier | 'all'>('all')
   // "Needs help": only parts still missing something (#1436, mockup 3B).
   const [needsHelp, setNeedsHelp] = useState(false)
+  // "Ready for Verified" (#1452): only the catalogue maintainer sees it.
+  const gh = useGithub()
+  const maintainer = isMaintainer(gh.status)
+  const catIndex = useCatalogueIndex()
+  const [readyOnly, setReadyOnly] = useState(false)
 
   // The items for the chosen library — a single library, or (for 'all') every
   // library de-duped by part id so a part shared across libraries appears once.
@@ -261,8 +269,9 @@ export function PartCatalog({
     }
     if (tier !== 'all') items = items.filter((i) => tierOf(i.libraryId) === tier)
     if (needsHelp) items = items.filter((i) => partCompleteness(i.part).missing.length > 0)
+    if (readyOnly && maintainer) items = items.filter((i) => readyForVerified(entryFor(catIndex, i.part.id)))
     return items
-  }, [allItems, libraryId, tier, tierOf, needsHelp])
+  }, [allItems, libraryId, tier, tierOf, needsHelp, readyOnly, maintainer, catIndex])
 
   const q = query.trim().toLowerCase()
   // Facets (#740) — type / manufacturer / tag, ANDed with the search box. This
@@ -425,6 +434,17 @@ export function PartCatalog({
             >
               Needs help
             </button>
+            {maintainer && (
+              <button
+                type="button"
+                className={`pcat__tier${readyOnly ? ' is-on' : ''}`}
+                aria-pressed={readyOnly}
+                title="Community parts that are complete, or one thing short, ready for you to make Verified"
+                onClick={() => setReadyOnly((v) => !v)}
+              >
+                Ready for Verified
+              </button>
+            )}
           </div>
           <span className="pcat__spacer" />
           <span className="pcat__count" aria-live="polite">
@@ -686,6 +706,10 @@ export function PartCatalog({
             invites
             openInvite={detailsInvite}
             onEditCopy={IS_WEB ? undefined : () => editCopy(details)}
+            onAddNow={() => {
+              onAddMany([{ libraryId: details.libraryId, part: details.part }])
+              onClose()
+            }}
           />
         )}
       </div>

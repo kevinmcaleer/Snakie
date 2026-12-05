@@ -84,6 +84,7 @@ export function createWebPartsApi(): Record<string, unknown> {
   // Which catalogue version of each is held, so a re-check (the tab regaining
   // focus, the catalogue opening) only downloads parts that changed again.
   const updatedHash: Record<string, string> = {}
+  let lastIndex: Awaited<ReturnType<typeof fetchCatalogueIndex>> = null
   const noModels = (f: string): boolean => !/\.(stl|glb)$/i.test(f)
   const syncVerified = async (index: Awaited<ReturnType<typeof fetchCatalogueIndex>>): Promise<boolean> => {
     if (!index) return false
@@ -119,6 +120,7 @@ export function createWebPartsApi(): Record<string, unknown> {
     error?: string
   }> => {
     const index = await fetchCatalogueIndex((u) => fetch(u))
+    if (index) lastIndex = index
     const verifiedChanged = await syncVerified(index).catch(() => false)
     if (verifiedChanged) for (const cb of listeners) cb()
     const res = await fetchCommunityParts((u) => fetch(u), { want: noModels, index })
@@ -153,6 +155,7 @@ export function createWebPartsApi(): Record<string, unknown> {
             )
       return community ? [...shipped, community] : shipped
     },
+    catalogueIndex: async () => lastIndex,
     syncCommunity: () => {
       if (!syncing) syncing = sync().finally(() => (syncing = null))
       return syncing
