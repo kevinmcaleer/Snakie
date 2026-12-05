@@ -209,7 +209,7 @@
 
 .cb-page { counter-reset: cb-step; }
 /* A step is its ## heading, in the text like any other line. Its number sits in the gutter. */
-.cb-flow .cb-rich h2 { position: relative; counter-increment: cb-step; font-size: var(--cbp-fs-step); line-height: 1.25; letter-spacing: -0.01em; margin: 24px 0 8px; color: var(--head, var(--text)); }
+.cb-flow .cb-rich h2 { position: relative; counter-increment: cb-step; font-size: var(--cbp-fs-step); line-height: 1.25; letter-spacing: -0.01em; margin: 24px 0 8px; color: var(--head); }
 .cb-flow .cb-rich > h2:first-child { margin-top: 8px; }
 .cb-flow .cb-rich h2::before { content: 'Step ' counter(cb-step); position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 16px; white-space: nowrap; font-family: var(--font-ui); font-size: var(--cbp-fs-xs); font-weight: 600; letter-spacing: 0; color: var(--txt3); pointer-events: none; }
 @container (max-width: 820px) { .cb-flow .cb-rich h2::before { content: none; } }
