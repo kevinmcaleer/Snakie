@@ -112,9 +112,12 @@
   cursor: text;
   font-size: var(--cbp-fs-text);
   line-height: 1.6;
+  position: relative;
 }
 .cb-rich:focus { box-shadow: 0 0 0 1px var(--sel-ring), 0 0 0 4px var(--sel); background: var(--card); }
-.cb-rich:empty::before { content: attr(data-placeholder); color: var(--txt3); pointer-events: none; }
+/* Hints float over the line the caret is on (like Notion), so the caret sits in
+   front of them, not on a line of its own below. */
+.cb-rich:empty::before { content: attr(data-placeholder); color: var(--txt3); pointer-events: none; position: absolute; inset: 4px 8px auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cb-rich > :first-child { margin-top: 0; }
 .cb-rich > :last-child { margin-bottom: 0; }
 .cb-rich a { color: var(--greentext); }
@@ -202,7 +205,9 @@
 .cb-page .cb-flow .cb-rich { padding: 0; }
 .cb-page .cb-flow .cb-rich:focus { box-shadow: none; background: none; }
 .cb-flow .cb-rich h3 { font-size: var(--cbp-fs-h); margin: 16px 0 8px; color: var(--head); }
-.cb-flow .cb-rich [data-hint]::before { content: 'Type / for blocks'; color: var(--txt3); pointer-events: none; }
+.cb-flow .cb-rich [data-hint] { position: relative; }
+.cb-flow .cb-rich [data-hint]::before { content: 'Type / for blocks'; color: var(--txt3); pointer-events: none; position: absolute; left: 0; top: 0; white-space: nowrap; }
+.cb-page .cb-flow .cb-rich:empty::before { inset: 0 0 auto; }
 /* empty lines between cards: room to click, the hint only where you are */
 .cb-flow:not(.is-last) .cb-rich:empty:not(:focus) { min-height: 18px; }
 .cb-flow:not(.is-last) .cb-rich:empty:not(:focus)::before { content: none; }

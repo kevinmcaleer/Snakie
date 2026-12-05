@@ -21,7 +21,7 @@ import { blocksToMarkdown, markdownToBlocks, quizDraftFrom, type LessonBlock } f
 import { parseQuiz } from '../../../shared/quiz'
 import { QuizFormDialog } from './QuizFormDialog'
 import { fileBytes, openLearnPanel, pickFile } from '../lib/course-actions'
-import { htmlToMarkdown, markdownToHtml } from '../lib/rich-text'
+import { enterInHeading, htmlToMarkdown, markdownToHtml } from '../lib/rich-text'
 import { CHALLENGE_MD, flowBlocks, flowMarkdown, insertAtSplit, lessonPieces, matchSlash, replaceFlow, slashQuery, splitAtMark, tidyFlow, type SlashItem, type SlashKind } from '../lib/lesson-slash'
 import { highlightPython } from '../lib/py-highlight'
 import { dispatchRunSource } from './lesson-editor'
@@ -266,6 +266,16 @@ function RichText({
     // Only on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  const changed = (): void => {
+    const el = ref.current
+    if (!el) return
+    // A card emptied by the user keeps no stray <br>, so the hint shows again.
+    if (!el.textContent?.trim() && !el.querySelector('img')) el.innerHTML = ''
+    const md = htmlToMarkdown(el, { steps })
+    shown.current = md
+    onChange(md)
+    onCaret?.(el)
+  }
   return (
     <div
       ref={ref}
@@ -277,20 +287,17 @@ function RichText({
       aria-label={label}
       data-placeholder={placeholder}
       spellCheck
-      onInput={() => {
-        const el = ref.current
-        if (!el) return
-        // A card emptied by the user keeps no stray <br>, so the hint shows again.
-        if (!el.textContent?.trim() && !el.querySelector('img')) el.innerHTML = ''
-        const md = htmlToMarkdown(el, { steps })
-        shown.current = md
-        onChange(md)
-        onCaret?.(el)
-      }}
+      onInput={changed}
       onKeyDown={(e) => {
         if (onKey?.(e)) {
           e.preventDefault()
           e.stopPropagation()
+          return
+        }
+        // Enter in a heading starts an ordinary line: only a heading makes a step.
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && ref.current && enterInHeading(ref.current, window.getSelection())) {
+          e.preventDefault()
+          changed()
         }
       }}
       onKeyUp={(e) => {

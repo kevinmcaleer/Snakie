@@ -1,0 +1,1 @@
+- **Lesson editor: only headings make steps; Enter after a heading starts a line, and the Type / hint sits on the caret's line (#1421).** 
