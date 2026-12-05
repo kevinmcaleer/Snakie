@@ -134,8 +134,11 @@ test.describe('main flows fit every size', () => {
   test('libraries catalogue', async ({ page }, info) => {
     await returning(page)
     await open(page)
-    await activity(page, 'Packages')
+    await activity(page, 'Libraries')
     await checkLayout(page, info, 'libraries')
+    await page.locator('.lib-panel__all').first().click()
+    await page.waitForTimeout(500)
+    await checkLayout(page, info, 'libraries-catalogue')
   })
 
   test('lesson open', async ({ page }, info) => {

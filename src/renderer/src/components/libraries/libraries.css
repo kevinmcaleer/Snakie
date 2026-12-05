@@ -444,6 +444,15 @@
   padding: 0;
   cursor: pointer;
   text-align: left;
+  align-self: stretch;
+  flex: 1;
+  min-width: 0;
+}
+@media (pointer: coarse) {
+  .lib-panel__name--link,
+  .lib-seg button {
+    min-height: 44px;
+  }
 }
 .lib-panel__for {
   font-size: var(--lib-fs-xs);
