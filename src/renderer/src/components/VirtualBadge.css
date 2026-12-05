@@ -70,7 +70,7 @@
   width: 320px;
   max-width: calc(100vw - 24px);
   background: var(--card);
-  color: var(--text);
+  color: var(--head);
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: var(--fl-float-shadow);

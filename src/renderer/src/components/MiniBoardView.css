@@ -60,7 +60,7 @@
 
 .mini-board__board-select:focus-visible {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--bv-select);
 }
 
 /* Dark dropdown list (native option list still reads the page colours). */
@@ -147,7 +147,7 @@
 }
 
 .mini-board__resize:active .mini-board__resize-grip {
-  background: var(--accent);
+  background: var(--bv-select);
 }
 
 /* The SVG is sized in px to the viewBox aspect (no CSS width/height to fight it),
@@ -225,15 +225,15 @@
 /* Pin-labels toggle, held on. Tinted with the theme accent (never a hardcoded
    gold) so it reads in both the dark and skeuomorph skins. */
 .mini-board__zoom-btn.is-on {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, var(--bv-raised));
+  color: var(--bv-select);
+  border-color: var(--bv-select);
+  background: color-mix(in srgb, var(--bv-select) 18%, var(--bv-raised));
 }
 
 .mini-board__zoom-btn.is-on:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 30%, var(--bv-raised));
+  color: var(--bv-select);
+  border-color: var(--bv-select);
+  background: color-mix(in srgb, var(--bv-select) 30%, var(--bv-raised));
 }
 
 .mini-board__mcu {
@@ -350,7 +350,7 @@
   font-family: var(--font-ui);
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
   border: 1px solid var(--shellbd);
   border-radius: 999px;

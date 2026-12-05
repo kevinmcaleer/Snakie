@@ -35,8 +35,8 @@
   color: var(--tier-community-ink);
 }
 .ptier--local {
-  background: var(--bg-sunken);
-  color: var(--text-muted);
+  background: var(--panel2);
+  color: var(--txt2);
 }
 
 /* Dots are state (how complete), so they use --success, not the action green. */

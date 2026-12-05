@@ -23,7 +23,7 @@
   font-family: var(--font-ui);
   font-size: var(--d-status-font);
   font-weight: 700;
-  fill: var(--text);
+  fill: var(--head);
 }
 
 /* --- Help finish this part ------------------------------------------------ */
@@ -43,7 +43,7 @@
   margin: 0;
   font-size: var(--cat-fs-m);
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
 }
 .pcon__finish-sub {
   margin: 4px 0 0;
@@ -76,7 +76,7 @@
   min-width: 0;
   font-size: var(--d-btn-font);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
 }
 .pcon__row-lab small {
   display: block;
@@ -127,7 +127,7 @@ button.pcon__row-btn {
   margin: 0;
   font-size: var(--cat-fs-m);
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
 }
 .pcon__shelf-sub {
   font-size: var(--d-btn-font);
@@ -169,7 +169,7 @@ button.pcon__row-btn {
 .pcon__hcard-name {
   font-size: var(--d-btn-font);
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -223,7 +223,7 @@ button.pcon__pick {
   font: inherit;
   font-size: var(--d-btn-font);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
@@ -247,7 +247,7 @@ button.pcon__pick {
   padding: 0 12px;
   font: inherit;
   font-size: var(--d-row-font);
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
@@ -257,7 +257,7 @@ button.pcon__pick {
   padding: 8px 12px;
   font: inherit;
   font-size: var(--d-row-font);
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
@@ -306,7 +306,7 @@ button.pcon__pick {
   color: var(--txt2);
 }
 .pcon__nudge {
-  color: var(--text);
+  color: var(--head);
   font-weight: 600;
 }
 .pcon__foot {
@@ -330,7 +330,7 @@ button.pcon__pick {
   cursor: pointer;
 }
 .pcon__text-btn:hover {
-  color: var(--text);
+  color: var(--head);
 }
 button.pcon__go {
   height: var(--d-control-h);
@@ -392,7 +392,7 @@ button.pcon__go {
   cursor: pointer;
 }
 .pcon__shelf-all:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 /* On a phone the shelf is one swipeable row, so it doesn't push the parts
@@ -438,6 +438,6 @@ button.pcon__go {
   letter-spacing: 0.1em;
 }
 .pcon__sent--done {
-  color: var(--text);
+  color: var(--head);
   font-weight: 600;
 }

@@ -47,7 +47,7 @@
 }
 
 .sprthumb:hover {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 /* A reference we could resolve but could not draw: the file is missing, or it

@@ -88,7 +88,8 @@
 }
 
 .blocks-canvas__host .blocklyFlyoutButton:hover .blocklyFlyoutButtonBackground {
-  fill: var(--accent);
+  fill: var(--green);
+  filter: brightness(1.08);
 }
 
 .blocks-canvas__host .blocklyFlyoutButton .blocklyFlyoutButtonShadow {
@@ -98,7 +99,7 @@
 .blocks-canvas__host .blocklyFlyoutButton .blocklyText {
   /* The flyout's own text rule reads this custom property (see above), so set
      it rather than fighting `fill` at four levels of specificity. */
-  --snakie-block-text: var(--accent-contrast);
+  --snakie-block-text: var(--fl-on-primary);
   font-family: var(--font-ui);
   font-weight: 700;
 }
@@ -352,7 +353,7 @@
 }
 
 .blocks-advanced:hover {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
   color: var(--head);
 }
 
@@ -401,13 +402,13 @@
 }
 
 .blocks-advanced.is-on .blocks-advanced__switch {
-  border-color: var(--accent);
+  border-color: var(--sel-ring);
   background: var(--accent-2);
 }
 
 .blocks-advanced.is-on .blocks-advanced__switch::after {
   transform: translateX(11px);
-  background: var(--accent-contrast);
+  background: var(--fl-on-primary);
 }
 
 .blocks-advanced__input:focus-visible ~ .blocks-advanced__switch {
@@ -431,7 +432,7 @@
  * so does each of the three block shapes, because a flyout label is chrome
  * rather than a block and no renderer touches it. */
 .blocks-canvas__host .blocklyFlyoutLabelText.snakie-flyout-advanced {
-  fill: var(--accent);
+  fill: var(--sel-ring);
   font-family: var(--font-ui);
   font-size: 9pt;
   font-weight: 600;

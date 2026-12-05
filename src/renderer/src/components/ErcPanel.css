@@ -247,13 +247,13 @@
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--head);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--green) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green) 55%, transparent);
   cursor: pointer;
 }
 .erc__show:hover {
-  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--green) 30%, transparent);
 }
 .erc__show svg {
-  color: var(--accent);
+  color: var(--green);
 }

@@ -6,8 +6,8 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--shell);
+  color: var(--head);
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
@@ -17,7 +17,7 @@
 }
 
 .dv__empty-text {
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.8rem;
 }
 
@@ -28,16 +28,16 @@
   align-items: center;
   gap: 0.9rem;
   padding: 0.4rem 0.7rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--shellbd);
+  background: var(--panel);
   font-size: 0.68rem;
 }
 
 .dv__stat {
-  color: var(--text);
+  color: var(--head);
 }
 .dv__stat--muted {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .dv__stat--warn {
   color: var(--warn);
@@ -54,15 +54,15 @@
   font: inherit;
   font-size: 0.66rem;
   padding: 0.2rem 0.5rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
-  background: var(--bg);
-  color: var(--text-muted);
+  background: var(--shell);
+  color: var(--txt2);
   cursor: pointer;
 }
 .dv__btn:hover {
-  color: var(--text);
-  border-color: var(--text-muted);
+  color: var(--head);
+  border-color: var(--txt2);
 }
 .dv__btn.is-on {
   color: var(--sel-ink);
@@ -74,7 +74,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: pointer;
   user-select: none;
 }
@@ -110,8 +110,8 @@
 .dv__head {
   display: grid;
   height: 30px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 /* Header cells are sort buttons. */
@@ -122,7 +122,7 @@
   gap: 1px;
   padding: 0 0.5rem;
   overflow: hidden;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--shellbd);
   font: inherit;
   text-align: left;
   background: transparent;
@@ -149,8 +149,8 @@
 .dv__summary {
   display: grid;
   min-height: 24px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  background: var(--shell);
+  border-bottom: 1px solid var(--shellbd);
 }
 .dv__sum {
   display: flex;
@@ -163,10 +163,10 @@
   white-space: nowrap;
 }
 .dv__sum-main {
-  color: var(--text);
+  color: var(--head);
 }
 .dv__sum-sub {
-  color: var(--text-muted);
+  color: var(--txt2);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -179,8 +179,8 @@
 .dv__filters {
   display: grid;
   min-height: 28px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  border-bottom: 1px solid var(--shellbd);
 }
 .dv__filter {
   display: flex;
@@ -196,9 +196,9 @@
   font: inherit;
   font-size: 0.64rem;
   padding: 2px 4px;
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--shell);
+  color: var(--head);
+  border: 1px solid var(--shellbd);
   border-radius: 3px;
 }
 .dv__filter-input--range {
@@ -210,9 +210,9 @@
   height: 18px;
   font-size: 0.62rem;
   padding: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 3px;
-  background: var(--bg);
+  background: var(--shell);
   color: var(--data-num);
   cursor: pointer;
 }
@@ -223,14 +223,14 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text);
+  color: var(--head);
 }
 
 .dv__th-type {
   font-size: 0.56rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .dv__th-type--number {
   color: var(--data-num);
@@ -282,9 +282,9 @@
   padding-right: 0.4rem;
   text-align: right;
   font-size: 0.62rem;
-  color: var(--text-muted);
-  background: var(--bg);
-  border-right: 1px solid var(--border);
+  color: var(--txt2);
+  background: var(--shell);
+  border-right: 1px solid var(--shellbd);
   align-self: stretch;
   display: flex;
   align-items: center;
@@ -292,7 +292,7 @@
 }
 
 .dv__gutter--head {
-  background: var(--bg-elevated);
+  background: var(--panel);
   z-index: 1;
 }
 

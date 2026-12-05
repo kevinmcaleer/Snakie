@@ -450,10 +450,10 @@
   gap:  8px;
   margin-left:  16px;
   padding:  4px 4px 4px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
   background: var(--panel);
-  color: var(--text);
+  color: var(--head);
   box-shadow: var(--fl-float-shadow);
   font: 600 12px var(--font-ui);
   white-space: nowrap;
@@ -462,7 +462,7 @@
   border: 1px solid var(--border-control);
   border-radius: 6px;
   background: transparent;
-  color: var(--text);
+  color: var(--head);
   font: 600 12px var(--font-ui);
   padding:  4px 8px;
   cursor: pointer;

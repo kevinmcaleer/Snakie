@@ -117,7 +117,7 @@
   font-size: 2rem;
   font-weight: 800;
   line-height: 1;
-  color: var(--text);
+  color: var(--head);
   font-variant-numeric: tabular-nums;
 }
 .potmeter__pct-unit {
@@ -131,7 +131,7 @@
   align-self: center;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .potmeter__src {
@@ -144,14 +144,14 @@
   font-family: var(--font-mono);
   font-size: 0.54rem;
   letter-spacing: 0.08em;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .potmeter__select {
   padding: 0.22rem 0.3rem;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 5px;
 }

@@ -33,12 +33,12 @@
 }
 
 .editor-header__actions .btn:hover {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 .editor-header__actions .btn[aria-pressed='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--sel-ring);
+  color: var(--sel-ink);
 }
 
 .editor-tabs {
@@ -110,11 +110,11 @@
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .editor-tab--active .editor-tab__glyph {
-  color: var(--accent-ink);
+  color: var(--txt2);
 }
 
 .editor-tab__close {

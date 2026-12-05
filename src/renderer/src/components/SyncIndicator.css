@@ -35,7 +35,7 @@
 
 /* Tagged files but auto-sync switched off — present, deliberately quiet. */
 .syncind__btn--off {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .syncind__btn--error {
@@ -43,7 +43,7 @@
 }
 
 .syncind__btn--syncing {
-  color: var(--accent);
+  color: var(--txt2);
 }
 
 .syncind__btn--syncing svg {
@@ -64,7 +64,7 @@
 
 .syncind__btn:hover,
 .syncind__btn:focus-visible {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 /* --- popup ---------------------------------------------------------------- */

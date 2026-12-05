@@ -45,7 +45,7 @@
 .pcat__title {
   font-size: 17px;
   font-weight: 800;
-  color: var(--text);
+  color: var(--head);
   letter-spacing: 0.01em;
 }
 
@@ -56,7 +56,7 @@
   padding: 0 12px;
   font: inherit;
   font-size: var(--fs-md);
-  color: var(--text);
+  color: var(--head);
   background: var(--panel);
   border: 1.5px solid var(--shellbd);
   border-radius: 9px;
@@ -69,7 +69,7 @@
   padding: 0 8px;
   font: inherit;
   font-size: var(--fs-md);
-  color: var(--text);
+  color: var(--head);
   background: var(--panel);
   border: 1.5px solid var(--shellbd);
   border-radius: 9px;
@@ -162,7 +162,7 @@ button.pcat__add {
   padding-bottom: 8px;
   font-size: 15px;
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
   border-bottom: 1px solid var(--shellbd);
 }
 /* A plain BLOCK, not a flex column. `align-items: flex-start` was added here so
@@ -309,7 +309,7 @@ button.pcat__add {
   font-size: var(--fs-lg);
   font-weight: 700;
   line-height: 1.25;
-  color: var(--text);
+  color: var(--head);
   /* Wrap to TWO lines before ellipsising. On one line "Modulino Distance" cut
      to "Modulino Distan…", which is the half of the name that distinguishes it
      from the other twelve — the truncation removed the only useful word. */
@@ -433,8 +433,8 @@ button.pcat__add {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--text-muted);
-  background: var(--bg-sunken);
+  color: var(--txt2);
+  background: var(--panel2);
   border-radius: 999px;
 }
 
@@ -538,7 +538,7 @@ button.pcat__add {
   --pcat-seg-bg: var(--panel);
   --pcat-seg-line: var(--shellbd);
   --pcat-ink-muted: var(--txt2);
-  --pcat-ink: var(--text);
+  --pcat-ink: var(--head);
   --pcat-sel: var(--sel);
   --pcat-sel-ink: var(--sel-ink);
   --pcat-sel-ring: var(--sel-ring);
@@ -678,7 +678,7 @@ button.pcat__add {
 .pcat__tray-label {
   font-size: var(--d-btn-font);
   font-weight: 700;
-  color: var(--text);
+  color: var(--head);
   white-space: nowrap;
 }
 .pcat__tray-list {
@@ -701,7 +701,7 @@ button.pcat__add {
   border-radius: 8px;
   font-size: var(--d-btn-font);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   animation: pcat-pick-in 0.22s ease-out;
 }
 .pcat__pick img,
@@ -768,7 +768,7 @@ button.pcat__add {
   padding: 12px 16px;
   font-size: var(--d-btn-font);
   line-height: 1.45;
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
   border: 1px solid var(--shellbd);
   border-radius: 12px;
@@ -788,7 +788,7 @@ button.pcat__add {
   font: inherit;
   font-size: var(--d-btn-sm-font);
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: 1px solid var(--fl-border-strong);
   border-radius: 6px;

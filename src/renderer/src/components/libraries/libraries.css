@@ -40,7 +40,7 @@
   border-radius: 6px;
   border: 1px solid var(--fl-border-strong, var(--line));
   background: transparent;
-  color: var(--text);
+  color: var(--head);
   font:
     600 var(--lib-fs-m) var(--font-ui),
     system-ui,
@@ -133,7 +133,7 @@
   margin-left: -4px;
 }
 .lib-chip--part {
-  color: var(--text);
+  color: var(--head);
 }
 .lib-chip--ok {
   color: var(--greentext);
@@ -145,7 +145,7 @@
 }
 .lib-chip--queued {
   font-family: var(--font-mono);
-  color: var(--text);
+  color: var(--head);
   cursor: pointer;
 }
 .lib-upd {
@@ -268,7 +268,7 @@
   white-space: normal;
 }
 .lib-board__desc b {
-  color: var(--text);
+  color: var(--head);
   font-weight: 600;
 }
 .lib-board__where {
@@ -367,7 +367,7 @@
   overflow-y: auto;
   padding: 0 16px 16px;
   font-family: var(--font-ui), system-ui, sans-serif;
-  color: var(--text);
+  color: var(--head);
 }
 .lib-panel__head {
   display: flex;
@@ -390,7 +390,7 @@
   border: 1px solid var(--fl-border-strong, var(--line));
   border-radius: 6px;
   background: var(--card);
-  color: var(--text);
+  color: var(--head);
   padding: 0 8px;
   font:
     var(--lib-fs-body) var(--font-ui),
@@ -433,7 +433,7 @@
 }
 .lib-panel__name {
   font: 600 var(--lib-fs-m) var(--font-mono);
-  color: var(--text);
+  color: var(--head);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -482,7 +482,7 @@
   z-index: 200;
   display: flex;
   font-family: var(--font-ui), system-ui, sans-serif;
-  color: var(--text);
+  color: var(--head);
 }
 .lib-cat__backdrop {
   position: absolute;
@@ -545,7 +545,7 @@
   min-width: 0;
   border: 0;
   background: none;
-  color: var(--text);
+  color: var(--head);
   font:
     var(--lib-fs-body) var(--font-ui),
     system-ui,
@@ -574,7 +574,7 @@
 }
 .lib-seg button.is-on {
   background: var(--sel);
-  color: var(--sel-ink, var(--text));
+  color: var(--sel-ink, var(--head));
   box-shadow: 0 0 0 1px var(--sel-ring);
 }
 .lib-cat__board {
@@ -589,7 +589,7 @@
   background: var(--card);
 }
 .lib-cat__board b {
-  color: var(--text);
+  color: var(--head);
 }
 .lib-cat__board--none {
   cursor: pointer;
@@ -647,7 +647,7 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--text);
+  color: var(--head);
   font:
     var(--lib-fs-m) var(--font-ui),
     system-ui,
@@ -683,7 +683,7 @@
   flex-direction: column;
   gap: 8px;
   font-size: var(--lib-fs-s);
-  color: var(--text);
+  color: var(--head);
 }
 .lib-adv label {
   display: flex;
@@ -704,7 +704,7 @@
   border: 1px solid var(--fl-border-strong, var(--line));
   border-radius: 6px;
   background: var(--card);
-  color: var(--text);
+  color: var(--head);
   padding: 0 8px;
   font: var(--lib-fs-s) var(--font-mono);
 }
@@ -720,7 +720,7 @@
   padding: 8px 12px;
   border-radius: 8px;
   background: var(--lib-info-bg);
-  color: var(--text);
+  color: var(--head);
   font-size: var(--lib-fs-m);
   line-height: 1.45;
 }
@@ -876,7 +876,7 @@
 .lib-chiprow button.is-on {
   background: var(--sel);
   box-shadow: 0 0 0 1px var(--sel-ring);
-  color: var(--text);
+  color: var(--head);
   border-color: transparent;
 }
 
@@ -925,7 +925,7 @@
   color: var(--txt2);
 }
 .lib-peek__facts b {
-  color: var(--text);
+  color: var(--head);
   font-weight: 700;
 }
 /* The code snippet stays dark in both skins, like the console. */
@@ -1014,7 +1014,7 @@
   gap: 12px;
   padding: 8px 12px 8px 16px;
   border-radius: 10px;
-  background: var(--text);
+  background: var(--head);
   color: var(--panel);
   font-size: var(--lib-fs-body);
   box-shadow: var(--fl-float-shadow);

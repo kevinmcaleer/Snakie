@@ -9,7 +9,7 @@
   overflow: auto;
   padding: 20px 24px 40px;
   background: var(--editor);
-  color: var(--text);
+  color: var(--head);
   font-family: var(--font-ui);
 }
 
@@ -32,10 +32,10 @@
   max-width: 340px;
   height: 34px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
   background: var(--card);
-  color: var(--text);
+  color: var(--head);
   font: inherit;
   font-size: var(--fs-lg);
 }
@@ -49,7 +49,7 @@
   flex-basis: 100%;
   margin: -6px 0 0;
   font-size: var(--fs-md);
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .icat__chips {
@@ -61,10 +61,10 @@
 .icat__chip {
   height: 30px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 15px;
   background: transparent;
-  color: var(--text);
+  color: var(--head);
   font: inherit;
   font-size: var(--fs-md);
   cursor: pointer;
@@ -84,7 +84,7 @@
 .icat__chip-count {
   margin-left: 5px;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .icat__chip.is-on .icat__chip-count {
@@ -95,7 +95,7 @@
 .icat__suggest {
   margin: 20px 0 4px;
   padding: 14px 16px 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 10px;
   background: var(--panel);
 }
@@ -117,7 +117,7 @@
 .icat__shelf-h span {
   font-size: var(--fs-sm);
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .icat__grid {
@@ -146,7 +146,7 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 10px;
   background: var(--card);
 }
@@ -154,7 +154,7 @@
 .icat-card__preview {
   height: 112px;
   background: #141611;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .icat-card__preview img {
@@ -207,7 +207,7 @@
   align-items: flex-start;
   margin: 0;
   font-size: var(--fs-sm);
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .icat-card__needs svg {
@@ -230,7 +230,7 @@
   align-items: center;
   gap: 5px;
   font-size: var(--fs-sm);
-  color: var(--text-muted);
+  color: var(--txt2);
   white-space: nowrap;
 }
 
@@ -313,7 +313,7 @@
     width: 104px;
     height: auto;
     min-height: 118px;
-    border-right: 1px solid var(--border);
+    border-right: 1px solid var(--shellbd);
     border-bottom: 0;
   }
 

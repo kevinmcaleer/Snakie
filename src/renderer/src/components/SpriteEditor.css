@@ -15,7 +15,7 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--shell);
-  color: var(--text);
+  color: var(--head);
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
@@ -46,8 +46,8 @@
 .spred__file {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  color: var(--accent);
-  border: var(--border-w) solid var(--border);
+  color: var(--greentext);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 4px;
   padding: 0.1rem 0.35rem;
   margin-right: 0.3rem;
@@ -70,16 +70,16 @@
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .spred__field input,
 .spred__field select {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.24rem 0.4rem;
 }
@@ -101,16 +101,16 @@
   font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.28rem 0.6rem;
   cursor: pointer;
 }
 
 .spred__btn:hover:not(:disabled) {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 .spred__btn:disabled {
@@ -138,7 +138,7 @@
 .spred__btn--close {
   padding-inline: 0.45rem;
   margin-left: auto;
-  border-left: var(--border-w) solid var(--border);
+  border-left: var(--border-w) solid var(--shellbd);
   padding-left: 0.6rem;
 }
 
@@ -161,10 +161,10 @@
 .spred__status {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   padding: 0.3rem 0.8rem;
-  background: var(--bg-sunken);
-  border-bottom: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border-bottom: var(--border-w) solid var(--shellbd);
 }
 
 /* --- "Used in" strip (#792) ---
@@ -178,11 +178,11 @@
   flex-wrap: wrap;
   gap: 0.3rem;
   padding: 0.3rem 0.8rem;
-  background: var(--bg-sunken);
-  border-bottom: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border-bottom: var(--border-w) solid var(--shellbd);
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .spred__used-msg {
@@ -193,9 +193,9 @@
 .spred__use {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--accent);
+  color: var(--greentext);
   background: var(--card);
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 4px;
   padding: 0.05rem 0.35rem;
   cursor: pointer;
@@ -203,12 +203,12 @@
 
 .spred__use:hover,
 .spred__use:focus-visible {
-  border-color: var(--accent);
-  background: var(--bg-elevated);
+  border-color: var(--focus-ring);
+  background: var(--panel);
 }
 
 .spred__use-line {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* The reference is in a buffer with unsaved edits — true of the code, not yet
@@ -227,7 +227,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: transparent;
   border: var(--border-w) solid transparent;
   border-radius: 4px;
@@ -236,8 +236,8 @@
 }
 
 .spred__used-again:hover:not(:disabled) {
-  color: var(--accent);
-  border-color: var(--border);
+  color: var(--greentext);
+  border-color: var(--shellbd);
 }
 
 .spred__used-again:disabled {
@@ -258,7 +258,7 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.6rem 0.45rem;
-  border-right: var(--border-w) solid var(--border);
+  border-right: var(--border-w) solid var(--shellbd);
   background: var(--panel);
   overflow-y: auto;
 }
@@ -273,15 +273,15 @@
   display: grid;
   place-items: center;
   font-size: 0.95rem;
-  color: var(--text);
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .spred__tool:hover {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 .spred__tool--on {
@@ -315,7 +315,7 @@
 .spred__stage-meta {
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   user-select: none;
 }
 
@@ -325,7 +325,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.5rem 0.7rem;
-  border-top: var(--border-w) solid var(--border);
+  border-top: var(--border-w) solid var(--shellbd);
   background: var(--panel);
 }
 
@@ -344,8 +344,8 @@
   display: grid;
   place-items: center;
   padding: 0.25rem;
-  background: var(--bg-sunken);
-  border: 2px solid var(--border);
+  background: var(--panel2);
+  border: 2px solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
   flex: none;
@@ -361,11 +361,11 @@
   min-height: 2.6rem;
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .spred__thumb--add:hover {
-  color: var(--text);
+  color: var(--head);
 }
 
 .spred__thumb-px {
@@ -379,7 +379,7 @@
   bottom: 1px;
   font-family: var(--font-mono);
   font-size: 0.58rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: rgba(0, 0, 0, 0.45);
   border-radius: 3px;
   padding: 0 3px;

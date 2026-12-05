@@ -4,10 +4,10 @@
 
 .bcl {
   margin: 10px 14px 4px;
-  border: 1px solid var(--border);
-  border-left: 5px solid var(--accent);
+  border: 1px solid var(--shellbd);
+  border-left: 5px solid var(--sel-ring);
   border-radius: 12px;
-  background: var(--bg-elevated);
+  background: var(--panel);
   overflow: hidden;
 }
 
@@ -37,7 +37,7 @@
 .bcl__count {
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  color: var(--text-muted);
+  color: var(--txt2);
   white-space: nowrap;
 }
 .bcl__count--done {
@@ -45,7 +45,7 @@
   font-weight: 700;
 }
 .bcl__chev {
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: var(--fs-xs);
 }
 
@@ -76,17 +76,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 50%;
-  background: var(--bg-sunken);
+  background: var(--panel2);
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .bcl__row--done .bcl__tick {
   border-color: var(--success);
   background: var(--success);
-  color: var(--accent-contrast);
+  color: var(--sel-ink);
   font-weight: 700;
 }
 
@@ -125,15 +125,15 @@
   font-weight: 500;
   padding: 1px 6px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg-sunken);
-  color: var(--text-muted);
+  border: 1px solid var(--shellbd);
+  background: var(--panel2);
+  color: var(--txt2);
   white-space: nowrap;
 }
 .bcl__hint {
   font-size: 11.5px;
   line-height: 1.4;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .bcl__congrats {

@@ -5,8 +5,8 @@
 .blocks-starter-card {
   margin: 0 0 1rem;
   padding: 0.9rem 1rem 1rem;
-  background: var(--bg-elevated);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: calc(var(--radius) * 1.5);
   box-shadow: var(--pixel-shadow);
   font-family: var(--font-ui);
@@ -27,14 +27,14 @@
   margin: 0;
   font-size: 0.98rem;
   font-weight: 650;
-  color: var(--text);
+  color: var(--head);
 }
 
 .blocks-starter-card__sub {
   margin: 0.25rem 0 0;
   font-size: 0.8rem;
   line-height: 1.5;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .blocks-starter-card__actions {
@@ -47,7 +47,7 @@
 .blocks-starter-card__button {
   padding: 0.45rem 0.8rem;
   background: var(--accent-2);
-  color: var(--accent-contrast);
+  color: var(--sel-ink);
   border: var(--border-w) solid var(--accent-2);
   border-radius: var(--radius);
   box-shadow: var(--pixel-shadow);

@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  color: var(--text);
+  color: var(--head);
   /* The learning system reads in a friendly, legible SANS (the rest of the app
      stays retro-mono); code blocks below switch back to mono so they stand out. */
   font-family: var(--font-learn);
@@ -26,12 +26,12 @@
 .tp__sub {
   margin: 6px 0 0;
   font-size: 12.5px;
-  color: var(--text-muted);
+  color: var(--txt2);
   line-height: 1.45;
 }
 .tp__empty {
   padding: 0 14px;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .tp__section {
   padding: 10px 14px 4px;
@@ -42,7 +42,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .tp__grid {
   display: grid;
@@ -58,9 +58,9 @@
   border-radius: 12px;
   cursor: pointer;
   color: inherit;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-left: 5px solid var(--accent);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
+  border-left: 5px solid var(--sel-ring);
   transition: transform 0.08s ease, box-shadow 0.12s ease;
 }
 .tp__card:hover {
@@ -87,14 +87,14 @@
 }
 .tp__card-desc {
   font-size: var(--fs-sm);
-  color: var(--text-muted);
+  color: var(--txt2);
   margin-top: 3px;
   line-height: 1.4;
 }
 .tp__card-meta {
   font-size: var(--fs-xs);
   font-weight: 700;
-  color: var(--accent-ink);
+  color: var(--txt2);
   margin-top: 6px;
 }
 
@@ -107,8 +107,8 @@
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  border-bottom: 1px solid var(--shellbd);
 }
 .tp__bar-emoji {
   font-size: 18px;
@@ -122,9 +122,9 @@
   white-space: nowrap;
 }
 .tp__all {
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--txt2);
   border-radius: 14px;
   padding: 4px 10px;
   font-size: var(--fs-sm);
@@ -132,8 +132,8 @@
   cursor: pointer;
 }
 .tp__all:hover {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--head);
+  background: color-mix(in srgb, var(--head) 10%, transparent);
 }
 
 /* ── Splash ──────────────────────────────────────────────────────────────── */
@@ -150,18 +150,18 @@
 }
 .tp__splash-desc {
   font-size: var(--fs-md);
-  color: var(--text-muted);
+  color: var(--txt2);
   line-height: 1.5;
 }
 .tp__splash-meta {
   font-size: var(--fs-sm);
   font-weight: 700;
-  color: var(--accent-ink);
+  color: var(--txt2);
   margin: 10px 0 18px;
 }
 .tp__start {
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--sel);
+  color: var(--sel-ink);
   border: none;
   border-radius: 18px;
   padding: 8px 20px;
@@ -196,7 +196,7 @@
   font-size: var(--fs-md);
 }
 .tp__toc-item:hover {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
+  background: color-mix(in srgb, var(--head) 8%, transparent);
 }
 .tp__toc-num {
   flex: none;
@@ -206,8 +206,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--sel) 18%, transparent);
+  color: var(--txt2);
   font-weight: 700;
   font-size: var(--fs-xs);
 }
@@ -233,7 +233,7 @@
   font-family: var(--font-mono);
 }
 .tp .tp__md a {
-  color: var(--accent-ink);
+  color: var(--txt2);
 }
 .tp__tip {
   display: flex;
@@ -241,8 +241,8 @@
   margin: 8px 8px 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--sel) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sel-ring) 40%, transparent);
   font-size: var(--fs-md);
 }
 /* A lesson that raised the block level says so, once, in one line (#1214).
@@ -267,8 +267,8 @@
 .tp__bottom {
   position: sticky;
   bottom: 0;
-  background: var(--bg-elevated);
-  border-top: 1px solid var(--border);
+  background: var(--panel);
+  border-top: 1px solid var(--shellbd);
 }
 .tp__foot {
   display: flex;
@@ -279,7 +279,7 @@
 .tp__nav {
   background: transparent;
   color: inherit;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 16px;
   padding: 6px 12px;
   font-weight: 600;
@@ -287,7 +287,7 @@
   cursor: pointer;
 }
 .tp__nav:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  background: color-mix(in srgb, var(--head) 10%, transparent);
 }
 .tp__nav:disabled {
   opacity: 0.4;
@@ -297,13 +297,13 @@
    for sizing, so this must come AFTER .tp__nav to win the equal-specificity tie
    (otherwise the base transparent nav style would override the accent fill). */
 .tp__nav--next {
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--sel);
+  color: var(--sel-ink);
   border-color: transparent;
   font-weight: 700;
 }
 .tp__nav--next:hover:not(:disabled) {
-  background: var(--accent);
+  background: var(--sel);
   filter: brightness(1.08);
 }
 /* One row only — dots that don't fit are clipped rather than wrapping. */
@@ -326,14 +326,14 @@
   border: none;
   padding: 0;
   cursor: pointer;
-  background: var(--border);
+  background: var(--shellbd);
 }
 .tp__dot--on {
-  background: var(--accent);
+  background: var(--sel);
   transform: scale(1.25);
 }
 .tp__tipbtn {
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   background: transparent;
   border-radius: 50%;
   width: 30px;
@@ -343,8 +343,8 @@
   line-height: 1;
 }
 .tp__tipbtn--on {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--green) 22%, transparent);
+  border-color: var(--green);
 }
 
 /* --- Demo project card (#483) --------------------------------------------- */
@@ -354,9 +354,9 @@
   align-items: flex-start;
   gap: 0.6rem;
   padding: 0.6rem 0.7rem;
-  border: var(--border-w) solid var(--accent);
+  border: var(--border-w) solid var(--sel-ring);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  background: color-mix(in srgb, var(--sel) 8%, transparent);
 }
 
 .tp__demo-emoji {
@@ -381,7 +381,7 @@
   margin: 0;
   font-size: 0.72rem;
   line-height: 1.45;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .tp__demo-error {

@@ -24,9 +24,9 @@
   width: min(30rem, 100%);
   max-height: min(28rem, 90vh);
   padding: 1rem 1.1rem;
-  background: var(--bg-elevated);
-  color: var(--text);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel);
+  color: var(--head);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: var(--pixel-shadow);
   font-family: var(--font-ui);
@@ -36,7 +36,7 @@
   margin: 0;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   word-break: break-word;
 }
 
@@ -44,15 +44,15 @@
 
 .transfer__bar {
   height: 0.6rem;
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   overflow: hidden;
 }
 
 .transfer__bar-fill {
   height: 100%;
-  background: var(--accent);
+  background: var(--success);
   transition: width 120ms linear;
 }
 
@@ -63,7 +63,7 @@
 .transfer__count {
   margin: 0;
   font-size: var(--fs-sm);
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* --- File list ------------------------------------------------------------- */
@@ -75,8 +75,8 @@
   padding: 0.35rem 0;
   list-style: none;
   overflow-y: auto;
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -87,7 +87,7 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.12rem 0.55rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* A queued task's own steps (#837) — the files inside a folder copy. Indented
@@ -97,12 +97,12 @@
 }
 
 .transfer__row--copying {
-  color: var(--text);
-  background: var(--bg-elevated);
+  color: var(--head);
+  background: var(--panel);
 }
 
 .transfer__row--done {
-  color: var(--text);
+  color: var(--head);
 }
 
 .transfer__row--error {
@@ -116,7 +116,7 @@
 }
 
 .transfer__row--done .transfer__tick {
-  color: var(--accent);
+  color: var(--txt2);
 }
 
 .transfer__name {
@@ -133,7 +133,7 @@
 .transfer__error {
   margin: 0;
   padding: 0.4rem 0.5rem;
-  background: var(--bg-sunken);
+  background: var(--panel2);
   border: var(--border-w) solid var(--danger);
   border-radius: var(--radius);
   color: var(--danger-ink);
@@ -149,9 +149,9 @@
 
 .transfer__btn {
   padding: 0.3rem 0.8rem;
-  background: var(--bg-sunken);
-  color: var(--text);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  color: var(--head);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   font-family: inherit;
   font-size: 0.78rem;
@@ -159,18 +159,18 @@
 }
 
 .transfer__btn:hover {
-  background: var(--bg-elevated);
+  background: var(--panel);
 }
 
 .transfer__btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary);
 }
 
 .transfer__btn--primary:hover {
   filter: brightness(1.08);
-  background: var(--accent);
+  background: var(--green);
 }
 
 .transfer__btn:focus-visible {

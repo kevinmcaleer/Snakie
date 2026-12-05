@@ -14,8 +14,8 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 6px;
   box-shadow: var(--fl-float-shadow);
   outline: none;
@@ -34,7 +34,7 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--text);
+  color: var(--head);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -42,13 +42,13 @@
 
 .context-menu__item:hover:not(:disabled),
 .context-menu__item.is-active:not(:disabled) {
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--sel);
+  color: var(--sel-ink);
 }
 
 .context-menu__item:disabled,
 .context-menu__item[aria-disabled='true'] {
-  color: var(--text-muted);
+  color: var(--txt2);
   cursor: default;
   opacity: 0.6;
 }

@@ -1,0 +1,1 @@
+- **Instrument buttons and text readable in the light skin; retired colour names replaced (#1275).** 

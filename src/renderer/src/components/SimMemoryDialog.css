@@ -44,7 +44,7 @@
 .simmem__lede {
   margin: 0;
   font-size: 0.8rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .simmem__presets {
@@ -104,7 +104,7 @@
 
 .simmem__preset-hint {
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .simmem__custom {
@@ -139,7 +139,7 @@
 
 .simmem__unit {
   font-size: var(--fs-sm);
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .simmem__caveat {
@@ -161,7 +161,7 @@
 }
 
 .simmem__caveat strong {
-  color: var(--text);
+  color: var(--head);
 }
 
 .simmem__caveat code,
@@ -174,7 +174,7 @@
 .simmem__status {
   margin: 0;
   font-size: var(--fs-sm);
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .simmem__actions {

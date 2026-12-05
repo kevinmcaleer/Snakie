@@ -9,7 +9,7 @@
   flex-direction: column;
   overflow: hidden;
   font-family: var(--font-ui), system-ui, sans-serif;
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
   border: 1px solid var(--shellbd);
   border-radius: 12px;
@@ -237,14 +237,14 @@ button.ppk__pick.is-on {
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: 1.5px solid var(--fl-border-strong);
   border-radius: 50%;
   cursor: pointer;
 }
 .ppk__open:hover {
-  border-color: var(--text);
+  border-color: var(--head);
 }
 .ppk__open svg {
   width: 18px;

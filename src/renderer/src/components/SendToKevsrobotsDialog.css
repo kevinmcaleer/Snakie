@@ -6,7 +6,7 @@
 .kr-send__link {
   padding: 0;
   font: inherit;
-  color: var(--accent);
+  color: var(--greentext);
   background: none;
   border: 0;
   text-decoration: underline;

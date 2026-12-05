@@ -21,7 +21,7 @@
   border-radius: 6px;
   border: 1px solid var(--fl-border-strong);
   background: var(--card);
-  color: var(--text);
+  color: var(--head);
   font-family: var(--font-ui);
   font-size: var(--fs-md);
   font-weight: 700;
@@ -89,7 +89,7 @@
   border-radius: 10px;
   border: 1px solid var(--fl-border-strong);
   background: var(--card);
-  color: var(--text);
+  color: var(--head);
   box-shadow: var(--fl-float-shadow);
   font-family: var(--font-ui);
   font-size: var(--fs-md);
@@ -333,7 +333,7 @@
   border-radius: 10px;
   border: 1px solid var(--fl-border-strong);
   background: var(--card);
-  color: var(--text);
+  color: var(--head);
   box-shadow: var(--fl-float-shadow);
   font-family: var(--font-ui);
   font-size: var(--fs-md);
@@ -361,7 +361,7 @@
   border-radius: 6px;
   border: 1px solid var(--fl-border-strong);
   background: var(--panel);
-  color: var(--text);
+  color: var(--head);
   font: inherit;
   font-size: var(--fs-lg);
 }

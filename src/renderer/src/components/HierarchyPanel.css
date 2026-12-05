@@ -147,15 +147,15 @@
    not a value, so the hierarchy can't disagree with the dock around it. */
 .uhier__row.is-selected,
 .uhier__row.is-selected:hover {
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--sel);
+  color: var(--sel-ink);
   font-weight: 600;
 }
 
 /* The row whose properties dialog is open — an outline, not a fill, so it can
    sit alongside the selection without fighting it. */
 .uhier__row.is-active {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--sel-ring);
   outline-offset: -1px;
 }
 
@@ -190,7 +190,7 @@
 }
 
 .uhier__base.is-base {
-  color: var(--accent);
+  color: var(--sel-ink);
 }
 
 .uhier__row.is-selected .uhier__base.is-base {
@@ -232,7 +232,7 @@
 }
 
 .uhier__edit.is-on {
-  color: var(--accent);
+  color: var(--sel-ink);
 }
 
 .uhier__row.is-selected .uhier__edit.is-on {
@@ -302,7 +302,7 @@ button.uhier__joint:focus-visible {
 
 /* The joint whose editor is open — the heir to the joint row's own highlight. */
 button.uhier__joint.is-on {
-  color: var(--accent);
+  color: var(--sel-ink);
   opacity: 1;
 }
 

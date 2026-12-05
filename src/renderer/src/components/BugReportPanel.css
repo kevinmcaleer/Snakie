@@ -58,7 +58,7 @@
 .bugpanel__input:focus,
 .bugpanel__textarea:focus {
   outline: 2px solid var(--focus-ring);
-  border-color: var(--accent);
+  border-color: var(--focus-ring);
 }
 
 .bugpanel__hint {
@@ -217,7 +217,7 @@
   flex-direction: column;
   width: min(560px, 86vw);
   max-height: 70vh;
-  background: var(--bg);
+  background: var(--shell);
   border: 1px solid var(--shellbd);
   border-radius: var(--radius);
   box-shadow: var(--fl-float-shadow);

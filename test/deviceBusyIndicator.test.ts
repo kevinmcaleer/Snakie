@@ -118,7 +118,7 @@ describe('the device tree hazard bar', () => {
 
   it('takes its colour from the theme, not from a literal hazard yellow', () => {
     const rule = css.slice(css.indexOf('.devicetree__busy {'), css.indexOf('@keyframes devicetree-hazard'))
-    expect(rule).toContain('var(--accent)')
+    expect(rule).toContain('var(--warn)')
     expect(rule).not.toMatch(/#[0-9a-f]{3,8}\b/i)
   })
 

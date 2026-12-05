@@ -24,7 +24,7 @@
 }
 
 /* The mesh-couldn't-load banner shares that row (it sits left of the cube at
-   right:216px), so shift it clear of the button — ONLY in the Build workspace,
+   right: 216px), so shift it clear of the button — ONLY in the Build workspace,
    since the compact mini viewer and the editor-mounted RobotView carry no Sync
    button and their narrower stages need the space. */
 .robotdock--full .robotview__notes {
@@ -44,9 +44,9 @@
   font-family: var(--font-ui);
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -57,7 +57,7 @@
 
 /* Out of sync — the amber accent says "look", not "broken". */
 .esync__button--due {
-  border-color: var(--accent);
+  border-color: var(--warn);
 }
 
 .esync__badge {
@@ -66,8 +66,8 @@
   font-size: 0.64rem;
   font-weight: 700;
   text-align: center;
-  color: var(--panel);
-  background: var(--accent);
+  color: var(--ongold);
+  background: var(--gold);
   border-radius: 999px;
 }
 
@@ -87,8 +87,8 @@
   display: flex;
   flex-direction: column;
   background: var(--panel);
-  color: var(--text);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: calc(var(--radius) * 2);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4);
 }
@@ -98,7 +98,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.6rem 0.85rem;
-  border-bottom: var(--border-w) solid var(--border);
+  border-bottom: var(--border-w) solid var(--shellbd);
 }
 
 .esync__title {
@@ -111,7 +111,7 @@
 .esync__close {
   border: none;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.9rem;
   cursor: pointer;
 }
@@ -120,7 +120,7 @@
   margin: 0;
   padding: 1.1rem 0.85rem;
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .esync__list {
@@ -140,8 +140,8 @@
   justify-content: space-between;
   gap: 0.4rem 0.75rem;
   padding: 0.45rem 0.55rem;
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
 }
 
@@ -164,16 +164,16 @@
   font-size: 0.68rem;
   font-weight: 600;
   padding: 0.22rem 0.5rem;
-  color: var(--text);
+  color: var(--head);
   background: var(--card);
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
   max-width: 15rem;
 }
 
 .esync__acts button:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 .esync__acts button:disabled {

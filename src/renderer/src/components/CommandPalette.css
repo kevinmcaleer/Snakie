@@ -24,8 +24,8 @@
   flex-direction: column;
   width: min(40rem, 100%);
   max-height: min(32rem, calc(100vh - 6rem));
-  background: var(--bg-elevated);
-  color: var(--text);
+  background: var(--panel);
+  color: var(--head);
   border: 1px solid var(--fl-border-strong);
   border-radius: 12px;
   box-shadow: var(--fl-float-shadow);
@@ -38,12 +38,12 @@
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .cmdp__glyph {
   flex: none;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .cmdp__input {
@@ -53,7 +53,7 @@
   border: 0;
   outline: none;
   background: transparent;
-  color: var(--text);
+  color: var(--head);
   font: inherit;
   font-size: calc(var(--d-btn-font) + 2px);
 }
@@ -67,7 +67,7 @@
 }
 
 .cmdp__input::placeholder {
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .cmdp__list {
@@ -82,7 +82,7 @@
   padding: 8px 8px 4px;
   font-size: var(--d-btn-sm-font);
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .cmdp__row {
@@ -110,7 +110,7 @@
   flex: none;
   width: 6.5rem;
   font-size: var(--d-btn-sm-font);
-  color: var(--text-muted);
+  color: var(--txt2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -147,7 +147,7 @@
 
 .cmdp__sub {
   font-size: var(--d-btn-sm-font);
-  color: var(--text-muted);
+  color: var(--txt2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -159,10 +159,10 @@
   font-family: var(--font-mono);
   font-size: var(--d-status-font);
   padding: 0 4px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
-  background: var(--bg-sunken);
-  color: var(--text-muted);
+  background: var(--panel2);
+  color: var(--txt2);
 }
 
 .cmdp__row--active .cmdp__keys {
@@ -174,7 +174,7 @@
 .cmdp__empty {
   padding: 16px 8px;
   font-size: var(--d-btn-font);
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .cmdp__foot {
@@ -183,9 +183,9 @@
   gap: 4px 16px;
   margin: 0;
   padding: 8px 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--shellbd);
   font-size: var(--d-btn-sm-font);
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .cmdp__foot kbd {
@@ -217,7 +217,7 @@
 .cmdp__guide-kicker {
   margin: 0;
   font-size: var(--d-btn-sm-font);
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .cmdp__guide-title {

@@ -12,17 +12,17 @@
   font-family: var(--font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.06em;
-  color: var(--text);
+  color: var(--head);
   background: rgba(20, 21, 24, 0.72);
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-left: none;
   border-radius: 0; /* square edge tab — no rounded corners */
   padding: 0.5rem 0.2rem;
   cursor: pointer;
 }
 .robotbuild__tab:hover {
-  color: var(--accent-ink);
-  border-color: var(--accent-ink);
+  color: var(--txt2);
+  border-color: var(--txt2);
 }
 
 /* Open: the glass dock, anchored left. */
@@ -51,7 +51,7 @@
   /* Fully floating (Fusion-style): no panel slab — each tree line carries its own
      subtle backing (below) so it reads over the 3-D canvas. */
   background: transparent;
-  color: var(--text);
+  color: var(--head);
   font-family: var(--font-mono);
   font-size: 0.66rem;
   outline: none;
@@ -68,7 +68,7 @@
 .robotbuild__title {
   flex: 1 1 auto;
   font-weight: 700;
-  color: var(--accent-ink);
+  color: var(--txt2);
   letter-spacing: 0.04em;
 }
 .robotbuild__pin,
@@ -76,7 +76,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted);
+  color: var(--txt2);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -85,15 +85,15 @@
 }
 .robotbuild__pin.is-pinned {
   /* Canonical pinned colour (matches WiringCanvas / BoardGraph). */
-  color: var(--accent);
+  color: var(--sel-ink);
 }
 .robotbuild__pin:hover {
-  color: var(--text);
+  color: var(--head);
   background: rgba(128, 128, 128, 0.18);
 }
 .robotbuild__collapse:hover {
-  color: var(--accent-ink);
-  border-color: var(--border);
+  color: var(--txt2);
+  border-color: var(--shellbd);
 }
 .robotbuild__collapse {
   font-size: 0.9rem;
@@ -109,7 +109,7 @@
      full 1/3-screen width; the tree rows decide the width instead. */
   max-width: 15rem;
   font-size: 0.56rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* The hierarchy tree scrolls as one under the dock's max-height. */
@@ -166,7 +166,7 @@
   gap: 0.3rem;
   font-family: inherit;
   font-size: 0.72rem;
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: none;
   border-radius: 5px;
@@ -197,10 +197,10 @@
   white-space: nowrap;
   padding-left: 0.3rem;
   font-size: 0.6rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .robotbuild__part-geo.is-mesh {
-  color: var(--accent-ink);
+  color: var(--txt2);
 }
 
 /* Breadboard-servo row (#): part name · GPIO · joint picker. */
@@ -217,7 +217,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.66rem;
-  color: var(--text);
+  color: var(--head);
   background: none;
   border: none;
   text-align: left;
@@ -227,13 +227,13 @@
   cursor: pointer;
 }
 .robotbuild__servo-name--link:hover {
-  color: var(--accent-ink);
+  color: var(--txt2);
   text-decoration: underline;
 }
 .robotbuild__servo-pin {
   flex: 0 0 auto;
   font-size: 0.58rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .robotbuild__servo-pin--unwired {
   color: #b4844a;
@@ -244,9 +244,9 @@
   max-width: 7rem;
   font-family: inherit;
   font-size: 0.6rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
   padding: 0.05rem 0.2rem;
   cursor: pointer;
@@ -277,16 +277,16 @@
 }
 .robotbuild__jlabel {
   font-size: 0.54rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   width: 2.3rem;
   flex-shrink: 0;
 }
 .robotbuild__chip {
   font-family: inherit;
   font-size: 0.55rem;
-  color: var(--text-muted);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--txt2);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
   padding: 0.08rem 0.32rem;
   cursor: pointer;
@@ -296,24 +296,24 @@
   text-align: center;
 }
 .robotbuild__chip:hover:not(.is-on) {
-  color: var(--text);
-  border-color: var(--text-muted);
+  color: var(--head);
+  border-color: var(--txt2);
 }
 .robotbuild__chip.is-on {
   color: #1a1c20;
-  background: var(--accent);
-  border-color: var(--accent-ink);
+  background: var(--sel);
+  border-color: var(--sel-ink);
 }
 .robotbuild__jnote,
 .robotbuild__jsel {
   font-size: 0.55rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .robotbuild__jsel {
   font-family: inherit;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
   padding: 0.06rem 0.15rem;
   max-width: 6.5rem;
@@ -323,15 +323,15 @@
   align-items: center;
   gap: 0.12rem;
   font-size: 0.55rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .robotbuild__jratio input {
   width: 2.4rem;
   font-family: inherit;
   font-size: 0.58rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
   padding: 0.08rem 0.15rem;
   text-align: center;
@@ -347,31 +347,31 @@
   align-items: center;
   gap: 0.12rem;
   font-size: 0.55rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .robotbuild__mm input {
   width: 2.6rem;
   font-family: inherit;
   font-size: 0.58rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 4px;
   padding: 0.08rem 0.15rem;
   text-align: center;
 }
 .robotbuild__mm-unit {
   font-size: 0.54rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .robotbuild__editnote {
   font-size: 0.56rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-style: italic;
 }
 
 .robotbuild__foot {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--shellbd);
   padding-top: 0.35rem;
   display: flex;
   gap: 0.3rem;
@@ -382,19 +382,19 @@
   flex: 1 1 auto;
   font-family: inherit;
   font-size: 0.62rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: 1px solid var(--shellbd);
   border-radius: 5px;
   padding: 0.25rem;
   cursor: pointer;
 }
 .robotbuild__open:hover,
 .robotbuild__stl:hover:not(:disabled) {
-  border-color: var(--text-muted);
+  border-color: var(--txt2);
 }
 .robotbuild__stl:hover:not(:disabled) {
-  border-color: var(--accent-ink);
+  border-color: var(--txt2);
 }
 .robotbuild__stl:disabled {
   opacity: 0.45;
@@ -414,7 +414,7 @@
   font-family: var(--font-mono);
   font-size: 0.66rem;
   color: #191a1d;
-  background: var(--accent);
+  background: var(--sel);
   border-radius: 4px;
   padding: 0.1rem 0.35rem;
   white-space: nowrap;
@@ -423,7 +423,7 @@
 
 /* "+ New pose" / "+ Bind a servo" — a subtle create affordance in the panel (#312). */
 .robotbuild__newpose {
-  color: var(--accent-ink);
+  color: var(--txt2);
   font-weight: 600;
 }
 .robotbuild__newpose:hover {
@@ -440,11 +440,11 @@
   padding: 0.25rem 0.5rem;
   font-family: var(--font-mono);
   font-size: 0.6rem;
-  color: var(--text-muted);
-  border-top: 1px solid var(--border);
+  color: var(--txt2);
+  border-top: 1px solid var(--shellbd);
 }
 .robotbuild__masstotal-g {
-  color: var(--accent);
+  color: var(--txt2);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

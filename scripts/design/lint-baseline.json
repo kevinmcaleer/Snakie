@@ -1,821 +1,943 @@
 {
   "note": "Counts may only go down. See scripts/design/lint-design.mjs.",
   "totals": {
-    "colors": 884,
-    "fontSizes": 966,
-    "fontFamily": 43,
-    "spacing": 2275
+    "colors": 883,
+    "fontSizes": 929,
+    "fontFamily": 36,
+    "spacing": 2212,
+    "legacy": 0
   },
   "files": {
     "src/renderer/src/code-embed/EmbedApp.css": {
-      "colors": 11,
+      "colors": 10,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 37
+      "spacing": 37,
+      "legacy": 0
     },
     "src/renderer/src/code-embed/OutputFrame.css": {
       "colors": 9,
       "fontSizes": 0,
       "fontFamily": 0,
-      "spacing": 5
+      "spacing": 5,
+      "legacy": 0
     },
     "src/renderer/src/components/AppShell.css": {
       "colors": 3,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 5
+      "spacing": 5,
+      "legacy": 0
     },
     "src/renderer/src/components/BlocksCanvas.css": {
       "colors": 3,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/BlocksSplit.css": {
       "colors": 1,
       "fontSizes": 4,
       "fontFamily": 0,
-      "spacing": 17
+      "spacing": 17,
+      "legacy": 0
     },
     "src/renderer/src/components/BlocksStart.css": {
       "colors": 0,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 9
+      "spacing": 9,
+      "legacy": 0
     },
     "src/renderer/src/components/BlocksStarterCard.css": {
       "colors": 0,
       "fontSizes": 4,
       "fontFamily": 0,
-      "spacing": 6
+      "spacing": 6,
+      "legacy": 0
     },
     "src/renderer/src/components/BluetoothInstrument.css": {
       "colors": 8,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 12
+      "spacing": 12,
+      "legacy": 0
     },
     "src/renderer/src/components/BoardDialog.css": {
       "colors": 1,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 17
+      "spacing": 17,
+      "legacy": 0
     },
     "src/renderer/src/components/BoardFinder.css": {
       "colors": 36,
       "fontSizes": 18,
       "fontFamily": 0,
-      "spacing": 45
+      "spacing": 45,
+      "legacy": 0
     },
     "src/renderer/src/components/BoardGraph.css": {
       "colors": 18,
       "fontSizes": 20,
       "fontFamily": 0,
-      "spacing": 35
+      "spacing": 35,
+      "legacy": 0
     },
     "src/renderer/src/components/BoardGraph.small.css": {
       "colors": 8,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 9
+      "spacing": 9,
+      "legacy": 0
     },
     "src/renderer/src/components/BoardMeter.css": {
       "colors": 10,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 6
+      "spacing": 6,
+      "legacy": 0
     },
     "src/renderer/src/components/BugReportPanel.css": {
       "colors": 2,
       "fontSizes": 10,
       "fontFamily": 0,
-      "spacing": 17
+      "spacing": 17,
+      "legacy": 0
     },
     "src/renderer/src/components/BuildChecklist.css": {
       "colors": 0,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 13
+      "spacing": 13,
+      "legacy": 0
     },
     "src/renderer/src/components/BuildEmptyState.css": {
       "colors": 1,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/ButtonInstrument.css": {
       "colors": 5,
       "fontSizes": 4,
       "fontFamily": 1,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/BuzzerInstrument.css": {
       "colors": 11,
       "fontSizes": 16,
       "fontFamily": 0,
-      "spacing": 39
+      "spacing": 39,
+      "legacy": 0
     },
     "src/renderer/src/components/ChatPanel.css": {
       "colors": 0,
       "fontSizes": 9,
       "fontFamily": 0,
-      "spacing": 0
+      "spacing": 0,
+      "legacy": 0
     },
     "src/renderer/src/components/ChatSettings.css": {
       "colors": 0,
       "fontSizes": 7,
       "fontFamily": 2,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/CoffeeLink.css": {
       "colors": 7,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 4
+      "spacing": 4,
+      "legacy": 0
     },
     "src/renderer/src/components/CollapsiblePanel.css": {
       "colors": 0,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 5
+      "spacing": 5,
+      "legacy": 0
     },
     "src/renderer/src/components/CompactSheet.css": {
       "colors": 10,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 3
+      "spacing": 3,
+      "legacy": 0
     },
     "src/renderer/src/components/ContextMenu.css": {
       "colors": 1,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 2
+      "spacing": 2,
+      "legacy": 0
     },
     "src/renderer/src/components/CourseBuilder.css": {
       "colors": 0,
       "fontSizes": 39,
       "fontFamily": 0,
-      "spacing": 155
+      "spacing": 155,
+      "legacy": 0
     },
     "src/renderer/src/components/DataColumnPanel.css": {
       "colors": 2,
       "fontSizes": 11,
       "fontFamily": 0,
-      "spacing": 15
+      "spacing": 15,
+      "legacy": 0
     },
     "src/renderer/src/components/DataLoggerInstrument.css": {
       "colors": 28,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 15
+      "spacing": 15,
+      "legacy": 0
     },
     "src/renderer/src/components/DataView.css": {
       "colors": 8,
       "fontSizes": 11,
       "fontFamily": 0,
-      "spacing": 13
+      "spacing": 13,
+      "legacy": 0
     },
     "src/renderer/src/components/DetectedModules.css": {
       "colors": 0,
       "fontSizes": 15,
       "fontFamily": 0,
-      "spacing": 34
+      "spacing": 34,
+      "legacy": 0
     },
     "src/renderer/src/components/DeviceFileTree.css": {
       "colors": 1,
       "fontSizes": 4,
       "fontFamily": 0,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/DisplayInstrument.css": {
       "colors": 10,
       "fontSizes": 14,
       "fontFamily": 1,
-      "spacing": 32
+      "spacing": 32,
+      "legacy": 0
     },
     "src/renderer/src/components/DriverInstallBanner.css": {
       "colors": 18,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 16
+      "spacing": 16,
+      "legacy": 0
     },
     "src/renderer/src/components/EditorTabs.css": {
       "colors": 1,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/EncoderInstrument.css": {
       "colors": 13,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 4
+      "spacing": 4,
+      "legacy": 0
     },
     "src/renderer/src/components/EnvInstrument.css": {
       "colors": 27,
       "fontSizes": 7,
       "fontFamily": 10,
-      "spacing": 7
+      "spacing": 7,
+      "legacy": 0
     },
     "src/renderer/src/components/ErcPanel.css": {
       "colors": 2,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 16
+      "spacing": 16,
+      "legacy": 0
     },
     "src/renderer/src/components/ExportProgress.css": {
       "colors": 3,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 3
+      "spacing": 3,
+      "legacy": 0
     },
     "src/renderer/src/components/FindReplace.css": {
       "colors": 0,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 13
+      "spacing": 13,
+      "legacy": 0
     },
     "src/renderer/src/components/FirmwareFlasher.css": {
       "colors": 1,
       "fontSizes": 10,
       "fontFamily": 0,
-      "spacing": 1
+      "spacing": 1,
+      "legacy": 0
     },
     "src/renderer/src/components/FloatingBoard.css": {
       "colors": 32,
       "fontSizes": 0,
       "fontFamily": 0,
-      "spacing": 11
+      "spacing": 11,
+      "legacy": 0
     },
     "src/renderer/src/components/FontInstrument.css": {
       "colors": 9,
       "fontSizes": 7,
       "fontFamily": 0,
-      "spacing": 17
+      "spacing": 17,
+      "legacy": 0
     },
     "src/renderer/src/components/FunctionSettingsDialog.css": {
       "colors": 1,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 13
+      "spacing": 13,
+      "legacy": 0
     },
     "src/renderer/src/components/GamepadInstrument.css": {
       "colors": 14,
       "fontSizes": 11,
       "fontFamily": 0,
-      "spacing": 22
+      "spacing": 22,
+      "legacy": 0
     },
     "src/renderer/src/components/GitPanel.css": {
       "colors": 8,
       "fontSizes": 16,
       "fontFamily": 1,
-      "spacing": 38
+      "spacing": 38,
+      "legacy": 0
     },
     "src/renderer/src/components/GitPublishDialog.css": {
       "colors": 1,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 20
+      "spacing": 20,
+      "legacy": 0
     },
     "src/renderer/src/components/HierarchyPanel.css": {
       "colors": 2,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 18
+      "spacing": 18,
+      "legacy": 0
     },
     "src/renderer/src/components/I2cDetectInstrument.css": {
       "colors": 10,
       "fontSizes": 11,
       "fontFamily": 2,
-      "spacing": 16
+      "spacing": 16,
+      "legacy": 0
     },
     "src/renderer/src/components/ImuInstrument.css": {
       "colors": 18,
       "fontSizes": 6,
       "fontFamily": 6,
-      "spacing": 14
+      "spacing": 14,
+      "legacy": 0
     },
     "src/renderer/src/components/InstrumentCatalog.css": {
       "colors": 1,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 20
+      "spacing": 20,
+      "legacy": 0
     },
     "src/renderer/src/components/InstrumentHost.css": {
       "colors": 4,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 3
+      "spacing": 3,
+      "legacy": 0
     },
     "src/renderer/src/components/InstrumentRequirement.css": {
       "colors": 6,
       "fontSizes": 2,
       "fontFamily": 3,
-      "spacing": 4
+      "spacing": 4,
+      "legacy": 0
     },
     "src/renderer/src/components/InstrumentWindow.css": {
       "colors": 36,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 27
+      "spacing": 27,
+      "legacy": 0
     },
     "src/renderer/src/components/LedInstrument.css": {
       "colors": 6,
       "fontSizes": 0,
       "fontFamily": 0,
-      "spacing": 6
+      "spacing": 6,
+      "legacy": 0
     },
     "src/renderer/src/components/LessonView.css": {
       "colors": 0,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 54
+      "spacing": 54,
+      "legacy": 0
     },
     "src/renderer/src/components/LocalFileTree.css": {
       "colors": 0,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 9
+      "spacing": 9,
+      "legacy": 0
     },
     "src/renderer/src/components/Markdown.css": {
       "colors": 7,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 14
+      "spacing": 14,
+      "legacy": 0
     },
     "src/renderer/src/components/MiniBoardView.css": {
       "colors": 18,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 10
+      "spacing": 10,
+      "legacy": 0
     },
     "src/renderer/src/components/MiniViewer.css": {
       "colors": 0,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 7
-    },
-    "src/renderer/src/components/ModulesPanel.css": {
-      "colors": 0,
-      "fontSizes": 12,
-      "fontFamily": 7,
-      "spacing": 25
+      "spacing": 7,
+      "legacy": 0
     },
     "src/renderer/src/components/MotorInstrument.css": {
       "colors": 0,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 13
+      "spacing": 13,
+      "legacy": 0
     },
     "src/renderer/src/components/MpyView.css": {
       "colors": 0,
       "fontSizes": 13,
       "fontFamily": 0,
-      "spacing": 31
+      "spacing": 31,
+      "legacy": 0
     },
     "src/renderer/src/components/Multimeter.css": {
       "colors": 20,
       "fontSizes": 12,
       "fontFamily": 1,
-      "spacing": 27
+      "spacing": 27,
+      "legacy": 0
     },
     "src/renderer/src/components/Notice.css": {
       "colors": 14,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 9
+      "spacing": 9,
+      "legacy": 0
     },
     "src/renderer/src/components/Oscilloscope.css": {
       "colors": 10,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 11
+      "spacing": 11,
+      "legacy": 0
     },
     "src/renderer/src/components/OutlinePanel.css": {
       "colors": 1,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 5
-    },
-    "src/renderer/src/components/PackagesPanel.css": {
-      "colors": 0,
-      "fontSizes": 25,
-      "fontFamily": 0,
-      "spacing": 38
+      "spacing": 5,
+      "legacy": 0
     },
     "src/renderer/src/components/PartCanvas.css": {
       "colors": 21,
       "fontSizes": 15,
       "fontFamily": 0,
-      "spacing": 26
+      "spacing": 26,
+      "legacy": 0
     },
     "src/renderer/src/components/PartCatalog.css": {
       "colors": 6,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 14
+      "spacing": 14,
+      "legacy": 0
     },
     "src/renderer/src/components/PartDetailsView.css": {
       "colors": 2,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 13
+      "spacing": 13,
+      "legacy": 0
     },
     "src/renderer/src/components/PartEditor.css": {
       "colors": 10,
       "fontSizes": 79,
       "fontFamily": 0,
-      "spacing": 176
+      "spacing": 176,
+      "legacy": 0
     },
     "src/renderer/src/components/PartFacetPanel.css": {
       "colors": 0,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 13
+      "spacing": 13,
+      "legacy": 0
     },
     "src/renderer/src/components/PartHelpDrawer.css": {
       "colors": 0,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 13
+      "spacing": 13,
+      "legacy": 0
     },
     "src/renderer/src/components/PartMeshStage.css": {
       "colors": 8,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 4
+      "spacing": 4,
+      "legacy": 0
     },
     "src/renderer/src/components/PartMeshView.css": {
       "colors": 4,
       "fontSizes": 0,
       "fontFamily": 0,
-      "spacing": 2
+      "spacing": 2,
+      "legacy": 0
     },
     "src/renderer/src/components/PartPreview.css": {
       "colors": 10,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 14
+      "spacing": 14,
+      "legacy": 0
     },
     "src/renderer/src/components/PartsPanel.css": {
       "colors": 2,
       "fontSizes": 37,
       "fontFamily": 0,
-      "spacing": 80
+      "spacing": 80,
+      "legacy": 0
     },
     "src/renderer/src/components/PlaceholderInstrument.css": {
       "colors": 3,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 4
+      "spacing": 4,
+      "legacy": 0
     },
     "src/renderer/src/components/Plotter.css": {
       "colors": 7,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 1
+      "spacing": 1,
+      "legacy": 0
     },
     "src/renderer/src/components/PluginsPanel.css": {
       "colors": 0,
       "fontSizes": 15,
       "fontFamily": 0,
-      "spacing": 36
+      "spacing": 36,
+      "legacy": 0
     },
     "src/renderer/src/components/PoseInstrument.css": {
       "colors": 1,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 12
+      "spacing": 12,
+      "legacy": 0
     },
     "src/renderer/src/components/PotentiometerInstrument.css": {
       "colors": 13,
       "fontSizes": 6,
       "fontFamily": 3,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/ProjectSwitcher.css": {
       "colors": 5,
       "fontSizes": 7,
       "fontFamily": 0,
-      "spacing": 23
+      "spacing": 23,
+      "legacy": 0
     },
     "src/renderer/src/components/PromptModal.css": {
       "colors": 1,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 2
+      "spacing": 2,
+      "legacy": 0
     },
     "src/renderer/src/components/PsuInstrument.css": {
       "colors": 9,
       "fontSizes": 5,
       "fontFamily": 2,
-      "spacing": 10
+      "spacing": 10,
+      "legacy": 0
     },
     "src/renderer/src/components/PythonPane.css": {
       "colors": 0,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 1
+      "spacing": 1,
+      "legacy": 0
     },
     "src/renderer/src/components/RangeInstrument.css": {
       "colors": 13,
       "fontSizes": 14,
       "fontFamily": 0,
-      "spacing": 27
+      "spacing": 27,
+      "legacy": 0
     },
     "src/renderer/src/components/RefactorPreview.css": {
       "colors": 1,
       "fontSizes": 11,
       "fontFamily": 0,
-      "spacing": 14
+      "spacing": 14,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotBuildPanel.css": {
       "colors": 12,
       "fontSizes": 24,
       "fontFamily": 0,
-      "spacing": 48
+      "spacing": 48,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotControls.css": {
       "colors": 6,
       "fontSizes": 10,
       "fontFamily": 0,
-      "spacing": 20
+      "spacing": 20,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotDockPanel.css": {
       "colors": 1,
       "fontSizes": 0,
       "fontFamily": 0,
-      "spacing": 0
+      "spacing": 0,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotJointsPanel.css": {
       "colors": 1,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 5
+      "spacing": 5,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotMotionDock.css": {
       "colors": 2,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotNextStep.css": {
       "colors": 0,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 6
+      "spacing": 6,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotPoseShelf.css": {
       "colors": 2,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotPoseTimeline.css": {
       "colors": 4,
       "fontSizes": 8,
       "fontFamily": 0,
-      "spacing": 16
+      "spacing": 16,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotPropertiesDialog.css": {
       "colors": 6,
       "fontSizes": 27,
       "fontFamily": 0,
-      "spacing": 46
+      "spacing": 46,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotRenderPanel.css": {
       "colors": 3,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 15
+      "spacing": 15,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotTimeline.css": {
       "colors": 10,
       "fontSizes": 7,
       "fontFamily": 0,
-      "spacing": 16
+      "spacing": 16,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotToolbar.css": {
       "colors": 4,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 7
+      "spacing": 7,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotView.css": {
       "colors": 19,
       "fontSizes": 11,
       "fontFamily": 0,
-      "spacing": 24
+      "spacing": 24,
+      "legacy": 0
     },
     "src/renderer/src/components/RobotView.small.css": {
       "colors": 4,
       "fontSizes": 12,
       "fontFamily": 0,
-      "spacing": 14
+      "spacing": 14,
+      "legacy": 0
     },
     "src/renderer/src/components/RunControls.css": {
       "colors": 0,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 1
+      "spacing": 1,
+      "legacy": 0
     },
     "src/renderer/src/components/SamInstrument.css": {
       "colors": 2,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 7
+      "spacing": 7,
+      "legacy": 0
     },
     "src/renderer/src/components/ServoInstrument.css": {
       "colors": 11,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 7
+      "spacing": 7,
+      "legacy": 0
     },
     "src/renderer/src/components/SettingsDialog.css": {
       "colors": 1,
       "fontSizes": 11,
       "fontFamily": 0,
-      "spacing": 15
+      "spacing": 15,
+      "legacy": 0
     },
     "src/renderer/src/components/ShareProjectDialog.css": {
       "colors": 4,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 3
+      "spacing": 3,
+      "legacy": 0
     },
     "src/renderer/src/components/ShellPanel.css": {
       "colors": 7,
       "fontSizes": 11,
       "fontFamily": 2,
-      "spacing": 14
+      "spacing": 14,
+      "legacy": 0
     },
     "src/renderer/src/components/ShortcutSheet.css": {
       "colors": 1,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 13
+      "spacing": 13,
+      "legacy": 0
     },
     "src/renderer/src/components/SimMemoryDialog.css": {
       "colors": 1,
       "fontSizes": 7,
       "fontFamily": 0,
-      "spacing": 16
+      "spacing": 16,
+      "legacy": 0
     },
     "src/renderer/src/components/SpriteDecorations.css": {
       "colors": 0,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 2
+      "spacing": 2,
+      "legacy": 0
     },
     "src/renderer/src/components/SpriteEditor.css": {
       "colors": 3,
       "fontSizes": 13,
       "fontFamily": 0,
-      "spacing": 31
+      "spacing": 31,
+      "legacy": 0
     },
     "src/renderer/src/components/StatusBar.css": {
       "colors": 0,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/StatusHistory.css": {
       "colors": 1,
       "fontSizes": 8,
       "fontFamily": 0,
-      "spacing": 19
+      "spacing": 19,
+      "legacy": 0
     },
     "src/renderer/src/components/SwatchPicker.css": {
       "colors": 2,
       "fontSizes": 0,
       "fontFamily": 0,
-      "spacing": 1
+      "spacing": 1,
+      "legacy": 0
     },
     "src/renderer/src/components/SyncControl.css": {
       "colors": 2,
       "fontSizes": 8,
       "fontFamily": 0,
-      "spacing": 14
+      "spacing": 14,
+      "legacy": 0
     },
     "src/renderer/src/components/SyncIndicator.css": {
       "colors": 23,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 10
+      "spacing": 10,
+      "legacy": 0
     },
     "src/renderer/src/components/Toolbar.css": {
       "colors": 1,
       "fontSizes": 1,
       "fontFamily": 1,
-      "spacing": 3
+      "spacing": 3,
+      "legacy": 0
     },
     "src/renderer/src/components/TransferProgressDialog.css": {
       "colors": 1,
       "fontSizes": 3,
       "fontFamily": 0,
-      "spacing": 9
+      "spacing": 9,
+      "legacy": 0
     },
     "src/renderer/src/components/TurtleInstrument.css": {
       "colors": 3,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 8
+      "spacing": 8,
+      "legacy": 0
     },
     "src/renderer/src/components/Tutorials.css": {
       "colors": 1,
       "fontSizes": 12,
       "fontFamily": 0,
-      "spacing": 33
+      "spacing": 33,
+      "legacy": 0
     },
     "src/renderer/src/components/UpdateNotifier.css": {
       "colors": 10,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 4
+      "spacing": 4,
+      "legacy": 0
     },
     "src/renderer/src/components/UploadControls.css": {
       "colors": 0,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 3
+      "spacing": 3,
+      "legacy": 0
     },
     "src/renderer/src/components/VariablesPanel.css": {
       "colors": 0,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 11
+      "spacing": 11,
+      "legacy": 0
     },
     "src/renderer/src/components/VirtualBadge.css": {
       "colors": 0,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 5
+      "spacing": 5,
+      "legacy": 0
     },
     "src/renderer/src/components/WifiScanInstrument.css": {
       "colors": 10,
       "fontSizes": 5,
       "fontFamily": 0,
-      "spacing": 14
+      "spacing": 14,
+      "legacy": 0
     },
     "src/renderer/src/components/WiringCanvas.css": {
       "colors": 60,
       "fontSizes": 28,
       "fontFamily": 1,
-      "spacing": 51
+      "spacing": 51,
+      "legacy": 0
     },
     "src/renderer/src/components/WorkspaceSwitcher.css": {
       "colors": 1,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 6
+      "spacing": 6,
+      "legacy": 0
     },
     "src/renderer/src/embed/embed.css": {
       "colors": 4,
       "fontSizes": 0,
       "fontFamily": 0,
-      "spacing": 0
+      "spacing": 0,
+      "legacy": 0
     },
     "src/renderer/src/flat.css": {
       "colors": 4,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 11
+      "spacing": 11,
+      "legacy": 0
     },
     "src/renderer/src/index.css": {
       "colors": 61,
       "fontSizes": 22,
       "fontFamily": 0,
-      "spacing": 44
+      "spacing": 44,
+      "legacy": 0
     },
     "src/renderer/src/lib/blocks/block-doctor.css": {
       "colors": 1,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 10
+      "spacing": 10,
+      "legacy": 0
     },
     "src/renderer/src/lib/blocks/python-field.css": {
       "colors": 1,
       "fontSizes": 0,
       "fontFamily": 0,
-      "spacing": 0
+      "spacing": 0,
+      "legacy": 0
     },
     "src/renderer/src/touch.css": {
       "colors": 0,
       "fontSizes": 0,
       "fontFamily": 0,
-      "spacing": 2
+      "spacing": 2,
+      "legacy": 0
     },
     "src/renderer/src/welcome/WelcomePage.css": {
       "colors": 0,
       "fontSizes": 7,
       "fontFamily": 0,
-      "spacing": 19
+      "spacing": 19,
+      "legacy": 0
     },
     "src/renderer/src/whatsnew/WhatsNew.css": {
       "colors": 1,
       "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 15
+      "spacing": 15,
+      "legacy": 0
     }
   }
 }

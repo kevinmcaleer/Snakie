@@ -46,7 +46,7 @@
   --danger-ink: var(--danger);
   /* Ink on a red fill (stop, delete), the same in both skins. */
   --on-danger: #ffffff;
-  --border-control: var(--border);
+  --border-control: var(--shellbd);
   /* Ink on the console, which is dark in BOTH skins (#1377): never use the
      skin's own --text/--txt* there, they are dark ink in the light skin. */
   --con-ink: #e4e7df;
@@ -432,7 +432,8 @@
   background-size: 3px 3px;
   color: #f2f8f4;
   /* Muted text must stay readable on the green felt — near-white, not grey. */
-  --text-muted: #d8e8de;
+  --txt2: #d8e8de;
+  --text-muted: var(--txt2);
   border-left: 3px solid #1c3b2a;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3);
 }
@@ -583,7 +584,8 @@
   background-size: 3px 3px;
   color: #eef6f0;
   /* Muted text must stay readable on the dark green felt — near-white, not grey. */
-  --text-muted: #cfe4d8;
+  --txt2: #cfe4d8;
+  --text-muted: var(--txt2);
   border-left: 3px solid #0c1c14;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
 }
@@ -722,8 +724,8 @@ body {
   font-family: var(--font-mono);
   font-size: var(--fs-md);
   line-height: 1.5;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--shell);
+  color: var(--head);
 }
 
 /* Chrome speaks the UI font (Plus Jakarta Sans); editor, console and trees stay mono. */
@@ -782,8 +784,8 @@ body {
   gap: 0.75rem;
   height: var(--toolbar-h);
   padding: 0 0.75rem;
-  background: var(--bg-elevated);
-  border-bottom: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border-bottom: var(--border-w) solid var(--shellbd);
   flex: 0 0 auto;
 }
 
@@ -823,9 +825,9 @@ body {
   gap: 0.45rem;
   font-family: var(--font-pixel);
   font-size: 0.8rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   /* Roomier horizontal padding so the wide pixel font isn't cramped against
    * the button edges; never shrink/wrap a label below its content width. */
@@ -842,7 +844,7 @@ body {
 }
 
 .btn:hover {
-  border-color: var(--accent);
+  border-color: var(--fl-border-strong);
 }
 
 /* Hard "press" — element shifts down/right, shadow collapses. */
@@ -881,9 +883,9 @@ body {
 }
 
 .btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary);
 }
 
 .btn--danger {
@@ -897,9 +899,9 @@ body {
 }
 
 .btn--ghost.is-active {
-  background: var(--bg-sunken);
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--panel2);
+  border-color: var(--sel-ring);
+  color: var(--sel-ink);
 }
 
 /* --- Segmented icon group: the "mini toolbar" (#865) ----------------------
@@ -957,7 +959,7 @@ body {
 }
 
 .btn-seg .btn:hover:not(:disabled) {
-  background: var(--bg-elevated);
+  background: var(--panel);
 }
 
 .btn-seg .btn:active:not(:disabled) {
@@ -974,7 +976,7 @@ body {
  * here would be (0,3,0) and silently win, so a completed sync would stop being
  * green the moment auto-sync was on — which is most of the time. */
 .btn-seg .btn.is-active {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 /* Connection status indicator — placeholder, purely visual. */
@@ -983,7 +985,7 @@ body {
   align-items: center;
   gap: 0.45rem;
   font-size: 0.85rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   padding: 0.3rem 0.5rem;
 }
 
@@ -1005,7 +1007,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--bg);
+  background: var(--shell);
   overflow: hidden;
 }
 
@@ -1015,10 +1017,10 @@ body {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.7rem;
-  background: var(--bg-elevated);
-  border-bottom: var(--border-w) solid var(--border);
+  background: var(--panel);
+  border-bottom: var(--border-w) solid var(--shellbd);
   font-size: 0.7rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   flex: 0 0 auto;
   /* Let the header wrap instead of clipping its actions under a neighbouring
    * panel at narrow widths (issue #85). */
@@ -1057,7 +1059,7 @@ body {
  * desktop-only chrome hidden on web — Web W3, issue #284). */
 .region__empty {
   padding: 1rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.85rem;
   line-height: 1.5;
 }
@@ -1065,7 +1067,7 @@ body {
 /* The terminal owns its own scrolling; don't double up. */
 .region__body--terminal {
   overflow: hidden;
-  background: var(--bg);
+  background: var(--shell);
 }
 
 /* --------------------------------------------------------------------------
@@ -1171,7 +1173,7 @@ body {
 
 .editor-empty__text {
   font-size: 0.9rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .editor-empty__stack {
@@ -1227,9 +1229,9 @@ body {
   font: inherit;
   font-family: var(--font-pixel);
   font-size: 0.7rem;
-  color: var(--text);
-  background: var(--bg-sunken);
-  border: var(--border-w) solid var(--border);
+  color: var(--head);
+  background: var(--panel2);
+  border: var(--border-w) solid var(--shellbd);
   border-radius: var(--radius);
   padding: 0.3rem 0.4rem;
   /* Fill the control's spare width (up to a cap so it never looks absurdly long),
@@ -1262,13 +1264,13 @@ body {
   height: 100%;
   padding: 1rem;
   text-align: center;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .placeholder__label {
   font-size: 1.1rem;
   font-weight: 600;
-  color: var(--text);
+  color: var(--head);
 }
 
 .placeholder__hint {
@@ -1329,7 +1331,7 @@ body {
   gap: 0.4rem;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .localtree__actions {
@@ -1394,7 +1396,7 @@ body {
   gap: 0.4rem;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 /* The device header holds nothing but icon buttons now (#868), and this rule
@@ -1422,7 +1424,7 @@ body {
 }
 
 .devicetree__empty-hint {
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.78rem;
   padding: 0.4rem 0.6rem;
 }
@@ -1440,12 +1442,12 @@ body {
 }
 
 .tree-row:hover {
-  background: var(--bg-sunken);
+  background: var(--panel2);
 }
 
 .tree-row.is-selected {
-  background: var(--bg-sunken);
-  color: var(--accent);
+  background: var(--panel2);
+  color: var(--sel-ink);
 }
 
 .tree-row__glyph {
@@ -1453,7 +1455,7 @@ body {
   width: 1em;
   font-size: 0.7em;
   text-align: center;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 
 .tree-row__name {
@@ -1478,7 +1480,7 @@ body {
   flex: 0 0 auto;
   margin-left: auto;
   padding-left: 0.5rem;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.68rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1676,7 +1678,7 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-right: var(--border-w) solid var(--border);
+  border-right: var(--border-w) solid var(--shellbd);
   overflow: hidden;
 }
 .shell__solo-lesson > .region {
@@ -1731,7 +1733,7 @@ body {
   flex: 0 0 auto;
   min-height: 0;
   position: relative;
-  border-bottom: var(--border-w) solid var(--border);
+  border-bottom: var(--border-w) solid var(--shellbd);
   overflow: hidden;
 }
 .shell__dock--mini .instr-dock {
@@ -1741,7 +1743,7 @@ body {
   flex: 0 0 42%;
   min-height: 160px;
   position: relative;
-  border-bottom: var(--border-w) solid var(--border);
+  border-bottom: var(--border-w) solid var(--shellbd);
 }
 .shell__robot3d-loading {
   position: absolute;
@@ -1751,7 +1753,7 @@ body {
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 /* The instrument dock takes the remaining height + scrolls. */
 .shell__dock--robot .instr-dock {
@@ -1805,7 +1807,7 @@ body {
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--txt2);
 }
 .robotdock__actions {
   position: absolute;
@@ -1818,28 +1820,28 @@ body {
 .robotdock__btn {
   font-family: var(--font-mono);
   font-size: 0.6rem;
-  color: var(--text);
+  color: var(--head);
   /* Flat card colours live in RobotDockPanel.css. */
   background: rgba(20, 21, 24, 0.78);
-  border: 1px solid var(--border);
+  border: 1px solid var(--shellbd);
   border-radius: 5px;
   padding: 0.15rem 0.4rem;
   cursor: pointer;
 }
 .robotdock__btn:hover {
-  border-color: var(--accent-ink);
-  color: var(--accent-ink);
+  border-color: var(--txt2);
+  color: var(--txt2);
 }
 /* Highlight "New robot" when there's no project robot yet (the demo is a stand-in). */
 .robotdock__btn--cta {
-  color: var(--accent-contrast);
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border-color: var(--green);
   font-weight: 700;
 }
 .robotdock__btn--cta:hover {
-  color: var(--accent-contrast);
-  background: var(--accent);
+  color: var(--fl-on-primary);
+  background: var(--green);
   filter: brightness(1.08);
 }
 
@@ -1969,7 +1971,7 @@ body {
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: var(--text-muted);
+  color: var(--txt2);
   font-size: 0.8rem;
 }
 
@@ -1980,9 +1982,9 @@ body {
   gap: 0.6rem;
   align-items: center;
   padding: 0.5rem 0.9rem;
-  background: color-mix(in srgb, var(--danger) 12%, var(--bg-elevated));
+  background: color-mix(in srgb, var(--danger) 12%, var(--panel));
   border-bottom: var(--border-w) solid var(--danger);
-  color: var(--text);
+  color: var(--head);
   font-family: var(--font-ui);
   font-size: 0.82rem;
 }
