@@ -110,7 +110,7 @@ function skin(want: (selector: string) => boolean): ThemeTokens {
 const DARK = skin((s) => /:root(\s*,|\s*\[data-theme='dark'\])?$/.test(s) || s === ':root')
 /** Parchment: everything the dark skin has, with the skeuomorph block on top. */
 const SKEUOMORPH = skin(
-  (s) => s === ':root' || /:root\s*,/.test(s) || s.includes("data-theme='skeuomorph'")
+  (s) => s === ':root' || /:root\s*,/.test(s) || /^:root\[data-theme='skeuomorph'\]$/.test(s)
 )
 
 const SKINS: [string, ThemeTokens][] = [
