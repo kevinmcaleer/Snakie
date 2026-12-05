@@ -164,33 +164,164 @@
   }
 }
 
-/* The Lesson tab (#1416): Back / Next ride in the bar, under the tabs, so they
-   show at every stop, even minimised. */
-.csheet__bar--lesson {
-  height: 104px;
-  flex-wrap: wrap;
-  align-content: flex-start;
-}
+/* The Lesson tab (#1416): the step count, Back and Next ride in the bar, beside
+   the tabs, so they show at every stop, even minimised. One row, like every
+   other tab: the lesson's pane starts right under it, so no console text shows
+   through a gap (Kev, 2026-12-05), and the step title is in the lesson itself. */
 .csheet__bar--lesson .lsn-nav {
-  flex: 1 0 100%;
-  padding-top: 4px;
+  flex: none;
+  margin-left: auto;
+  padding: 0;
+  gap: 4px;
+}
+.csheet__bar--lesson .lsn-nav__text {
+  flex: none;
+  margin-right: 4px;
+}
+.csheet__bar--lesson .lsn-nav__title {
+  display: none;
 }
 .csheet__bar .lsn-nav__meta {
-  color: #b9bdb2;
-}
-.csheet__bar .lsn-nav__title {
-  color: #ffffff;
+  color: var(--wsheet-ink);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
 }
 .csheet__bar .lsn__back {
-  color: #b9bdb2;
+  color: var(--wsheet-ink);
+  min-height: 36px;
 }
 .csheet__bar .lsn__back:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: var(--wsheet-on);
+  color: var(--wsheet-ink-on);
 }
-.csheet__pane--lesson {
-  top: 109px;
-  overflow: hidden;
+.csheet__bar .lsn__next--small {
+  min-height: 36px;
+}
+/* Phones: the tabs need the width; Back and Next are what matter. */
+:root .shell[data-size='phone'] .csheet__bar--lesson .lsn-nav__text {
+  display: none;
+}
+
+/* Back to lesson (Kev, 2026-12-05): on any other tab while a lesson is open,
+   a labelled way back sits in the bar, so after Run shows the console nobody
+   has to remember which tab the lesson was. */
+.csheet__back {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px 0 8px;
+  font: 600 var(--fs-sm) var(--font-ui);
+  color: var(--wsheet-ink-hi);
+  background: var(--wsheet-hover);
+  border: 1px solid var(--wsheet-line);
+  border-radius: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.csheet__back:hover {
+  background: var(--wsheet-on);
+}
+.csheet__back:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.csheet__back-step {
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--wsheet-ink);
+}
+.csheet__back + .csheet__popout {
+  margin-left: 0;
+}
+/* Phones: no room for a second way back beside the tabs, so the Lesson tab
+   itself becomes the labelled way back while another tab is showing. */
+:root .shell[data-size='phone'] .csheet__back {
+  display: none;
+}
+:root .shell[data-size='phone'] .csheet__tab--lesson:not(.is-active) {
+  color: var(--wsheet-ink-hi);
+  border: 1px solid var(--wsheet-line);
+}
+:root .shell[data-size='phone'] .csheet__tab--lesson:not(.is-active)::before {
+  content: '‹ ';
+}
+
+/* The first-time tip that points at Back to lesson. */
+.csheet-tip {
+  position: fixed;
+  z-index: 60;
+  width: min(272px, calc(100vw - 24px));
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--fl-float-shadow);
+  font: 500 var(--fs-md) / 1.45 var(--font-ui);
+}
+.csheet-tip__title {
+  display: block;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.csheet-tip__row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.csheet-tip__ok {
+  min-height: 32px;
+  padding: 0 16px;
+  font: 600 var(--fs-sm) var(--font-ui);
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.csheet-tip__ok:hover {
+  background: var(--sel);
+}
+.csheet-tip__arrow {
+  position: absolute;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+
+/* The instrument live-poll warning: with no status bar on small screens it
+   rides in the sheet's bar, amber because it is a warning, with its Stop. The
+   sheet is dark in both skins, so it takes the console's amber. */
+.csheet__live {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 4px 0 12px;
+  font: 600 var(--fs-sm) var(--font-ui);
+  color: var(--con-warn);
+  border: 1px solid var(--con-warn);
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.csheet__live button {
+  min-height: 24px;
+  padding: 0 8px;
+  font: 700 var(--fs-sm) var(--font-ui);
+  color: var(--wsheet-ink-on);
+  background: var(--danger);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
 }
 
 /* The console's pop-out button: in the bar's right end on a phone or tablet,

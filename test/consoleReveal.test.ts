@@ -34,6 +34,14 @@ describe('the console opens on the program’s first words', () => {
     expect(shouldRevealConsole({ ...base, sheetFolded: false })).toBe(false)
   })
 
+  it('shows the output when a lesson hides the console on a small screen', () => {
+    const up = { ranThisSession: true, revealedThisRun: false, sheetFolded: false }
+    expect(shouldRevealConsole({ ...up, onLessonTab: true })).toBe(true)
+    expect(shouldRevealConsole({ ...up, onLessonTab: false })).toBe(false)
+    // Still once per Run: reading the lesson again mid-run is left alone.
+    expect(shouldRevealConsole({ ...up, onLessonTab: true, revealedThisRun: true })).toBe(false)
+  })
+
   it('every Run opens the sheet, on the instruments when that is all it uses', () => {
     const seen: unknown[] = []
     vi.stubGlobal('window', { dispatchEvent: (e: CustomEvent) => seen.push(e.detail) })

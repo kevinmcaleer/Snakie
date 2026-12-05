@@ -329,3 +329,28 @@ body {
   padding-right: env(safe-area-inset-right, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+/* The side bar's Board button (Kev, 2026-12-05): only where there is no status
+   bar to hold board status and Flash firmware. */
+.activitybar__board {
+  display: none;
+}
+.shell:not([data-size='wide']) .activitybar__board {
+  display: flex;
+}
+.activitybar__item {
+  position: relative;
+}
+.activitybar__dot {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--success);
+  box-shadow: 0 0 0 2px var(--fl-rail);
+}
+/* The update dot only matters where there is no status bar to show it. */
+.shell[data-size='wide'] .activitybar__dot--update {
+  display: none;
+}

@@ -35,6 +35,7 @@ import { showWelcome } from '../welcome/welcome-store'
 import { openHelpTab } from '../help/help-tab-store'
 import { loadCourses } from '../lib/courses'
 import { formatCourseLink } from '../lib/course-link'
+import { COFFEE_URL } from '../../../shared/links'
 import './HelpPanel.css'
 
 /** The full online documentation, opened in the browser from the Help panel. */
@@ -811,6 +812,14 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
               <div className="help__version" title="App version">
                 Snakie {appVersion}
               </div>
+              {/* Small screens have no status bar, so its coffee cup is here. */}
+              <button
+                type="button"
+                className="help__coffee"
+                onClick={() => void window.api.openExternal(COFFEE_URL)}
+              >
+                ☕ Buy me a coffee
+              </button>
             </div>
           )}
         </div>

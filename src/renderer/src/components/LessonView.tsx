@@ -365,3 +365,14 @@ export function LessonSheetNav(): JSX.Element | null {
     </div>
   )
 }
+
+/** "Step 2 of 3" for the sheet's Back to lesson button. */
+export function LessonStepLabel(): JSX.Element | null {
+  const { course, lessonIndex, stepIndex, steps } = useTutorials()
+  if (!course || lessonIndex < 0 || !steps[stepIndex]) return null
+  return (
+    <>
+      Step {stepIndex + 1} of {steps.length}
+    </>
+  )
+}

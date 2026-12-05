@@ -566,3 +566,21 @@
 :root[data-density='comfortable'] .help__search {
   min-height: 40px;
 }
+.help__coffee {
+  min-height: 32px;
+  padding: 0 8px;
+  font: 600 var(--fs-sm) var(--font-ui);
+  color: var(--txt2);
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.help__coffee:hover {
+  background: var(--sel);
+  color: var(--text);
+}
+/* Wide screens keep the cup in the status bar. */
+.shell[data-size='wide'] .help__coffee {
+  display: none;
+}

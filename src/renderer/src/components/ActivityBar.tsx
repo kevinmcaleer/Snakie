@@ -1,5 +1,6 @@
 import type { JSX, ReactNode } from 'react'
 import { isElectron } from '../lib/platform'
+import { openBoardMenu, updateReady, useStatusRelay } from '../lib/status-relay'
 import { KrAppSwitcher } from './KrAppSwitcher'
 
 /**
@@ -123,6 +124,9 @@ const SETTINGS_ICON = SVG(
   </g>
 )
 
+/** A lightning bolt: the board and its firmware. */
+const BOARD_ICON = SVG(<path d="M9.5 1 3 9h4.5L6.5 15 13 7H8.5z" fill="currentColor" />)
+
 interface ActivityItem {
   id: ActivityView
   label: string
@@ -186,6 +190,7 @@ export function ActivityBar({ active, onSelect, onOpenSettings }: ActivityBarPro
   // Hide desktop-only views (Source Control, Plugins) outside Electron — a
   // browser tab has no filesystem/process access for git or the plugin host
   // (Web W3, issue #284).
+  const relay = useStatusRelay()
   const topItems = isElectron() ? TOP_ITEMS : TOP_ITEMS.filter((item) => !DESKTOP_ONLY_VIEWS.has(item.id))
   return (
     <nav className="activitybar" aria-label="Activity bar">
@@ -199,6 +204,21 @@ export function ActivityBar({ active, onSelect, onOpenSettings }: ActivityBarPro
         <div className="activitybar__apps">
           <KrAppSwitcher />
         </div>
+        {/* Board (small screens, Kev 2026-12-05): with no status bar there,
+            board status, the Python switcher and Flash firmware open from here.
+            CSS shows it only below the wide layout. A dot says newer firmware
+            is out for the connected board. */}
+        <button
+          type="button"
+          className="activitybar__item activitybar__board"
+          title="Board and firmware"
+          aria-haspopup="dialog"
+          onClick={(e) => openBoardMenu(e.currentTarget)}
+        >
+          <span className="activitybar__item-icon">{BOARD_ICON}</span>
+          <span className="activitybar__item-label">Board</span>
+          {relay.firmwareUpdate && <span className="activitybar__dot" aria-label="New firmware" />}
+        </button>
         {BOTTOM_ITEMS.map((item) => renderItem(item, active, onSelect))}
         {/* Settings — an action, not a view (opens the Settings dialog), so no
             aria-pressed / is-active. Same markup as the other shelf items. */}
@@ -210,6 +230,10 @@ export function ActivityBar({ active, onSelect, onOpenSettings }: ActivityBarPro
         >
           <span className="activitybar__item-icon">{SETTINGS_ICON}</span>
           <span className="activitybar__item-label">Settings</span>
+          {/* An app update is ready: on small screens Settings is where it is. */}
+          {updateReady(relay.update) && (
+            <span className="activitybar__dot activitybar__dot--update" aria-label="Update ready" />
+          )}
         </button>
       </div>
     </nav>
