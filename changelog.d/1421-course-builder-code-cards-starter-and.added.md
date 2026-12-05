@@ -1,0 +1,1 @@
+- **Course builder code cards, starter and answer code use Snakie's code editor: syntax errors, autocomplete, hovers, linting and quick fixes (#1421).** 

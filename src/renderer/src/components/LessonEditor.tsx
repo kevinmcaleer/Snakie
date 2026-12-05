@@ -21,9 +21,9 @@ import { blocksToMarkdown, markdownToBlocks, quizDraftFrom, type LessonBlock } f
 import { parseQuiz } from '../../../shared/quiz'
 import { QuizFormDialog } from './QuizFormDialog'
 import { fileBytes, openLearnPanel, pickFile } from '../lib/course-actions'
-import { htmlToMarkdown, markdownToHtml } from '../lib/rich-text'
+import { enterInHeading, htmlToMarkdown, markdownToHtml } from '../lib/rich-text'
 import { CHALLENGE_MD, flowBlocks, flowMarkdown, insertAtSplit, lessonPieces, matchSlash, replaceFlow, slashQuery, splitAtMark, tidyFlow, type SlashItem, type SlashKind } from '../lib/lesson-slash'
-import { highlightPython } from '../lib/py-highlight'
+import { LessonCodeEditor } from './LessonCodeEditor'
 import { dispatchRunSource } from './lesson-editor'
 import { MenuItem, PopMenu } from './CourseBuilderPanel'
 import { usePrompt } from './PromptModal'
@@ -266,6 +266,16 @@ function RichText({
     // Only on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  const changed = (): void => {
+    const el = ref.current
+    if (!el) return
+    // A card emptied by the user keeps no stray <br>, so the hint shows again.
+    if (!el.textContent?.trim() && !el.querySelector('img')) el.innerHTML = ''
+    const md = htmlToMarkdown(el, { steps })
+    shown.current = md
+    onChange(md)
+    onCaret?.(el)
+  }
   return (
     <div
       ref={ref}
@@ -277,20 +287,17 @@ function RichText({
       aria-label={label}
       data-placeholder={placeholder}
       spellCheck
-      onInput={() => {
-        const el = ref.current
-        if (!el) return
-        // A card emptied by the user keeps no stray <br>, so the hint shows again.
-        if (!el.textContent?.trim() && !el.querySelector('img')) el.innerHTML = ''
-        const md = htmlToMarkdown(el, { steps })
-        shown.current = md
-        onChange(md)
-        onCaret?.(el)
-      }}
+      onInput={changed}
       onKeyDown={(e) => {
         if (onKey?.(e)) {
           e.preventDefault()
           e.stopPropagation()
+          return
+        }
+        // Enter in a heading starts an ordinary line: only a heading makes a step.
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && ref.current && enterInHeading(ref.current, window.getSelection())) {
+          e.preventDefault()
+          changed()
         }
       }}
       onKeyUp={(e) => {
@@ -680,10 +687,11 @@ export function LessonEditor(): JSX.Element | null {
         {open && (
           <div className="cb-code__area">
             {codeNote && <p className="cb-hint" style={{ margin: 0, padding: '6px 12px' }}>{codeNote}</p>}
-            <AutoArea
-              code
-              className="cb-area cb-area--code"
+            <LessonCodeEditor
+              autoFocus
               label={which === 'code' ? 'Starter code' : 'Answer code'}
+              placeholder={which === 'code' ? 'The code pupils start with' : 'A finished answer, for teachers'}
+              minLines={6}
               value={value}
               onChange={(v) => b.updateLesson(lesson.id, { [which]: v })}
             />
@@ -731,27 +739,13 @@ export function LessonEditor(): JSX.Element | null {
                 ▶ Try it
               </button>
             )}
-            {editing === i || !blk.text.trim() ? (
-              <AutoArea
-                code
-                autoFocus={editing === i}
-                className="cb-area cb-area--code"
-                label="Code block"
-                value={blk.text}
-                onChange={(v) => setBlock(i, { text: v })}
-                onBlur={() => window.setTimeout(() => setEditing((e) => (e === i ? null : e)), 120)}
-              />
-            ) : (
-              <pre
-                className="cb-codeview"
-                role="button"
-                tabIndex={0}
-                aria-label="Edit this code"
-                onClick={() => setEditing(i)}
-                onKeyDown={(e) => e.key === 'Enter' && setEditing(i)}
-                dangerouslySetInnerHTML={{ __html: highlightPython(blk.text) }}
-              />
-            )}
+            <LessonCodeEditor
+              autoFocus={editing === i}
+              label="Code block"
+              placeholder="Type the Python pupils will put in their editor"
+              value={blk.text}
+              onChange={(v) => setBlock(i, { text: v })}
+            />
           </div>
         )
       case 'quiz': {

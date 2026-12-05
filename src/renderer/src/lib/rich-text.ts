@@ -125,7 +125,9 @@ function block(el: Element, steps = false): string {
         // own text (`steps`) it stays ##, and a level-1 heading becomes a step too.
         const level = Number(e.tagName[1])
         const out2 = steps ? (level <= 2 ? 2 : level) : level === 2 ? 3 : level
-        out.push('#'.repeat(out2) + ' ' + block(e, steps).replace(/^#+\s*/, '').trim())
+        const title = block(e, steps).replace(/^#+\s*/, '').trim()
+        // An emptied heading is a blank line, never an empty step.
+        if (title) out.push('#'.repeat(out2) + ' ' + title)
         break
       }
       case 'BLOCKQUOTE':
@@ -162,4 +164,58 @@ export function htmlToMarkdown(root: Element, opts: { steps?: boolean } = {}): s
   } finally {
     stepsMode = false
   }
+}
+
+/**
+ * Enter inside a heading: the heading keeps what is before the caret and the
+ * rest goes on a new ordinary line, so Enter never makes another heading (in
+ * the lesson's text that would be an empty step). At the very start of a
+ * heading, a blank line goes above it. Returns false when not in a heading.
+ */
+export function enterInHeading(root: Element, sel: Selection | null): boolean {
+  if (!sel || !sel.rangeCount) return false
+  const range = sel.getRangeAt(0)
+  let h: Node | null = range.startContainer
+  while (h && h !== root && !(h instanceof Element && /^H[1-6]$/.test(h.tagName))) h = h.parentNode
+  if (!h || h === root || !(h instanceof Element)) return false
+  const doc = root.ownerDocument
+  range.deleteContents()
+  const tail = doc.createRange()
+  tail.setStart(range.startContainer, range.startOffset)
+  tail.setEnd(h, h.childNodes.length)
+  const rest = tail.extractContents()
+  const p = doc.createElement('p')
+  const restText = rest.textContent ?? ''
+  if (!h.textContent?.trim() && !restText.trim()) {
+    // An empty heading: Enter turns it back into an ordinary line.
+    p.appendChild(doc.createElement('br'))
+    h.replaceWith(p)
+    const at = doc.createRange()
+    at.setStart(p, 0)
+    at.collapse(true)
+    sel.removeAllRanges()
+    sel.addRange(at)
+    return true
+  }
+  if (!h.textContent?.trim()) {
+    // At the start: a blank line above, the heading stays as it was.
+    h.textContent = ''
+    h.appendChild(restText ? rest : doc.createElement('br'))
+    p.appendChild(doc.createElement('br'))
+    h.parentNode?.insertBefore(p, h)
+    const at = doc.createRange()
+    at.setStart(h, 0)
+    at.collapse(true)
+    sel.removeAllRanges()
+    sel.addRange(at)
+    return true
+  }
+  p.appendChild(restText ? rest : doc.createElement('br'))
+  h.parentNode?.insertBefore(p, h.nextSibling)
+  const at = doc.createRange()
+  at.setStart(p, 0)
+  at.collapse(true)
+  sel.removeAllRanges()
+  sel.addRange(at)
+  return true
 }
