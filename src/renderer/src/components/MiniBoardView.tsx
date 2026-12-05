@@ -23,6 +23,7 @@ import {
 import { PartBody, padPinNumber, partBodyBox } from './part-body'
 import { boardPartFor } from './part-editor.util'
 import { useBoards } from './use-boards'
+import { sortByName } from '../../../shared/sort-by-name'
 import { setActiveBoardName } from '../store/active-board'
 import { VirtualBadge } from './VirtualBadge'
 import { remapConnectionsForBoard } from '../../../shared/netlist'
@@ -804,7 +805,7 @@ export function MiniBoardView({
           title={`${def.name} · ${def.mcu} — change the microcontroller`}
           aria-label="Select microcontroller"
         >
-          {boards.map((b) => (
+          {sortByName(boards, (b) => b.name).map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
             </option>

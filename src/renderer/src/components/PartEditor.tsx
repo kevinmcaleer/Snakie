@@ -14,6 +14,7 @@ import { PartSchematicView } from './PartSchematicView'
 import { partMeshRef } from './part-details'
 import { meshImportScale } from './robot-assembly'
 import { inferMeshUnits } from '../../../shared/part-mesh-file'
+import { sortByName } from '../../../shared/sort-by-name'
 import {
   CENTRE_ANCHOR,
   MESH_NUDGE_STEPS_MM,
@@ -1362,10 +1363,13 @@ export function PartEditor({
   /** Boards that can be imprinted as a footprint — those with positioned pins. */
   const referenceBoards = useMemo<ReferenceBoard[]>(
     () =>
-      partLibs.flatMap((l) =>
-        l.parts
-          .filter((p) => (p.headers ?? []).some((h) => h.pins.some((pin) => pin.x !== undefined)))
-          .map((p) => ({ lib: l.id, part: p }))
+      sortByName(
+        partLibs.flatMap((l) =>
+          l.parts
+            .filter((p) => (p.headers ?? []).some((h) => h.pins.some((pin) => pin.x !== undefined)))
+            .map((p) => ({ lib: l.id, part: p }))
+        ),
+        (r) => r.part.name ?? r.part.id
       ),
     [partLibs]
   )

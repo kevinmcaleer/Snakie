@@ -51,6 +51,7 @@ import {
   flasherSelectionFor,
   type BoardFlashRequest
 } from './board-finder-bus'
+import { sortByName } from '../../../shared/sort-by-name'
 import './FirmwareFlasher.css'
 
 interface FirmwareFlasherProps {
@@ -1298,7 +1299,7 @@ export function FirmwareFlasher({
                 onChange={(e) => handleProfileChange(e.target.value)}
               >
                 <option value="">Other / set up manually…</option>
-                {BOARD_PROFILES.map((b) => (
+                {sortByName(BOARD_PROFILES, (b) => b.label).map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.label}
                   </option>

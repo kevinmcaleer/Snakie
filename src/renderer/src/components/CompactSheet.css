@@ -257,7 +257,7 @@
   padding: 12px 16px;
   border-radius: 12px;
   background: var(--panel);
-  color: var(--text);
+  color: var(--head);
   border: 1px solid var(--line);
   box-shadow: var(--fl-float-shadow);
   font: 500 var(--fs-md) / 1.45 var(--font-ui);
@@ -277,7 +277,7 @@
   min-height: 32px;
   padding: 0 16px;
   font: 600 var(--fs-sm) var(--font-ui);
-  color: var(--text);
+  color: var(--head);
   background: transparent;
   border: 1px solid var(--line);
   border-radius: 8px;

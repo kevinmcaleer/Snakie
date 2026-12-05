@@ -12,6 +12,7 @@ import { PIN_TYPE_COLOR } from '../components/parse-pins'
 import { boardBox, layoutPads, ledPoint, type BoardBox, type PadPoint } from '../components/board-layout'
 import type { BoardDefinition, BoardFeature } from '../../../shared/board'
 import { pinStateLabel, type EmbedPin, type PinEvent } from './embed-pins'
+import { sortByName } from '../../../shared/sort-by-name'
 
 export type PinLive = Pick<PinEvent, 'kind' | 'value'>
 
@@ -179,7 +180,7 @@ export function EmbedBoard({
           aria-label="Board"
           onChange={(e) => onBoardChange(e.target.value)}
         >
-          {boards.map((b) => (
+          {sortByName(boards, (b) => b.name).map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
             </option>

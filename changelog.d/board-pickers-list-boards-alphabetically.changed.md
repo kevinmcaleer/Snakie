@@ -1,0 +1,1 @@
+- **Board pickers list boards alphabetically.** The mini board card, Electronics board menu, code embed, firmware flasher profiles and Part editor footprint menu now sort by name (case-insensitive, natural numbers) through one shared helper, `src/shared/sort-by-name.ts`. Previously library boards came first in catalogue order with the built-ins tacked on the end.

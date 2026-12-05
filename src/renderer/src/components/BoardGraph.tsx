@@ -20,6 +20,7 @@ import {
 import { boardPartFor } from './part-editor.util'
 import { useBoards } from './use-boards'
 import { buildNetlist, remapConnectionsForBoard, type BoardRemap, type TerminalRole } from '../../../shared/netlist'
+import { sortByName } from '../../../shared/sort-by-name'
 import { runErc, ercSummary, smokeSites } from '../../../shared/erc'
 import { buildCircuit, type CircuitComponent } from '../../../shared/dc-solver'
 import { useDcSolver } from './useDcSolver'
@@ -1208,7 +1209,7 @@ export function BoardGraph({
                 onClick={() => setPickerOpen(false)}
               />
               <ul className="boardgraph__picker-menu" role="listbox" aria-label="Select board">
-                {boards.map((b) => (
+                {sortByName(boards, (b) => b.name).map((b) => (
                   <li key={b.id} role="option" aria-selected={b.id === def.id}>
                     <button
                       type="button"

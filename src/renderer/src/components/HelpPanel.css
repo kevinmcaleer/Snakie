@@ -578,7 +578,7 @@
 }
 .help__coffee:hover {
   background: var(--sel);
-  color: var(--text);
+  color: var(--head);
 }
 /* Wide screens keep the cup in the status bar. */
 .shell[data-size='wide'] .help__coffee {
