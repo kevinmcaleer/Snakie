@@ -6,7 +6,7 @@
   padding: 16px;
   border-radius: 14px;
   background: var(--panel);
-  color: var(--text);
+  color: var(--head);
   border: 1px solid var(--line);
   box-shadow: var(--fl-float-shadow);
   font: 500 var(--fs-md) / 1.4 var(--font-ui);
@@ -114,7 +114,7 @@
   padding: 8px 12px;
   border-radius: 10px;
   background: var(--greenpill);
-  color: var(--text);
+  color: var(--head);
 }
 .bmenu__flash-btn {
   display: flex;
