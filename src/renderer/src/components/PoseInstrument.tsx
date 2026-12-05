@@ -177,7 +177,7 @@ export function PoseInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source={source}
       docked={docked}

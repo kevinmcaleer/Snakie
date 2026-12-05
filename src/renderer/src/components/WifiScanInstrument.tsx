@@ -153,7 +153,7 @@ export function WifiScanInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source="WLAN0"
       docked={docked}

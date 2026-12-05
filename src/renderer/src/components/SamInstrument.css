@@ -10,8 +10,8 @@
 /* The speech bubble holding the text the user wants spoken. */
 .sam__bubble {
   position: relative;
-  background: var(--bg-sunken, #0c0f12);
-  border: var(--border-w, 1px) solid var(--accent-border, #3a3d44);
+  background: var(--bg-sunken);
+  border: var(--border-w) solid var(--accent-border, #3a3d44);
   border-radius: 10px;
   padding: 0.4rem;
 }
@@ -25,7 +25,7 @@
   width: 0;
   height: 0;
   border: 8px solid transparent;
-  border-top-color: var(--bg-sunken, #0c0f12);
+  border-top-color: var(--bg-sunken);
   border-bottom: 0;
 }
 
@@ -36,14 +36,14 @@
   font-family: var(--font-mono);
   font-size: 0.82rem;
   line-height: 1.35;
-  color: var(--text, #e9edf1);
+  color: var(--text);
   background: transparent;
   border: none;
   outline: none;
 }
 
 .sam__text::placeholder {
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   font-style: italic;
 }
 
@@ -59,16 +59,16 @@
   gap: 0.15rem;
   font-size: 0.6rem;
   letter-spacing: 0.04em;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 
 .sam__pin select {
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  color: var(--text, #e9edf1);
-  background: var(--bg-sunken, #0c0f12);
-  border: var(--border-w, 1px) solid var(--border, #2a2d33);
-  border-radius: var(--radius, 4px);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius);
   padding: 0.2rem 0.35rem;
   cursor: pointer;
 }
@@ -80,9 +80,9 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #08110b;
-  background: var(--accent, #f6a96b);
-  border: var(--border-w, 1px) solid var(--accent-border, #f6a96b);
-  border-radius: var(--radius, 4px);
+  background: var(--accent);
+  border: var(--border-w) solid var(--accent-border, #f6a96b);
+  border-radius: var(--radius);
   padding: 0.32rem 0.5rem;
   cursor: pointer;
 }
@@ -101,7 +101,7 @@
 
 .sam__status {
   font-size: 0.66rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -117,7 +117,7 @@
   font-size: 0.66rem;
   /* Use the theme text colour (not brass --accent, which is low-contrast on the
      light parchment) so the underlined link reads clearly in both themes. */
-  color: var(--text, #e9edf1);
+  color: var(--text);
   background: none;
   border: none;
   cursor: pointer;

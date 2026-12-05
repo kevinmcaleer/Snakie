@@ -236,7 +236,7 @@ export function FontInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source={`${font.width}×${font.height} · ${drawn}/${font.glyphs.length}`}
       docked={docked}

@@ -1,1 +1,0 @@
-- **Sign-in appears only when you share; Run lights up once a board is connected (#1395).** 

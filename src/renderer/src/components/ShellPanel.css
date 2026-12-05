@@ -108,7 +108,7 @@
   display: flex;
   justify-content: flex-end;
   padding: 0.3rem 0.4rem;
-  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  border-bottom: 1px solid var(--border);
 }
 
 .problems__fix {
@@ -287,15 +287,15 @@
 }
 
 .problems__sev--error {
-  color: var(--danger-ink, #e06c75);
+  color: var(--danger-ink);
 }
 
 .problems__sev--warning {
-  color: var(--warn, #e5c07b);
+  color: var(--warn);
 }
 
 .problems__sev--info {
-  color: var(--accent, #61afef);
+  color: var(--accent);
 }
 
 .problems__sev--hint {
@@ -347,9 +347,9 @@
   width: 1.6rem;
   height: 1.6rem;
   padding: 0;
-  color: var(--head, var(--text));
-  background: var(--card, var(--bg-elevated));
-  border: 1px solid var(--shellbd, var(--border));
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
   border-radius: var(--radius);
   cursor: pointer;
   opacity: 0;
@@ -364,7 +364,7 @@
 
 .shell-popout:hover {
   opacity: 1;
-  background: var(--panel, var(--bg));
+  background: var(--panel);
 }
 
 /* Placeholder shown in the docked area while the console is popped out. */
@@ -391,16 +391,16 @@
   width: 22px;
   height: 22px;
   padding: 0;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
 }
 .panel-collapse-btn:hover {
-  color: var(--head, var(--text));
-  border-color: var(--shellbd, var(--border));
-  background: var(--card, var(--bg-elevated));
+  color: var(--head);
+  border-color: var(--shellbd);
+  background: var(--card);
 }
 
 /* Board tab (#1404): the full board viewer fills the console's height. Its

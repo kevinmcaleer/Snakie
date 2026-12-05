@@ -9,12 +9,12 @@
   z-index: 4;
   /* Vertical label reading top→bottom (no 180° flip — that read wrong-way-round). */
   writing-mode: vertical-rl;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.06em;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: rgba(20, 21, 24, 0.72);
-  border: 1px solid var(--border, #3a3d44);
+  border: 1px solid var(--border);
   border-left: none;
   border-radius: 0; /* square edge tab — no rounded corners */
   padding: 0.5rem 0.2rem;
@@ -51,8 +51,8 @@
   /* Fully floating (Fusion-style): no panel slab — each tree line carries its own
      subtle backing (below) so it reads over the 3-D canvas. */
   background: transparent;
-  color: var(--text, #cdd2d9);
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  color: var(--text);
+  font-family: var(--font-mono);
   font-size: 0.66rem;
   outline: none;
 }
@@ -76,7 +76,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted, #9aa0a6);
+  color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -85,15 +85,15 @@
 }
 .robotbuild__pin.is-pinned {
   /* Canonical pinned colour (matches WiringCanvas / BoardGraph). */
-  color: var(--accent, #34ad4f);
+  color: var(--accent);
 }
 .robotbuild__pin:hover {
-  color: var(--text, #d6dae0);
+  color: var(--text);
   background: rgba(128, 128, 128, 0.18);
 }
 .robotbuild__collapse:hover {
   color: var(--accent-ink);
-  border-color: var(--border, #3a3d44);
+  border-color: var(--border);
 }
 .robotbuild__collapse {
   font-size: 0.9rem;
@@ -109,7 +109,7 @@
      full 1/3-screen width; the tree rows decide the width instead. */
   max-width: 15rem;
   font-size: 0.56rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 
 /* The hierarchy tree scrolls as one under the dock's max-height. */
@@ -129,11 +129,11 @@
   flex-direction: column;
 }
 .robotbuild__section > .cpanel__head {
-  background: var(--panel2, rgba(24, 26, 30, 0.62));
+  background: var(--panel2);
   border-radius: 5px;
 }
 .robotbuild__section > .cpanel__head .cpanel__toggle {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.66rem;
   padding: 0.22rem 0.35rem 0.2rem;
 }
@@ -166,7 +166,7 @@
   gap: 0.3rem;
   font-family: inherit;
   font-size: 0.72rem;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: transparent;
   border: none;
   border-radius: 5px;
@@ -197,7 +197,7 @@
   white-space: nowrap;
   padding-left: 0.3rem;
   font-size: 0.6rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 .robotbuild__part-geo.is-mesh {
   color: var(--accent-ink);
@@ -217,7 +217,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.66rem;
-  color: var(--text, #cdd2d9);
+  color: var(--text);
   background: none;
   border: none;
   text-align: left;
@@ -233,7 +233,7 @@
 .robotbuild__servo-pin {
   flex: 0 0 auto;
   font-size: 0.58rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 .robotbuild__servo-pin--unwired {
   color: #b4844a;
@@ -244,9 +244,9 @@
   max-width: 7rem;
   font-family: inherit;
   font-size: 0.6rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.22));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.05rem 0.2rem;
   cursor: pointer;
@@ -277,16 +277,16 @@
 }
 .robotbuild__jlabel {
   font-size: 0.54rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   width: 2.3rem;
   flex-shrink: 0;
 }
 .robotbuild__chip {
   font-family: inherit;
   font-size: 0.55rem;
-  color: var(--text-muted, #9aa0a6);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #34373d);
+  color: var(--text-muted);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.08rem 0.32rem;
   cursor: pointer;
@@ -296,8 +296,8 @@
   text-align: center;
 }
 .robotbuild__chip:hover:not(.is-on) {
-  color: var(--text, #cdd2d9);
-  border-color: var(--text-muted, #6b7079);
+  color: var(--text);
+  border-color: var(--text-muted);
 }
 .robotbuild__chip.is-on {
   color: #1a1c20;
@@ -307,13 +307,13 @@
 .robotbuild__jnote,
 .robotbuild__jsel {
   font-size: 0.55rem;
-  color: var(--text-muted, #9aa0a6);
+  color: var(--text-muted);
 }
 .robotbuild__jsel {
   font-family: inherit;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.3));
-  border: 1px solid var(--border, #34373d);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.06rem 0.15rem;
   max-width: 6.5rem;
@@ -323,15 +323,15 @@
   align-items: center;
   gap: 0.12rem;
   font-size: 0.55rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
 }
 .robotbuild__jratio input {
   width: 2.4rem;
   font-family: inherit;
   font-size: 0.58rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.3));
-  border: 1px solid var(--border, #34373d);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.08rem 0.15rem;
   text-align: center;
@@ -347,31 +347,31 @@
   align-items: center;
   gap: 0.12rem;
   font-size: 0.55rem;
-  color: var(--text-muted, #9aa0a6);
+  color: var(--text-muted);
 }
 .robotbuild__mm input {
   width: 2.6rem;
   font-family: inherit;
   font-size: 0.58rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.3));
-  border: 1px solid var(--border, #34373d);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.08rem 0.15rem;
   text-align: center;
 }
 .robotbuild__mm-unit {
   font-size: 0.54rem;
-  color: var(--text-muted, #7d838d);
+  color: var(--text-muted);
 }
 .robotbuild__editnote {
   font-size: 0.56rem;
-  color: var(--text-muted, #8b919b);
+  color: var(--text-muted);
   font-style: italic;
 }
 
 .robotbuild__foot {
-  border-top: 1px solid var(--border, #2c2e33);
+  border-top: 1px solid var(--border);
   padding-top: 0.35rem;
   display: flex;
   gap: 0.3rem;
@@ -382,16 +382,16 @@
   flex: 1 1 auto;
   font-family: inherit;
   font-size: 0.62rem;
-  color: var(--text, #cdd2d9);
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border, #3a3d44);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 0.25rem;
   cursor: pointer;
 }
 .robotbuild__open:hover,
 .robotbuild__stl:hover:not(:disabled) {
-  border-color: var(--text-muted, #6b7079);
+  border-color: var(--text-muted);
 }
 .robotbuild__stl:hover:not(:disabled) {
   border-color: var(--accent-ink);
@@ -411,7 +411,7 @@
   align-items: center;
   gap: 0.25rem;
   pointer-events: none;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.66rem;
   color: #191a1d;
   background: var(--accent);
@@ -438,13 +438,13 @@
   justify-content: space-between;
   flex: 0 0 auto; /* fixed row above the foot — the tree scrolls, this never shrinks */
   padding: 0.25rem 0.5rem;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.6rem;
-  color: var(--text-muted, #8b919b);
-  border-top: 1px solid var(--border, #3a3d44);
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
 }
 .robotbuild__masstotal-g {
-  color: var(--accent, #34ad4f);
+  color: var(--accent);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -462,15 +462,15 @@
   padding: 0.08rem 0.4rem;
   font-family: inherit;
   font-size: 0.56rem;
-  color: var(--warn, #e6ab30);
-  background: color-mix(in srgb, var(--warn, #e6ab30) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--warn, #e6ab30) 40%, transparent);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
   border-radius: 4px;
   cursor: pointer;
   text-align: left;
 }
 .robotbuild__servo-dupmesh:hover {
-  background: color-mix(in srgb, var(--warn, #e6ab30) 22%, transparent);
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
 }
 /* The tree SCROLLS when it is short of room (a phone's sheet, a small window).
    Its sections must keep their full height for that: left to shrink, a section

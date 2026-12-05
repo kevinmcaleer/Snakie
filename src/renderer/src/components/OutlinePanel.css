@@ -15,7 +15,7 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--head);
 }
 
@@ -57,7 +57,7 @@
   background: none;
   border: none;
   color: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -75,7 +75,7 @@
   width: 18px;
   height: 18px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--accent-contrast);
   background: var(--accent);
@@ -111,6 +111,6 @@
   margin-left: auto;
   padding-left: 8px;
   color: var(--txt2);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }

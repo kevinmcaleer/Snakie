@@ -60,7 +60,7 @@
 .simmem__legend {
   padding: 0 0.3rem;
   font-family: var(--font-ui);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--txt2);
 }
@@ -138,7 +138,7 @@
 }
 
 .simmem__unit {
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
 }
 
@@ -147,7 +147,7 @@
   flex-direction: column;
   gap: 0.45rem;
   padding: 0.6rem 0.7rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--txt2);
   background: var(--panel2);
@@ -173,7 +173,7 @@
 
 .simmem__status {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
 }
 

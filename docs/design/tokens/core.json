@@ -445,6 +445,69 @@
           }
         }
       },
+      "fs-2xl": {
+        "$type": "dimension",
+        "$value": "20px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-2xl"
+          }
+        }
+      },
+      "fs-3xl": {
+        "$type": "dimension",
+        "$value": "24px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-3xl"
+          }
+        }
+      },
+      "fs-lg": {
+        "$type": "dimension",
+        "$value": "14px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-lg"
+          }
+        }
+      },
+      "fs-md": {
+        "$type": "dimension",
+        "$value": "13px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-md"
+          }
+        }
+      },
+      "fs-sm": {
+        "$type": "dimension",
+        "$value": "12px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-sm"
+          }
+        }
+      },
+      "fs-xl": {
+        "$type": "dimension",
+        "$value": "16px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-xl"
+          }
+        }
+      },
+      "fs-xs": {
+        "$type": "dimension",
+        "$value": "11px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-xs"
+          }
+        }
+      },
       "toolbar-h": {
         "$type": "dimension",
         "$value": "48px",
@@ -660,6 +723,69 @@
         "$extensions": {
           "com.snakie": {
             "css": "--d-toolbar-pad-x"
+          }
+        }
+      },
+      "fs-2xl": {
+        "$type": "dimension",
+        "$value": "20px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-2xl"
+          }
+        }
+      },
+      "fs-3xl": {
+        "$type": "dimension",
+        "$value": "24px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-3xl"
+          }
+        }
+      },
+      "fs-lg": {
+        "$type": "dimension",
+        "$value": "14px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-lg"
+          }
+        }
+      },
+      "fs-md": {
+        "$type": "dimension",
+        "$value": "13px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-md"
+          }
+        }
+      },
+      "fs-sm": {
+        "$type": "dimension",
+        "$value": "12px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-sm"
+          }
+        }
+      },
+      "fs-xl": {
+        "$type": "dimension",
+        "$value": "16px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-xl"
+          }
+        }
+      },
+      "fs-xs": {
+        "$type": "dimension",
+        "$value": "11px",
+        "$extensions": {
+          "com.snakie": {
+            "css": "--fs-xs"
           }
         }
       },

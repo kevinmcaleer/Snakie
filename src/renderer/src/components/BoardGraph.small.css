@@ -32,7 +32,7 @@
 }
 .shell[data-size='phone'] .shell__solo-board .boardgraph__viewtab {
   min-height: 36px;
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .shell[data-size='phone'] .shell__solo-board .boardgraph__picker {
   flex: 1 1 8rem;
@@ -82,7 +82,7 @@
 .shell[data-size='phone'] .shell__solo-board .boardgraph__actions .esync__button {
   padding-inline: 4px;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   letter-spacing: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -113,7 +113,7 @@
 .shell[data-size='phone'] .shell__solo-board .boardgraph__actions .esync__button {
   justify-content: center;
   min-height: var(--em-tap);
-  font-size: 13px;
+  font-size: var(--fs-md);
   border-radius: 8px;
   padding-inline: 4px;
   white-space: nowrap;
@@ -138,7 +138,7 @@
   writing-mode: horizontal-tb;
   height: var(--em-tap);
   padding: 0 14px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -190,7 +190,7 @@
   width: var(--em-tap);
   height: var(--em-tap);
   margin-left: auto;
-  font-size: 1.5rem;
+  font-size: var(--fs-3xl);
   /* › means "slide away to the right"; a sheet goes DOWN. */
   transform: rotate(90deg);
 }
@@ -203,11 +203,11 @@
 .shell[data-size='phone'] .shell__solo-board .pl__btn {
   min-height: var(--em-tap);
   min-width: var(--em-tap);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .shell[data-size='phone'] .shell__solo-board .pl__search-input {
   min-height: var(--em-tap);
-  font-size: 16px; /* under 16px, iOS zooms the page when the field takes focus */
+  font-size: var(--fs-xl); /* under 16px, iOS zooms the page when the field takes focus */
 }
 .shell[data-size='phone'] .shell__solo-board .pl .cpanel__head,
 .shell[data-size='phone'] .shell__solo-board .pl .cpanel__toggle {
@@ -235,7 +235,7 @@
 .shell[data-size='phone'] .shell__solo-board .pl__detail-seg button {
   min-height: var(--em-tap);
   padding-inline: 14px;
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 .shell[data-size='phone'] .shell__solo-board .pl__resize {
   min-height: 14px;
@@ -273,17 +273,17 @@
   box-sizing: border-box;
 }
 .shell[data-size='phone'] .shell__solo-board .wc__browser-title {
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .shell[data-size='phone'] .shell__solo-board .wc__browser-collapse {
   width: var(--em-tap);
   height: var(--em-tap);
-  font-size: 1.5rem;
+  font-size: var(--fs-3xl);
   transform: rotate(-90deg); /* ‹ → ⌄ */
 }
 .shell[data-size='phone'] .shell__solo-board .wc__project-name,
 .shell[data-size='phone'] .shell__solo-board .wc__project-desc {
-  font-size: 16px;
+  font-size: var(--fs-xl);
   min-height: 36px;
 }
 .shell[data-size='phone'] .shell__solo-board .wc__browser .cpanel__head,
@@ -360,7 +360,7 @@
 }
 .shell[data-size='phone'] .shell__solo-board .wc__export-menu button {
   min-height: var(--em-tap);
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 
 /* The selected part's floating tool bar (rotate · rename · duplicate · delete). */
@@ -403,7 +403,7 @@
 .shell[data-size='phone'] .shell__solo-board .wc__parttb select,
 .shell[data-size='phone'] .shell__solo-board .wc__parttb input {
   min-height: 36px;
-  font-size: 16px;
+  font-size: var(--fs-xl);
 }
 
 /* ── Connections strip ───────────────────────────────────────────────────── */
@@ -428,7 +428,7 @@
 }
 .shell[data-size='phone'] .shell__solo-board .wc__table-headrow button {
   min-height: var(--em-tap);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .shell[data-size='phone'] .shell__solo-board .wc__table-headrow > button:not(.wc__table-head--toggle) {
   min-width: var(--em-tap);

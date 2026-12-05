@@ -84,7 +84,7 @@ export function PotentiometerInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source={`${source} · ADC`}
       docked={docked}

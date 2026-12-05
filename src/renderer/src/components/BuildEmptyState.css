@@ -23,11 +23,11 @@
   box-sizing: border-box;
   width: min(23rem, calc(100% - 2rem));
   padding: 16px 16px 14px;
-  color: var(--head, var(--text));
-  background: var(--panel, var(--bg-elevated));
-  border: 1px solid var(--shellbd, var(--border));
+  color: var(--head);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
-  box-shadow: var(--fl-float-shadow, 0 8px 24px rgba(0, 0, 0, 0.3));
+  box-shadow: var(--fl-float-shadow);
 }
 
 .buildempty .buildempty__close {
@@ -40,34 +40,34 @@
   font: inherit;
   font-size: 18px;
   line-height: 1;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   background: none;
   border: 0;
   border-radius: 6px;
   cursor: pointer;
 }
 .buildempty .buildempty__close:hover {
-  color: var(--head, var(--text));
-  background: var(--panel2, var(--bg-sunken));
+  color: var(--head);
+  background: var(--panel2);
 }
 
 .buildempty__eyebrow {
   margin: 0 0 4px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 .buildempty__title {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 700;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 .buildempty__body {
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.45;
-  color: var(--txt2, var(--text-muted));
+  color: var(--txt2);
 }
 
 .buildempty__actions {
@@ -83,24 +83,24 @@
   height: 32px;
   padding: 0 12px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--head, var(--text));
-  background: var(--card, var(--bg-sunken));
-  border: 1px solid var(--shellbd, var(--border));
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
   border-radius: 6px;
   cursor: pointer;
 }
 .buildempty .buildempty__btn:hover {
-  border-color: var(--txt3, var(--text-muted));
+  border-color: var(--txt3);
 }
 .buildempty .buildempty__btn--primary {
-  color: var(--fl-on-primary, #fff);
-  background: var(--green, var(--accent-2));
-  border-color: var(--green, var(--accent-2));
+  color: var(--fl-on-primary);
+  background: var(--green);
+  border-color: var(--green);
 }
 .buildempty .buildempty__btn--primary:hover {
-  border-color: var(--green, var(--accent-2));
+  border-color: var(--green);
   filter: brightness(1.07);
 }
 
@@ -113,15 +113,15 @@
   padding: 6px 10px 6px 12px;
   font: inherit;
   text-align: left;
-  color: var(--head, var(--text));
-  background: var(--card, var(--bg-sunken));
-  border: 1px solid var(--shellbd, var(--border));
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--shellbd);
   border-left: 3px solid var(--buildempty-bettercad);
   border-radius: 6px;
   cursor: pointer;
 }
 .buildempty .buildempty__bettercad:hover {
-  border-color: var(--txt3, var(--text-muted));
+  border-color: var(--txt3);
   border-left-color: var(--buildempty-bettercad);
 }
 .buildempty__bettercad-text {
@@ -130,19 +130,19 @@
   gap: 1px;
 }
 .buildempty__bettercad-name {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 .buildempty__bettercad-by {
-  font-size: 11px;
-  color: var(--txt3, var(--text-muted));
+  font-size: var(--fs-xs);
+  color: var(--txt3);
 }
 
 .buildempty__note {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   line-height: 1.4;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 /* Tucked away: a small pill that brings the card back. */
@@ -152,21 +152,21 @@
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--head, var(--text));
-  background: var(--panel, var(--bg-elevated));
-  border: 1px solid var(--shellbd, var(--border));
+  color: var(--head);
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 6px;
-  box-shadow: var(--fl-float-shadow, 0 8px 24px rgba(0, 0, 0, 0.3));
+  box-shadow: var(--fl-float-shadow);
   cursor: pointer;
 }
 .buildempty__pill:hover {
-  border-color: var(--green, var(--accent-2));
+  border-color: var(--green);
 }
 
 .buildempty button:focus-visible,
 .buildempty__pill:focus-visible {
-  outline: 2px solid var(--green, var(--accent-2));
+  outline: 2px solid var(--green);
   outline-offset: 2px;
 }

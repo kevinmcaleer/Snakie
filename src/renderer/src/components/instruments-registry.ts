@@ -266,7 +266,7 @@ export const INSTRUMENTS: InstrumentDef[] = [
   },
   {
     id: 'logger',
-    name: 'Data Logger',
+    name: 'Data logger',
     accent: '#c8a24a',
     border: 'rgba(200,162,74,.45)',
     // a printer with a sheet of paper feeding out

@@ -1,1 +1,0 @@
-- **Add part is the main button in the Electronics library (#1440).** 

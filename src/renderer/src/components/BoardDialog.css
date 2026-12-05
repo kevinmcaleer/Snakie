@@ -14,9 +14,9 @@
   max-width: 100%;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
-  background: var(--card, var(--bg-elevated));
+  background: var(--card);
   color: var(--text);
-  border: 1px solid var(--line, var(--border));
+  border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--fl-float-shadow);
   padding: 22px 22px 16px;
@@ -25,7 +25,7 @@
 .bdlg__art {
   display: block;
   margin: 2px auto 14px;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 .bdlg__close {
   position: absolute;
@@ -35,8 +35,8 @@
   height: 32px;
   border: 0;
   background: transparent;
-  color: var(--txt2, var(--text-muted));
-  font-size: 20px;
+  color: var(--txt2);
+  font-size: var(--fs-2xl);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -46,13 +46,13 @@
 .bdlg__title {
   margin: 0 0 6px;
   font: 700 19px/1.25 var(--font-ui);
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 .bdlg__body {
   margin: 0 0 14px;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   line-height: 1.5;
-  color: var(--txt2, var(--text-muted));
+  color: var(--txt2);
 }
 .bdlg__body strong {
   color: var(--text);
@@ -65,27 +65,27 @@
 .bdlg__btn {
   min-height: 38px;
   padding: 0 16px;
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 .bdlg__note {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.45;
-  color: var(--txt2, var(--text-muted));
+  color: var(--txt2);
 }
 .bdlg__or {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 16px 0 10px;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   font-size: 12.5px;
 }
 .bdlg__or::before,
 .bdlg__or::after {
   content: '';
   flex: 1;
-  border-top: 1px solid var(--line, var(--border));
+  border-top: 1px solid var(--line);
 }
 .bdlg__choice {
   display: flex;
@@ -110,8 +110,8 @@
   margin-bottom: 2px;
 }
 .bdlg__choice-text span {
-  font-size: 13px;
-  color: var(--txt2, var(--text-muted));
+  font-size: var(--fs-md);
+  color: var(--txt2);
   line-height: 1.4;
 }
 .bdlg__go {
@@ -124,7 +124,7 @@
   border: 0;
   background: none;
   font: 13px var(--font-ui);
-  color: var(--greentext, var(--success));
+  color: var(--greentext);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -132,9 +132,9 @@
 .bdlg__tips {
   margin: 8px 0 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.55;
-  color: var(--txt2, var(--text-muted));
+  color: var(--txt2);
 }
 
 /* Phones: a bottom sheet with full-width buttons. */
@@ -151,7 +151,7 @@
   width: 40px;
   height: 4px;
   border-radius: 2px;
-  background: var(--fl-border-strong, var(--border));
+  background: var(--fl-border-strong);
   margin: 0 auto 14px;
 }
 .bdlg-overlay--sheet .bdlg__btn {

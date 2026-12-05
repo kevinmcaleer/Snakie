@@ -1,1 +1,0 @@
-- **A clear way back from full-screen Learn (#1560).** Learn and the course builder have a "‹ Back to Blocks" (or Code, Electronics, Build) bar in place of the small ×. Esc goes back too, and picking a workspace in the toolbar closes Learn. Blockly's category list no longer draws over the Learn page.

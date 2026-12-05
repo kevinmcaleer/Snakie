@@ -77,7 +77,7 @@
   height: 30px;
   padding: 0 12px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ppv-chrome-ink);
   background: var(--ppv-chrome-bg);
   border: 1.5px solid var(--ppv-chrome-line);
@@ -162,7 +162,7 @@
 
 /* On the dark mat, so light ink. */
 .ppv__stage-note {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: #aeb4bd;
 }
 
@@ -209,7 +209,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   border: 1px solid var(--ppv-chrome-line);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--ppv-chrome-ink);
 }
@@ -228,20 +228,20 @@
   background: var(--ppv-chrome-line);
   color: var(--ppv-chrome-ink);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .ppv__pin-pick {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--ppv-chrome-ink);
 }
 
 .ppv__pin-pick select {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   max-width: 11rem;
   padding: 3px 6px;
   color: var(--ppv-chrome-ink);

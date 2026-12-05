@@ -15,7 +15,7 @@
   font-family: var(--font-mono);
   font-size: 0.72rem;
   line-height: 1.5;
-  color: var(--text-muted, #9aa0a8);
+  color: var(--text-muted);
   text-align: center;
 }
 
@@ -25,7 +25,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted, #9aa0a8);
+  color: var(--text-muted);
 }
 
 /* --- Pose quick-jump buttons --- */
@@ -45,9 +45,9 @@
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: var(--text, #d6dade);
-  background: var(--bg-sunken, #17181c);
-  border: 1px solid var(--border, #2c2e33);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -55,8 +55,8 @@
   /* The accent is a fixed instrument colour (def.accent), so on-accent text is a
      fixed dark ink — like ServoInstrument's is-on state — not the theme --accent-ink. */
   color: #12241a;
-  background: var(--accent, #7fe0a8);
-  border-color: var(--accent, #7fe0a8);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 .posebench__pose:active {
   transform: translateY(1px);
@@ -85,7 +85,7 @@
 .posebench__servo-pin {
   flex: 0 0 auto;
   font-weight: 700;
-  color: var(--accent, #7fe0a8);
+  color: var(--accent);
 }
 .posebench__servo-joint {
   flex: 1 1 auto;
@@ -93,12 +93,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-muted, #9aa0a8);
+  color: var(--text-muted);
 }
 .posebench__slider {
   min-width: 0;
   width: 100%;
-  accent-color: var(--accent, #7fe0a8);
+  accent-color: var(--accent);
 }
 .posebench__servo-val {
   flex: 0 0 auto;
@@ -107,5 +107,5 @@
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
-  color: var(--text, #d6dade);
+  color: var(--text);
 }

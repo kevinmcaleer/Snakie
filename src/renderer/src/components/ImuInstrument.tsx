@@ -159,7 +159,7 @@ export function ImuInstrument({
   if (!hasData) {
     return (
       <InstrumentWindow
-        name={def.name.toUpperCase()}
+        name={def.name}
         helpId={`inst-${def.id}`}
         source="waiting for IMU"
         docked={docked}
@@ -186,7 +186,7 @@ export function ImuInstrument({
 
   return (
     <InstrumentWindow
-      name={def.name.toUpperCase()}
+      name={def.name}
       helpId={`inst-${def.id}`}
       source={source}
       docked={docked}

@@ -20,7 +20,7 @@
 }
 .tp__title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   font-weight: 800;
 }
 .tp__sub {
@@ -38,7 +38,7 @@
 }
 .tp__section-title {
   margin: 0 0 10px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -82,17 +82,17 @@
   min-width: 0;
 }
 .tp__card-title {
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 .tp__card-desc {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
   margin-top: 3px;
   line-height: 1.4;
 }
 .tp__card-meta {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--accent-ink);
   margin-top: 6px;
@@ -116,7 +116,7 @@
 .tp__bar-title {
   flex: 1;
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -127,7 +127,7 @@
   color: var(--text-muted);
   border-radius: 14px;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -149,12 +149,12 @@
   font-size: 18px;
 }
 .tp__splash-desc {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--text-muted);
   line-height: 1.5;
 }
 .tp__splash-meta {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--accent-ink);
   margin: 10px 0 18px;
@@ -193,7 +193,7 @@
   cursor: pointer;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .tp__toc-item:hover {
   background: color-mix(in srgb, var(--text) 8%, transparent);
@@ -209,7 +209,7 @@
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent-ink);
   font-weight: 700;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .tp__toc-name {
   min-width: 0;
@@ -226,7 +226,7 @@
    the body size + line-spacing for legibility, and keep <pre> mono. The higher
    specificity (`.tp .tp__md`) wins over `.md` regardless of stylesheet order. */
 .tp .tp__md {
-  font-size: 14px;
+  font-size: var(--fs-lg);
   line-height: 1.7;
 }
 .tp .tp__md pre {
@@ -243,7 +243,7 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 /* A lesson that raised the block level says so, once, in one line (#1214).
    Gold rather than the course accent: it is a note about the APP's state, not
@@ -255,7 +255,7 @@
   background: var(--goldbg);
   color: var(--goldink);
   border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-family: var(--font-ui);
 }
 
@@ -283,7 +283,7 @@
   border-radius: 16px;
   padding: 6px 12px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 .tp__nav:hover:not(:disabled) {
@@ -374,7 +374,7 @@
   margin: 0 0 0.15rem;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .tp__demo-desc {
@@ -387,7 +387,7 @@
 .tp__demo-error {
   margin: 0.35rem 0 0;
   font-size: 0.7rem;
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
 }
 
 .tp__demo-btn {

@@ -20,19 +20,19 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--txt3, var(--text-muted));
-  background: var(--panel2, var(--bg-sunken));
+  color: var(--txt3);
+  background: var(--panel2);
   border: none;
-  border-top: 1px solid var(--shellbd, var(--border));
+  border-top: 1px solid var(--shellbd);
   cursor: pointer;
 }
 .shell__reopen:hover {
-  color: var(--head, var(--text));
-  background: var(--panel, var(--bg-elevated));
+  color: var(--head);
+  background: var(--panel);
 }
 .shell__reopen--bottom {
   width: 100%;
@@ -50,19 +50,19 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--txt3, var(--text-muted));
-  background: var(--panel2, var(--bg-sunken));
+  color: var(--txt3);
+  background: var(--panel2);
   border: none;
-  border-left: 1px solid var(--shellbd, var(--border));
+  border-left: 1px solid var(--shellbd);
   cursor: pointer;
 }
 .shell__dock-rail:hover {
-  color: var(--head, var(--text));
-  background: var(--panel, var(--bg-elevated));
+  color: var(--head);
+  background: var(--panel);
 }
 .shell__dock-rail-label {
   transform: rotate(180deg);
@@ -95,16 +95,16 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
 }
 .shell__dock-collapse:hover {
-  color: var(--head, var(--text));
-  border-color: var(--shellbd, var(--border));
-  background: var(--card, var(--bg-elevated));
+  color: var(--head);
+  border-color: var(--shellbd);
+  background: var(--card);
 }
 
 /* ── Small screens (layout C: editor first + pull-up sheet) ─────────────────
@@ -155,8 +155,8 @@
   border-top-left-radius: 16px;
   border-top-right-radius: 16px;
   /* Same edge as the sheet's bar, so the sides run straight down (#1406). */
-  border-color: var(--conbd, var(--border));
-  background: var(--con, var(--bg-elevated));
+  border-color: var(--conbd);
+  background: var(--con);
 }
 .shell:not([data-size='wide']) .shell__editor-region {
   bottom: 0;
@@ -173,12 +173,12 @@
   display: block;
   min-height: 36px;
   padding: 0 0.75rem;
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--sel-ink, var(--text));
-  background-color: var(--panel2, var(--bg-elevated));
-  border: 1px solid var(--fl-border-strong, var(--border));
+  color: var(--sel-ink);
+  background-color: var(--panel2);
+  border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -278,8 +278,8 @@
   max-width: none;
   /* Above the workspace's own floating controls (view cube, Sync, zoom bar). */
   z-index: 90;
-  background: var(--panel, var(--bg-elevated));
-  border: 1px solid var(--shellbd, var(--border));
+  background: var(--panel);
+  border: 1px solid var(--shellbd);
   border-radius: 14px;
   filter: drop-shadow(8px 0 18px rgba(40, 30, 10, 0.22));
 }

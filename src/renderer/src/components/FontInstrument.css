@@ -17,7 +17,7 @@
   gap: 7px;
   padding: 2px 0 0;
   font-family: var(--font-mono);
-  color: #e4e7df;
+  color: var(--ins-ink);
 }
 
 /* --- Metric rows (name, cell size, baseline, charset) --- */
@@ -34,7 +34,7 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: #a6ab9e;
+  color: var(--ins-ink2);
   min-width: 0;
 }
 
@@ -49,10 +49,10 @@
   min-width: 0;
   box-sizing: border-box;
   font-family: var(--font-mono);
-  font-size: 11px;
-  color: #e4e7df;
-  background: #14160f;
-  border: var(--border-w, 1px) solid #3a3f35;
+  font-size: var(--fs-xs);
+  color: var(--ins-ink);
+  background: var(--ins-sunken);
+  border: var(--border-w) solid var(--ins-line-strong);
   border-radius: 4px;
   padding: 3px 5px;
 }
@@ -65,7 +65,7 @@
 .glyf__field input:focus-visible,
 .glyf__field select:focus-visible,
 .glyf__sample:focus-visible {
-  outline: 2px solid var(--accent, #a855c7);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -83,14 +83,14 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: #a6ab9e;
+  color: var(--ins-ink2);
   padding-bottom: 4px;
   cursor: pointer;
   flex: 0 0 auto;
 }
 
 .glyf__check input {
-  accent-color: var(--accent, #a855c7);
+  accent-color: var(--accent);
   margin: 0;
   cursor: pointer;
 }
@@ -102,25 +102,25 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: #e4e7df;
-  background: #23271f;
-  border: var(--border-w, 1px) solid #3a3f35;
+  color: var(--ins-ink);
+  background: var(--ins-raised);
+  border: var(--border-w) solid var(--ins-line-strong);
   border-radius: 4px;
   padding: 4px 7px;
   cursor: pointer;
 }
 
 .glyf__btn:hover:not(:disabled) {
-  background: #2c3027;
+  background: var(--ins-line);
 }
 
 .glyf__btn:active:not(:disabled) {
-  background: #1b1e18;
+  background: var(--ins-bg);
 }
 
 .glyf__btn--primary {
-  color: #fff;
-  background: var(--accent, #a855c7);
+  color: var(--ins-white);
+  background: var(--accent);
   border-color: var(--accent-border, #a855c7);
   max-width: 190px;
   overflow: hidden;
@@ -148,8 +148,8 @@
   max-height: 84px;
   overflow-y: auto;
   padding: 4px;
-  background: #14161a;
-  border: var(--border-w, 1px) solid #45494f;
+  background: var(--ins-key);
+  border: var(--border-w) solid #45494f;
   border-radius: 5px;
 }
 
@@ -159,7 +159,7 @@
   line-height: 1;
   color: #6f7681;
   background: transparent;
-  border: var(--border-w, 1px) solid transparent;
+  border: var(--border-w) solid transparent;
   border-radius: 3px;
   padding: 3px 0;
   cursor: pointer;
@@ -177,8 +177,8 @@
 }
 
 .glyf__cell--on {
-  color: #fff;
-  background: var(--accent, #a855c7);
+  color: var(--ins-white);
+  background: var(--accent);
   border-color: var(--accent-border, #a855c7);
 }
 
@@ -194,8 +194,8 @@
   grid-template-columns: repeat(var(--cols, 5), var(--px, 22px));
   gap: 1px;
   padding: 4px;
-  background: #14161a;
-  border: var(--border-w, 1px) solid #45494f;
+  background: var(--ins-key);
+  border: var(--border-w) solid #45494f;
   border-radius: 5px;
   touch-action: none;
   flex: 0 0 auto;
@@ -216,7 +216,7 @@
 }
 
 .glyf__px--on {
-  background: var(--accent, #a855c7);
+  background: var(--accent);
 }
 
 /* The last row above the baseline gets a hairline, so descenders are obvious. */
@@ -266,8 +266,8 @@
 /* Dark glass so the 1× pixels read like a real OLED, scrolling if the line is
    wider than the window. */
 .glyf__screen {
-  background: #060809;
-  border: var(--border-w, 1px) solid #45494f;
+  background: var(--ins-well);
+  border: var(--border-w) solid #45494f;
   border-radius: 5px;
   padding: 7px 8px;
   overflow-x: auto;
@@ -279,7 +279,7 @@
 }
 
 .glyf__lit {
-  fill: var(--accent, #a855c7);
+  fill: var(--accent);
 }
 
 .glyf__preview .glyf__sample {
@@ -287,10 +287,10 @@
   min-width: 0;
   box-sizing: border-box;
   font-family: var(--font-mono);
-  font-size: 11px;
-  color: #e4e7df;
-  background: #14160f;
-  border: var(--border-w, 1px) solid #3a3f35;
+  font-size: var(--fs-xs);
+  color: var(--ins-ink);
+  background: var(--ins-sunken);
+  border: var(--border-w) solid var(--ins-line-strong);
   border-radius: 4px;
   padding: 3px 5px;
 }
@@ -300,7 +300,7 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #a6ab9e;
+  color: var(--ins-ink2);
 }
 
 /* --- Export + footer --- */
@@ -319,7 +319,7 @@
 
 .glyf__status {
   font-size: 9px;
-  color: #a6ab9e;
+  color: var(--ins-ink2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

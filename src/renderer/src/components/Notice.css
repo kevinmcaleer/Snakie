@@ -12,7 +12,7 @@
 .notice {
   position: relative;
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 /* The single always-visible line: summary + action + caret + dismiss. Everything
@@ -48,7 +48,7 @@
 .notice__close {
   flex: 0 0 auto;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   border-radius: 5px;
   cursor: pointer;
 }

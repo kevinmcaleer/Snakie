@@ -103,7 +103,7 @@
   min-height: 32px;
   color: var(--txt3);
   background: var(--card);
-  border: 1px solid var(--border-control, var(--fl-border-strong));
+  border: 1px solid var(--border-control);
   border-radius: 6px;
 }
 .help__search:focus-within {

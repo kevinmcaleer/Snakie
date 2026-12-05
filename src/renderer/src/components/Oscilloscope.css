@@ -22,8 +22,8 @@
   left: 9px;
   top: 6px;
   font-size: 10.5px;
-  color: #86ffb6;
-  text-shadow: 0 0 6px rgba(82, 224, 138, 0.8);
+  color: var(--ins-phosphor);
+  text-shadow: 0 0 6px var(--ins-glow);
 }
 .osc__lbl--run {
   right: 9px;
@@ -33,36 +33,36 @@
   gap: 5px;
   font-size: 10.5px;
   font-weight: 700;
-  color: #86ffb6;
-  text-shadow: 0 0 6px rgba(82, 224, 138, 0.8);
+  color: var(--ins-phosphor);
+  text-shadow: 0 0 6px var(--ins-glow);
 }
 .osc__lbl--run.is-stopped {
-  color: #f0b94a;
+  color: var(--ins-caution);
   text-shadow: 0 0 6px rgba(240, 185, 74, 0.7);
 }
 .osc__run-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #86ffb6;
+  background: var(--ins-phosphor);
   box-shadow: 0 0 6px rgba(134, 255, 182, 0.9);
 }
 .osc__lbl--run.is-stopped .osc__run-dot {
-  background: #f0b94a;
+  background: var(--ins-caution);
   box-shadow: 0 0 6px rgba(240, 185, 74, 0.9);
 }
 .osc__lbl--div {
   left: 9px;
   bottom: 6px;
   font-size: 10px;
-  color: #7de0a0;
-  text-shadow: 0 0 5px rgba(82, 224, 138, 0.6);
+  color: var(--ins-phosphor-dim);
+  text-shadow: 0 0 5px var(--ins-glow-soft);
 }
 .osc__lbl--trig {
   right: 9px;
   bottom: 6px;
   font-size: 10px;
-  color: #f0b94a;
+  color: var(--ins-caution);
   text-shadow: 0 0 5px rgba(240, 185, 74, 0.55);
 }
 
@@ -84,17 +84,17 @@
   border: none;
   border-radius: 8px;
   background: #2c9151;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 1px 3px var(--ins-shadow);
   color: #eafff0;
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
   font-weight: 700;
   letter-spacing: 0.1em;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   cursor: pointer;
   flex: none;
 }
 .osc__run:not(.is-running) {
-  background: #3a3f35;
+  background: var(--ins-line-strong);
   color: #c2c6cc;
 }
 .osc__run-pip {
@@ -105,7 +105,7 @@
   box-shadow: 0 0 7px rgba(255, 255, 255, 0.9);
 }
 .osc__run:not(.is-running) .osc__run-pip {
-  background: #9aa0a8;
+  background: var(--ins-muted);
   box-shadow: none;
 }
 
@@ -113,7 +113,7 @@
 .osc__readout {
   display: flex;
   margin-top: 10px;
-  background: #23271f;
+  background: var(--ins-raised);
   border-radius: 9px;
   padding: 9px 13px;
 }
@@ -131,14 +131,14 @@
   font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #7a7d84;
+  color: var(--ins-tick);
 }
 .osc__cell-val {
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
   font-size: 15px;
   font-weight: 600;
-  color: #86ffb6;
-  text-shadow: 0 0 6px rgba(82, 224, 138, 0.5);
+  color: var(--ins-phosphor);
+  text-shadow: 0 0 6px var(--ins-glow-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

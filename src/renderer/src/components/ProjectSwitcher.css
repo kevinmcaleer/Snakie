@@ -23,7 +23,7 @@
   background: var(--card);
   color: var(--text);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -61,7 +61,7 @@
   min-width: 0;
 }
 .projsw__tag {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -92,7 +92,7 @@
   color: var(--text);
   box-shadow: var(--fl-float-shadow);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.35;
 }
 .projsw__grab {
@@ -108,11 +108,11 @@
   border-bottom: 1px solid var(--line);
 }
 .projsw__head strong {
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 .projsw__path {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--txt2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -120,7 +120,7 @@
 }
 .projsw__note {
   color: var(--txt2);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .projsw__link {
   padding: 0;
@@ -129,7 +129,7 @@
   background: none;
   color: var(--greentext);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   cursor: pointer;
 }
@@ -139,7 +139,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--txt3, var(--txt2));
+  color: var(--txt3);
 }
 .projsw__row,
 .projsw__action,
@@ -198,7 +198,7 @@
 }
 .projsw__detail {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--txt2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -208,7 +208,7 @@
   opacity: 0.8;
 }
 .projsw__go {
-  color: var(--txt3, var(--txt2));
+  color: var(--txt3);
 }
 .projsw__sep {
   height: 1px;
@@ -294,7 +294,7 @@
   padding: 8px 12px calc(14px + env(safe-area-inset-bottom, 0px));
   border-radius: 16px 16px 0 0;
   border-width: 1px 0 0;
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 .shell[data-size='phone'] .projsw__grab {
   display: block;
@@ -336,7 +336,7 @@
   color: var(--text);
   box-shadow: var(--fl-float-shadow);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .newproj__title {
   margin: 0 0 4px;
@@ -353,7 +353,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--txt3, var(--txt2));
+  color: var(--txt3);
 }
 .newproj__input {
   height: 36px;
@@ -363,7 +363,7 @@
   background: var(--panel);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 .newproj__input:focus-visible {
   outline: 2px solid var(--green);
@@ -386,7 +386,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .newproj__change {
   padding: 6px 8px;

@@ -12,7 +12,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--text);
 }
 
@@ -166,7 +166,7 @@
   background: none;
   border: none;
   color: var(--accent);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   cursor: pointer;
   padding: 0;
 }
@@ -235,7 +235,7 @@
 }
 
 .git__error {
-  color: var(--danger-ink, #c0392b);
+  color: var(--danger-ink);
   background: var(--bg-sunken);
 }
 
@@ -365,7 +365,7 @@
 }
 
 .git__mark--deleted {
-  color: #c0392b;
+  color: var(--danger-ink);
 }
 
 .git__mark--conflicted {
@@ -488,7 +488,7 @@
    where naming the destination is the whole point. */
 .git__publish-btn {
   font-family: var(--font-ui);
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
   padding: 0.22rem 0.5rem;

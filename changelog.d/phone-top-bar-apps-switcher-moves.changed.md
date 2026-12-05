@@ -1,1 +1,0 @@
-- **Phone top bar: apps switcher moves into the menu so Run, Reset and the workspace dropdown no longer overlap.** 

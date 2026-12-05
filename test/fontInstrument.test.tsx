@@ -30,7 +30,7 @@ describe('Font editor instrument (#250)', () => {
   it('renders the metrics header, navigator, grid, preview and export', () => {
     const out = html(<FontInstrument def={DEF} />)
     // Header + cell metrics.
-    expect(out).toContain('FONT EDITOR')
+    expect(out).toContain('Font editor')
     expect(out).toContain('CHARSET')
     expect(out).toContain('BASE')
     expect(out).toContain('MONO')

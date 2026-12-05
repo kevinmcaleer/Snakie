@@ -15,9 +15,9 @@
    heavier than a normal toolbar control. */
 .ws-switcher__seg {
   display: inline-flex;
-  border: var(--border-w) solid var(--shellbd, var(--border));
+  border: var(--border-w) solid var(--shellbd);
   border-radius: 12px;
-  background: var(--panel2, var(--bg-sunken));
+  background: var(--panel2);
   padding: 3px;
   gap: 3px;
   overflow: hidden;
@@ -25,11 +25,11 @@
 }
 
 .ws-switcher__btn {
-  font-family: var(--font-ui, var(--font-mono));
+  font-family: var(--font-ui);
   font-size: 0.86rem;
   font-weight: 650;
   letter-spacing: 0.01em;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
   background: transparent;
   border: none;
   border-radius: 9px;
@@ -39,8 +39,8 @@
 }
 
 .ws-switcher__btn:hover {
-  color: var(--head, var(--text));
-  background: var(--card, rgba(0, 0, 0, 0.04));
+  color: var(--head);
+  background: var(--card);
 }
 
 .ws-switcher__btn.is-active {
@@ -78,7 +78,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--txt4, var(--text-muted));
+  background: var(--txt4);
   opacity: 0.55;
   transition: opacity 0.12s ease, transform 0.12s ease, background 0.12s ease;
 }

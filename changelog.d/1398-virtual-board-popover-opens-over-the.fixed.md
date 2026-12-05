@@ -1,1 +1,0 @@
-- **Virtual board popover opens over the console sheet (#1398).** Tapping the Virtual chip in the phone/tablet sheet opened its explainer underneath the code and floating board, unreadable. The popover is now portalled to `<body>`, so no sheet stacking context can trap it.

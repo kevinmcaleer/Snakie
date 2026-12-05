@@ -121,7 +121,7 @@
   font-size: 0.68rem;
   letter-spacing: 0.04em;
   color: var(--text);
-  background: var(--card, transparent);
+  background: var(--card);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
   cursor: pointer;

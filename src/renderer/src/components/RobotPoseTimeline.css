@@ -4,8 +4,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  color: var(--head, var(--text, #e4e7df));
-  font-family: var(--font-ui, 'Plus Jakarta Sans', system-ui, sans-serif);
+  color: var(--head);
+  font-family: var(--font-ui);
   font-size: 0.78rem;
 }
 .posetl__bar {
@@ -32,10 +32,10 @@
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
-  color: var(--head, var(--text, #e4e7df));
-  border: 1px solid var(--fl-border-strong, var(--border, #3a3f35));
+  color: var(--head);
+  border: 1px solid var(--fl-border-strong);
   border-radius: 6px;
-  background: var(--card, transparent);
+  background: var(--card);
   cursor: pointer;
 }
 .posetl__icon {
@@ -45,7 +45,7 @@
 }
 .posetl__icon:hover:not(:disabled),
 .posetl__btn:hover:not(:disabled):not(.posetl__btn--primary) {
-  background: var(--panel2, rgba(128, 128, 128, 0.16));
+  background: var(--panel2);
 }
 .posetl__icon:disabled,
 .posetl__btn:disabled {
@@ -58,34 +58,34 @@
 .posetl__gaptime:focus-visible,
 .posetl__ease:focus-visible,
 .posetl__handle:focus-visible {
-  outline: 2px solid var(--green, #1d8150);
+  outline: 2px solid var(--green);
   outline-offset: 1px;
 }
 .posetl__icon.is-on,
 .posetl__btn.is-on {
   font-weight: 600;
-  color: var(--greentext, #1c7a4d);
-  border-color: var(--green, #1d8150);
-  background: var(--greenpill, #e6f4ec);
+  color: var(--greentext);
+  border-color: var(--green);
+  background: var(--greenpill);
 }
 .posetl__btn--primary {
   font-weight: 600;
-  color: var(--fl-on-primary, #fff);
-  border-color: var(--green, #1d8150);
-  background: var(--green, #1d8150);
+  color: var(--fl-on-primary);
+  border-color: var(--green);
+  background: var(--green);
 }
 .posetl__btn--primary:hover {
   filter: brightness(1.08);
 }
 .posetl__btn kbd {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 500;
   opacity: 0.8;
 }
 .posetl__icon--danger:hover:not(:disabled) {
-  color: #c0392b;
-  border-color: #c0392b;
+  color: var(--danger-ink);
+  border-color: var(--danger-ink);
 }
 .posetl__group {
   display: inline-flex;
@@ -95,9 +95,9 @@
 .posetl__time {
   flex: 0 0 auto;
   min-width: 96px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
   text-align: center;
 }
 .posetl__sep {
@@ -105,7 +105,7 @@
   width: 1px;
   align-self: stretch;
   margin: 4px 2px;
-  background: var(--shellbd, var(--border, #2c3027));
+  background: var(--shellbd);
 }
 .posetl__spacer {
   flex: 1 1 8px;
@@ -127,14 +127,14 @@
   align-items: center;
   gap: 12px;
   padding: 10px 12px 14px;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
 }
 .posetl__empty p {
   margin: 0;
   max-width: 60ch;
 }
 .posetl__empty strong {
-  color: var(--head, var(--text, #e4e7df));
+  color: var(--head);
   font-weight: 600;
 }
 
@@ -164,13 +164,13 @@
   font: inherit;
   color: inherit;
   text-align: left;
-  border: 1px solid var(--shellbd, var(--border, #2c3027));
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
-  background: var(--card, #23271f);
+  background: var(--card);
   cursor: pointer;
 }
 .posetl__block:hover {
-  border-color: var(--fl-border-strong, var(--border, #3a3f35));
+  border-color: var(--fl-border-strong);
 }
 .posetl__block.is-current {
   border-color: #d99a1c;
@@ -180,12 +180,12 @@
   box-shadow: 0 0 0 1px #d99a1c;
 }
 .posetl__block.is-drop {
-  border-color: var(--green, #1d8150);
-  box-shadow: 0 0 0 1px var(--green, #1d8150);
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green);
 }
 .posetl__block.is-missing {
   border-style: dashed;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
 }
 .posetl__thumb {
   display: block;
@@ -193,7 +193,7 @@
   height: 50px;
   border-radius: 5px;
   object-fit: cover;
-  background: var(--panel2, #23271f);
+  background: var(--panel2);
 }
 .posetl__thumb--blank {
   display: flex;
@@ -210,9 +210,9 @@
 }
 .posetl__at {
   padding: 0 2px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.66rem;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
 }
 
 .posetl__gap {
@@ -233,7 +233,7 @@
   right: 0;
   top: 28px;
   height: 4px;
-  background: var(--shellbd, var(--border, #2c3027));
+  background: var(--shellbd);
 }
 .posetl__fill {
   display: block;
@@ -254,32 +254,32 @@
   justify-content: center;
   height: 20px;
   padding: 0 5px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: var(--head, var(--text, #e4e7df));
+  color: var(--head);
   border: 1px solid transparent;
   border-radius: 4px;
-  background: var(--panel, #1b1e18);
+  background: var(--panel);
   cursor: pointer;
 }
 .posetl__ease {
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
 }
 .posetl__gaptime:hover,
 .posetl__ease:hover {
-  border-color: var(--fl-border-strong, var(--border, #3a3f35));
-  color: var(--head, var(--text, #e4e7df));
+  border-color: var(--fl-border-strong);
+  color: var(--head);
 }
 .posetl__gapinput {
   width: 52px;
   height: 20px;
   padding: 0 3px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: var(--head, var(--text, #e4e7df));
-  border: 1px solid var(--green, #1d8150);
+  color: var(--head);
+  border: 1px solid var(--green);
   border-radius: 4px;
-  background: var(--card, #23271f);
+  background: var(--card);
 }
 .posetl__loopmark {
   position: absolute;
@@ -289,13 +289,13 @@
   font-size: 0.62rem;
   text-align: center;
   white-space: nowrap;
-  color: var(--txt2, var(--text-muted, #a6ab9e));
+  color: var(--txt2);
   pointer-events: none;
 }
 .posetl__gap--loop .posetl__rail {
   background: repeating-linear-gradient(
     to right,
-    var(--shellbd, #2c3027) 0 6px,
+    var(--shellbd) 0 6px,
     transparent 6px 10px
   );
 }
@@ -318,9 +318,9 @@
   left: 5px;
   width: 4px;
   border-radius: 2px;
-  background: var(--fl-border-strong, var(--border, #3a3f35));
+  background: var(--fl-border-strong);
 }
 .posetl__handle:hover::after,
 .posetl__handle:active::after {
-  background: var(--green, #1d8150);
+  background: var(--green);
 }

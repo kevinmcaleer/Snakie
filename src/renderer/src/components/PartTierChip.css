@@ -18,7 +18,7 @@
   gap: 4px;
   padding: 0 8px;
   border-radius: 999px;
-  font: 600 11px/1.6 var(--font-ui, system-ui, sans-serif);
+  font: 600 11px/1.6 var(--font-ui);
   white-space: nowrap;
   vertical-align: middle;
 }

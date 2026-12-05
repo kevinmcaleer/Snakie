@@ -10,9 +10,9 @@
      pane and, because the stage canvas is absolutely positioned, collapses the
      3-D view entirely. The body flex-fills + scrolls within this cap. */
   max-height: 50%;
-  background: var(--bg-elevated, #202227);
-  border-top: var(--border-w, 1px) solid var(--border, #2c2e33);
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  background: var(--bg-elevated);
+  border-top: var(--border-w) solid var(--border);
+  font-family: var(--font-mono);
 }
 
 .motiondock__tabs {
@@ -21,7 +21,7 @@
   align-items: stretch;
   gap: 0.1rem;
   padding: 0 0.4rem;
-  border-bottom: 1px solid var(--border, #2c2e33);
+  border-bottom: 1px solid var(--border);
 }
 .motiondock.is-collapsed .motiondock__tabs {
   border-bottom: none;
@@ -31,7 +31,7 @@
   position: relative;
   font-family: inherit;
   font-size: 0.64rem;
-  color: var(--text-muted, #8a8f96);
+  color: var(--text-muted);
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
@@ -40,11 +40,11 @@
   white-space: nowrap;
 }
 .motiondock__tab:hover {
-  color: var(--text, #cdd2d9);
+  color: var(--text);
 }
 .motiondock__tab.is-active {
-  color: var(--text, #cdd2d9);
-  border-bottom-color: var(--accent, #d6a23f);
+  color: var(--text);
+  border-bottom-color: var(--accent);
   font-weight: 600;
 }
 .motiondock__badge {
@@ -52,7 +52,7 @@
   width: 0.32rem;
   height: 0.32rem;
   border-radius: 50%;
-  background: var(--accent, #d6a23f);
+  background: var(--accent);
   margin-left: 0.28rem;
   vertical-align: middle;
 }
@@ -64,14 +64,14 @@
   font-family: inherit;
   font-size: 0.8rem;
   line-height: 1;
-  color: var(--text-muted, #8a8f96);
+  color: var(--text-muted);
   background: none;
   border: none;
   padding: 0.2rem 0.45rem;
   cursor: pointer;
 }
 .motiondock__collapse:hover {
-  color: var(--text, #cdd2d9);
+  color: var(--text);
 }
 
 .motiondock__body {
@@ -89,24 +89,24 @@
 /* Snakie Flat: the dock's tabs read as part of the Animate workspace — UI type
    at a readable size, an amber underline for the tab you are on. */
 .motiondock {
-  background: var(--panel, var(--bg-elevated, #202227));
-  border-top-color: var(--shellbd, var(--border, #2c2e33));
-  font-family: var(--font-ui, 'Plus Jakarta Sans', system-ui, sans-serif);
+  background: var(--panel);
+  border-top-color: var(--shellbd);
+  font-family: var(--font-ui);
 }
 .motiondock__tabs {
   padding: 0 8px;
-  border-bottom-color: var(--shellbd, var(--border, #2c2e33));
+  border-bottom-color: var(--shellbd);
 }
 .motiondock__tab {
   min-height: 32px;
   padding: 0 10px;
   font-size: 0.78rem;
   font-weight: 500;
-  color: var(--txt2, var(--text-muted, #8a8f96));
+  color: var(--txt2);
 }
 .motiondock__tab:hover,
 .motiondock__tab.is-active {
-  color: var(--head, var(--text, #cdd2d9));
+  color: var(--head);
 }
 .motiondock__tab.is-active {
   border-bottom-color: #d99a1c;

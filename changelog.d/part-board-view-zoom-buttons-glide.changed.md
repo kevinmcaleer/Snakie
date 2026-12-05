@@ -1,1 +1,0 @@
-- **Part board view zoom buttons glide to their new view (instant with reduced motion).** 

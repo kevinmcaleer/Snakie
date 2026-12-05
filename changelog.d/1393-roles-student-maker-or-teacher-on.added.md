@@ -1,1 +1,0 @@
-- **Roles: student, maker or teacher on the Welcome tab, in Settings and from ?role= links (#1393).** 

@@ -229,7 +229,7 @@ export function buildTokens(files = stylesheets()) {
       setPath(set.color, path, tok('color', v, desc, name))
     }
     // White ink on a red fill is a literal in flat.css's `.btn--danger`.
-    setPath(set.color, 'danger.on', tok('color', '#ffffff', 'Ink on a red fill', null))
+    setPath(set.color, 'danger.on', tok('color', value(map, '--on-danger'), 'Ink on a red fill', '--on-danger'))
     const instr = scopedProps(INSTRUMENT_FILE, '.instr')
     for (const [path, name, desc] of INSTRUMENT_ROLES) {
       const t = instr.get(name)
@@ -237,7 +237,7 @@ export function buildTokens(files = stylesheets()) {
         missing.push(`.instr: ${name}`)
         continue
       }
-      setPath(set.color, path, tok('color', t.value, desc, `.instr ${name}`))
+      setPath(set.color, path, tok('color', resolveVar(t.value, map), desc, `.instr ${name}`))
     }
     const blocks = {}
     for (const name of [...map.keys()].filter((n) => n.startsWith('--block-')).sort())

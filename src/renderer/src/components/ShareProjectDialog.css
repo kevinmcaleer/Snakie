@@ -15,15 +15,15 @@
   grid-template-columns: 36px minmax(0, 1fr);
   gap: 12px;
   padding: 12px;
-  border: var(--border-w, 1px) solid var(--border, rgba(0, 0, 0, 0.12));
+  border: var(--border-w) solid var(--border);
   border-radius: 10px;
-  background: var(--panel, transparent);
+  background: var(--panel);
 }
 
 .share__row--warn {
   grid-template-columns: minmax(0, 1fr);
-  background: color-mix(in srgb, var(--kw, #c99a2e) 16%, transparent);
-  border-color: color-mix(in srgb, var(--kw, #c99a2e) 45%, transparent);
+  background: color-mix(in srgb, var(--kw) 16%, transparent);
+  border-color: color-mix(in srgb, var(--kw) 45%, transparent);
 }
 
 .share__badge {
@@ -45,7 +45,7 @@
   background: color-mix(in srgb, #7c3aed 14%, transparent);
 }
 .share__badge--gh {
-  color: var(--text, #24292f);
+  color: var(--text);
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
@@ -78,7 +78,7 @@
 }
 
 .share__pills li.share__pill--off {
-  color: var(--text-muted, inherit);
+  color: var(--text-muted);
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
@@ -92,7 +92,7 @@
 .share__list {
   margin: 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 .share__mono {
@@ -101,7 +101,7 @@
 }
 
 .share__todo {
-  color: var(--kw, inherit);
+  color: var(--kw);
 }
 
 

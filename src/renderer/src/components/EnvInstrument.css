@@ -10,7 +10,7 @@
   padding: 10px;
   border-radius: 6px;
   /* One uniform dark instrument face behind the whole barometer. */
-  background: rgba(6, 9, 11, 0.7);
+  background: var(--ins-scrim);
   border: 1px solid var(--accent-border);
 }
 
@@ -24,7 +24,7 @@
 .envbaro__face {
   flex: 1 1 auto;
   min-width: 0;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 2px 5px var(--ins-shadow));
 }
 
 .envbaro__svg {
@@ -86,7 +86,7 @@
 .envbaro__bezel {
   fill: none;
   stroke-width: 9;
-  stroke: var(--accent, #b58a3a);
+  stroke: var(--accent);
 }
 
 /* Warm parchment face, faintly aged at the rim. */
@@ -130,7 +130,7 @@
 
 .envbaro__press {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   fill: #2e2618;
@@ -145,7 +145,7 @@
 }
 
 .envbaro__hub {
-  fill: var(--accent, #b58a3a);
+  fill: var(--accent);
   stroke: #7a5c22;
   stroke-width: 1;
 }
@@ -164,7 +164,7 @@
 /* The much-smaller hygrometer dial tucked into the footer. */
 .envbaro__hygro {
   flex: 0 0 62px;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 1px 3px var(--ins-shadow-deep));
 }
 
 .envhygro__svg {
@@ -176,7 +176,7 @@
 .envhygro__bezel {
   fill: none;
   stroke-width: 6;
-  stroke: var(--accent, #b58a3a);
+  stroke: var(--accent);
 }
 
 .envhygro__dial {
@@ -217,7 +217,7 @@
 
 .envhygro__pct {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   fill: #2e2618;
@@ -231,7 +231,7 @@
 }
 
 .envhygro__hub {
-  fill: var(--accent, #b58a3a);
+  fill: var(--accent);
   stroke: #7a5c22;
   stroke-width: 1;
 }
@@ -247,15 +247,15 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .envbaro__cell-val {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--accent) 72%, #cdd2d8);
+  color: color-mix(in srgb, var(--accent) 72%, var(--ins-ink-cool));
 }
 
 .envbaro__src {
@@ -267,8 +267,8 @@
 
 .envbaro__select {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px;
-  color: #cdd2d8;
+  font-size: var(--fs-xs);
+  color: var(--ins-ink-cool);
   background: #14181c;
   border: 1px solid var(--accent-border);
   border-radius: 4px;

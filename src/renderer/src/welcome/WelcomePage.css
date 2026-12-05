@@ -5,7 +5,7 @@
   position: absolute;
   inset: 0;
   overflow: auto;
-  background: var(--editor, var(--bg));
+  background: var(--editor);
   color: var(--text);
   font-family: var(--font-ui);
 }
@@ -47,20 +47,20 @@
   padding-left: 52px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .welcome__md h1 + p {
   margin: 0 0 22px;
   font-size: 15px;
-  color: var(--txt2, var(--text-muted));
+  color: var(--txt2);
 }
 
 .welcome__md h2 {
   font-size: 15px;
   font-weight: 700;
   margin: 26px 0 8px;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .welcome__md p {
@@ -71,33 +71,33 @@
 
 .welcome__md code {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-md);
   padding: 1px 5px;
   border-radius: 4px;
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.05));
+  background: var(--bg-sunken);
 }
 
 /* A blockquote is the start card. */
 .welcome__md blockquote {
   margin: 0;
   padding: 18px 20px 8px;
-  border: 1px solid var(--line, var(--border));
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--card, var(--panel));
+  background: var(--card);
 }
 
 .welcome__md blockquote h3 {
   margin: 0 0 6px;
   font-size: 17px;
   font-weight: 700;
-  color: var(--head, var(--text));
+  color: var(--head);
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
 .welcome__md blockquote p {
-  color: var(--txt2, var(--text));
+  color: var(--txt2);
 }
 
 .welcome__md blockquote p:has(.action-link) {
@@ -109,8 +109,8 @@
 }
 
 .welcome__md blockquote p:last-child:not(:has(.action-link)) {
-  font-size: 13px;
-  color: var(--txt3, var(--text-muted));
+  font-size: var(--fs-md);
+  color: var(--txt3);
 }
 
 /* After the first win the card's heading carries a tick. */
@@ -128,19 +128,19 @@
 .welcome-role {
   margin: 24px 0 0;
   padding: 16px 0 0;
-  border-top: 1px solid var(--line, var(--border));
+  border-top: 1px solid var(--line);
 }
 
 .welcome-role__q {
   margin: 0 0 12px;
   font-size: var(--d-row-font);
   font-weight: 700;
-  color: var(--head, var(--text));
+  color: var(--head);
 }
 
 .welcome-role__q span {
   font-weight: 400;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 .welcome-role__opts {
@@ -158,7 +158,7 @@
   gap: 4px;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--line, var(--border));
+  border: 1px solid var(--line);
   border-radius: 10px;
   background: transparent;
   color: var(--text);
@@ -170,11 +170,11 @@
 .welcome-role__opt small {
   font-size: var(--d-btn-sm-font);
   font-weight: 400;
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 .welcome-role__opt:hover {
-  border-color: var(--txt3, var(--text-muted));
+  border-color: var(--txt3);
 }
 
 .welcome-role__opt.is-on {
@@ -193,13 +193,13 @@
 .welcome-role__hint {
   margin: 8px 0 0;
   font-size: var(--d-btn-sm-font);
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 .welcome-role__set {
   margin: 20px 0 0;
   font-size: var(--d-seg-font);
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 
 .welcome-role__link {
@@ -208,7 +208,7 @@
   background: none;
   font: inherit;
   font-weight: 600;
-  color: var(--greentext, var(--green));
+  color: var(--greentext);
   cursor: pointer;
 }
 
@@ -229,10 +229,10 @@
   column-gap: 12px;
   align-items: start;
   padding: 9px 0;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.45;
-  color: var(--txt3, var(--text-muted));
-  border-bottom: 1px solid var(--line, var(--border));
+  color: var(--txt3);
+  border-bottom: 1px solid var(--line);
 }
 
 .welcome__md li.welcome-step:last-child {
@@ -246,8 +246,8 @@
   border-radius: 8px;
   display: grid;
   place-items: center;
-  color: var(--txt2, var(--text));
-  background: var(--bg-sunken, rgba(0, 0, 0, 0.05));
+  color: var(--txt2);
+  background: var(--bg-sunken);
 }
 
 .welcome-step > .action-link {
@@ -262,21 +262,21 @@
 .welcome__foot {
   margin-top: 26px;
   padding-top: 14px;
-  border-top: 1px solid var(--line, var(--border));
+  border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px 12px;
-  font-size: 13px;
-  color: var(--txt3, var(--text-muted));
+  font-size: var(--fs-md);
+  color: var(--txt3);
 }
 
 .welcome__foot label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--txt2, var(--text));
+  color: var(--txt2);
   cursor: pointer;
 }
 

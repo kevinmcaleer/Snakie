@@ -1,1 +1,0 @@
-- **The board card no longer covers the Welcome page when the editor is narrow (#1361).** 

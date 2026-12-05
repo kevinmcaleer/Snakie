@@ -37,9 +37,9 @@
 
 .i2cdet__hint {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
-  color: color-mix(in srgb, var(--accent) 70%, #6b7079);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ins-dim));
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
@@ -55,7 +55,7 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--accent);
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--ins-shadow-deep);
   border: 1px solid var(--accent-border);
   animation: i2cdet-pulse 1.1s ease-in-out infinite;
 }
@@ -82,9 +82,9 @@
 
 .i2cdet__prompt-msg {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
-  color: color-mix(in srgb, var(--accent) 78%, #cfd3d8);
+  color: color-mix(in srgb, var(--accent) 78%, var(--ins-ink-cool));
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
@@ -106,7 +106,7 @@
 }
 
 .i2cdet__demo {
-  color: #04120a;
+  color: var(--ins-on-phosphor);
   background: var(--accent);
   border: 1px solid var(--accent-border);
 }
@@ -116,9 +116,9 @@
 }
 
 .i2cdet__dismiss {
-  color: color-mix(in srgb, var(--accent) 55%, #9aa0a8);
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid #2c3027;
+  color: color-mix(in srgb, var(--accent) 55%, var(--ins-muted));
+  background: var(--ins-shadow);
+  border: 1px solid var(--ins-line);
 }
 
 .i2cdet__demo:disabled,
@@ -131,11 +131,11 @@
   margin: 0;
   font-size: 9px;
   line-height: 1.5;
-  color: #6b7079;
+  color: var(--ins-dim);
 }
 
 .i2cdet__prompt-hint code {
-  color: color-mix(in srgb, var(--accent) 60%, #9aa0a8);
+  color: color-mix(in srgb, var(--accent) 60%, var(--ins-muted));
 }
 
 /* --- The 8×16 address grid --- */
@@ -161,7 +161,7 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: color-mix(in srgb, var(--accent) 55%, #5a5f67);
+  color: color-mix(in srgb, var(--accent) 55%, var(--ins-faint));
 }
 
 .i2cdet__corner {
@@ -183,7 +183,7 @@
 
 /* Detected addresses glow the accent. */
 .i2cdet__cell--on {
-  color: #04120a;
+  color: var(--ins-on-phosphor);
   font-weight: 700;
   background: var(--accent);
   box-shadow: 0 0 7px color-mix(in srgb, var(--accent) 70%, transparent);
@@ -197,7 +197,7 @@
 }
 
 .i2cdet__cell--cursor {
-  background: color-mix(in srgb, var(--accent) 80%, #fff);
+  background: color-mix(in srgb, var(--accent) 80%, var(--ins-white));
   box-shadow: 0 0 9px color-mix(in srgb, var(--accent) 90%, transparent);
 }
 
@@ -213,7 +213,7 @@
   position: absolute;
   inset: 0;
   border-radius: 3px;
-  border: 1.5px solid color-mix(in srgb, var(--accent) 85%, #fff);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 85%, var(--ins-white));
   opacity: 0;
   animation: i2cdet-ripple 700ms ease-out;
   pointer-events: none;
@@ -263,7 +263,7 @@
 }
 
 .i2cdet__cell--click:hover {
-  outline: 1.5px solid color-mix(in srgb, var(--accent) 90%, #fff);
+  outline: 1.5px solid color-mix(in srgb, var(--accent) 90%, var(--ins-white));
 }
 
 /* --- Address inspector (#214): known devices + Add-to-project offers. --- */
@@ -273,7 +273,7 @@
   gap: 4px;
   padding: 6px 8px;
   border-radius: 4px;
-  background: rgba(6, 9, 11, 0.7);
+  background: var(--ins-scrim);
   border: 1px solid var(--accent-border);
 }
 
@@ -285,7 +285,7 @@
 
 .i2cdet__inspect-addr {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--accent);
 }
@@ -295,7 +295,7 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .i2cdet__inspect-close {
@@ -312,7 +312,7 @@
 }
 
 .i2cdet__inspect-close:hover {
-  color: #cdd2d8;
+  color: var(--ins-ink-cool);
   border-color: #3a3d44;
 }
 
@@ -320,8 +320,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  color: #aeb4bd;
+  font-size: var(--fs-xs);
+  color: var(--ins-soft);
 }
 
 .i2cdet__inspect-row--part {
@@ -337,7 +337,7 @@
 
 .i2cdet__inspect-lib {
   font-size: 9px;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .i2cdet__inspect-add {
@@ -347,7 +347,7 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #04120a;
+  color: var(--ins-on-phosphor);
   background: var(--accent);
   border: none;
   border-radius: 4px;
@@ -380,14 +380,14 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: color-mix(in srgb, var(--accent) 70%, #fff);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ins-white));
 }
 
 .i2cdet__pick select {
   height: 30px;
   border-radius: 7px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--accent);
   background: #0c1410;
@@ -410,11 +410,11 @@
   height: 30px;
   border-radius: 7px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.14em;
   cursor: pointer;
-  color: #04120a;
+  color: var(--ins-on-phosphor);
   background: var(--accent);
   border: 1px solid var(--accent-border);
 }
@@ -439,8 +439,8 @@
   align-items: stretch;
   padding: 9px 4px;
   border-radius: 8px;
-  background: #14160f;
-  border: 1px solid #2c3027;
+  background: var(--ins-sunken);
+  border: 1px solid var(--ins-line);
 }
 
 .i2cdet__cell-readout {
@@ -455,17 +455,17 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #5a5f67;
+  color: var(--ins-faint);
 }
 
 .i2cdet__cell-val {
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
-  color: color-mix(in srgb, var(--accent) 75%, #9aa0a8);
+  color: color-mix(in srgb, var(--accent) 75%, var(--ins-muted));
 }
 
 .i2cdet__div {
   width: 1px;
   align-self: stretch;
-  background: #1c1f22;
+  background: var(--ins-key-hi);
 }

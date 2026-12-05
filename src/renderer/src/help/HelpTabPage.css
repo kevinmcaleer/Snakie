@@ -5,8 +5,8 @@
   inset: 0;
   z-index: 20;
   overflow: auto;
-  background: var(--editor, var(--bg));
-  color: var(--head, var(--text));
+  background: var(--editor);
+  color: var(--head);
   font-family: var(--font-ui);
 }
 .help-tab__col {
@@ -19,7 +19,7 @@
 .help-tab__crumb {
   margin: 0 0 4px;
   font-size: var(--help-fs-sm);
-  color: var(--txt3, var(--text-muted));
+  color: var(--txt3);
 }
 .help-tab__title {
   margin: 0 0 16px;
@@ -29,13 +29,13 @@
   letter-spacing: -0.01em;
 }
 .help-tab .md a {
-  color: var(--greentext, var(--accent));
+  color: var(--greentext);
 }
 .help-tab .md code,
 .help-tab .md pre {
-  background: var(--panel2, var(--bg-elevated));
-  border-color: var(--shellbd, var(--border));
-  color: var(--head, var(--text));
+  background: var(--panel2);
+  border-color: var(--shellbd);
+  color: var(--head);
 }
 @media (max-width: 640px) {
   .help-tab__col {

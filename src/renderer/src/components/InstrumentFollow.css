@@ -7,7 +7,7 @@
   border-radius: 8px;
   background: var(--ichip-bench);
   border: 1px solid var(--ichip-line);
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
 }
 .isrc__btn {
   flex: 1 1 0;
@@ -47,7 +47,7 @@
   align-items: center;
   gap: 12px;
   min-height: 64px;
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
   color: var(--ichip-ink);
 }
 .istate__text {
@@ -80,7 +80,7 @@
   border-radius: 6px;
   background: transparent;
   color: var(--ichip-go);
-  font-family: var(--font-ui, sans-serif);
+  font-family: var(--font-ui);
   font-size: var(--d-btn-sm-font);
   font-weight: 600;
   cursor: pointer;

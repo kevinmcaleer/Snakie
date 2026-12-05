@@ -170,6 +170,21 @@
  * touch targets on the rail, tabs and Run/Stop, 14px labels. Spacing only:
  * nothing is hidden, greyed out or moved between densities.
  */
+/*
+ * Type scale (#1274 pass 2, #1275 pass 3). Seven sizes replace the 70-odd
+ * that grew up one component at a time. They don't change with density: the
+ * `--d-*` tokens below own the sizes that do. A font-size that isn't one of
+ * these is a deliberate exception (instrument readouts, display headings).
+ */
+:root {
+  --fs-xs: 11px; /* status bar, captions, badges */
+  --fs-sm: 12px; /* panel headers, tabs, small buttons */
+  --fs-md: 13px; /* body and controls (compact) */
+  --fs-lg: 14px; /* body and controls (comfortable), lead text */
+  --fs-xl: 16px; /* section titles */
+  --fs-2xl: 20px; /* dialog and page titles */
+  --fs-3xl: 24px; /* display */
+}
 :root {
   /* `--toolbar-h` (48px) is set per skin in the token blocks above. */
   --d-toolbar-gap: 8px;
@@ -255,7 +270,7 @@
 }
 :root .toolbar__wordmark {
   font-family: var(--font-ui);
-  font-size: 16px;
+  font-size: var(--fs-xl);
   color: var(--head);
 }
 
@@ -332,7 +347,7 @@
   border-radius: 6px;
   border-color: var(--danger);
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
 :root .btn--primary:hover:not(:disabled),
 :root .btn--danger:hover:not(:disabled) {
@@ -847,13 +862,13 @@
 /* The console's port picker sits beside 40px buttons. */
 :root[data-density='comfortable'] .conn-control__select {
   min-height: 36px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 /* Settings tabs and segmented controls. */
 :root[data-density='comfortable'] .settings-tab {
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--fs-lg);
 }
 :root[data-density='comfortable'] .settings-segment__btn {
   min-height: var(--d-control-h);
@@ -872,13 +887,13 @@
   height: var(--d-instr-toggle);
 }
 :root[data-density='comfortable'] .instr-dock__group-label {
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 /* The collapsed instrument-dock rail is a tap target too. */
 :root[data-density='comfortable'] .shell__dock-rail {
   width: 36px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 /* --- Input edges (#1274) ------------------------------------------------------

@@ -41,7 +41,7 @@
 
 .settings-dialog__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 
@@ -291,7 +291,7 @@
   background: none;
   font: inherit;
   font-weight: 600;
-  color: var(--greentext, var(--green));
+  color: var(--greentext);
   cursor: pointer;
 }
 

@@ -4,11 +4,11 @@
  * suite's `--kr-*` properties so it follows both skins.
  */
 .suite-account {
-  --kr-ink: var(--head, var(--text));
-  --kr-ink-soft: var(--txt2, var(--text-muted));
-  --kr-line: var(--shellbd, var(--border));
-  --kr-panel: var(--card, var(--bg-elevated));
-  --kr-sunk: var(--panel2, var(--bg));
+  --kr-ink: var(--head);
+  --kr-ink-soft: var(--txt2);
+  --kr-line: var(--shellbd);
+  --kr-panel: var(--card);
+  --kr-sunk: var(--panel2);
   --kr-font-ui: var(--font-ui);
   flex: 0 0 auto;
 }
