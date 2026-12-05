@@ -1,0 +1,1 @@
+- **Lesson editor: steps are plain ## headings in the text, not separate blocks.** 
