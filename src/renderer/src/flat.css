@@ -486,6 +486,20 @@
   background: var(--sel-ink);
 }
 
+:root .ws-switcher__btn:focus-visible {
+  /* Inside the segment: the track clips anything drawn outside it. */
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+:root .ws-switcher__dot:focus-visible {
+  /* The dot is 14px wide and clipped by the track, so an outline round the
+     button shows only as a stray bracket. Ring the dot itself instead. */
+  outline: none;
+}
+:root .ws-switcher__dot:focus-visible .ws-switcher__dot-mark {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--panel2), 0 0 0 4px var(--focus-ring);
+}
 :root .is-both .ws-switcher__btn[data-ws='blocks'] {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
