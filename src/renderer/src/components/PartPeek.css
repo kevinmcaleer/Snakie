@@ -253,7 +253,7 @@ button.ppk__pick.is-on {
 .ppk__pick:focus-visible,
 .ppk__open:focus-visible,
 .ppk__face:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .ppk__hint {

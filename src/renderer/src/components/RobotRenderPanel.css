@@ -303,7 +303,7 @@
 .rrender__number:focus-visible,
 .rrender__switch:focus-visible,
 .rrender__link:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 

@@ -55,7 +55,7 @@
      gradient is identical in both skins, so the dark skin's pale-gold ink would
      be pale on pale. */
   --bf-gold-ink: #5a3d0e;
-  --bf-inset: rgba(255, 255, 255, 0.08);
+  --bf-inset: var(--bp-wash);
 
   position: fixed;
   inset: 0;

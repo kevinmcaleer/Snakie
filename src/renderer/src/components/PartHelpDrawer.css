@@ -11,8 +11,8 @@
   display: flex;
   flex-direction: column;
   background: var(--bg-elevated);
-  border-left: 1px solid #2c2e33;
-  box-shadow: -8px 0 22px rgba(0, 0, 0, 0.4);
+  border-left: 1px solid var(--shellbd);
+  box-shadow: var(--fl-float-shadow);
   animation: bg-help-in 0.16s ease-out;
 }
 
@@ -28,7 +28,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.5rem 0.7rem;
-  border-bottom: 1px solid #2c2e33;
+  border-bottom: 1px solid var(--shellbd);
 }
 
 .bg-help__title {
@@ -53,7 +53,7 @@
 
 .bg-help__close:hover {
   color: var(--text);
-  border-color: #3a3d44;
+  border-color: var(--fl-border-strong);
 }
 
 .bg-help__body {
@@ -72,7 +72,7 @@
 
 .bg-help__card {
   margin-bottom: 0.45rem;
-  border: 1px solid #2c2e33;
+  border: 1px solid var(--shellbd);
   border-radius: 8px;
   background: var(--bg-sunken);
   overflow: hidden;
@@ -88,7 +88,7 @@
 }
 
 .bg-help__card-summary:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--panel2);
 }
 
 .bg-help__md {
@@ -104,22 +104,22 @@
   height: 32px;
   padding: 0 12px;
   border-radius: 9px;
-  background: #26282d;
-  border: 1px solid #3a3d44;
+  background: var(--bv-raised);
+  border: 1px solid var(--bv-edge);
   font-family: inherit;
   font-size: 12.5px;
-  color: #d3d8de;
+  color: var(--bv-ink2);
   cursor: pointer;
 }
 
 .boardgraph__help-btn:hover {
-  border-color: #565b63;
+  border-color: var(--bv-dim);
 }
 
 .boardgraph__help-btn.is-active {
-  background: #2f5f8c;
-  border-color: #2f5f8c;
-  color: #fff;
+  background: var(--bp-on);
+  border-color: var(--bp-on);
+  color: var(--bv-ink);
 }
 
 .boardgraph__help-count {
@@ -131,8 +131,8 @@
   font-weight: 700;
   line-height: 16px;
   text-align: center;
-  color: #fff;
-  background: #2f6b2a;
+  color: var(--bv-ink);
+  background: var(--bv-edge);
 }
 
 /* --- "Help available" notification (toast), bottom-centre over the canvas. --- */
@@ -147,7 +147,7 @@
   gap: 0.7rem;
   padding: 0.5rem 0.5rem 0.5rem 0.8rem;
   background: var(--bg-elevated);
-  border: 1px solid #3a3d44;
+  border: 1px solid var(--fl-border-strong);
   border-radius: 10px;
   box-shadow: var(--fl-float-shadow);
   font-size: 0.8rem;
@@ -159,8 +159,8 @@
   padding: 0.3rem 0.6rem;
   font: inherit;
   font-weight: 700;
-  color: #fff;
-  background: #2f5f8c;
+  color: var(--fl-on-primary);
+  background: var(--green);
   border: none;
   border-radius: 7px;
   cursor: pointer;

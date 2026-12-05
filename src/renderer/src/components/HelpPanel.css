@@ -107,7 +107,7 @@
   border-radius: 6px;
 }
 .help__search:focus-within {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -1px;
 }
 .help__search input {

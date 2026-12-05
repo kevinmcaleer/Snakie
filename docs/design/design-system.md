@@ -70,13 +70,25 @@ makers wiring a robot. The design system exists so that every screen:
 | **Selected** | Current tab, segment, mode | `--sel` fill, `--sel-ink`, `--sel-ring` | #fffdf8 / #24261f | #31362c / #fff |
 | Rail | Activity rail (dark in both skins) | `--fl-rail`, `--fl-rail-ink`, `--fl-rail-on` | #2b2e29 | #10120e |
 | Blueprint (fixed) | Electronics mat | `--blueprint`, `--bptext`, `--bpsurface` | #1f4e6b | #16324a |
-| Console (fixed) | Console, instruments | `--con`, `--conbd` | #14160f | #0c0e08 |
+| Focus | Keyboard focus ring, 2px with a 2px offset | `--focus-ring` (= `--green`) | #1d8150 | #3fb97a |
+| Console (fixed) | Console | `--con`, `--conbd`, `--con-*` inks | #14160f | #0c0e08 |
+| Instruments (fixed) | Instrument windows, readouts | `--ins-*` (surfaces, inks, phosphor / alarm / caution readouts) | same | #1b1e18 |
+| Board view (fixed) | Chrome around the Electronics mat, part canvas, mini board | `--bv-*`, and `--bp-*` for panels floating on the mat | same | #26282d |
 | Blocks (fixed) | Block categories, same in both skins | `--block-*` | luminance 0.15 | same |
 | *Legacy* | Soft Shell brass accent: **retire** | `--accent`, `--accent-ink`, `--accent-contrast` | #b07d1e | #d6a23f |
 
 `--accent` (brass) is still used 592 times as the active, selected or link
 colour. Under Flat, a selected or active state is `--sel`, an action is green,
 and amber is only a warning. See `theme-parity-audit.md`.
+
+## Type scale
+
+Seven sizes, as tokens in `flat.css`: `--fs-xs` 11px (status bar, captions),
+`--fs-sm` 12px (headers, tabs, small buttons), `--fs-md` 13px (body and
+controls), `--fs-lg` 14px (comfortable body, lead text), `--fs-xl` 16px
+(section titles), `--fs-2xl` 20px (dialog and page titles), `--fs-3xl` 24px
+(display). They don't change with density; the `--d-*` tokens do that. A size
+off the scale is a deliberate exception, such as an instrument readout.
 
 ## Measuring
 

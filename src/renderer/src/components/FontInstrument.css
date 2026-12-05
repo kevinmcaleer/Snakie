@@ -65,7 +65,7 @@
 .glyf__field input:focus-visible,
 .glyf__field select:focus-visible,
 .glyf__sample:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 

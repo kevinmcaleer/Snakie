@@ -223,7 +223,7 @@ button.pdt__select {
 .pdt__select:focus-visible,
 .pdt__back:focus-visible,
 .pdt__close:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .pdt__trust {

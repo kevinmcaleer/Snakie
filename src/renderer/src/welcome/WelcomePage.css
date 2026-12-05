@@ -186,7 +186,7 @@
 
 .welcome-role__opt:focus-visible,
 .welcome-role__link:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

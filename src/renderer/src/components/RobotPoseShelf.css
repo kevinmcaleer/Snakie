@@ -190,6 +190,6 @@
 .poseshelf__more:focus-visible,
 .poseshelf__save:focus-visible,
 .poseshelf__menu button:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }

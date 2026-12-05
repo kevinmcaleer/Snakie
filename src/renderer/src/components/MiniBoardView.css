@@ -11,8 +11,8 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.4rem 0.5rem 0.5rem;
-  border-bottom: 1px solid #2a2d33;
-  background: #0c0f12;
+  border-bottom: 1px solid var(--bv-line);
+  background: var(--bv-outline);
   flex: 0 0 auto;
 }
 
@@ -27,7 +27,7 @@
   font-family: var(--font-ui);
   font-size: 0.66rem;
   font-weight: 600;
-  color: #aeb4bd;
+  color: var(--bv-muted);
   letter-spacing: 0.02em;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -53,8 +53,8 @@
 }
 
 .mini-board__board-select:hover {
-  color: #d6dade;
-  border-color: #3a3d44;
+  color: var(--bv-ink2);
+  border-color: var(--bv-edge);
   background-color: rgba(255, 255, 255, 0.05);
 }
 
@@ -65,7 +65,7 @@
 
 /* Dark dropdown list (native option list still reads the page colours). */
 .mini-board__board-select option {
-  color: #d6dade;
+  color: var(--bv-ink2);
   background: #1f2024;
 }
 
@@ -83,16 +83,16 @@
   width: 1.4rem;
   height: 1.4rem;
   padding: 0;
-  color: #aeb4bd;
+  color: var(--bv-muted);
   background: #1a1d21;
-  border: 1px solid #2a2d33;
+  border: 1px solid var(--bv-line);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .mini-board__open:hover {
-  color: #e9edf1;
-  border-color: #aeb4bd;
+  color: var(--bv-ink);
+  border-color: var(--bv-muted);
 }
 
 /* The board viewport and the controls that float over it, as ONE box (#774).
@@ -138,7 +138,7 @@
   width: 34px;
   height: 3px;
   border-radius: 2px;
-  background: #2a2d33;
+  background: var(--bv-line);
   transition: background 0.12s ease;
 }
 
@@ -188,7 +188,7 @@
   gap: 2px;
   padding: 2px;
   background: rgba(20, 22, 26, 0.92);
-  border: 1px solid #2a2d33;
+  border: 1px solid var(--bv-line);
   border-radius: 6px;
   opacity: 0;
   transition: opacity 0.12s ease;
@@ -210,16 +210,16 @@
   padding: 0;
   font-size: 0.9rem;
   line-height: 1;
-  color: #d6dade;
-  background: #26282d;
-  border: 1px solid #3a3d44;
+  color: var(--bv-ink2);
+  background: var(--bv-raised);
+  border: 1px solid var(--bv-edge);
   border-radius: 4px;
   cursor: pointer;
 }
 
 .mini-board__zoom-btn:hover {
   color: #fff;
-  border-color: #565b63;
+  border-color: var(--bv-dim);
 }
 
 /* Pin-labels toggle, held on. Tinted with the theme accent (never a hardcoded
@@ -227,25 +227,25 @@
 .mini-board__zoom-btn.is-on {
   color: var(--accent);
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, #26282d);
+  background: color-mix(in srgb, var(--accent) 18%, var(--bv-raised));
 }
 
 .mini-board__zoom-btn.is-on:hover {
   color: var(--accent);
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 30%, #26282d);
+  background: color-mix(in srgb, var(--accent) 30%, var(--bv-raised));
 }
 
 .mini-board__mcu {
   font-family: var(--font-mono), monospace;
   font-size: var(--fs-sm);
   font-weight: 700;
-  fill: #b9bdc6;
+  fill: var(--bv-muted);
 }
 
 /* Idle pads: just the hole, dimmed, so the user sees they exist. */
 .mini-board__hole {
-  fill: rgba(0, 0, 0, 0.35);
+  fill: var(--bv-shadow);
   stroke: #9a7a1e;
   stroke-width: 0.7;
   opacity: 0.45;
@@ -280,7 +280,7 @@
 .mini-board__hint {
   margin: 0;
   font-size: 0.62rem;
-  color: #aeb4bd;
+  color: var(--bv-muted);
   text-align: center;
   opacity: 0.8;
 }

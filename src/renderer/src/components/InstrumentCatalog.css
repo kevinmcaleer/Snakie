@@ -41,7 +41,7 @@
 }
 
 .icat__search:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -253,7 +253,7 @@
 }
 
 .icat-card__open:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

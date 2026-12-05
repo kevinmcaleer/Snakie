@@ -113,7 +113,7 @@ button.pcat__add {
   background: transparent;
 }
 .pcat__add:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -625,7 +625,7 @@ button.pcat__add {
 }
 .pcat__check:focus-visible,
 .pcat__card:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .pcat__card {

@@ -129,7 +129,7 @@
 }
 
 .rack__search-input:focus {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -1px;
 }
 
@@ -213,7 +213,7 @@
 }
 
 .rack__module--mounted:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 

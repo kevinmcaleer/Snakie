@@ -40,7 +40,7 @@
   color: var(--text-muted);
 }
 .dv__stat--warn {
-  color: #e0a44a;
+  color: var(--warn);
 }
 
 .dv__toolbar-actions {
@@ -65,8 +65,9 @@
   border-color: var(--text-muted);
 }
 .dv__btn.is-on {
-  color: #7fc4f0;
-  border-color: #3f6f8f;
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
 }
 
 .dv__toggle {
@@ -141,7 +142,7 @@
 .dv__sort {
   margin-left: 0.35rem;
   font-size: 0.6rem;
-  color: #7fc4f0;
+  color: var(--data-num);
 }
 
 /* Summary strip — per-column quick stats over the visible set. */
@@ -171,7 +172,7 @@
 }
 .dv__sum-gap {
   margin-left: auto;
-  color: #e0a44a;
+  color: var(--warn);
 }
 
 /* Filter row. */
@@ -212,7 +213,7 @@
   border: 1px solid var(--border);
   border-radius: 3px;
   background: var(--bg);
-  color: #7fc4f0;
+  color: var(--data-num);
   cursor: pointer;
 }
 
@@ -232,13 +233,13 @@
   color: var(--text-muted);
 }
 .dv__th-type--number {
-  color: #7fc4f0;
+  color: var(--data-num);
 }
 .dv__th-type--timestamp {
-  color: #b58aef;
+  color: var(--data-time);
 }
 .dv__th-type--string {
-  color: #8b919b;
+  color: var(--txt3);
 }
 
 /* --- Virtualised body ------------------------------------------------------ */
