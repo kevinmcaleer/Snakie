@@ -2,7 +2,7 @@ import * as Blockly from 'blockly/core'
 // `RegistrableField` is the registry's own contract type and is not on the
 // `blockly/core` barrel, so it comes from the module that declares it.
 import type { RegistrableField } from 'blockly/core/field_registry'
-import { isPinName, pinOptionsFor } from './board-pins'
+import { isOnboardLed, isPinName, ONBOARD_LED_OPTION, pinOptionsFor } from './board-pins'
 
 /**
  * THE PIN FIELD (#1012, epic #1007).
@@ -29,10 +29,13 @@ import { isPinName, pinOptionsFor } from './board-pins'
 export class FieldPin extends Blockly.FieldDropdown {
   /** The capability this field filters on, e.g. `adc`. Undefined ⇒ all pins. */
   private readonly capability?: string
+  /** Whether the board's own LED heads the menu — the LED blocks' fields. */
+  private readonly onboardLed: boolean
 
-  constructor(capability?: string, value?: string) {
-    super(() => pinOptionsFor(capability))
+  constructor(capability?: string, value?: string, onboardLed = false) {
+    super(() => pinOptionsFor(capability, onboardLed))
     this.capability = capability
+    this.onboardLed = onboardLed
     if (value !== undefined) this.setValue(value)
   }
 
@@ -44,11 +47,12 @@ export class FieldPin extends Blockly.FieldDropdown {
    * takes Blockly's own config type and reads the two extra keys off it.
    */
   static override fromJson(options: Blockly.FieldDropdownFromJsonConfig): FieldPin {
-    const { capability, pin } = options as unknown as {
+    const { capability, pin, onboardLed } = options as unknown as {
       capability?: string
       pin?: string | number
+      onboardLed?: boolean
     }
-    return new FieldPin(capability, pin === undefined ? undefined : String(pin))
+    return new FieldPin(capability, pin === undefined ? undefined : String(pin), !!onboardLed)
   }
 
   /**
@@ -77,8 +81,9 @@ export class FieldPin extends Blockly.FieldDropdown {
   override getText(): string {
     const value = this.getValue()
     if (value === null) return ''
-    const match = pinOptionsFor(this.capability).find(([, v]) => v === value)
+    const match = pinOptionsFor(this.capability, this.onboardLed).find(([, v]) => v === value)
     if (match) return match[0]
+    if (isOnboardLed(value)) return ONBOARD_LED_OPTION[0]
     return isPinName(value) ? value : `GP${value}`
   }
 }

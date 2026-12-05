@@ -15,7 +15,7 @@ Every one of these you have used:
 | repeat 4 times | `for _ in range(4):` |
 | wait 400 milliseconds | `time.sleep_ms(400)` |
 | if … then | `if …:` |
-| toggle LED on GP15 | `pin_15.toggle()` |
+| toggle LED on Onboard LED | `onboard_led.toggle()` |
 | move forward 100 | `turtle.forward(100)` |
 
 The indented lines are the ones *inside* a block. That is all indentation means

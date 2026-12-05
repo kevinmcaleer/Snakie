@@ -4,8 +4,9 @@ import type { BlockDefinition } from '../registry'
 import { FIELD_PIN_TYPE } from '../pin-field'
 import {
   circuitPythonPin,
+  isOnboardLed,
   isPinName,
-  onboardLedToken,
+  onboardLedPin,
   pinAliasesIn,
   pinConstructor,
   PIN_ALIAS_BLOCK,
@@ -65,12 +66,14 @@ import type * as Blockly from 'blockly/core'
 export const pinField = (
   name: string,
   capability?: string,
-  pin?: number
+  pin?: number,
+  onboardLed = false
 ): Record<string, unknown> => ({
   type: FIELD_PIN_TYPE,
   name,
   ...(capability ? { capability } : {}),
-  ...(pin === undefined ? {} : { pin })
+  ...(pin === undefined ? {} : { pin }),
+  ...(onboardLed ? { onboardLed: true } : {})
 })
 
 /** The pin a block's field holds, as the generated code writes it. */
@@ -109,7 +112,7 @@ export const HARDWARE_BLOCKS: BlockDefinition[] = [
     json: {
       message0: 'turn LED on %1 %2',
       args0: [
-        pinField('PIN', 'digital', 15),
+        pinField('PIN', 'digital', 15, true),
         {
           type: 'field_dropdown',
           name: 'STATE',
@@ -154,7 +157,7 @@ export const HARDWARE_BLOCKS: BlockDefinition[] = [
     help: 'inst-led',
     json: {
       message0: 'toggle LED on %1',
-      args0: [pinField('PIN', 'digital', 15)],
+      args0: [pinField('PIN', 'digital', 15, true)],
       inputsInline: true,
       previousStatement: null,
       nextStatement: null,
@@ -189,7 +192,7 @@ export const HARDWARE_BLOCKS: BlockDefinition[] = [
     json: {
       message0: 'set pin %1 to %2',
       args0: [
-        pinField('PIN', 'digital', 15),
+        pinField('PIN', 'digital', 15, true),
         {
           type: 'field_dropdown',
           name: 'VALUE',
@@ -304,8 +307,7 @@ export const HARDWARE_BLOCKS: BlockDefinition[] = [
       // the wireless chip and is `Pin("LED")` with no GPIO number at all, while a
       // plain Pico's is GP25. Getting this from the board definition is the only
       // way the same block works on both.
-      const token = onboardLedToken() ?? '"LED"'
-      const name = gen.setup(`onboard-led`, 'onboard_led', `Pin(${token}, Pin.OUT)`, block)
+      const name = onboardPin(gen, block)
       return `${name}.value(${block.getFieldValue('STATE') === 'ON' ? '1' : '0'})\n`
     }
   },
@@ -1230,8 +1232,28 @@ function pinObject(
   return namedPin(gen, pin, block) ?? `Pin(${pin}${extra})`
 }
 
+/**
+ * `onboard_led = Pin("LED", Pin.OUT)` — the board's own LED.
+ *
+ * The token is the BOARD's (`"LED"` on a Pico W, `25` on a plain Pico), read
+ * when the line is written. One object, shared by every block that drives it —
+ * the `turn the onboard LED` block and an LED block set to "Onboard LED" alike.
+ */
+function onboardPin(gen: MicroPythonGenerator, block: Blockly.Block): string {
+  return gen.setup('onboard-led', 'onboard_led', `Pin(${onboardLedPin()}, Pin.OUT)`, block)
+}
+
 /** `led_15 = Led(pin=Pin(15, Pin.OUT))` — the Snakie LED over a digital pin. */
 function led(gen: MicroPythonGenerator, pin: string, block: Blockly.Block): string {
+  if (isOnboardLed(pin)) {
+    // Its own `Pin(...)`, as a GPIO's `Led` has, so the line reads back.
+    return gen.setup(
+      'led:onboard',
+      'led_onboard',
+      `Led(pin=Pin(${onboardLedPin()}, Pin.OUT))`,
+      block
+    )
+  }
   const at = pinObject(gen, pin, block, ', Pin.OUT')
   return gen.setup(`led:${pin}`, `led_${pin}`, `Led(pin=${at})`, block)
 }
@@ -1242,6 +1264,7 @@ function digitalPin(gen: MicroPythonGenerator, pin: string, block: Blockly.Block
   // the learner chose is what the call is made on. Wrapping it in a second
   // `Pin(...)` is what the number form used to do, and it is what made the name
   // stand for a pin number rather than for the pin.
+  if (isOnboardLed(pin)) return onboardPin(gen, block)
   return namedPin(gen, pin, block) ?? gen.setup(`pin-out:${pin}`, `pin_${pin}`, `Pin(${pin}, Pin.OUT)`, block)
 }
 
@@ -1375,7 +1398,7 @@ function pullDropdown(): Record<string, unknown> {
 function cpDigitalOut(gen: MicroPythonGenerator, pin: string, block: Blockly.Block, role = 'pin'): string {
   return gen.setup(
     `cp-out:${pin}`,
-    `${role}_${pin}`,
+    `${role}_${isOnboardLed(pin) ? 'onboard' : pin}`,
     `digitalio.DigitalInOut(${circuitPythonPin(pin)})`,
     block,
     ['{NAME}.direction = digitalio.Direction.OUTPUT']

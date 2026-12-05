@@ -4,6 +4,7 @@ import { readFString } from './fstring'
 // that actually places the roots. A `import type * as Blockly` is all that file
 // takes from Blockly, so this stays as pure and as node-testable as it was.
 import { ROOT_ORIGIN } from './arrange'
+import { ONBOARD_LED, onboardLedPin } from './board-pins'
 import type { ArgField, CallReceiver, SocketType } from './registry'
 import { docstringComment } from './docstring'
 import { isReservedName, sanitise } from './names'
@@ -1511,6 +1512,22 @@ export function hoistedObjects(
     let pin = ''
     for (const rule of receivers) {
       const rec = rule.receiver!
+      // THE BOARD'S OWN LED. The generator writes `onboard_led = Pin("LED",
+      // Pin.OUT)` for a pin block and `led_onboard = Led(pin=Pin("LED",
+      // Pin.OUT))` for an LED one; the token is `"LED"` or whatever this board
+      // declares (`25` on a plain Pico), and the pin field gets the marker back.
+      const onboard =
+        (rec.name === 'pin' && name === 'onboard_led') || name === `${rec.name}_onboard`
+      if (onboard) {
+        const tokens = new Set(['"LED"', "'LED'", onboardLedPin()])
+        const fields = [...tokens]
+          .map((token) => matchCtor(rec, token, expr.trim()))
+          .find((f) => f !== null)
+        if (!fields) continue
+        pin = ONBOARD_LED
+        matches.push({ rule, fields })
+        continue
+      }
       const pinMatch = new RegExp(`^${escapeRe(rec.name)}_(\\w+)$`).exec(name)
       if (!pinMatch) continue
       const fields = matchCtor(rec, pinMatch[1], expr.trim())
