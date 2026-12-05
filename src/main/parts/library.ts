@@ -62,6 +62,11 @@ import { MESH_EXTENSIONS, meshAssetName, resolveMeshTarget } from '../../shared/
 import { stlMaxDim } from '../robot/stl-measure'
 import { partFolderHash } from '../../shared/part-content-hash-node'
 import { reportError, reporter } from '../report-error'
+import {
+  driverFileFallbacks,
+  isMissingFileError,
+  missingDriverFileMessage
+} from '../../shared/part-driver-file'
 import type { PartDefinition, PartLibrary, PartLibraryWithParts } from '../../shared/part'
 
 /** Absolute path to the user's parts folder (`<userData>/parts`). */
@@ -304,8 +309,12 @@ async function syncBundledLibrary(src: string, dest: string): Promise<void> {
       // overwrite the user's edits wholesale (#1436, where catalogue fixes
       // made that next sync minutes away rather than a release away).
     } else if (localYml !== null) {
-      // skip — already identical; record the baseline hash.
+      // skip — already identical; record the baseline hash. The folder can
+      // still be short of a file the bundle ships: 0.94.0's installer left out
+      // every `.py` driver and `.stl` model, so its seeded parts.yml named
+      // files that never arrived. Fill those in (never over an existing file).
       hashes[folder] = hashText(localYml)
+      await copyMissingFiles(srcPart, destPart)
     }
   }
 
@@ -1055,11 +1064,64 @@ export async function readDriverSource(
     if (!isContainedFile(partDir, src)) {
       return { ok: false, error: `Unsafe driver path: ${src}` }
     }
-    const contents = await fsp.readFile(join(partDir, src), 'utf-8')
-    return { ok: true, contents }
+    const read = await readPartFileOrFallback(libId, pId, src)
+    if (!read.ok) return { ok: false, error: read.error }
+    return { ok: true, contents: new TextDecoder().decode(read.bytes) }
   } catch (err) {
     return { ok: false, error: (err as Error).message }
   }
+}
+
+/**
+ * A part's bundled driver file, looking past the part folder when it isn't
+ * there (see `shared/part-driver-file.ts`): Snakie's own Standard copy, then the
+ * parts catalogue. A file found elsewhere is written back into the part folder
+ * (best-effort), so the folder is whole again. A file that can't be found
+ * anywhere comes back as a plain-words message, never a raw ENOENT path.
+ */
+async function readPartFileOrFallback(
+  libId: string,
+  pId: string,
+  src: string
+): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; error: string }> {
+  const partDir = join(partsDir(), libId, pId)
+  try {
+    return { ok: true, bytes: new Uint8Array(await fsp.readFile(join(partDir, src))) }
+  } catch (err) {
+    if (!isMissingFileError(err)) throw err
+  }
+  const fallbacks = driverFileFallbacks(libId, pId, src)
+  let found: Uint8Array | null = null
+  if (fallbacks.bundled) {
+    const shipped = standardPartSource(pId)
+    if (isContainedFile(shipped, src)) {
+      found = await fsp
+        .readFile(join(shipped, src))
+        .then((b) => new Uint8Array(b))
+        .catch(() => null)
+    }
+  }
+  if (!found && fallbacks.catalogueUrl) {
+    try {
+      const res = await fetch(fallbacks.catalogueUrl, { signal: AbortSignal.timeout(15_000) })
+      if (res.ok) found = new Uint8Array(await res.arrayBuffer())
+    } catch {
+      // offline or blocked: say so below
+    }
+  }
+  if (!found) {
+    return { ok: false, error: missingDriverFileMessage(src, { triedCatalogue: !!fallbacks.catalogueUrl }) }
+  }
+  // Heal the part folder so the next install, and the Part editor, find it.
+  // Never over an existing file: only a missing one is filled in.
+  const dest = join(partDir, src)
+  if (existsSync(join(partDir, 'parts.yml')) && !existsSync(dest)) {
+    await fsp
+      .mkdir(resolve(dest, '..'), { recursive: true })
+      .then(() => fsp.writeFile(dest, found as Uint8Array))
+      .catch(reporter('parts: restore missing driver file'))
+  }
+  return { ok: true, bytes: found }
 }
 
 /**
@@ -1091,7 +1153,7 @@ export async function readDriverSourceBytes(
     if (!isContainedFile(partDir, src)) {
       return { ok: false, error: `Unsafe driver path: ${src}` }
     }
-    return { ok: true, bytes: new Uint8Array(await fsp.readFile(join(partDir, src))) }
+    return await readPartFileOrFallback(libId, pId, src)
   } catch (err) {
     return { ok: false, error: (err as Error).message }
   }

@@ -1,0 +1,1 @@
+- **Installing the SG90 servo driver (and other part drivers) works again on the desktop app.** 
