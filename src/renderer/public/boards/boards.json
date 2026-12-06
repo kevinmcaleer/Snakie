@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "micropython": "v1.29.0",
-  "generated": "2026-11-29",
+  "generated": "2026-12-06",
   "boards": [
     {
       "id": "ACTINIUS_ICARUS",
