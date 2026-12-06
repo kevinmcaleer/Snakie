@@ -51,6 +51,8 @@ export interface CatalogueProblem {
     | 'driver-host'
     | 'driver-target'
     | 'link-host'
+    | 'alias'
+    | 'credits-field'
   /** The file it is about, when there is one. */
   file?: string
   /** What is wrong and what to do, in sentence case. */
@@ -280,6 +282,27 @@ export function checkCataloguePart(input: {
         file: 'parts.yml',
         message: `Remove "${k}" from parts.yml. A part's tier is set by the catalogue, not by the part.`
       })
+    }
+  }
+  // Credit is earned by merging, never claimed (#1452): it lives in the
+  // catalogue's credits.yml, which only the merge job writes.
+  for (const k of ['credits', 'authors']) {
+    if (k in p) {
+      add({
+        code: 'credits-field',
+        file: 'parts.yml',
+        message: `Remove "${k}" from parts.yml. Credit is added for you when your change is merged.`
+      })
+    }
+  }
+  // Old names this part is known by (#1446): same shape as an id.
+  if ('aliases' in p) {
+    const list = Array.isArray(p.aliases) ? p.aliases : null
+    if (!list) add({ code: 'alias', file: 'parts.yml', message: 'aliases should be a list of other ids, like [pi-zero-2-w].' })
+    for (const a of list ?? []) {
+      if (!PART_ID_PATTERN.test(String(a))) {
+        add({ code: 'alias', file: 'parts.yml', message: `The alias "${String(a)}" can only use lowercase letters, numbers and dashes.` })
+      }
     }
   }
   const c = partCompleteness(p as CompletenessInput)

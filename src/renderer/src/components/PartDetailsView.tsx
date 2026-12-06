@@ -21,6 +21,10 @@ import {
   type PartDetailSection
 } from './part-details'
 import type { PartDefinition } from '../../../shared/part'
+import { worksWith } from '../../../shared/part-works-with'
+import { entryFor, useCatalogueIndex, whenText } from '../lib/catalogue-index'
+import { useGithub } from './PartContribute'
+import { CreditLine, isMaintainer, MakeVerified, PartSends, WorksWith } from './PartCatalogueBits'
 import './catalogue-tokens.css'
 import './PartDetailsView.css'
 
@@ -75,6 +79,8 @@ export interface PartDetailsViewProps {
   openInvite?: CompletenessItemId | null
   /** Desktop only: finish it in your own copy in the part editor. */
   onEditCopy?: () => void
+  /** Put just this part in the project now (#1449). Absent ⇒ picks only. */
+  onAddNow?: () => void
 }
 
 export function PartDetailsView({
@@ -89,7 +95,8 @@ export function PartDetailsView({
   tier,
   invites,
   openInvite,
-  onEditCopy
+  onEditCopy,
+  onAddNow
 }: PartDetailsViewProps): JSX.Element {
   const sections = useMemo(() => partDetailSections(part), [part])
   const glance = useMemo(() => partGlance(part), [part])
@@ -102,6 +109,18 @@ export function PartDetailsView({
   const has = (id: PartDetailSection): boolean => sections.includes(id)
   const showCode = has('drivers') || !!example
   const sheet = has('specs') || has('tags') || has('links')
+  // The shared catalogue's view of this part (#1445): credits, badges, use
+  // count, version. Only for parts that come from it, never a local copy.
+  const index = useCatalogueIndex()
+  const entry = tier && tier !== 'local' ? entryFor(index, part.id) : null
+  const boards = entry?.worksWith ?? worksWith(part)
+  const facts = entry?.usedIn
+    ? [...glance.slice(0, 2), { label: entry.usedIn === 1 ? 'project uses it' : 'projects use it', value: String(entry.usedIn) }, ...glance.slice(3)]
+    : glance
+  const updated = whenText(entry?.updated)
+  const version = [part.version && `Version ${part.version}`, updated && `updated ${updated}`].filter(Boolean).join(' · ')
+  const [improve, setImprove] = useState(false)
+  const gh = useGithub()
 
   return (
     <section
@@ -167,10 +186,11 @@ export function PartDetailsView({
               {subtitle && <span className="pdt__sub">{subtitle}</span>}
             </p>
             <h2 className="pdt__title">{part.name}</h2>
+            <CreditLine credits={entry?.credits} />
             {part.description && <p className="pdt__lede">{part.description}</p>}
-            {glance.length > 0 && (
+            {facts.length > 0 && (
               <div className="pdt__glance">
-                {glance.map((g) => (
+                {facts.map((g) => (
                   <div className="pdt__fact" key={g.label}>
                     <b>{g.value}</b>
                     <span>{g.label}</span>
@@ -188,19 +208,50 @@ export function PartDetailsView({
                 ))}
               </p>
             )}
+            <WorksWith ids={boards} />
             {!runsMicroPython(part) && <p className="pdt__note">{WIRING_ONLY}</p>}
             <div className="pdt__ctas">
+              {onAddNow && (
+                <button type="button" className="pdt__select" onClick={onAddNow} title="Put it on the breadboard now">
+                  + Add to my project
+                </button>
+              )}
               <button
                 type="button"
-                className={`pdt__select${selected ? ' is-on' : ''}`}
+                className={onAddNow ? `pdt__pick${selected ? ' is-on' : ''}` : `pdt__select${selected ? ' is-on' : ''}`}
                 onClick={onToggleSelected}
                 aria-pressed={selected}
-                title={selected ? 'Take it out of your picks' : 'Add it to your picks at the top'}
+                title={selected ? 'Take it out of your picks' : 'Add it to your picks at the top, to add several at once'}
               >
-                {selected ? '✓ Picked' : '+ Add'}
+                {selected ? '✓ Picked' : onAddNow ? 'Pick' : '+ Add'}
               </button>
-              {tier && <span className="pdt__trust">{TIER_COPY[tier].explain}</span>}
+              {invites && tier !== 'local' && (
+                <button
+                  type="button"
+                  className="pdt__pick"
+                  aria-expanded={improve}
+                  onClick={() => {
+                    setImprove(true)
+                    requestAnimationFrame(() =>
+                      document.getElementById('help-finish')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+                    )
+                  }}
+                >
+                  Improve this part
+                </button>
+              )}
+              {tier && !entry && <span className="pdt__trust">{TIER_COPY[tier].explain}</span>}
             </div>
+            {entry && (
+              <p className="pdt__ver">
+                {version ? `${version}. ` : ''}
+                {TIER_COPY[entry.tier].explain}
+              </p>
+            )}
+            {entry && isMaintainer(gh.status) && entry.tier === 'community' && (
+              <MakeVerified partId={entry.id} entry={entry} />
+            )}
+            {entry && <PartSends partId={entry.id} credits={entry.credits} gh={gh.status} />}
             {invites && (
               <HelpFinish
                 part={part}
@@ -208,6 +259,7 @@ export function PartDetailsView({
                 open={inviteOpen}
                 onOpen={setInviteOpen}
                 onEditCopy={onEditCopy}
+                improve={improve}
               />
             )}
           </div>

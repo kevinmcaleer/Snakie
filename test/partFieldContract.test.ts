@@ -58,6 +58,8 @@ const EVERY_FIELD: Required<PartDefinition> = {
   partNumber: 'SNK-CONTRACT-1',
   properties: { interface: 'I²C', range: '2m' },
   version: '1.2.3',
+  aliases: ['old-contract-part'],
+  worksWith: ['pico', 'xiao'],
 
   // --- Geometry & rendering ------------------------------------------------
   mcu: 'RP2350',

@@ -77,6 +77,11 @@ export interface HelpFinishProps {
   onOpen: (id: CompletenessItemId | null) => void
   /** Desktop only: finish it in your own copy in the part editor. */
   onEditCopy?: () => void
+  /**
+   * "Improve this part" (#1450): list everything, done items too, so a better
+   * photo or a pin fix has a place to go even on a complete part.
+   */
+  improve?: boolean
 }
 
 /** "Help finish this part": shown on the part page while anything is missing. */
@@ -85,36 +90,41 @@ export function HelpFinish({
   score,
   open: openId,
   onOpen,
-  onEditCopy
+  onEditCopy,
+  improve
 }: HelpFinishProps): JSX.Element | null {
-  if (score.missing.length === 0) return null
-  const doneLabels = score.items.filter((i) => i.done).map((i) => i.label.toLowerCase())
+  if (score.missing.length === 0 && !improve) return null
+  const done = score.items.filter((i) => i.done)
+  const doneLabels = done.map((i) => i.label.toLowerCase())
   const n = score.missing.length
+  const rows = improve ? [...score.missing, ...done] : score.missing
   return (
     <div className="pcon__finish" id="help-finish">
       <div className="pcon__finish-head">
         <CompletenessRing done={score.done} total={score.total} />
         <div>
-          <h3 className="pcon__finish-title">Help finish this part</h3>
+          <h3 className="pcon__finish-title">{improve ? 'Improve this part' : 'Help finish this part'}</h3>
           <p className="pcon__finish-sub">
-            {n === 1 ? 'One thing would make it complete.' : `${n} things would make it complete.`}{' '}
-            Anyone can add them.
+            {improve
+              ? 'Add what is missing or send a better one. Adding goes live once it is checked; a change to pins or drivers waits for the part’s author or Kev.'
+              : `${n === 1 ? 'One thing would make it complete.' : `${n} things would make it complete.`} Anyone can add them.`}
           </p>
         </div>
       </div>
       <ul className="pcon__rows">
-        {score.missing.map((m) => (
+        {rows.map((m) => (
           <FinishRow
             key={m.id}
             part={part}
             item={m}
+            done={m.done}
             isOpen={openId === m.id}
             onOpen={() => onOpen(openId === m.id ? null : m.id)}
             onEditCopy={onEditCopy}
           />
         ))}
       </ul>
-      {doneLabels.length > 0 && (
+      {doneLabels.length > 0 && !improve && (
         <p className="pcon__done">
           <span aria-hidden="true">✓</span> Already has: {doneLabels.join(', ')}
         </p>
@@ -126,12 +136,15 @@ export function HelpFinish({
 function FinishRow({
   part,
   item,
+  done,
   isOpen,
   onOpen,
   onEditCopy
 }: {
   part: PartDefinition
   item: CompletenessItem
+  /** Already there: offer a better one rather than a first one. */
+  done?: boolean
   isOpen: boolean
   onOpen: () => void
   onEditCopy?: () => void
@@ -146,7 +159,9 @@ function FinishRow({
   return (
     <li className={`pcon__row${isOpen ? ' is-open' : ''}`} ref={rowRef}>
       <div className="pcon__row-top">
-        <span className="pcon__todo" aria-hidden="true" />
+        <span className={`pcon__todo${done ? ' is-done' : ''}`} aria-hidden="true">
+          {done ? '✓' : null}
+        </span>
         <span className="pcon__row-lab">
           {item.label}
           <small>{copy.why}</small>
@@ -157,7 +172,7 @@ function FinishRow({
           aria-expanded={isOpen}
           onClick={onOpen}
         >
-          {isOpen ? 'Close' : inviteVerb(item.id)}
+          {isOpen ? 'Close' : done ? (contributeCopy(item.id).kind === 'file' ? 'Replace' : 'Fix') : inviteVerb(item.id)}
         </button>
       </div>
       {isOpen && <FinishForm part={part} item={item} onEditCopy={onEditCopy} />}
@@ -548,7 +563,7 @@ export function SuggestDetail({
 }
 
 /** Whether GitHub sign-in is available here, and who is signed in. */
-function useGithub(): {
+export function useGithub(): {
   status: GhStatus | null
   set: (s: GhStatus) => void
   signOut: () => Promise<void>

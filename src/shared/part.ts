@@ -1160,6 +1160,17 @@ export interface PartDefinition {
   properties?: Record<string, string>
   /** Semantic version of THIS part (`MAJOR.MINOR.PATCH`); drives update checks. */
   version?: string
+  /**
+   * Other ids this part has been known by (#1446, epic #1445): an old Snakie id,
+   * BetterCAD's catalogue id (`pi-zero-2-w` for `raspberry-pi-zero-2w`), so files
+   * and projects made with the old name still find it. Unique across the catalogue.
+   */
+  aliases?: string[]
+  /**
+   * Boards the part's author says it works with (`pico`, `esp32`, `xiao`), when the
+   * catalogue's own guess from {@link voltage} is wrong or missing (#1449).
+   */
+  worksWith?: string[]
 
   // --- Geometry & rendering ------------------------------------------------
   /** MCU sub-label, when the part is a board (e.g. `"RP2350"`). */
