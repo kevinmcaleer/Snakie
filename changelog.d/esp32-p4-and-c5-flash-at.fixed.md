@@ -1,0 +1,1 @@
+- **ESP32-P4 and C5 flash at 0x2000; web flash releases Snakie's own connection and no longer hangs on a busy port.** 

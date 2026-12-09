@@ -154,7 +154,86 @@ export function downloadKind(url: string): DownloadKind | null {
  */
 const ESP_BOOTLOADER_OFFSET: Record<string, string> = {
   esp32: '0x1000',
-  esp32s2: '0x1000'
+  esp32s2: '0x1000',
+  // The newer parts keep their first two sectors for other uses and start the
+  // bootloader at 0x2000 (esptool's own BOOTLOADER_FLASH_OFFSET, and
+  // micropython.org's ESP32_GENERIC_P4 instructions). Written at 0x0 instead,
+  // the flash "succeeds" and the board never boots.
+  esp32c5: '0x2000',
+  esp32p4: '0x2000'
+}
+
+/** Every address a MicroPython ESP image starts at, whichever the chip. */
+const BOOTLOADER_OFFSETS = new Set([0x0, 0x1000, 0x2000])
+
+/**
+ * The bootloader offset for the chip esptool actually found, from its name as
+ * esptool-js reports it (`ESP32-P4`, `ESP32-S3`, `ESP8266`). Undefined for a
+ * name we do not recognise.
+ */
+export function bootloaderOffsetForChip(chipName: string | undefined): string | undefined {
+  const fam = (chipName ?? '').trim().toLowerCase().replace(/-/g, '')
+  if (fam === 'esp8266') return '0x0'
+  if (!fam.startsWith('esp32')) return undefined
+  return ESP_BOOTLOADER_OFFSET[fam] ?? '0x0'
+}
+
+/**
+ * The offset to really write at, once the chip is known.
+ *
+ * The dialog's offset comes from what the user picked (a board, a family, a
+ * file), which can be wrong: "Other" defaults to the original ESP32's 0x1000,
+ * and until this fix every ESP32-P4 was sent to 0x0. Once esptool has named
+ * the chip there is no guessing left, so a bootloader-style offset (0x0, 0x1000
+ * or 0x2000) that disagrees with the chip is corrected. Anything else (say an
+ * app image at 0x10000) was typed on purpose and is left alone.
+ */
+export function offsetForChip(
+  requested: string,
+  chipName: string | undefined
+): { offset: string; corrected: boolean } {
+  const want = bootloaderOffsetForChip(chipName)
+  const n = Number.parseInt(requested || '0', 16)
+  if (!want || !Number.isFinite(n) || !BOOTLOADER_OFFSETS.has(n)) {
+    return { offset: requested, corrected: false }
+  }
+  return Number.parseInt(want, 16) === n
+    ? { offset: requested, corrected: false }
+    : { offset: want, corrected: true }
+}
+
+/** The major revision in esptool's chip description, `ESP32-P4 (revision v1.0)` → 1. */
+export function chipMajorRevision(description: string | undefined): number | null {
+  const m = /revision v(\d+)\.\d+/i.exec(description ?? '')
+  return m ? Number(m[1]) : null
+}
+
+/**
+ * The micropython.org ESP32-P4 build that runs on a chip of this revision, or
+ * null when `build` is already right (or is not an ESP32-P4 build).
+ *
+ * ESP32-P4 chips before revision 3 need the `PRE_REV3` builds: the bootloader
+ * of a revision 3 build refuses an older chip, and the reverse is just as
+ * stuck. Boards sold through 2025 (Waveshare's ESP32-P4-Pico among them) can
+ * carry either, and nothing on the box says which, so Snakie reads it off the
+ * chip and swaps the build, keeping any WiFi co-processor part of the name:
+ * `ESP32_GENERIC_P4-C6_WIFI` ↔ `ESP32_GENERIC_P4-PRE_REV3_C6_WIFI`.
+ */
+export function esp32p4BuildForRevision(build: string, majorRev: number): string | null {
+  const base = 'ESP32_GENERIC_P4'
+  if (build !== base && !build.startsWith(`${base}-`)) return null
+  const variant = build.slice(base.length).replace(/^-/, '')
+  const coprocessor = variant.replace(/^PRE_REV3_?/, '')
+  const want = [majorRev < 3 ? 'PRE_REV3' : '', coprocessor].filter(Boolean).join('_')
+  const next = want ? `${base}-${want}` : base
+  return next === build ? null : next
+}
+
+/** `ESP32_GENERIC_P4-C6_WIFI` from a micropython.org download URL. */
+export function buildNameFromUrl(url: string): string | null {
+  const file = url.split(/[?#]/)[0].split('/').pop() ?? ''
+  const m = /^(.+)-(\d{8}-v[^/]+)$/.exec(file)
+  return m ? m[1] : null
 }
 
 /**

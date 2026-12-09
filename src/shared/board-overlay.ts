@@ -447,6 +447,35 @@ export const OVERLAY_BOARDS: OverlayBoard[] = [
       'which the Pico 2 build knows about. Pimoroni’s own build is at ' +
       'github.com/pimoroni/pico-lipo.',
     thumb: 'PIMORONI_PICOLIPO2_XL_W.jpg'
+  },
+  {
+    // Waveshare ESP32-P4-Pico (SKU 32094). Upstream builds nothing under its
+    // name; it runs the generic ESP32-P4 build, and its ESP32-P4NRW32 (no X
+    // suffix) is one of the early chips micropython.org says needs PRE_REV3.
+    // The flasher reads the chip revision before writing and swaps build if a
+    // newer chip turns up, so a wrong guess here cannot brick anything.
+    // No thumb: Waveshare has not given permission to use its photos, and no
+    // part with a drawn image is linked yet.
+    id: 'WAVESHARE_ESP32_P4_PICO',
+    vendor: 'Waveshare',
+    product: 'ESP32-P4-Pico',
+    port: 'esp32',
+    mcu: 'esp32p4',
+    features: ['External Flash', 'External RAM', 'USB-C', 'Dual-core', 'Microphone'],
+    url: 'https://www.waveshare.com/esp32-p4-pico.htm',
+    flashOffset: '0x2000',
+    flash: { bytes: 32 * MiB, source: 'waveshare.com/esp32-p4-pico.htm', scope: 'board' },
+    ram: espressifSram(768 * KiB, 'ESP32-P4'),
+    psram: { bytes: 32 * MiB, source: 'waveshare.com/esp32-p4-pico.htm', scope: 'board' },
+    circuitPythonBoardId: null,
+    donorBoardId: 'ESP32_GENERIC_P4',
+    donorBuild: 'ESP32_GENERIC_P4-PRE_REV3',
+    why:
+      'MicroPython publishes no build under this board’s name. It runs the generic ESP32-P4 ' +
+      'build, and its ESP32-P4NRW32 is an early (v1) chip, so the PRE_REV3 variant is the one ' +
+      'to flash. Snakie checks the chip before writing and switches to the plain build if it ' +
+      'turns out to be revision 3 or later. There is no WiFi chip on this board.',
+    profileId: 'waveshare-esp32-p4-pico'
   }
 ]
 

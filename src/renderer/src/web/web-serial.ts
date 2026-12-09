@@ -44,6 +44,20 @@ const navSerial = (): WebSerial | null =>
 /** True when this browser can talk to USB serial devices (Chromium). */
 export const webSerialSupported = (): boolean => navSerial() !== null
 
+/**
+ * The granted port behind a `webserial://N` path — the same index
+ * {@link createWebSerialBackend}'s `listPorts` and `connect` key by — so the
+ * flasher can take over the board Snakie is connected to without asking the
+ * user to pick it again. Null when the path is not a Web Serial one.
+ */
+export async function grantedPortForPath(p: string): Promise<WebSerialPort | null> {
+  const serial = navSerial()
+  if (!serial || !p.startsWith('webserial://')) return null
+  const idx = Number(p.slice('webserial://'.length))
+  if (!Number.isInteger(idx) || idx < 0) return null
+  return (await serial.getPorts())[idx] ?? null
+}
+
 /** The Web Serial byte transport backing a {@link RawReplClient}. */
 export class WebSerialTransport implements SerialTransport {
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null
