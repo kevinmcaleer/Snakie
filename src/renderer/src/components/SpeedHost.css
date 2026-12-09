@@ -1,0 +1,466 @@
+/*
+ * Make faster card + Time dialog (SpeedHost.tsx, #1476/#1477).
+ * Snakie Flat: tokens only, a shadow because it floats, the current choice is
+ * the calm --sel chip, green only on the one primary button, amber only for
+ * the warning. A bottom sheet on phones.
+ */
+.speed-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1190;
+  background: transparent;
+}
+
+.speed-card {
+  position: fixed;
+  z-index: 1200;
+  left: 50%;
+  top: 20%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  overflow: auto;
+  background: var(--card);
+  color: var(--head);
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 10px;
+  box-shadow: var(--fl-float-shadow);
+  font: var(--fs-md)/1.45 var(--font-ui);
+}
+
+.speed-card code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.speed-card__hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 8px;
+}
+
+.speed-card__hd h3 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--head);
+}
+
+.speed-card__x {
+  border: 0;
+  background: none;
+  color: var(--txt2);
+  font-size: var(--fs-xl);
+  min-width: 28px;
+  min-height: 28px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.speed-card__bd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 12px;
+}
+
+.speed-card__bd p {
+  margin: 0;
+}
+
+.speed-card__ft {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.speed-card__note {
+  margin-right: auto;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+
+.speed-board {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+
+.speed-board i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--txt2);
+  box-sizing: border-box;
+}
+
+.speed-board--ok i {
+  background: var(--success, var(--green));
+  border-color: var(--success, var(--green));
+}
+
+.speed-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.speed-opt {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--head);
+  font: inherit;
+  cursor: pointer;
+}
+
+.speed-opt:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--sel-ring));
+  outline-offset: 1px;
+}
+
+.speed-opt--on {
+  background: var(--sel);
+  border-color: var(--sel-ring);
+  box-shadow: 0 0 0 1px var(--sel-ring);
+}
+
+.speed-opt__r {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--txt2);
+  box-sizing: border-box;
+}
+
+.speed-opt--on .speed-opt__r {
+  border: 5px solid var(--sel-ink);
+}
+
+.speed-opt__txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.speed-opt__txt b {
+  color: var(--head);
+}
+
+.speed-opt__tag {
+  margin-left: 8px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--greentext);
+}
+
+.speed-opt__tag--now {
+  color: var(--txt2);
+}
+
+.speed-opt__s {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  color: var(--txt2);
+}
+
+.speed-opt__s--inline {
+  display: inline;
+}
+
+.speed-opt__gain {
+  flex: none;
+  font: 600 var(--fs-sm) var(--font-mono);
+  white-space: nowrap;
+}
+
+.speed-opt__input,
+.speed-args input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  background: var(--editor, var(--card));
+  color: var(--head);
+  font: var(--fs-sm) var(--font-mono);
+}
+
+.speed-args {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-sm);
+}
+
+.speed-args input {
+  width: auto;
+  flex: 1;
+  min-width: 120px;
+  margin: 0;
+}
+
+.speed-warn {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--goldbg);
+  color: var(--goldink);
+  font-size: var(--fs-sm);
+}
+
+.speed-why {
+  padding: 8px 12px;
+  border: 1px dashed var(--border-control);
+  border-radius: 8px;
+  font-size: var(--fs-sm);
+}
+
+.speed-diff {
+  margin: 0;
+  padding: 4px 0;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--editor, var(--card));
+  font: var(--fs-sm)/1.55 var(--font-mono);
+}
+
+.speed-diff span {
+  display: block;
+  padding: 0 12px;
+  white-space: pre;
+}
+
+.speed-diff__add {
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  color: var(--greentext);
+}
+
+.speed-diff__remove {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.speed-diff__context {
+  color: var(--txt2);
+}
+
+.speed-timed {
+  font-size: var(--fs-md);
+}
+
+.speed-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--greentext);
+  font: 600 var(--fs-sm) var(--font-ui);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .speed-scrim {
+    background: var(--fl-scrim);
+  }
+
+  .speed-card {
+    left: 0 !important;
+    right: 0;
+    top: auto !important;
+    bottom: 0;
+    width: auto !important;
+    max-width: none;
+    max-height: 86vh !important;
+    border-radius: 16px 16px 0 0;
+    font-size: var(--fs-lg);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .speed-card::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 2px;
+    background: var(--line);
+  }
+
+  .speed-card__ft .btn {
+    min-height: 44px;
+  }
+}
+
+/* ── The Timing tab in the console sheet (dark in both skins) ─────────────── */
+.timing {
+  display: flex;
+  gap: 24px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 16px 20px;
+  overflow: auto;
+  background: var(--ins-bg);
+  color: var(--con-ink);
+  font: var(--fs-md)/1.5 var(--font-ui);
+}
+
+.timing h4 {
+  margin: 0 0 4px;
+  font-size: var(--fs-lg);
+}
+
+.timing code {
+  font-family: var(--font-mono);
+}
+
+.timing__sub {
+  color: var(--con-ink2);
+  font-size: var(--fs-sm);
+}
+
+.timing__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 640px;
+}
+
+.timing__bar {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 86px;
+  gap: 12px;
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+
+.timing__track {
+  height: 16px;
+}
+
+.timing__fill {
+  height: 100%;
+  min-width: 3px;
+  border-radius: 4px;
+  background: var(--ins-line-strong);
+}
+
+.timing__fill--best {
+  background: var(--con-link);
+}
+
+.timing__n {
+  font-family: var(--font-mono);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.timing__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.timing__big {
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  color: var(--con-link);
+}
+
+.timing__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.timing__btn {
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid var(--ins-line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--con-ink);
+  font: 600 var(--fs-sm) var(--font-ui);
+  cursor: pointer;
+}
+
+.timing__btn--go {
+  background: var(--con-link);
+  border-color: var(--con-link);
+  color: var(--ins-well);
+}
+
+.timing__err {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ins-raised);
+  color: var(--con-warn);
+  font-size: var(--fs-sm);
+}
+
+.timing__hist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+  padding-left: 20px;
+  border-left: 1px solid var(--ins-line);
+  color: var(--con-ink2);
+  font: var(--fs-sm) var(--font-mono);
+}
+
+.timing__hist b {
+  color: var(--con-ink);
+  font-family: var(--font-ui);
+}
+
+@media (max-width: 700px) {
+  .timing {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .timing__hist {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .timing__bar {
+    grid-template-columns: 90px minmax(0, 1fr) 74px;
+  }
+}

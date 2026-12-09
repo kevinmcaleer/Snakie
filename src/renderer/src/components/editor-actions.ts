@@ -2,6 +2,7 @@ import * as monaco from 'monaco-editor/esm/vs/editor/editor.api'
 import { dispatchOpenHelp } from './editorBridge'
 import { resolveHelpTarget } from './context-help'
 import { tidyFile } from './refactor-code-actions'
+import { installSpeedActions, registerTimingLens } from './speed-actions'
 import type { Dialect } from '../../../shared/dialect'
 
 /**
@@ -38,7 +39,12 @@ export function installEditorActions(
   editor: monaco.editor.IStandaloneCodeEditor,
   dialect: () => Dialect
 ): monaco.IDisposable[] {
+  registerTimingLens()
   return [
+    // Make faster… and Time this function (#1476, #1477): first in the menu,
+    // and only inside a function.
+    ...installSpeedActions(editor),
+
     // Right-click context help (#221): "Help for <symbol>" in the editor's
     // context menu. Resolves the word under the cursor to an installed library
     // part's bundled help (bme280, servo, …) or a language-reference topic
