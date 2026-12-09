@@ -113,6 +113,13 @@ import { OPEN_PIO_EVENT, hidePioTab, openPioWorkbench, showPioTab, usePioTab } f
 import { installPioEditor } from './pio-editor'
 import { registerPaletteSource } from '../lib/command-palette'
 import { dispatchAction } from '../lib/action-link'
+import {
+  followRunsForTiming,
+  hideTimingTab,
+  showTimingTab,
+  useHasTimings,
+  useTimingTabShown
+} from '../lib/function-timing'
 import { HELP_SECTIONS } from './help-content'
 import { openWhatsNew } from '../whatsnew/useWhatsNew'
 import { showWelcome } from '../welcome/welcome-store'
@@ -562,6 +569,7 @@ export function AppShell(): JSX.Element {
   const showSheetTab = useCallback(
     (tab: SheetTab): void => {
       if (tab !== 'ai') hideAiTab()
+      if (tab !== 'timing') hideTimingTab()
       setSheetTab(tab)
       openPanel(shellRef)
     },
@@ -2108,10 +2116,13 @@ export function AppShell(): JSX.Element {
   // and opening the sheet (to the top on a phone) when it's asked for.
   const pioTab = usePioTab()
   useEffect(() => installPioEditor(), [])
+  const timingTabShown = useTimingTabShown()
+  const hasTimings = useHasTimings()
   // Explain this error (#1409): watch the console stream for tracebacks.
   useEffect(() => watchErrors(), [])
   // A Run always goes back to the Console tab.
   useEffect(() => followRuns(), [])
+  useEffect(() => followRunsForTiming(), [])
   const openAiTab = useCallback((): void => {
     showAiTab()
     raiseSheetIfMin()
@@ -2698,7 +2709,9 @@ export function AppShell(): JSX.Element {
                             ? 'pio'
                             : aiTabShown && !aiHidden(aiAccess)
                             ? 'ai'
-                            : dockWorkspace || sheetTab === 'lesson'
+                            : timingTabShown && hasTimings
+                              ? 'timing'
+                              : dockWorkspace || sheetTab === 'lesson'
                               ? sheetTab === 'ai'
                                 ? 'console'
                                 : sheetTab
@@ -2706,6 +2719,7 @@ export function AppShell(): JSX.Element {
                         }
                         ai={!aiHidden(aiAccess)}
                         pio={pioTab.open}
+                        timing={hasTimings}
                         lesson={lessonOpen ? <LessonView variant="sheet" /> : undefined}
                         lessonNav={lessonOpen ? <LessonSheetNav /> : undefined}
                         lessonStep={lessonOpen ? <LessonStepLabel /> : undefined}
@@ -2730,17 +2744,25 @@ export function AppShell(): JSX.Element {
                         }
                         onTab={(tab) => {
                           if (tab === 'pio') {
+                            hideTimingTab()
                             showPioTab()
                             raiseSheetIfMin()
                             return
                           }
                           hidePioTab()
                           if (tab === 'ai') {
+                            hideTimingTab()
                             showAiTab()
                             raiseSheetIfMin()
                             return
                           }
+                          if (tab === 'timing') {
+                            showTimingTab()
+                            raiseSheetIfMin()
+                            return
+                          }
                           hideAiTab()
+                          hideTimingTab()
                           setSheetTab(tab)
                           if (tab === 'board') setFloatBoard({ mode: 'card' }, 'compact')
                           raiseSheetIfMin()

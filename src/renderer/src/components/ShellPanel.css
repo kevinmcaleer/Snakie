@@ -525,3 +525,8 @@
   display: flex;
   min-height: 0;
 }
+
+/* ── Timing tab (#1477) ──────────────────────────────────────────────────── */
+.shell-view--timing {
+  overflow: auto;
+}
