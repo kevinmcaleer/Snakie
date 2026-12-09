@@ -1,0 +1,1 @@
+- **PIO starter templates in the Commands view, with what to change (#1480).** 

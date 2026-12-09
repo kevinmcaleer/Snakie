@@ -799,3 +799,52 @@
     border-bottom: 1px solid var(--pio-line);
   }
 }
+/* Starter templates (Learning PIO): whole programs with what to change. */
+.pio-tpl__t {
+  margin: 0 0 4px;
+  font-size: var(--fs-lg, var(--fs-md));
+  font-weight: 600;
+}
+.pio-tpl__pins {
+  color: var(--pio-dim);
+  font-size: var(--fs-sm);
+  margin: 0 0 12px;
+}
+.pio-tpl .pio-cmd__g {
+  padding: 8px 0 4px;
+}
+.pio-tpl__ch {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-sm);
+}
+.pio-tpl__ch li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 4px 0;
+  border-top: 1px solid var(--pio-line);
+}
+.pio-tpl__ch code {
+  color: var(--pio-wave);
+}
+.pio-tpl__line {
+  flex: 0 0 auto;
+  min-width: 56px;
+  border: 1px solid var(--pio-control);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pio-ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.pio-tpl__line:hover {
+  background: var(--pio-bg2);
+}
+.pio-tpl__line:focus-visible {
+  outline: 2px solid var(--pio-wave);
+  outline-offset: 2px;
+}

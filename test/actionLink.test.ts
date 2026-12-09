@@ -145,7 +145,10 @@ describe('bundled examples (#1392)', () => {
       'button',
       'fade',
       'pio_blink',
+      'pio_dotstar',
       'pio_neopixel',
+      'pio_pulse_in',
+      'pio_pwm',
       'pio_square_wave',
       'pio_uart_tx',
       'temperature'
