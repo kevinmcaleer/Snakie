@@ -31,7 +31,7 @@
 }
 
 .gflash__steps > span.done::before {
-  background: var(--green);
+  background: var(--success);
 }
 
 .gflash__steps > span.on {
@@ -182,11 +182,11 @@
 }
 
 .gflash__status--ok {
-  border-color: var(--green);
+  border-color: var(--success);
 }
 
 .gflash__status--ok i {
-  background: var(--green);
+  background: var(--success);
 }
 
 .gflash__status--wait i {
@@ -226,7 +226,7 @@
 .gflash__bar i {
   display: block;
   height: 100%;
-  background: var(--green);
+  background: var(--success);
   transition: width 0.2s;
 }
 
@@ -252,7 +252,7 @@
   height: 44px;
   border-radius: 50%;
   flex: none;
-  background: var(--green);
+  background: var(--success);
   color: var(--fl-on-primary, #fff);
   font-size: var(--fs-3xl);
   line-height: 44px;
