@@ -44,6 +44,14 @@ import { hasWebUSB, isElectron } from '../lib/platform'
 import { flashEspInBrowser, requestEspPort } from '../lib/webFirmware/espFlash'
 import { flashMicrobitInBrowser, requestMicrobitDevice } from '../lib/webFirmware/microbitFlash'
 import { copyFirmwareToDrive } from '../lib/webFirmware/driveCopyFlash'
+import { fetchFirmwareBytes } from '../lib/webFirmware/fetchFirmware'
+import {
+  firmwareFileName,
+  profileForHint,
+  type FlashBoardHint
+} from '../../../shared/firmware-download'
+import { loadBundledIndex } from '../lib/board-index-source'
+import { defaultBuild } from '../../../shared/board-index'
 import { BoardFinder } from './BoardFinder'
 import {
   FLASH_BOARD_EVENT,
@@ -71,6 +79,22 @@ interface FirmwareFlasherProps {
    * rather than pre-selecting a plausible-looking one.
    */
   boardId?: string
+  /**
+   * What About this firmware read from the connected board (its `machine`
+   * string and build name). Opens the dialog on that board instead of
+   * "Other / set up manually", so its own build is fetched straight away.
+   */
+  boardHint?: FlashBoardHint
+}
+
+/** A web download of an official build for the chosen board. */
+interface WebBuild {
+  /** micropython.org BOARD name, e.g. `RPI_PICO`. */
+  board: string
+  url: string
+  version: string
+  /** e.g. `Raspberry Pi Pico`. */
+  label: string
 }
 
 const BOARD_LABELS: Record<BoardType, string> = {
@@ -148,7 +172,8 @@ type Source = 'local' | 'catalog'
 export function FirmwareFlasher({
   onClose,
   runtime: initialRuntime,
-  boardId
+  boardId,
+  boardHint
 }: FirmwareFlasherProps): JSX.Element {
   const [candidates, setCandidates] = useState<BoardCandidate[]>([])
   /** Every serial port on the machine, so a board whose USB bridge detection did
@@ -212,6 +237,19 @@ export function FirmwareFlasher({
   // no filesystem path to hand to esptool/dapjs — only a `File` (Web W3).
   const [webFirmwareBytes, setWebFirmwareBytes] = useState<Uint8Array<ArrayBuffer> | null>(null)
   const webFileInputRef = useRef<HTMLInputElement>(null)
+  /**
+   * The web app's own download of the chosen board's build. The browser can't
+   * see micropython.org's catalog, so this used to be a bare "choose a .uf2"
+   * box: picking a board in Board Finder or the Board list changed nothing you
+   * could see, and the user had to go and find the file themselves.
+   */
+  const [webBuild, setWebBuild] = useState<WebBuild | null>(null)
+  const webBuildRef = useRef<WebBuild | null>(null)
+  webBuildRef.current = webBuild
+  const [webFetch, setWebFetch] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
+  /** Said beside Flash when it is pressed before everything is ready, instead
+   *  of a greyed-out button that never says why. */
+  const [nudge, setNudge] = useState<string | null>(null)
   // For a browser micro:bit flash: false tries WebUSB/DAPLink first (the
   // default when the browser supports it); true skips straight to the
   // guided drive-copy flow, either because the user hit the explicit
@@ -302,11 +340,27 @@ export function FirmwareFlasher({
   const applyFlashRequest = useCallback(
     (req: BoardFlashRequest): void => {
       const pick = flasherSelectionFor(req)
+      // Name the board in the Board list too. Without this the dialog stayed on
+      // "Other / set up manually" after a Board Finder pick, so it looked as
+      // if the pick had been thrown away.
+      const named = BOARD_PROFILES.find((p) => p.micropythonBoard === req.boardId)
+      setProfileId(named?.id ?? '')
+      profileRef.current = named?.id ?? ''
       setBoard(pick.board)
       if (pick.offset) setOffset(pick.offset)
       if (isElectron()) setSource('catalog')
       setSelFamily(pick.family)
       setSelVersionUrl(pick.url)
+      // The web app can't use the catalog, so it fetches the picked build itself.
+      if (!isElectron()) {
+        setWebBuild({
+          board: req.boardId,
+          url: req.build.url,
+          version: req.build.version,
+          label: named?.label ?? `${req.vendor} ${req.product}`
+        })
+      }
+      setNudge(null)
       dropFinder()
     },
     [dropFinder]
@@ -328,6 +382,11 @@ export function FirmwareFlasher({
   useEffect(() => {
     const held = takePendingFlash()
     if (held) applyFlashRequest(held)
+    else {
+      // Opened from About this firmware: start on the board it identified.
+      const known = profileForHint(boardHint)
+      if (known) handleProfileChange(known.id)
+    }
     // Mount only — a later request arrives on the event above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -512,6 +571,11 @@ export function FirmwareFlasher({
       const bytes = new Uint8Array(await file.arrayBuffer())
       setWebFirmwareBytes(bytes)
       setFirmwarePath(file.name)
+      // A file picked by hand replaces the download, and any download still
+      // in flight must not overwrite it when it lands.
+      setWebBuild(null)
+      setWebFetch('idle')
+      setNudge(null)
     } catch {
       // Ignore unreadable files; keep the previous selection.
     }
@@ -555,6 +619,8 @@ export function FirmwareFlasher({
     setSelModel('')
     setSelVariant('')
     setSelVersionUrl('')
+    setWebBuild(null)
+    setWebFetch('idle')
   }, [])
 
   const families = useMemo(() => catalog?.families ?? [], [catalog])
@@ -565,6 +631,60 @@ export function FirmwareFlasher({
   const models = useMemo(() => family?.models ?? [], [family])
 
   const profile = useMemo(() => (profileId ? boardProfile(profileId) : undefined), [profileId])
+
+  // WEB: the board named (by hand, by Board Finder or by About this firmware)
+  // decides the build, so look its newest one up in the bundled board index.
+  // Keyed on the board only: a file picked by hand afterwards is left alone.
+  useEffect(() => {
+    if (isElectron() || runtime !== 'micropython') return undefined
+    // No board named: leave alone (a Board Finder pick for a board with no
+    // profile carries its own build). A named board with no build of its own
+    // on micropython.org: nothing to fetch.
+    if (!profile) return undefined
+    const mpBoard = profile.micropythonBoard
+    if (!mpBoard) {
+      setWebBuild(null)
+      return undefined
+    }
+    if (webBuildRef.current?.board === mpBoard) return undefined
+    let alive = true
+    void loadBundledIndex().then((index) => {
+      const entry = index.boards.find((b) => b.id === mpBoard)
+      const build = entry ? defaultBuild(entry) : null
+      if (!alive) return
+      setWebBuild(
+        build
+          ? { board: mpBoard, url: build.url, version: build.version, label: profile.label }
+          : null
+      )
+    })
+    return () => {
+      alive = false
+    }
+  }, [profile, runtime])
+
+  // …and fetch it, so the file box fills itself in.
+  useEffect(() => {
+    if (!webBuild) return undefined
+    let alive = true
+    setWebFetch('loading')
+    setWebFirmwareBytes(null)
+    setFirmwarePath('')
+    fetchFirmwareBytes(webBuild.url)
+      .then((bytes) => {
+        if (!alive) return
+        setWebFirmwareBytes(bytes)
+        setFirmwarePath(firmwareFileName(webBuild.url))
+        setWebFetch('ready')
+        setNudge(null)
+      })
+      .catch(() => {
+        if (alive) setWebFetch('failed')
+      })
+    return () => {
+      alive = false
+    }
+  }, [webBuild])
 
   /**
    * Pick the actual BOARD, and everything mechanical follows (#682).
@@ -1139,6 +1259,28 @@ export function FirmwareFlasher({
     profile?.chipFamily
   ])
 
+  /** Why Flash can't go yet, in words, with the next step. */
+  const notReadyReason = (() => {
+    if (fileIssue) return fileIssue
+    if (webBuild && webFetch === 'loading') return 'Still downloading the firmware. Flash will work in a moment.'
+    if (webBuild && webFetch === 'failed') return 'Download the firmware with the link above, then press Browse and choose it.'
+    if (!isElectron()) {
+      return profile || webBuild
+        ? 'Choose a firmware file with Browse first.'
+        : 'Pick your board in the Board list (or Board Finder) and Snakie will fetch its firmware.'
+    }
+    if (usingCatalog && !flashUrl) return 'Choose a firmware version to download first.'
+    if (!usingCatalog && !firmwarePath) return 'Choose a firmware file with Browse first.'
+    if (isEsp && !port) return 'Pick the serial port your board is on.'
+    if (isEsp && esptool?.available !== true) return 'Install esptool first (see the note above).'
+    if (selectedMaintenance) return 'Unplug the micro:bit and plug it back in without holding reset.'
+    if (!isEsp && !mountPath)
+      return board === 'microbit'
+        ? 'Plug your micro:bit in, then press Detect board.'
+        : 'Hold BOOTSEL while you plug the board in, then press Detect board.'
+    return 'Not ready to flash yet.'
+  })()
+
   const finished = outcome === 'success' || outcome === 'error'
   /** The second way out of a finished run — back, rather than out (#838). */
   const retry = retryAction(outcome)
@@ -1334,7 +1476,11 @@ export function FirmwareFlasher({
                 ⌕ Board Finder
               </button>
             </div>
-            {profile?.notes && <p className="firmware-hint">{profile.notes}</p>}
+            {/* On the web an RP2 board gets numbered BOOTSEL steps below, so the
+                one-line note would say the same thing twice. */}
+            {profile?.notes && !(!isElectron() && board === 'rp2040') && (
+              <p className="firmware-hint">{profile.notes}</p>
+            )}
             {/* Advisory, not a warning: a board runs on the plain build too, it
                 just may not get everything the board can do. */}
             {profile?.preferredBuild && (
@@ -1668,14 +1814,21 @@ export function FirmwareFlasher({
           ) : (
             <div className="firmware-field">
               <span className="firmware-field__label">
-                {board === 'microbit' ? 'micro:bit' : 'RP2040 (Pico) boot drive'}
+                {board === 'microbit' ? 'micro:bit' : 'Put your board in flashing mode'}
               </span>
               {board === 'rp2040' && (
-                <p className="firmware-hint">
-                  Hold the <strong>BOOTSEL</strong> button while plugging your Pico in via USB, then
-                  click Flash — you&apos;ll be asked to pick the <strong>RPI-RP2</strong> drive that
-                  appears (File System Access — Chrome or Edge only).
-                </p>
+                <ol className="firmware-steps">
+                  <li>Unplug your board from USB.</li>
+                  <li>
+                    Hold the <strong>BOOTSEL</strong> button and plug it back in, then let go. A drive
+                    called <strong>RPI-RP2</strong> (<strong>RP2350</strong> on a Pico 2) appears.
+                  </li>
+                  <li>
+                    Press <strong>Flash</strong> and choose that drive in the save box. Chrome or Edge
+                    only.
+                  </li>
+                  <li>The board restarts with the new firmware. Connect it again to use it.</li>
+                </ol>
               )}
               {board === 'microbit' && browserMicrobitViaWebUsb && (
                 <>
@@ -1904,7 +2057,28 @@ export function FirmwareFlasher({
               />
               {/* Where this board's own file lives, so "choose a .uf2" is not a
                   search across every board micropython.org builds for. */}
-              {runtime === 'micropython' && profile?.micropythonBoard && (
+              {/* WEB: the build for the board named above, fetched for you. */}
+              {webBuild && webFetch === 'loading' && (
+                <p className="firmware-hint firmware-fetch" role="status">
+                  Downloading {runtimeLabel} {webBuild.version} for {webBuild.label}…
+                </p>
+              )}
+              {webBuild && webFetch === 'ready' && (
+                <p className="firmware-hint firmware-fetch firmware-fetch--ready" role="status">
+                  ✓ {runtimeLabel} {webBuild.version} for {webBuild.label}, ready to flash. Want a
+                  different file? Use Browse.
+                </p>
+              )}
+              {webBuild && webFetch === 'failed' && (
+                <p className="firmware-hint firmware-hint--warn" role="status">
+                  Your browser couldn’t download it here.{' '}
+                  <a className="firmware-link" href={webBuild.url} download>
+                    Download {firmwareFileName(webBuild.url)}
+                  </a>
+                  , then press Browse and choose it from your Downloads folder.
+                </p>
+              )}
+              {!webBuild && runtime === 'micropython' && profile?.micropythonBoard && (
                 <p className="firmware-hint">
                   Get <code>{profile.micropythonBoard}</code> from{' '}
                   <a
@@ -2052,11 +2226,23 @@ export function FirmwareFlasher({
               >
                 Close
               </button>
+              {nudge && (
+                <p className="firmware-nudge" role="status">
+                  {nudge}
+                </p>
+              )}
               <button
                 type="button"
                 className="btn btn--primary btn--lg"
-                onClick={() => void handleFlash()}
-                disabled={!canFlash}
+                onClick={() => {
+                  // Never a dead button: say what's missing instead.
+                  if (flashing) return
+                  if (canFlash) {
+                    setNudge(null)
+                    void handleFlash()
+                  } else setNudge(notReadyReason)
+                }}
+                disabled={flashing}
                 title={
                   usingCatalog && !selVersionUrl
                     ? 'Choose a firmware version to download'

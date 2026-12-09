@@ -1,4 +1,5 @@
 import { GH_AUTH_WORKER } from '../../../shared/github-account'
+import { FIRMWARE_PROXY } from '../../../shared/firmware-download'
 
 /**
  * WHERE THE BROWSER BUILD IS ALLOWED TO FETCH FROM (#776 follow-on).
@@ -57,7 +58,9 @@ export const WEB_CONNECT_ORIGINS: readonly string[] = [
 /** The `connect-src` directive for the web build's CSP, built from the list
  *  above so the policy is never edited without the code agreeing. */
 export function webConnectSrc(): string {
-  return `connect-src 'self' ${[...WEB_CONNECT_ORIGINS, ...WEB_AI_ORIGINS, ...webGithubOrigins()].join(' ')}`
+  // FIRMWARE_PROXY: the relay the web flasher downloads official builds
+  // through, because micropython.org's firmware folder sends no CORS header.
+  return `connect-src 'self' ${[...WEB_CONNECT_ORIGINS, ...WEB_AI_ORIGINS, ...webGithubOrigins(), FIRMWARE_PROXY].join(' ')}`
 }
 
 /**

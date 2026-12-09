@@ -54,6 +54,7 @@ import { useFirstMinute } from '../hooks/useFirstMinute'
 import { BoardMenu } from './BoardMenu'
 import { FirmwareMenu } from './FirmwareMenu'
 import { AboutFirmware } from './AboutFirmware'
+import type { FlashBoardHint } from '../../../shared/firmware-download'
 import {
   BOARD_MENU_EVENT,
   publishStatus,
@@ -265,6 +266,8 @@ export function StatusBar({
   // The flasher can be opened ON a Python from the switcher ("Put CircuitPython
   // on this board…"); otherwise it opens on the board's own.
   const [flashFor, setFlashFor] = useState<FirmwareRuntime | null>(null)
+  /** The board About this firmware identified, for the flasher to open on. */
+  const [flashHint, setFlashHint] = useState<FlashBoardHint | null>(null)
   // A preference saved in an earlier session must reach the simulator before
   // anything auto-connects it — whichever of the bar or the console mounts.
   useEffect(() => void pushSimDialect(), [])
@@ -852,7 +855,8 @@ export function StatusBar({
         <AboutFirmware
           onClose={() => setAboutOpen(false)}
           latest={fwUpdate?.runtime === 'micropython' ? fwUpdate.latest.replace(/^v/, '') : undefined}
-          onFlash={() => {
+          onFlash={(hint) => {
+            setFlashHint(hint ?? null)
             setFlasherOpen(true)
             setFwDismissed(true)
           }}
@@ -869,9 +873,11 @@ export function StatusBar({
           onClose={() => {
             setFlasherOpen(false)
             setFlashFor(null)
+            setFlashHint(null)
           }}
           runtime={flashFor ?? flashRuntime}
           boardId={status.runtime?.boardId}
+          boardHint={flashHint ?? undefined}
         />
       )}
     </footer>

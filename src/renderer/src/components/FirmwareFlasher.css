@@ -502,3 +502,31 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The web app's own download of the chosen board's build: a status line under
+   the file box, green once it is in hand. */
+.firmware-fetch--ready {
+  color: var(--greentext);
+  font-weight: 600;
+}
+
+/* BOOTSEL steps, numbered, in the order you do them. */
+.firmware-steps {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--txt2);
+}
+
+.firmware-steps li + li {
+  margin-top: 4px;
+}
+
+/* Why Flash can't go yet, said when it is pressed (never a greyed-out button). */
+.firmware-nudge {
+  margin: 0 auto 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  color: var(--head);
+}

@@ -1,0 +1,9 @@
+# Snakie's firmware relay: lets app.snakie.org download official MicroPython /
+# CircuitPython builds, which those hosts serve without CORS headers. See README.md.
+name = "snakie-firmware"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://app.snakie.org,http://localhost:5174,http://localhost:5173"

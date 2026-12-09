@@ -23,6 +23,7 @@ import {
   type FirmwareDifference,
   type FirmwareReport
 } from '../../../shared/firmware-report'
+import type { FlashBoardHint } from '../../../shared/firmware-download'
 import { addImportEdit } from '../../../shared/add-import'
 import { parseModuleMembers } from '../../../shared/module-discovery'
 import { loadMicropythonStubs, stubModule, type StubCatalogue, type StubMember } from './micropython-stubs'
@@ -57,7 +58,8 @@ type Tab = 'overview' | 'modules' | 'differences'
 
 interface Props {
   onClose: () => void
-  onFlash: () => void
+  /** Open the flasher, on the board this dialog identified when it could. */
+  onFlash: (hint?: FlashBoardHint) => void
   /** The newest stable release for this board, from the update check. */
   latest?: string
   /** Open on this tab. */
@@ -170,7 +172,9 @@ export function AboutFirmware({ onClose, onFlash, latest, initialTab = 'overview
 
   const flash = (): void => {
     onClose()
-    onFlash()
+    // The board's own name and build, so the flasher opens on it rather than
+    // on "Other / set up manually" (a virtual board has nothing to flash).
+    onFlash(report && !virtual ? { machine: report.machine ?? report.implMachine, build: report.build } : undefined)
   }
 
   const connectReal = async (): Promise<void> => {
