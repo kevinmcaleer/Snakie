@@ -2744,6 +2744,7 @@ export function AppShell(): JSX.Element {
                         }
                         onTab={(tab) => {
                           if (tab === 'pio') {
+                            hideTimingTab()
                             showPioTab()
                             raiseSheetIfMin()
                             return

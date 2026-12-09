@@ -248,6 +248,7 @@ export function ShellPanel({
                   aria-selected={view === 'pio'}
                   className={`shell-toggle__btn${view === 'pio' ? ' shell-toggle__btn--active' : ''}`}
                   onClick={() => {
+                    hideTimingTab()
                     showPioTab()
                     onShowBoard?.(false)
                     onTabPick?.()
