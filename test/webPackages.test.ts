@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { FIRMWARE_PROXY } from '../src/shared/firmware-download'
 import {
   WEB_AI_ORIGINS,
   webGithubOrigins,
@@ -62,12 +63,14 @@ describe('where a web page may fetch from', () => {
     const directive = webConnectSrc()
     expect(directive.startsWith("connect-src 'self' ")).toBe(true)
     // (plus the AI providers Ask AI calls with the person's own key, #1407,
-    // and GitHub for sending part fixes, #1441: neither is a download source).
+    // GitHub for sending part fixes, #1441, and the firmware relay the web
+    // flasher downloads builds through: none is a package source).
     expect(directive.split(' ').slice(1)).toEqual([
       "'self'",
       ...WEB_CONNECT_ORIGINS,
       ...WEB_AI_ORIGINS,
-      ...webGithubOrigins()
+      ...webGithubOrigins(),
+      FIRMWARE_PROXY
     ])
     for (const origin of WEB_AI_ORIGINS) expect(webCanFetch(`${origin}/x`)).toBe(false)
   })
