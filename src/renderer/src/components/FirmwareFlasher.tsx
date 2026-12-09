@@ -248,6 +248,12 @@ export function FirmwareFlasher({
   const [webBuild, setWebBuild] = useState<WebBuild | null>(null)
   const webBuildRef = useRef<WebBuild | null>(null)
   webBuildRef.current = webBuild
+  /** The last build the web app tried, kept after a hand-picked file clears
+   *  `webBuild`, so the guided steps can still offer its download link. */
+  const lastWebBuild = useRef<WebBuild | null>(null)
+  if (webBuild) lastWebBuild.current = webBuild
+  const lastWebUrl = useRef<string | undefined>(undefined)
+  lastWebUrl.current = lastWebBuild.current?.url
   const [webFetch, setWebFetch] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
   /** Said beside Flash when it is pressed before everything is ready, instead
    *  of a greyed-out button that never says why. */
@@ -565,6 +571,21 @@ export function FirmwareFlasher({
   // Handles the hidden browser file input's change event: reads the picked
   // file into bytes for `flashEspInBrowser` and shows its name in the
   // existing (read-only) "firmware file" text field for display purposes.
+  /** A firmware file picked by hand (the form's Browse, or the guided steps'
+   *  fallback when the download failed). */
+  const takeLocalFile = useCallback(async (file: File): Promise<void> => {
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      setWebFirmwareBytes(bytes)
+      setFirmwarePath(file.name)
+      setWebBuild(null)
+      setWebFetch('idle')
+      setNudge(null)
+    } catch {
+      // Unreadable: keep the previous selection.
+    }
+  }, [])
+
   const handleWebFileChange = useCallback(async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0]
     e.target.value = '' // allow re-selecting the same file later
@@ -1299,14 +1320,14 @@ export function FirmwareFlasher({
     (isElectron() ? usingCatalog : true)
   const guidedVersion = isElectron()
     ? versions.find((v) => v.url === selVersionUrl)?.version
-    : webBuild?.version
+    : (webBuild?.version ?? /v(\d+\.\d+(?:\.\d+)?)/.exec(firmwarePath)?.[1])
   const guidedState: 'loading' | 'ready' | 'failed' = isElectron()
     ? flashUrl
       ? 'ready'
       : catalogError
         ? 'failed'
         : 'loading'
-    : webFetch === 'ready' && webFirmwareBytes
+    : webFirmwareBytes && webFetch !== 'loading'
       ? 'ready'
       : webFetch === 'failed'
         ? 'failed'
@@ -1371,6 +1392,12 @@ export function FirmwareFlasher({
             lastError={lastError}
             clearRun={clearRun}
             onChangeSetup={() => setFormMode(true)}
+            downloadUrl={lastWebUrl.current}
+            onLocalFile={(file) => void takeLocalFile(file)}
+            onRetryDownload={() => {
+              const again = webBuild ?? lastWebBuild.current
+              if (again) setWebBuild({ ...again })
+            }}
             onClose={onClose}
           />
         ) : (

@@ -278,3 +278,14 @@
     flex: 1;
   }
 }
+
+/* The download failed: the next step, right here (never a dead end). */
+.gflash__fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--sel-ring);
+  border-radius: 8px;
+  background: var(--sel);
+}
