@@ -1,6 +1,6 @@
 ## Every LED draws current
 
-At full white a WS2812 can draw about 60 mA. Thirty of them is 1.8 A, far more than a USB port gives. Run the program in the editor to work out your strip's worst case.
+At full white a <abbr tabindex="0" title="A small chip inside each LED that reads colours from one data wire (NeoPixels use it)">WS2812</abbr> can draw about 60 mA. Thirty of them is 1.8 A, far more than a USB port gives. Run the program in the editor to work out your strip's worst case.
 
 ## Keep it safe
 

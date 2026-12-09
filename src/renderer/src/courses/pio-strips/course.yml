@@ -1,5 +1,5 @@
 title: LED strips with PIO
-description: After PIO from zero. Colour a whole WS2812 strip, build a DotStar driver, animate it, and keep it safely powered.
+description: The next step after PIO from zero. Colour a whole WS2812 strip, build a DotStar driver, animate it, and keep it safely powered.
 emoji: "🌈"
 accent: "#34ad4f"
 track: pio

@@ -2,7 +2,7 @@
 
 The program in the editor blinks the Pico's LED. Line by line:
 
-- `@rp2.asm_pio(set_init=rp2.PIO.OUT_LOW)` says "this is a PIO program, and the pin it sets starts as a low output".
+- `@rp2.asm_pio(set_init=rp2.PIO.OUT_LOW)` says "this is a <abbr tabindex="0" title="Programmable input/output: small helpers in the chip that run tiny programs with exact timing">PIO</abbr> program, and the pin it sets starts as a low output".
 - `wrap_target()` and `wrap()` mark a loop: after the last instruction, go back to the first. It costs no time at all.
 - `set(pins, 1)` puts the pin high. `set(pins, 0)` puts it low.
 - `[31]` after an instruction means "then wait 31 more cycles". So each line takes 32 cycles.
