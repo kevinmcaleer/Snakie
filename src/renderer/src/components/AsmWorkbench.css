@@ -1,0 +1,100 @@
+/*
+ * The assembler workbench (epic #1471) wears the PIO workbench's clothes
+ * (PioWorkbench.css: dark in both skins, green = press). These are the parts
+ * only it has: register rows with a plain-words column, flag chips and the
+ * memory strip of the buffer it reads.
+ */
+
+.asmw-reg {
+  display: grid;
+  grid-template-columns: 36px minmax(0, max-content) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+.asmw-reg b {
+  font-weight: 600;
+  min-width: 7ch;
+}
+.asmw-reg small {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  color: var(--pio-dim);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asmw-reg__n {
+  font-weight: 700;
+  color: var(--pio-dim);
+}
+.asmw-reg--now {
+  background: var(--pio-bit-on);
+}
+.asmw-reg--now b,
+.asmw-reg--now .asmw-reg__n {
+  color: var(--pio-wave);
+}
+.asmw .pio-box {
+  border: 1px solid var(--pio-line);
+  border-radius: 8px;
+  padding: 4px;
+  gap: 0;
+}
+.asmw-flag {
+  cursor: default;
+}
+.asmw-flagwords {
+  margin: 4px 0 0;
+}
+.asmw-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.asmw-byte {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 26px;
+  border: 1px solid var(--pio-line);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-style: normal;
+  color: var(--pio-dim);
+}
+.asmw-byte b {
+  font-size: var(--fs-sm);
+  color: var(--pio-ink);
+}
+.asmw-byte--seen {
+  background: var(--pio-bit-on);
+}
+.asmw-byte--now {
+  border-color: var(--pio-go);
+  box-shadow: 0 0 0 2px var(--pio-glow);
+}
+.asmw-call {
+  flex-wrap: wrap;
+}
+.asmw-call input:not([type]) {
+  font-family: var(--font-mono);
+  width: 16ch;
+}
+.asmw-call .asmw-input--bad {
+  border-color: var(--pio-bp);
+}
+.asmw-mem,
+.asmw-result {
+  grid-column: 1 / -1;
+}
+.asmw-call label:last-child input {
+  width: 112px;
+}

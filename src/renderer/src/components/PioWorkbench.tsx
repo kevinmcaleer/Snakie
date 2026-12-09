@@ -64,7 +64,7 @@ const SPEEDS = [
 type SpeedId = (typeof SPEEDS)[number]['id']
 
 /** The open file's text, following edits (debounced) and file switches. */
-function useEditorSource(): string {
+export function useEditorSource(): string {
   const [source, setSource] = useState(() => getActiveEditor()?.getModel()?.getValue() ?? '')
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -92,7 +92,7 @@ function useEditorSource(): string {
   return source
 }
 
-function revealLine(line: number): void {
+export function revealLine(line: number): void {
   const ed = getActiveEditor()
   if (!ed) return
   ed.revealLineInCenterIfOutsideViewport(line)

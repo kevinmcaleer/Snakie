@@ -21,6 +21,7 @@ import { delScratch } from '../../../shared/device-scratch'
 import { SimOutputPump } from '../../../shared/sim-output-pump'
 import { SIM_MACHINE_PY } from '../../../shared/sim-machine'
 import { SIM_CIRCUITPY_PY } from '../../../shared/sim-circuitpython'
+import { THUMB_PY, installThumbGlobal } from '../../../shared/thumb/bridge'
 import { INSTRUMENTS_PY, SNAKIE_PY, TURTLE_PY } from './web-lib-sources'
 
 type InMsg =
@@ -109,6 +110,14 @@ self.onmessage = async (e: MessageEvent<InMsg>): Promise<void> => {
       mp.runPython(SIM_CIRCUITPY_PY)
     } catch {
       /* best-effort — without it CircuitPython imports fail as before */
+    }
+    // asm_thumb functions run in Snakie's Arm emulator (#1471): the stubs the
+    // program runner swaps in call it through the port's `js` module.
+    try {
+      installThumbGlobal()
+      mp.runPython(THUMB_PY)
+    } catch {
+      /* best-effort — without it an asm_thumb program stops as before */
     }
     // Seed the bundled `instruments` + `snakie` libraries into the VFS so the
     // demos' `from snakie import Servo` / `import instruments` just work (#267).
