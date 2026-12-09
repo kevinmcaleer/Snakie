@@ -19,8 +19,10 @@ import {
   closePioWorkbench,
   openPioWorkbench,
   setPioMarks,
+  setPioView,
   usePioTab
 } from '../lib/pio-tab'
+import { PioCommands, PioViewSwitch } from './PioCommands'
 import { PioTiming } from './PioTiming'
 import {
   charOf,
@@ -248,12 +250,16 @@ export function PioWorkbench({ compact = false }: { compact?: boolean }): JSX.El
 
   // The editor follows along: the line about to run, and the values at its end.
   useEffect(() => {
-    if (!tab.shown || !state || !prog || !setup) {
+    if (!tab.shown || tab.view !== 'machine' || !state || !prog || !setup) {
       setPioMarks({ pcLine: null, ghost: null })
       return
     }
     setPioMarks({ pcLine: currentLine(state, prog), ghost: ghostText(state, setup, external) })
-  }, [tab.shown, state, prog, setup, external])
+  }, [tab.shown, tab.view, state, prog, setup, external])
+  // The Commands view is for writing: the machine stops where it is.
+  useEffect(() => {
+    if (tab.view !== 'machine') setRunning(false)
+  }, [tab.view])
   useEffect(() => () => setPioMarks({ pcLine: null, ghost: null }), [])
 
   const doPut = (value: number): void => {
@@ -283,7 +289,7 @@ export function PioWorkbench({ compact = false }: { compact?: boolean }): JSX.El
 
   // Keyboard, while the tab shows: F10 steps, F8 runs or pauses, Ctrl/Cmd+F8 resets.
   useEffect(() => {
-    if (!tab.shown) return
+    if (!tab.shown || tab.view !== 'machine') return
     const on = (e: KeyboardEvent): void => {
       if (e.key === 'F10') {
         e.preventDefault()
@@ -299,7 +305,12 @@ export function PioWorkbench({ compact = false }: { compact?: boolean }): JSX.El
     }
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
-  }, [tab.shown, reset])
+  }, [tab.shown, tab.view, reset])
+
+  // ── Commands view (every PIO command, Kev's pick A) ────────────────────────
+  if (tab.view === 'commands' && !prog) {
+    return <PioCommands source={source} program={null} picker={null} compact={compact} />
+  }
 
   // ── Empty and error states: always a next step ─────────────────────────────
   if (!prog) {
@@ -330,6 +341,9 @@ export function PioWorkbench({ compact = false }: { compact?: boolean }): JSX.El
                 {label}
               </button>
             ))}
+            <button type="button" className="pio-btn" onClick={() => setPioView('commands')}>
+              Browse PIO commands
+            </button>
             <button type="button" className="pio-btn pio-btn--quiet" onClick={closePioWorkbench}>
               Close the workbench
             </button>
@@ -355,12 +369,16 @@ export function PioWorkbench({ compact = false }: { compact?: boolean }): JSX.El
     ) : (
       <code>{prog.name}</code>
     )
+  if (tab.view === 'commands') {
+    return <PioCommands source={source} program={prog.name} picker={picker} compact={compact} />
+  }
   if (prog.error || !setup || !state) {
     const err = prog.error
     return (
       <div className={`pio${compact ? ' pio--compact' : ''}`}>
         <div className="pio-bar">
           <span className="pio-prog">{picker}</span>
+          <PioViewSwitch view="machine" />
           <span className="pio-sp" />
           <button type="button" className="pio-x" aria-label="Close the PIO workbench" onClick={closePioWorkbench}>
             ✕
@@ -423,6 +441,7 @@ export function PioWorkbench({ compact = false }: { compact?: boolean }): JSX.El
             </small>
           )}
         </span>
+        <PioViewSwitch view="machine" />
         <button
           type="button"
           className={`pio-btn${action ? '' : ' pio-btn--go'}`}
