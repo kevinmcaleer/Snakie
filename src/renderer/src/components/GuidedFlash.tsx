@@ -73,6 +73,12 @@ interface Props {
   clearRun: () => void
   onChangeSetup: () => void
   onClose: () => void
+  /** WEB fallback when the download fails: the official file's address… */
+  downloadUrl?: string
+  /** …a file picked by hand… */
+  onLocalFile: (file: File) => void
+  /** …or another go at the download. */
+  onRetryDownload: () => void
 }
 
 const B = ({
@@ -155,6 +161,61 @@ export function GuidedFlash(props: Props): JSX.Element {
   const [writing, setWriting] = useState(false)
   const [files, setFiles] = useState<string[] | null>(null)
   const [reconnecting, setReconnecting] = useState(false)
+
+  const fileInput = useRef<HTMLInputElement>(null)
+  /**
+   * WEB: the build couldn't be downloaded (micropython.org sends no CORS
+   * header, and Snakie's relay may be down). Never a dead end: download it in a
+   * normal tab, pick the file, or try again, right where you are.
+   */
+  const fallback =
+    !desktop && build.state === 'failed' ? (
+      <div className="gflash__fallback" role="status">
+        <p>
+          <b>Snakie couldn’t fetch the firmware for you.</b> Get it in two clicks instead:
+        </p>
+        <ol className="gflash__ol">
+          <li>
+            {props.downloadUrl ? (
+              <a className="firmware-link" href={props.downloadUrl} target="_blank" rel="noreferrer" download>
+                Download {props.downloadUrl.split('/').pop()}
+              </a>
+            ) : (
+              'Download the .uf2 for your board from micropython.org'
+            )}{' '}
+            (it goes to your Downloads folder).
+          </li>
+          <li>
+            <button type="button" className="gflash__link" onClick={() => fileInput.current?.click()}>
+              Choose the downloaded file
+            </button>
+          </li>
+        </ol>
+        <p className="gflash__small">
+          <button type="button" className="gflash__link" onClick={props.onRetryDownload}>
+            Try the download again
+          </button>{' '}
+          ·{' '}
+          <button type="button" className="gflash__link" onClick={props.onChangeSetup}>
+            Change board or version
+          </button>
+        </p>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".uf2"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) {
+              setNudge(null)
+              props.onLocalFile(f)
+            }
+          }}
+        />
+      </div>
+    ) : null
 
   const go = useCallback((s: GuidedStep) => {
     setNudge(null)
@@ -268,7 +329,7 @@ export function GuidedFlash(props: Props): JSX.Element {
       setNudge(
         build.state === 'loading'
           ? 'The firmware is still downloading. Try again in a moment.'
-          : 'Snakie couldn’t download the firmware. Use Change board or version to pick the file yourself.'
+          : 'The firmware isn’t here yet: download it and choose the file (just above).'
       )
       return
     }
@@ -333,21 +394,15 @@ export function GuidedFlash(props: Props): JSX.Element {
           <dt>Putting on</dt>
           <dd>
             MicroPython {newV ?? ''}{' '}
-            {build.state === 'ready' && <span className="ok">✓ downloaded</span>}
+            {build.state === 'ready' && <span className="ok">✓ ready</span>}
             {build.state === 'loading' && <span className="gflash__small">downloading…</span>}
-            {build.state === 'failed' && (
-              <span className="gflash__small">
-                couldn’t download here.{' '}
-                {build.url && (
-                  <a className="firmware-link" href={build.url} download>
-                    Download it
-                  </a>
-                )}
-                , then use Change board or version to choose it.
-              </span>
+            {build.state === 'ready' && build.fileName && build.fileName !== 'firmware.uf2' && (
+              <span className="gflash__small">{build.fileName}</span>
             )}
+            {build.state === 'failed' && <span className="gflash__small">not downloaded yet</span>}
           </dd>
         </dl>
+        {fallback}
         <p className="gflash__small">
           Files on the board stay where they are: flashing only replaces MicroPython itself. Takes
           about a minute.{' '}
@@ -503,6 +558,7 @@ export function GuidedFlash(props: Props): JSX.Element {
             </span>
           </div>
         )}
+        {fallback}
       </>
     )
     foot = (

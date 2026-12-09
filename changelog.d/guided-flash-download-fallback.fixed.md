@@ -1,0 +1,1 @@
+- **Guided flashing no longer dead-ends when the firmware can't be downloaded.** Steps 1 and 3 now offer a direct download link, a "Choose the downloaded file" picker, Try the download again, and Change board or version; a hand-picked `.uf2` counts as ready.
