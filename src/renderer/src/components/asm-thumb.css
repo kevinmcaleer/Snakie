@@ -1,0 +1,31 @@
+/*
+ * Colours inside @micropython.asm_thumb functions (#1478): instruction names,
+ * registers and labels, so a body of mov/ldr/bne reads as assembler rather
+ * than a page of identical function calls. Editor syntax colours, not UI
+ * roles: none of them is green (pressable) or amber (warning).
+ */
+:root {
+  --asm-op: #7a3e9d;
+  --asm-reg: #2b6a99;
+  --asm-label: #1f7a74;
+}
+
+:root[data-theme='dark'] {
+  --asm-op: #c9a0ea;
+  --asm-reg: #86bfe8;
+  --asm-label: #74d0c6;
+}
+
+.monaco-editor .asm-op {
+  color: var(--asm-op) !important;
+  font-weight: 600;
+}
+
+.monaco-editor .asm-reg {
+  color: var(--asm-reg) !important;
+}
+
+.monaco-editor .asm-label {
+  color: var(--asm-label) !important;
+  font-style: italic;
+}
