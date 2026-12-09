@@ -2351,6 +2351,7 @@ export function AppShell(): JSX.Element {
         // The first two are the status bar's; the rest already answer to an
         // event, which is the one-line case this dispatcher was built for.
         openFlasher: () => dispatchOpenTool('flasher'),
+        openAboutFirmware: () => dispatchOpenTool('aboutFirmware'),
         openBoardFinder: () => dispatchOpenTool('boardFinder'),
         // In the OTHER window. The main process opens it and relays.
         openPartsCatalog: () =>

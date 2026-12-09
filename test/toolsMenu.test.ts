@@ -41,6 +41,7 @@ describe('the Tools menu lists the tools', () => {
       .map((m) => String(m.label))
     expect(labels).toEqual([
       'Firmware Flasher…',
+      'About This Firmware…',
       'Board Finder…',
       'Parts Catalog…',
       'Sprite Editor…',

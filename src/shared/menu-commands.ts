@@ -98,6 +98,7 @@ export type RendererMenuCommand =
   | 'device.softReset'
   | 'device.syncNow'
   | 'tools.flasher'
+  | 'tools.aboutFirmware'
   | 'tools.boardFinder'
   | 'tools.partsCatalog'
   | 'tools.spriteEditor'
@@ -136,6 +137,7 @@ export const RENDERER_MENU_COMMANDS: readonly RendererMenuCommand[] = [
   'device.softReset',
   'device.syncNow',
   'tools.flasher',
+  'tools.aboutFirmware',
   'tools.boardFinder',
   'tools.partsCatalog',
   'tools.spriteEditor',

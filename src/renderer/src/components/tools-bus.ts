@@ -16,7 +16,7 @@
  */
 
 /** A tool the status bar owns. */
-export type StatusBarTool = 'flasher' | 'boardFinder'
+export type StatusBarTool = 'flasher' | 'boardFinder' | 'aboutFirmware'
 
 export const OPEN_TOOL_EVENT = 'snakie:open-tool'
 

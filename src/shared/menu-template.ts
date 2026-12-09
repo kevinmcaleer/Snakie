@@ -341,6 +341,8 @@ export function appMenuTemplate(o: MenuTemplateOptions): MenuItemConstructorOpti
       label: 'Tools',
       submenu: [
         commandItem('tools.flasher', 'Firmware Flasher…', o),
+        // What the board is running and how it differs from standard (#1591).
+        commandItem('tools.aboutFirmware', 'About This Firmware…', o),
         // Its own item since #917, not only a button inside the flash dialog.
         // #934 gave it pinouts, photographs and models, so it answers "which
         // board is this?" — and making people open a firmware flasher to ask was

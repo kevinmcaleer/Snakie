@@ -70,6 +70,7 @@ function deps(): {
     showWelcome: () => rec.fired.push('showWelcome'),
     chooseRole: () => rec.fired.push('chooseRole'),
     openFlasher: () => rec.fired.push('openFlasher'),
+    openAboutFirmware: () => rec.fired.push('openAboutFirmware'),
     openBoardFinder: () => rec.fired.push('openBoardFinder'),
     openPartsCatalog: () => rec.fired.push('openPartsCatalog'),
     openSpriteEditor: () => rec.fired.push('openSpriteEditor'),
