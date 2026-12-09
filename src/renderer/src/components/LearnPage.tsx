@@ -46,6 +46,7 @@ const lessonsText = (n: number): string => (n === 1 ? '1 lesson' : `${n} lessons
 const TRACK_TAG: Record<Course['track'], string> = {
   beginner: 'Start here',
   robotics: 'Breadboard',
+  pio: 'PIO',
   urdf: '3D'
 }
 

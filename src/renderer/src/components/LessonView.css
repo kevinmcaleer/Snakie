@@ -641,3 +641,113 @@
     border-color: transparent;
   }
 }
+
+/* ── PIO challenge: goals checked from the timing (epic #1480) ───────────── */
+.lsn-chal {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  padding: 12px 16px;
+  margin: 0 0 16px;
+}
+.lsn-chal.is-passed {
+  border-color: var(--success);
+}
+.lsn-chal__pass {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  background: var(--greenpill);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0 0 8px;
+  font-size: var(--fs-lg);
+}
+.lsn-chal__pass svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--greentext);
+}
+.lsn-chal__problem {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0 0 8px;
+  font-size: var(--fs-lg);
+}
+.lsn-chal__list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.lsn-chal__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: var(--fs-lg);
+  color: var(--head);
+}
+.lsn-chal__list li + li {
+  border-top: 1px solid var(--line);
+}
+.lsn-chal__dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+.lsn-chal__list li.is-ok .lsn-chal__dot {
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--fl-on-primary);
+}
+.lsn-chal__list li.is-miss .lsn-chal__dot {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: var(--fl-on-primary);
+}
+.lsn-chal__hint,
+.lsn-chal__note {
+  font-size: var(--fs-lg);
+  margin: 0 0 8px;
+  color: var(--txt2);
+}
+.lsn-chal__hint b {
+  color: var(--head);
+}
+.lsn-chal__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.lsn-chal__btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-control);
+  background: var(--panel);
+  color: var(--head);
+  font: 600 var(--fs-md) var(--font-ui);
+  cursor: pointer;
+}
+.lsn-chal__btn:hover {
+  background: var(--sel);
+}
+.lsn-chal__btn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.lsn-chal code {
+  font-family: var(--font-mono);
+  background: var(--panel2);
+  border-radius: 4px;
+  padding: 0 4px;
+}

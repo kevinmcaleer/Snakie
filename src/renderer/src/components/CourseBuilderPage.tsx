@@ -16,6 +16,7 @@
  * the open file into a lesson, or watch a "Try it" run); the side panel has a
  * button to come back here. On a phone the three columns become three tabs.
  */
+import { challengeGoals, parsePioChallenge } from '../../../shared/pio/challenge'
 import { useEffect, useMemo, useState } from 'react'
 import { useCourseBuilder } from '../store/course-builder'
 import { splitLessonSteps, splitSegments } from '../../../shared/lesson-steps'
@@ -148,6 +149,15 @@ function PupilPreview(): JSX.Element {
           )}
           {segments.map((seg, i) => {
             if (seg.kind === 'teacher') return null
+            if (seg.kind === 'pio-challenge')
+              return (
+                <div className="cbp-prev__quiz" key={i}>
+                  <b>Challenge, checked by Snakie</b>
+                  {challengeGoals(parsePioChallenge(seg.text)).map((g) => (
+                    <span key={g}>○ {g}</span>
+                  ))}
+                </div>
+              )
             if (seg.kind === 'quiz') {
               const q = parseQuiz(seg.text).questions[0]
               return q ? (

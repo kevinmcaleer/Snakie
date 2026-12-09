@@ -19,6 +19,8 @@ import { useTutorials } from '../store/tutorials'
 import { useWorkspace } from '../store/workspace'
 import { Markdown, type CodeAction } from './Markdown'
 import { QuizBlock } from './QuizBlock'
+import { PioChallengeBlock } from './PioChallengeBlock'
+import { useActiveChallenge } from '../lib/pio-challenge'
 import { splitSegments } from '../../../shared/lesson-steps'
 import { formatCourseLink } from '../lib/course-link'
 import { loadCourses } from '../lib/courses'
@@ -67,6 +69,7 @@ const I = {
 
 export function LessonView({ variant = 'panel' }: { variant?: 'panel' | 'sheet' }): JSX.Element | null {
   const t = useTutorials()
+  const challenge = useActiveChallenge()
   const { course, lessonIndex, stepIndex, steps, progress, teacher } = t
   const { openBuffer } = useWorkspace()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -144,6 +147,7 @@ export function LessonView({ variant = 'panel' }: { variant?: 'panel' | 'sheet' 
 
   const lastLesson = course.lessons.length - 1
   const lastStep = stepIndex >= steps.length - 1
+  const checking = !!challenge && !challenge.passed
   const nextLabel = !lastStep ? 'Next' : lessonIndex < lastLesson ? 'Next lesson' : 'Finish'
   const onNext = (): void => {
     if (lastStep && lessonIndex >= lastLesson) {
@@ -294,6 +298,14 @@ export function LessonView({ variant = 'panel' }: { variant?: 'panel' | 'sheet' 
         {segments.map((seg, i) => {
           if (seg.kind === 'quiz')
             return <QuizBlock key={`${lessonIndex}:${stepIndex}:${i}`} source={seg.text} idPrefix={`${lessonIndex}:${stepIndex}:${i}`} />
+          if (seg.kind === 'pio-challenge')
+            return (
+              <PioChallengeBlock
+                key={`${lessonIndex}:${stepIndex}:${i}`}
+                id={`${lessonIndex}:${stepIndex}:${i}`}
+                source={seg.text}
+              />
+            )
           if (seg.kind === 'teacher')
             return teacher ? (
               <div className="lsn-teach" key={i}>
@@ -322,8 +334,8 @@ export function LessonView({ variant = 'panel' }: { variant?: 'panel' | 'sheet' 
         <button type="button" className="lsn__back" onClick={t.prev}>
           {I.left}Back
         </button>
-        <button type="button" className="lsn__next" onClick={onNext}>
-          {nextLabel}
+        <button type="button" className="lsn__next" onClick={checking ? challenge.run : onNext}>
+          {checking ? challenge.button : nextLabel}
           {I.right}
         </button>
       </div>
@@ -335,11 +347,13 @@ export function LessonView({ variant = 'panel' }: { variant?: 'panel' | 'sheet' 
  *  they show even when the sheet is at its lowest stop. */
 export function LessonSheetNav(): JSX.Element | null {
   const t = useTutorials()
+  const challenge = useActiveChallenge()
   const { course, lessonIndex, stepIndex, steps } = t
   const step = steps[stepIndex]
   if (!course || lessonIndex < 0 || !step) return null
   const lastStep = stepIndex >= steps.length - 1
   const lastLesson = lessonIndex >= course.lessons.length - 1
+  const checking = !!challenge && !challenge.passed
   return (
     <div className="lsn-nav" onPointerDown={(e) => e.stopPropagation()}>
       <div className="lsn-nav__text">
@@ -355,11 +369,12 @@ export function LessonSheetNav(): JSX.Element | null {
         type="button"
         className="lsn__next lsn__next--small"
         onClick={() => {
+          if (checking) return challenge.run()
           t.next()
           if (lastStep && lastLesson) t.close()
         }}
       >
-        {!lastStep ? 'Next' : lastLesson ? 'Finish' : 'Next lesson'}
+        {checking ? challenge.button : !lastStep ? 'Next' : lastLesson ? 'Finish' : 'Next lesson'}
         {I.right}
       </button>
     </div>

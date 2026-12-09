@@ -11,8 +11,9 @@
  *     lessons were written before steps existed).
  *
  * Headings inside fenced code never count. Each step's body is then cut into
- * segments: ordinary markdown, a `quiz` fence (see quiz.ts) and a `teacher`
- * fence, the notes only the teacher view shows.
+ * segments: ordinary markdown, a `quiz` fence (see quiz.ts), a `teacher`
+ * fence, the notes only the teacher view shows, and a `pio-challenge` fence
+ * (see pio/challenge.ts), a timing goal Snakie checks.
  */
 
 export interface LessonStep {
@@ -24,6 +25,7 @@ export type LessonSegment =
   | { kind: 'markdown'; text: string }
   | { kind: 'quiz'; text: string }
   | { kind: 'teacher'; text: string }
+  | { kind: 'pio-challenge'; text: string }
 
 const FENCE = /^\s*(```+|~~~+)\s*([\w-]*)/
 
@@ -88,7 +90,7 @@ export function splitSegments(markdown: string): LessonSegment[] {
   for (let i = 0; i < lines.length; i++) {
     const m = FENCE.exec(lines[i])
     const kind = m?.[2]?.toLowerCase()
-    if (m && (kind === 'quiz' || kind === 'teacher')) {
+    if (m && (kind === 'quiz' || kind === 'teacher' || kind === 'pio-challenge')) {
       const body: string[] = []
       let j = i + 1
       for (; j < lines.length; j++) {
@@ -97,7 +99,7 @@ export function splitSegments(markdown: string): LessonSegment[] {
         body.push(lines[j])
       }
       flush()
-      out.push({ kind: kind as 'quiz' | 'teacher', text: body.join('\n') })
+      out.push({ kind: kind as 'quiz' | 'teacher' | 'pio-challenge', text: body.join('\n') })
       i = j
       continue
     }

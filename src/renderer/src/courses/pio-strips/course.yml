@@ -1,0 +1,142 @@
+title: LED strips with PIO
+description: After PIO from zero. Colour a whole WS2812 strip, build a DotStar driver, animate it, and keep it safely powered.
+emoji: "🌈"
+accent: "#34ad4f"
+track: pio
+after: pio
+lessons:
+  - title: A strip of colours
+    file: 01-colours.md
+    code: |
+      # Eight WS2812 LEDs on GP22.
+      import rp2
+      from machine import Pin
+
+
+      @rp2.asm_pio(sideset_init=rp2.PIO.OUT_LOW,
+                   out_shiftdir=rp2.PIO.SHIFT_LEFT,
+                   autopull=True, pull_thresh=24)
+      def ws2812():
+          T1 = 2
+          T2 = 5
+          T3 = 3
+          wrap_target()
+          label("bitloop")
+          out(x, 1)               .side(0)    [T3 - 1]
+          jmp(not_x, "do_zero")   .side(1)    [T1 - 1]
+          jmp("bitloop")          .side(1)    [T2 - 1]
+          label("do_zero")
+          nop()                   .side(0)    [T2 - 1]
+          wrap()
+
+
+      sm = rp2.StateMachine(0, ws2812, freq=8_000_000, sideset_base=Pin(22))
+      sm.active(1)
+
+      NUM_LEDS = 8
+
+
+      def colour(r, g, b):
+          return (g << 16) | (r << 8) | b
+
+
+      def show(pixels):
+          for p in pixels:
+              sm.put(p, 8)
+
+
+      show([colour(40, 0, 0)] * NUM_LEDS)   # all dim red
+    tip: "WS2812 wants green first: G, R, B."
+  - title: A DotStar driver
+    file: 02-dotstar.md
+    code: |
+      # DotStar (APA102): clock on GP2, data on GP3.
+      import rp2
+      from machine import Pin
+
+
+      @rp2.asm_pio(sideset_init=rp2.PIO.OUT_LOW, out_init=rp2.PIO.OUT_LOW,
+                   out_shiftdir=rp2.PIO.SHIFT_LEFT,
+                   autopull=True, pull_thresh=32)
+      def apa102():
+          out(pins, 1)   .side(0)   # next bit on the data pin, clock low
+          nop()          .side(1)   # clock high: the LED reads the bit
+
+
+      sm = rp2.StateMachine(0, apa102, freq=10_000_000,
+                            out_base=Pin(3), sideset_base=Pin(2))
+      sm.active(1)
+
+      sm.put(0x00000000)   # start
+      sm.put(0xFF0000FF)   # red
+      sm.put(0xFF00FF00)   # green
+      sm.put(0xFFFF0000)   # blue
+      sm.put(0xFFFFFFFF)   # end
+    tip: "DotStars have a clock wire, so the exact speed matters much less than for WS2812."
+  - title: Animate it
+    file: 03-animate.md
+    code: |
+      # A rainbow that moves along eight WS2812 LEDs on GP22.
+      import rp2
+      import time
+      from machine import Pin
+
+
+      @rp2.asm_pio(sideset_init=rp2.PIO.OUT_LOW,
+                   out_shiftdir=rp2.PIO.SHIFT_LEFT,
+                   autopull=True, pull_thresh=24)
+      def ws2812():
+          T1 = 2
+          T2 = 5
+          T3 = 3
+          wrap_target()
+          label("bitloop")
+          out(x, 1)               .side(0)    [T3 - 1]
+          jmp(not_x, "do_zero")   .side(1)    [T1 - 1]
+          jmp("bitloop")          .side(1)    [T2 - 1]
+          label("do_zero")
+          nop()                   .side(0)    [T2 - 1]
+          wrap()
+
+
+      sm = rp2.StateMachine(0, ws2812, freq=8_000_000, sideset_base=Pin(22))
+      sm.active(1)
+
+      NUM_LEDS = 8
+      BRIGHT = 40   # 0-255: keep it low while it's powered from USB
+
+
+      def wheel(pos):
+          # 0-255 around the colour wheel: red, green, blue, back to red.
+          pos %= 256
+          if pos < 85:
+              r, g, b = 255 - pos * 3, pos * 3, 0
+          elif pos < 170:
+              pos -= 85
+              r, g, b = 0, 255 - pos * 3, pos * 3
+          else:
+              pos -= 170
+              r, g, b = pos * 3, 0, 255 - pos * 3
+          return (g * BRIGHT // 255 << 16) | (r * BRIGHT // 255 << 8) | (b * BRIGHT // 255)
+
+
+      step = 0
+      while True:
+          for i in range(NUM_LEDS):
+              sm.put(wheel(step + i * 256 // NUM_LEDS), 8)
+          time.sleep_ms(20)   # also the gap that says "show it"
+          step += 4
+    tip: "The pause between frames matters: a WS2812 shows its colour once the data stops for a moment."
+  - title: Brightness and power
+    file: 04-power.md
+    code: |
+      # How much current will your strip draw?
+      NUM_LEDS = 30
+      BRIGHT = 40          # out of 255
+      MA_PER_LED = 60      # a WS2812 at full white
+
+      worst = NUM_LEDS * MA_PER_LED * BRIGHT / 255
+      print("Worst case:", round(worst), "mA")
+      if worst > 500:
+          print("More than USB can give: use a 5 V supply for the strip.")
+    tip: "Join the grounds: the strip's power supply ground must connect to the Pico's GND."
