@@ -76,6 +76,7 @@ import {
 } from './sprite-completion-source'
 import { openSpriteEditor } from './sprite-editor-bus'
 import { applyAsmThumbHelp, clearAsmThumbHelp, registerAsmThumbHelp } from './asm-thumb-editor'
+import { registerPioHelp } from './pio-help-editor'
 import { dirname, isLocalSource } from './sprite-refs'
 
 // Register the plugin quick-fix (lightbulb) provider exactly once at module
@@ -99,6 +100,9 @@ registerBoardPinCodeActions(monaco)
 registerLibraryCodeActions(monaco)
 // Thumb assembler help (#1478): hovers + quick fixes inside asm_thumb functions.
 registerAsmThumbHelp(monaco)
+// PIO assembler help (#1480): hovers, completion and parameter hints inside
+// @rp2.asm_pio functions, whose instructions the MicroPython stubs don't know.
+registerPioHelp(monaco)
 
 // Register the refactoring provider (#634) once at module load. Idempotent +
 // HMR-guarded; turns the shared engine's offers into `refactor.*` code actions
