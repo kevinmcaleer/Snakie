@@ -7,8 +7,10 @@ import {
   compileErrorMessage,
   compileWithFactory,
   isCompilable,
+  marchArgs,
   mpyPathFor,
   type CompileOutput,
+  type CompileTextResult,
   type CompileResult,
   type MpyCrossFactory
 } from '../../shared/mpy-compile'
@@ -83,11 +85,26 @@ export { isCompilable, mpyPathFor }
  * starts empty, so `dir/foo.py` fails on the missing directory rather than
  * compiling. Callers pass the basename and place the result themselves.
  */
-export function compileSource(name: string, source: string): Promise<CompileOutput> {
+export function compileSource(name: string, source: string, extraArgs: readonly string[] = []): Promise<CompileOutput> {
   const dir = artifactDir()
   const factory = require_(join(dir, 'mpy-cross.cjs')) as MpyCrossFactory
   const wasmBinary = readFileSync(join(dir, 'mpy-cross.wasm'))
-  return compileWithFactory(factory, wasmBinary, name, source)
+  return compileWithFactory(factory, wasmBinary, name, source, extraArgs)
+}
+
+/**
+ * Compile a source string and hand back the bytes (#1479): Send project's
+ * "compiled .mpy" sends them straight to the board and writes nothing here.
+ */
+export async function compileText(name: string, source: string, march?: string | null): Promise<CompileTextResult> {
+  if (!mpyCrossAvailable()) return { ok: false, error: 'This build does not include the MicroPython compiler.' }
+  try {
+    const result = await compileSource(basename(name), source, marchArgs(march))
+    if (result.status !== 0 || !result.mpy) return { ok: false, error: compileErrorMessage(result) }
+    return { ok: true, mpy: result.mpy }
+  } catch (err) {
+    return { ok: false, error: `Couldn’t run the compiler: ${(err as Error).message}.` }
+  }
 }
 
 /**

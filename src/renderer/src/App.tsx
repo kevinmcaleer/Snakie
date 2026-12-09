@@ -3,6 +3,7 @@ import { BoardCaptureHost } from './components/BoardCaptureHost'
 import { DeviceQueueDialog } from './components/DeviceQueueDialog'
 import { PromptProvider } from './components/PromptModal'
 import { SpeedHost } from './components/SpeedHost'
+import { SendProjectHost } from './components/SendProjectDialog'
 import { RefactorPreview } from './components/RefactorPreview'
 import { UpdateNotifier } from './components/UpdateNotifier'
 import { WhatsNewHost } from './whatsnew/WhatsNewHost'
@@ -53,6 +54,7 @@ function App(): JSX.Element {
                       <RefactorPreview />
                       {/* Make faster and Time this function (#1476, #1477). */}
                       <SpeedHost />
+                      <SendProjectHost />
                       {/* The board the PDF export photographs when the
                         Electronics view isn't open (#1110): renders nothing
                         until an export asks for one. It belongs HERE, inside
