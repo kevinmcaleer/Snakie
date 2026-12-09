@@ -1,0 +1,1 @@
+- **PIO commands: a Commands view in the PIO tab listing all 16 PIO commands with examples and an Insert button, plus palette entries (#1480).** 

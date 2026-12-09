@@ -38,7 +38,13 @@ interface PioTabState {
   marks: PioEditorMarks
   /** Breakpoint lines in the open file. */
   breakpoints: ReadonlySet<number>
+  /** What the tab shows: the state machine, or every PIO command (Kev's pick A). */
+  view: PioView
+  /** The command picked in the Commands view, by its key (`set`, `.side()`…). */
+  pick: string
 }
+
+export type PioView = 'machine' | 'commands'
 
 let state: PioTabState = {
   open: false,
@@ -46,7 +52,9 @@ let state: PioTabState = {
   target: null,
   ask: 0,
   marks: { pcLine: null, ghost: null },
-  breakpoints: new Set()
+  breakpoints: new Set(),
+  view: 'machine',
+  pick: 'pull'
 }
 const listeners = new Set<() => void>()
 function set(next: Partial<PioTabState>): void {
@@ -82,8 +90,26 @@ export function openPioWorkbench(program: string | null = null): void {
   hideAiTab()
   hideTimingTab()
   hideAsmTab()
-  set({ open: true, shown: true, target: program, ask: state.ask + 1 })
+  set({ open: true, shown: true, target: program, ask: state.ask + 1, view: 'machine' })
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(OPEN_PIO_EVENT))
+}
+
+/** Open the tab on the Commands view, optionally on one command. */
+export function openPioCommands(pick?: string): void {
+  hideAiTab()
+  hideTimingTab()
+  hideAsmTab()
+  set({ open: true, shown: true, view: 'commands', ...(pick ? { pick } : {}) })
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(OPEN_PIO_EVENT))
+}
+
+/** The Machine / Commands switch. */
+export function setPioView(view: PioView): void {
+  if (state.view !== view) set({ view })
+}
+
+export function setPioPick(pick: string): void {
+  if (state.pick !== pick) set({ pick })
 }
 
 /** Show the tab again (it was open, another tab was picked). */
@@ -140,7 +166,9 @@ export function resetPioTabForTests(): void {
     target: null,
     ask: 0,
     marks: { pcLine: null, ghost: null },
-    breakpoints: new Set()
+    breakpoints: new Set(),
+    view: 'machine',
+    pick: 'pull'
   }
   for (const l of listeners) l()
 }

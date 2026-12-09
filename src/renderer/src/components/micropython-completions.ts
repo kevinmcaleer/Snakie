@@ -79,6 +79,7 @@ import {
 import { spriteCompletionContext, spriteCompletions } from './sprite-completions'
 import { keywordsAt } from './python-keywords'
 import type { SpriteRefScope } from './sprite-refs'
+import { asmPioRegionAt } from '../../../shared/pio/docs'
 
 /** Marker key used to make double-registration idempotent across HMR. */
 const REGISTERED_KEY = '__snakieMicropythonCompletionsRegistered'
@@ -353,6 +354,14 @@ function spriteSuggestions(
  * `globalThis` guard survives HMR re-evaluation of this module). Returns the
  * provider's disposable when it registers, otherwise `undefined`.
  */
+/** Inside an @rp2.asm_pio body the PIO help (pio-help-editor.ts) speaks instead. */
+function inAsmPioBody(model: Monaco.editor.ITextModel, line: number): boolean {
+  const source = model.getValue()
+  if (!source.includes('asm_pio')) return false
+  const region = asmPioRegionAt(source, line)
+  return !!region && line >= region.bodyStart
+}
+
 export function registerMicropythonCompletions(
   monaco: typeof Monaco
 ): Monaco.IDisposable | undefined {
@@ -565,6 +574,8 @@ export function registerMicropythonCompletions(
     provideSignatureHelp(model, position) {
       const catalogue = stubsFor(currentDialect)
       if (!catalogue) return null
+      // Inside @rp2.asm_pio, `set(` is the PIO instruction, not Python's set.
+      if (inAsmPioBody(model, position.lineNumber)) return null
       const text = model.getValueInRange({
         startLineNumber: Math.max(1, position.lineNumber - 60),
         startColumn: 1,
@@ -605,6 +616,7 @@ export function registerMicropythonCompletions(
     provideHover(model, position) {
       const catalogue = stubsFor(currentDialect)
       if (!catalogue) return null
+      if (inAsmPioBody(model, position.lineNumber)) return null
       const word = model.getWordAtPosition(position)
       if (!word) return null
       const line = model.getLineContent(position.lineNumber)

@@ -109,7 +109,8 @@ import {
 } from '../lib/ask-ai'
 import { errorPaletteCommands, watchErrors } from '../lib/error-card-store'
 import { followRuns, hideAiTab, showAiTab, useAiTabShown } from '../lib/ai-tab'
-import { OPEN_PIO_EVENT, hidePioTab, openPioWorkbench, showPioTab, usePioTab } from '../lib/pio-tab'
+import { OPEN_PIO_EVENT, hidePioTab, openPioCommands, openPioWorkbench, showPioTab, usePioTab } from '../lib/pio-tab'
+import { PIO_COMMANDS } from '../../../shared/pio/commands'
 import { OPEN_ASM_EVENT, hideAsmTab, openAsmWorkbench, showAsmTab, useAsmTab } from '../lib/asm-tab'
 import { installPioEditor } from './pio-editor'
 import { installAsmEditor } from './asm-workbench-editor'
@@ -2187,6 +2188,22 @@ export function AppShell(): JSX.Element {
           hint: 'Step an @rp2.asm_pio program one clock cycle at a time, no board needed',
           run: () => openPioWorkbench(null)
         },
+        {
+          id: 'pio.commands',
+          title: 'PIO commands: every instruction, explained',
+          category: 'Code',
+          keywords: ['pio', 'rp2', 'asm_pio', 'instructions', 'reference', 'help', 'cheat sheet', 'commands'],
+          hint: 'All 16 PIO commands with examples, and a button to put one in your program',
+          run: () => openPioCommands()
+        },
+        ...PIO_COMMANDS.map((c) => ({
+          id: `pio.command.${c.key}`,
+          title: `PIO command: ${c.key}`,
+          category: 'Code',
+          keywords: ['pio', 'rp2', 'asm_pio', c.key.replace(/[^a-z_]/g, '')],
+          hint: c.doc.summary.replace(/`/g, ''),
+          run: () => openPioCommands(c.key)
+        })),
         ...(
           [
             ['pio_uart_tx', 'serial (UART) transmit'],
@@ -2783,6 +2800,7 @@ export function AppShell(): JSX.Element {
                         }
                         onTab={(tab) => {
                           if (tab === 'pio') {
+                            hideTimingTab()
                             showPioTab()
                             raiseSheetIfMin()
                             return

@@ -1,0 +1,1 @@
+- **Hover help, suggestions and parameter hints for PIO instructions inside @rp2.asm_pio functions (#1480).** 
