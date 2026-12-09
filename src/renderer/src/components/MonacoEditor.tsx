@@ -75,6 +75,7 @@ import {
   type SpriteCompletionsController
 } from './sprite-completion-source'
 import { openSpriteEditor } from './sprite-editor-bus'
+import { applyAsmThumbHelp, clearAsmThumbHelp, registerAsmThumbHelp } from './asm-thumb-editor'
 import { dirname, isLocalSource } from './sprite-refs'
 
 // Register the plugin quick-fix (lightbulb) provider exactly once at module
@@ -96,6 +97,8 @@ registerInlineCompletions(monaco)
 // load. Idempotent + HMR-guarded; offers "change the bus id" on a mismatch.
 registerBoardPinCodeActions(monaco)
 registerLibraryCodeActions(monaco)
+// Thumb assembler help (#1478): hovers + quick fixes inside asm_thumb functions.
+registerAsmThumbHelp(monaco)
 
 // Register the refactoring provider (#634) once at module load. Idempotent +
 // HMR-guarded; turns the shared engine's offers into `refactor.*` code actions
@@ -670,6 +673,7 @@ export function MonacoEditor(): JSX.Element {
     const isPython = languageForName(activeFile.name) === 'python'
     if (!lintingEnabled || !isPython) {
       clearBoardPinDiagnostics(monaco, model)
+      clearAsmThumbHelp(monaco, model)
       return undefined
     }
 
@@ -681,6 +685,13 @@ export function MonacoEditor(): JSX.Element {
         applyBoardPinDiagnostics(monaco, m, validateBusPins(file.content, boardPinsRef.current))
       } catch {
         // The check must never disrupt typing; leave prior markers on error.
+      }
+      try {
+        // Thumb assembler checks + colours (#1478). The board decides which
+        // instructions exist, so this re-runs when the board changes too.
+        applyAsmThumbHelp(monaco, m)
+      } catch {
+        // Same rule: never disrupt typing.
       }
     }, LINT_DEBOUNCE_MS)
     return () => clearTimeout(timer)

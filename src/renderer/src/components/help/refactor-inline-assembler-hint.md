@@ -51,3 +51,22 @@ default.
 ## Before you apply it
 
 - Snakie points this out but does **not** rewrite it for you — the right fix depends on what your program is for.
+
+## Help while you write it
+
+Inside an `@micropython.asm_thumb` function the editor knows the Thumb
+assembler MicroPython accepts:
+
+- **Colours** pick out instructions, registers and labels.
+- **Hover** an instruction for the forms it takes and what it does, or a
+  register for what it holds (`r0` is your first argument and the result).
+- **Squiggles** catch what the board would refuse, in plain words: a high
+  register where only `r0`–`r7` work, a number that doesn't fit (`mov` takes
+  0–255, `ldr` offsets 0–124 in steps of 4), a branch to a label that doesn't
+  exist, `add(r0, r1)` (write `add(r0, r0, r1)`), and Python lines.
+- **Your board decides** which instructions exist. Thumb-2 ones like `movw`,
+  `sdiv` and the float `v…` instructions work on a Pico 2, not on the original
+  Pico (RP2040), and Snakie tells you which you have.
+
+Many squiggles come with a quick fix: click the lightbulb or press Ctrl+. on
+the line.
