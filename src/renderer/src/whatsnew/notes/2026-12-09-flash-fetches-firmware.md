@@ -1,5 +1,6 @@
-# Flashing fetches the firmware for you
+# Flashing a Pico, step by step
 
-- In the web app, picking your board in Board Finder now fills in the flash dialog and downloads that board's newest MicroPython build, so there is no file to go and find.
-- Flash new firmware in About this firmware opens on the board it found.
-- The flash dialog lists the BOOTSEL steps in order, and pressing Flash before everything is ready says what to do next.
+- Flash new firmware walks you through five steps for a Pico or Pico 2.
+- A connected board is restarted into flashing mode for you: no BOOTSEL to hold.
+- On the web, Snakie downloads the right build, checks you picked the board's drive, and reads the new version back at the end.
+- Board Finder now fills in the flash dialog.

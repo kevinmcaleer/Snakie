@@ -53,6 +53,8 @@ import {
 import { loadBundledIndex } from '../lib/board-index-source'
 import { defaultBuild } from '../../../shared/board-index'
 import { BoardFinder } from './BoardFinder'
+import { GuidedFlash } from './GuidedFlash'
+import { rp2ChipFor } from '../../../shared/guided-flash'
 import {
   FLASH_BOARD_EVENT,
   takePendingFlash,
@@ -1282,6 +1284,36 @@ export function FirmwareFlasher({
   })()
 
   const finished = outcome === 'success' || outcome === 'error'
+
+  /**
+   * The guided five steps (Kev, 2026-12-09) for a named RP2 board running
+   * MicroPython: they know the board, the build and the drive, so the form
+   * below is only needed to change one of those ("Change board or version").
+   */
+  const [formMode, setFormMode] = useState(false)
+  const guided =
+    !formMode &&
+    runtime === 'micropython' &&
+    profile?.method === 'uf2' &&
+    !!profile.micropythonBoard &&
+    (isElectron() ? usingCatalog : true)
+  const guidedVersion = isElectron()
+    ? versions.find((v) => v.url === selVersionUrl)?.version
+    : webBuild?.version
+  const guidedState: 'loading' | 'ready' | 'failed' = isElectron()
+    ? flashUrl
+      ? 'ready'
+      : catalogError
+        ? 'failed'
+        : 'loading'
+    : webFetch === 'ready' && webFirmwareBytes
+      ? 'ready'
+      : webFetch === 'failed'
+        ? 'failed'
+        : 'loading'
+  const lastError =
+    [...log].reverse().find((l) => l.kind === 'error' || (l.kind === 'done' && l.ok === false))
+      ?.message ?? null
   /** The second way out of a finished run — back, rather than out (#838). */
   const retry = retryAction(outcome)
 
@@ -1303,7 +1335,11 @@ export function FirmwareFlasher({
         onClick={(e) => e.stopPropagation()}
       >
         <header className="firmware-modal__header">
-          <h2 className="firmware-modal__title">Flash {runtimeLabel} firmware</h2>
+          <h2 className="firmware-modal__title">
+            {guided && profile
+              ? `Put ${runtimeLabel} on your ${profile.label}`
+              : `Flash ${runtimeLabel} firmware`}
+          </h2>
           <button
             type="button"
             className="firmware-modal__close"
@@ -1315,6 +1351,30 @@ export function FirmwareFlasher({
           </button>
         </header>
 
+        {guided && profile ? (
+          <GuidedFlash
+            boardLabel={profile.label}
+            chip={rp2ChipFor(profile)}
+            build={{
+              version: guidedVersion,
+              fileName: isElectron() ? 'firmware.uf2' : firmwarePath || 'firmware.uf2',
+              state: guidedState,
+              url: isElectron() ? flashUrl : webBuild?.url,
+              bytes: webFirmwareBytes
+            }}
+            mountPath={mountPath}
+            detect={refreshDetection}
+            flashDesktop={handleFlash}
+            emit={handleProgress}
+            percent={percent}
+            outcome={outcome}
+            lastError={lastError}
+            clearRun={clearRun}
+            onChangeSetup={() => setFormMode(true)}
+            onClose={onClose}
+          />
+        ) : (
+        <>
         <div className="firmware-modal__body">
           {/* WHICH PYTHON (#756). First, because it decides everything under it:
               which catalog is fetched, what the copy says, and — on
@@ -2262,6 +2322,8 @@ export function FirmwareFlasher({
             </>
           )}
         </footer>
+        </>
+        )}
       </div>
     </div>
       {/* A SIBLING of the overlay, not a child: a full-screen gallery nested in
