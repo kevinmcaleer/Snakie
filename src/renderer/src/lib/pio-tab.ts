@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { PROGRAM_RUN_EVENT, type ProgramRunDetail } from '../components/editorBridge'
 import { hideAiTab } from './ai-tab'
 import { hideTimingTab } from './function-timing'
+import { hideAsmTab } from './asm-tab'
 
 /**
  * THE PIO TAB IN THE CONSOLE SHEET (epic #1480, Kev's pick A, 2026-12-09)
@@ -88,6 +89,7 @@ export const OPEN_PIO_EVENT = 'snakie:open-pio'
 export function openPioWorkbench(program: string | null = null): void {
   hideAiTab()
   hideTimingTab()
+  hideAsmTab()
   set({ open: true, shown: true, target: program, ask: state.ask + 1, view: 'machine' })
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(OPEN_PIO_EVENT))
 }
@@ -96,6 +98,7 @@ export function openPioWorkbench(program: string | null = null): void {
 export function openPioCommands(pick?: string): void {
   hideAiTab()
   hideTimingTab()
+  hideAsmTab()
   set({ open: true, shown: true, view: 'commands', ...(pick ? { pick } : {}) })
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(OPEN_PIO_EVENT))
 }
@@ -114,6 +117,7 @@ export function showPioTab(): void {
   if (!state.open || state.shown) return
   hideAiTab()
   hideTimingTab()
+  hideAsmTab()
   set({ shown: true })
 }
 

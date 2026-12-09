@@ -10,7 +10,9 @@ import { aiHidden, useAiAccess } from '../lib/ai-access'
 import { hideAiTab, showAiTab, useAiTabShown } from '../lib/ai-tab'
 import { ChatPanel } from './ChatPanel'
 import { PioWorkbench } from './PioWorkbench'
+import { AsmWorkbench } from './AsmWorkbench'
 import { hidePioTab, showPioTab, usePioTab } from '../lib/pio-tab'
+import { hideAsmTab, showAsmTab, useAsmTab } from '../lib/asm-tab'
 import { TimingPanel } from './TimingPanel'
 import { hideTimingTab, showTimingTab, useHasTimings, useTimingTabShown } from '../lib/function-timing'
 import { AiBarSlot } from './AiBarSlot'
@@ -86,13 +88,17 @@ export function ShellPanel({
   // While the Board or Ask AI tab shows, Console / Problems are the tabs you leave it for.
   // The PIO workbench (#1480) is a tab too, once asked for.
   const pio = usePioTab()
+  // So is the assembler workbench (#1471).
+  const asm = useAsmTab()
   // Timing (#1477) is a tab once something has been timed this session.
   const timingOn = useHasTimings()
   const timingShown = useTimingTabShown() && timingOn
-  const view: ShellView | 'board' | 'ai' | 'pio' | 'timing' =
+  const view: ShellView | 'board' | 'ai' | 'pio' | 'asm' | 'timing' =
     pio.open && pio.shown
       ? 'pio'
-      : aiShown
+      : asm.open && asm.shown
+        ? 'asm'
+        : aiShown
         ? 'ai'
         : timingShown
           ? 'timing'
@@ -104,6 +110,7 @@ export function ShellPanel({
       setTabView(v)
       hideAiTab()
       hidePioTab()
+      hideAsmTab()
       hideTimingTab()
       onShowBoard?.(false)
     },
@@ -232,6 +239,7 @@ export function ShellPanel({
                   onClick={() => {
                     hideAiTab()
                     hidePioTab()
+                    hideAsmTab()
                     hideTimingTab()
                     onShowBoard?.(true)
                     onTabPick?.()
@@ -258,6 +266,22 @@ export function ShellPanel({
                   PIO
                 </button>
               )}
+              {asm.open && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={view === 'asm'}
+                  className={`shell-toggle__btn${view === 'asm' ? ' shell-toggle__btn--active' : ''}`}
+                  onClick={() => {
+                    showAsmTab()
+                    onShowBoard?.(false)
+                    onTabPick?.()
+                  }}
+                  title="Step through an assembler function one instruction at a time"
+                >
+                  Asm
+                </button>
+              )}
               {aiTabOn && (
                 <button
                   type="button"
@@ -266,6 +290,7 @@ export function ShellPanel({
                   className={`shell-toggle__btn shell-toggle__btn--ai${view === 'ai' ? ' shell-toggle__btn--active' : ''}`}
                   onClick={() => {
                     hidePioTab()
+                    hideAsmTab()
                     hideTimingTab()
                     showAiTab()
                     onShowBoard?.(false)
@@ -288,6 +313,7 @@ export function ShellPanel({
                   onClick={() => {
                     hideAiTab()
                     hidePioTab()
+                    hideAsmTab()
                     showTimingTab()
                     onShowBoard?.(false)
                     onTabPick?.()
@@ -396,7 +422,7 @@ export function ShellPanel({
         }
       />
       <div
-        className={`region__body region__body--terminal shell-split${instruments && view !== 'board' && view !== 'ai' && view !== 'pio' && view !== 'timing' ? ' shell-split--instruments' : ''}`}
+        className={`region__body region__body--terminal shell-split${instruments && view !== 'board' && view !== 'ai' && view !== 'pio' && view !== 'asm' && view !== 'timing' ? ' shell-split--instruments' : ''}`}
       >
         <div className="shell-split__main">
         <div
@@ -484,13 +510,22 @@ export function ShellPanel({
             <PioWorkbench compact={phone} />
           </div>
         )}
+        {asm.open && (
+          <div
+            className={`shell-view shell-view--pio${view === 'asm' ? '' : ' shell-view--hidden'}`}
+            role="tabpanel"
+            aria-label="Assembler workbench"
+          >
+            <AsmWorkbench compact={phone} />
+          </div>
+        )}
         {timingOn && view === 'timing' && (
           <div className="shell-view shell-view--timing" role="tabpanel" aria-label="Timing">
             <TimingPanel />
           </div>
         )}
         </div>
-        {instruments && view !== 'board' && view !== 'ai' && view !== 'pio' && view !== 'timing' && (
+        {instruments && view !== 'board' && view !== 'ai' && view !== 'pio' && view !== 'asm' && view !== 'timing' && (
           <div className="shell-split__instruments">{instruments}</div>
         )}
       </div>

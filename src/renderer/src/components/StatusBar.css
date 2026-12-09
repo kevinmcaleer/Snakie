@@ -444,6 +444,10 @@ button.statusbar__runtime.is-mismatch {
   line-height: 1.3rem;
 }
 
+.statusbar__flash-caret {
+  font-size: var(--fs-xs);
+}
+
 .statusbar__boards:hover,
 .statusbar__flash:hover {
   border-color: var(--green);

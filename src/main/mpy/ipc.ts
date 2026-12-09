@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron'
-import { compileFile, mpyCrossAvailable, mpyCrossVersion } from './compile'
+import { compileFile, compileText, mpyCrossAvailable, mpyCrossVersion } from './compile'
 
 /**
  * The `.py` → `.mpy` channel (#949).
@@ -16,4 +16,8 @@ export function registerMpyIpc(): void {
   }))
 
   ipcMain.handle('mpy:compile', (_e, path: string) => compileFile(path))
+  // Send project as compiled .mpy (#1479): bytes back, nothing written here.
+  ipcMain.handle('mpy:compileText', (_e, name: string, source: string, march?: string | null) =>
+    compileText(name, source, march)
+  )
 }

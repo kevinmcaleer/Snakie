@@ -41,7 +41,7 @@ import { delScratch } from '../../../shared/device-scratch'
  */
 export function buildCapabilityProbe(): string {
   return [
-    'import json, os, gc, micropython',
+    'import json, os, gc, sys, micropython',
     'def _snk_ok(s):',
     '    try:',
     // The probe's test functions must NOT escape into the board's `__main__`.
@@ -65,6 +65,9 @@ export function buildCapabilityProbe(): string {
     "_snk_o['machine'] = _snk_u.machine",
     "_snk_o['version'] = _snk_u.release",
     "_snk_o['mem'] = gc.mem_free()",
+    // The .mpy format the firmware loads (#1479): version, sub-version and
+    // native architecture packed in one int. Absent on very old firmware.
+    "_snk_o['mpy'] = getattr(sys.implementation, '_mpy', 0)",
     'print(json.dumps(_snk_o))',
     // Scratch discipline (#798): this runs in the user's `__main__`, so what it
     // bound is unbound before it ends — otherwise the Inspect panel lists our
@@ -112,6 +115,7 @@ export function parseCapabilityProbe(stdout: string): BoardCapabilities | null {
     machine,
     version: typeof raw.version === 'string' ? raw.version : '',
     memFree: typeof raw.mem === 'number' ? raw.mem : 0,
+    mpy: typeof raw.mpy === 'number' && raw.mpy > 0 ? raw.mpy : undefined,
     stateMachines: pio ? stateMachineCount(machine) : undefined
   }
 }

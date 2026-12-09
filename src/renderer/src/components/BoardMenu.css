@@ -131,6 +131,25 @@
   border-radius: 10px;
   cursor: pointer;
 }
+.bmenu__about-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 12px;
+  font: 600 var(--fs-lg) var(--font-ui);
+  color: var(--head);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.bmenu__about-btn + .bmenu__flash-btn {
+  margin-top: 8px;
+}
+.bmenu__about-btn:focus-visible,
 .bmenu__flash-btn:focus-visible,
 .bmenu__row:focus-visible,
 .bmenu__link:focus-visible {

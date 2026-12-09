@@ -52,6 +52,11 @@ export interface BoardCapabilities {
   /** `gc.mem_free()` at probe time, in bytes. */
   memFree: number
   /**
+   * `sys.implementation._mpy`: the .mpy format the firmware loads (#1479).
+   * Low byte = version, next 2 bits = sub-version, bits 10+ = native arch.
+   */
+  mpy?: number
+  /**
    * True when these values came from the static per-MCU fallback table rather
    * than a live probe. Board hints then hedge ("your firmware probably
    * supports…") instead of asserting.

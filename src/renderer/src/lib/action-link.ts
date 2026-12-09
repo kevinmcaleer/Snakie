@@ -62,6 +62,7 @@ export const LINKABLE_COMMANDS: readonly RendererMenuCommand[] = [
   'device.connect',
   'device.useVirtual',
   'tools.flasher',
+  'tools.aboutFirmware',
   'tools.boardFinder',
   'tools.partsCatalog',
   'tools.spriteEditor',

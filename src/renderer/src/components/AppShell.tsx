@@ -111,7 +111,9 @@ import { errorPaletteCommands, watchErrors } from '../lib/error-card-store'
 import { followRuns, hideAiTab, showAiTab, useAiTabShown } from '../lib/ai-tab'
 import { OPEN_PIO_EVENT, hidePioTab, openPioCommands, openPioWorkbench, showPioTab, usePioTab } from '../lib/pio-tab'
 import { PIO_COMMANDS } from '../../../shared/pio/commands'
+import { OPEN_ASM_EVENT, hideAsmTab, openAsmWorkbench, showAsmTab, useAsmTab } from '../lib/asm-tab'
 import { installPioEditor } from './pio-editor'
+import { installAsmEditor } from './asm-workbench-editor'
 import { registerPaletteSource } from '../lib/command-palette'
 import { dispatchAction } from '../lib/action-link'
 import {
@@ -2117,6 +2119,9 @@ export function AppShell(): JSX.Element {
   // and opening the sheet (to the top on a phone) when it's asked for.
   const pioTab = usePioTab()
   useEffect(() => installPioEditor(), [])
+  // The assembler workbench (#1471) the same way.
+  const asmTab = useAsmTab()
+  useEffect(() => installAsmEditor(), [])
   const timingTabShown = useTimingTabShown()
   const hasTimings = useHasTimings()
   // Explain this error (#1409): watch the console stream for tracebacks.
@@ -2166,7 +2171,11 @@ export function AppShell(): JSX.Element {
       }
     }
     window.addEventListener(OPEN_PIO_EVENT, open)
-    return () => window.removeEventListener(OPEN_PIO_EVENT, open)
+    window.addEventListener(OPEN_ASM_EVENT, open)
+    return () => {
+      window.removeEventListener(OPEN_PIO_EVENT, open)
+      window.removeEventListener(OPEN_ASM_EVENT, open)
+    }
   }, [raiseSheetIfMin, setSheetSize])
   useEffect(
     () =>
@@ -2211,6 +2220,32 @@ export function AppShell(): JSX.Element {
           run: () => {
             dispatchAction({ kind: 'open-example', example: id })
             setTimeout(() => openPioWorkbench(null), 50)
+          }
+        })),
+        {
+          id: 'asm.workbench',
+          title: 'Assembler workbench: step through an asm_thumb function',
+          category: 'Code',
+          keywords: ['asm', 'assembler', 'asm_thumb', 'arm', 'thumb', 'registers', 'emulator', 'step', 'cycles', 'pico'],
+          hint: 'Step an @micropython.asm_thumb function one instruction at a time, no board needed',
+          run: () => openAsmWorkbench(null)
+        },
+        ...(
+          [
+            ['asm_checksum', 'add up a buffer'],
+            ['asm_add', 'add two numbers'],
+            ['asm_count_bits', 'count the 1 bits'],
+            ['asm_reverse', 'reverse a bytearray']
+          ] as const
+        ).map(([id, label]) => ({
+          id: `asm.example.${id}`,
+          title: `Assembler example: ${label}`,
+          category: 'Code',
+          keywords: ['asm', 'asm_thumb', 'assembler', 'example', 'arm'],
+          hint: 'Opens the example and steps through it in the assembler workbench',
+          run: () => {
+            dispatchAction({ kind: 'open-example', example: id })
+            setTimeout(() => openAsmWorkbench(null), 50)
           }
         }))
       ]),
@@ -2368,6 +2403,7 @@ export function AppShell(): JSX.Element {
         // The first two are the status bar's; the rest already answer to an
         // event, which is the one-line case this dispatcher was built for.
         openFlasher: () => dispatchOpenTool('flasher'),
+        openAboutFirmware: () => dispatchOpenTool('aboutFirmware'),
         openBoardFinder: () => dispatchOpenTool('boardFinder'),
         // In the OTHER window. The main process opens it and relays.
         openPartsCatalog: () =>
@@ -2724,6 +2760,8 @@ export function AppShell(): JSX.Element {
                         tab={
                           pioTab.open && pioTab.shown
                             ? 'pio'
+                            : asmTab.open && asmTab.shown
+                            ? 'asm'
                             : aiTabShown && !aiHidden(aiAccess)
                             ? 'ai'
                             : timingTabShown && hasTimings
@@ -2736,6 +2774,7 @@ export function AppShell(): JSX.Element {
                         }
                         ai={!aiHidden(aiAccess)}
                         pio={pioTab.open}
+                        asm={asmTab.open}
                         timing={hasTimings}
                         lesson={lessonOpen ? <LessonView variant="sheet" /> : undefined}
                         lessonNav={lessonOpen ? <LessonSheetNav /> : undefined}
@@ -2766,7 +2805,13 @@ export function AppShell(): JSX.Element {
                             raiseSheetIfMin()
                             return
                           }
+                          if (tab === 'asm') {
+                            showAsmTab()
+                            raiseSheetIfMin()
+                            return
+                          }
                           hidePioTab()
+                          hideAsmTab()
                           if (tab === 'ai') {
                             hideTimingTab()
                             showAiTab()

@@ -82,7 +82,9 @@ export function compileWithFactory(
   factory: MpyCrossFactory,
   wasmBinary: Uint8Array,
   name: string,
-  source: string
+  source: string,
+  /** Extra mpy-cross options, e.g. `-march=armv6m` so native code can be kept (#1479). */
+  extraArgs: readonly string[] = []
 ): Promise<CompileOutput> {
   return new Promise<CompileOutput>((resolve, reject) => {
     const stderr: string[] = []
@@ -90,7 +92,7 @@ export function compileWithFactory(
     const out = mpyPathFor(name)
     try {
       factory({
-        arguments: [name],
+        arguments: [...extraArgs, name],
         wasmBinary,
         print: () => {},
         printErr: (line) => stderr.push(line),
@@ -132,6 +134,30 @@ export function compileWithFactory(
 export function compileErrorMessage(result: CompileOutput): string {
   const lines = result.stderr.split('\n').filter((l) => l.trim())
   return lines[lines.length - 1] ?? `mpy-cross exited ${result.status}`
+}
+
+/** The shape `mpy:compileText` resolves to (#1479): the bytes, never written to disk. */
+export type CompileTextResult = { ok: true; mpy: Uint8Array } | { ok: false; error: string }
+
+/** The `-march` names mpy-cross accepts, so a value from a board can't smuggle in another flag. */
+export const MPY_MARCHES = [
+  'x86',
+  'x64',
+  'armv6',
+  'armv6m',
+  'armv7m',
+  'armv7em',
+  'armv7emsp',
+  'armv7emdp',
+  'xtensa',
+  'xtensawin',
+  'rv32imc',
+  'rv64imc'
+] as const
+
+/** mpy-cross options for an architecture, or none when it isn't one we know. */
+export function marchArgs(march?: string | null): string[] {
+  return march && (MPY_MARCHES as readonly string[]).includes(march) ? [`-march=${march}`] : []
 }
 
 /** The shape `mpy:compile` resolves to, on both platforms. */

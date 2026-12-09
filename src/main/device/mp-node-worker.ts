@@ -16,6 +16,7 @@ import { parentPort } from 'worker_threads'
 import { createRequire } from 'module'
 import { SIM_MACHINE_PY } from '../../shared/sim-machine'
 import { SIM_CIRCUITPY_PY } from '../../shared/sim-circuitpython'
+import { THUMB_PY, installThumbGlobal } from '../../shared/thumb/bridge'
 import { SimOutputPump } from '../../shared/sim-output-pump'
 import type { MicroPythonInstance } from '@micropython/micropython-webassembly-pyscript/micropython.mjs'
 
@@ -79,6 +80,13 @@ port.on('message', async (msg: InMsg): Promise<void> => {
       loaded.runPython(SIM_CIRCUITPY_PY)
     } catch {
       /* best-effort — without it CircuitPython imports fail as before */
+    }
+    // asm_thumb functions run in Snakie's Arm emulator (#1471).
+    try {
+      installThumbGlobal()
+      loaded.runPython(THUMB_PY)
+    } catch {
+      /* best-effort — without it an asm_thumb program stops as before */
     }
     loaded.replInit()
     flush()

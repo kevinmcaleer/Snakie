@@ -19,6 +19,7 @@
  * Shared by the web worker device and the desktop SimulatedDevice.
  */
 import { PIN_WATCH_PY } from './sim-pins'
+import { bridgeAsmThumb } from './thumb/bridge'
 
 /** The slice of a sim runtime a run needs. */
 export interface SimRunTarget {
@@ -62,7 +63,9 @@ export class SimProgramRunner {
     this.active = true
     hooks.onStart?.(code)
     try {
-      await target.runStream(code)
+      // asm_thumb functions become calls into Snakie's Arm emulator (#1471):
+      // the WebAssembly MicroPython has no inline assembler of its own.
+      await target.runStream(bridgeAsmThumb(code))
     } finally {
       // A newer run owns the interpreter (and the gate) now: leave both alone.
       if (gen === this.gen) {
