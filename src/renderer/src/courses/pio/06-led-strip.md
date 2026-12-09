@@ -1,11 +1,11 @@
 ## How a WS2812 hears a bit
 
-Each LED in a WS2812 strip listens to one data wire. Every bit is a pulse, 1.25 µs long:
+Each LED in a <abbr tabindex="0" title="A small chip inside each LED that reads colours from one data wire (NeoPixels use it)">WS2812</abbr> strip listens to one data wire. Every bit is a pulse, 1.25 µs long:
 
 - a **0** is a short high (about 0.3 µs) then a long low;
 - a **1** is a long high (about 0.8 µs) then a short low.
 
-Each LED keeps the first 24 bits (green, red, blue) and passes the rest along. Python can't make pulses that short and steady. PIO can.
+Each LED keeps the first 24 bits (green, red, blue) and passes the rest along. Python can't make pulses that short and steady. <abbr tabindex="0" title="Programmable input/output: small helpers in the chip that run tiny programs with exact timing">PIO</abbr> can.
 
 ## Every bit starts high
 
@@ -15,7 +15,7 @@ The program in the editor is the start of a driver. At `freq=8_000_000` one cycl
 - `nop() .side(1) [T1 - 1]` raises the pin: every bit starts high.
 - `nop() .side(1) [T2 - 1]` keeps it high, for now, whatever the bit was.
 
-`autopull=True, pull_thresh=24` refills the OSR from Python every 24 bits, so the program never needs a `pull()`.
+`autopull=True, pull_thresh=24` refills the <abbr tabindex="0" title="Output shift register: where pull() puts a value so out() can send its bits">OSR</abbr> from Python every 24 bits, so the program never needs a `pull()`.
 
 Press **Step through it**: every bit looks the same, a long high. That's a strip full of 1s: white.
 

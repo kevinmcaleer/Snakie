@@ -1,0 +1,1 @@
+- **PIO lessons spell out PIO and explain abbreviations on hover or tap (#1480).** 

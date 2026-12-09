@@ -1,5 +1,5 @@
 title: PIO from zero
-description: Make the Pico keep perfect time on its own. Blink, square waves, buttons, serial, then your own LED strip driver. No machine code needed, and every lesson steps through the PIO workbench.
+description: PIO (programmable input/output) makes the Pico keep perfect time on its own. Blink, square waves, buttons, serial, then your own LED strip driver. No machine code needed, and every lesson steps through the PIO workbench.
 emoji: "⚡"
 accent: "#34ad4f"
 track: pio

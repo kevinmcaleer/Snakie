@@ -1,6 +1,6 @@
 ## A clock and a data wire
 
-A DotStar (APA102) has two inputs: **data** and **clock**. The LED reads the data pin each time the clock goes high, so the speed doesn't have to be exact, only steady. That makes the PIO program tiny:
+A DotStar (<abbr tabindex="0" title="A small chip inside each DotStar LED that reads colours from a data wire and a clock wire">APA102</abbr>) has two inputs: **data** and **clock**. The LED reads the data pin each time the clock goes high, so the speed doesn't have to be exact, only steady. That makes the <abbr tabindex="0" title="Programmable input/output: small helpers in the chip that run tiny programs with exact timing">PIO</abbr> program tiny:
 
 - `out(pins, 1) .side(0)` puts the next bit on the data pin (GP3) with the clock (GP2) low.
 - `nop() .side(1)` raises the clock: the LED reads the bit.

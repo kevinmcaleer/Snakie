@@ -751,3 +751,20 @@
   border-radius: 4px;
   padding: 0 4px;
 }
+
+/* Abbreviations in lessons (PIO, FIFO, OSR…): dotted underline, the meaning
+   on hover (title) and, for touch, spelled out in the text when tapped
+   (focus), so it is never clipped by the panel's edge. */
+.lsn abbr[title] {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.lsn abbr[title]:focus {
+  outline: none;
+}
+.lsn abbr[title]:focus::after {
+  content: ' (' attr(title) ')';
+  color: var(--txt2);
+  font-weight: 400;
+}

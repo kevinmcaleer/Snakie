@@ -6,7 +6,7 @@ The program in the editor moves a rainbow along the strip. `wheel()` turns a num
 
 ## The pause that says "show it"
 
-A WS2812 holds its new colour once the data wire stays low for more than about 50 µs. The `time.sleep_ms(20)` between frames does that, and sets the speed: 50 frames a second.
+A <abbr tabindex="0" title="A small chip inside each LED that reads colours from one data wire (NeoPixels use it)">WS2812</abbr> holds its new colour once the data wire stays low for more than about 50 µs. The `time.sleep_ms(20)` between frames does that, and sets the speed: 50 frames a second.
 
 Try changing:
 

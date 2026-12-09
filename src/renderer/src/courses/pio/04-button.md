@@ -6,10 +6,10 @@
 
 ## Sending a value to Python
 
-Values travel through two queues, called **FIFOs**:
+Values travel through two queues, called **<abbr tabindex="0" title="First in, first out: queues, so values come out in the order they went in">FIFOs</abbr>**:
 
-- `in_(pins, 1)` copies one pin into the **ISR**, the state machine's input register.
-- `push()` sends the ISR into the **RX FIFO**, where Python's `sm.get()` picks it up.
+- `in_(pins, 1)` copies one pin into the **<abbr tabindex="0" title="Input shift register: where in_() collects bits before push() sends them to Python">ISR</abbr>**, the state machine's input register.
+- `push()` sends the ISR into the **<abbr tabindex="0" title="Receive: the direction from the state machine to Python">RX</abbr> <abbr tabindex="0" title="First in, first out: a queue, so values come out in the order they went in">FIFO</abbr>**, where Python's `sm.get()` picks it up.
 
 The program in the editor reads the pin but never sends it, so `sm.get()` waits forever.
 
