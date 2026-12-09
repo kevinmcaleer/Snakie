@@ -137,6 +137,10 @@ describe('action links (#1392)', () => {
 describe('bundled examples (#1392)', () => {
   it('ships the examples the docs and content name', () => {
     expect(EXAMPLES.map((e) => e.id)).toEqual([
+      'asm_add',
+      'asm_checksum',
+      'asm_count_bits',
+      'asm_reverse',
       'blink',
       'button',
       'fade',

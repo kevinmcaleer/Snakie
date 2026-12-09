@@ -81,9 +81,9 @@ export function registerNumber(name: string): number | undefined {
   return REG_NAMES[name]
 }
 
-const CONDITIONS = ['eq', 'ne', 'cs', 'cc', 'mi', 'pl', 'vs', 'vc', 'hi', 'ls', 'ge', 'lt', 'gt', 'le']
+export const CONDITIONS = ['eq', 'ne', 'cs', 'cc', 'mi', 'pl', 'vs', 'vc', 'hi', 'ls', 'ge', 'lt', 'gt', 'le']
 
-const CONDITION_WORDS: Record<string, string> = {
+export const CONDITION_WORDS: Record<string, string> = {
   eq: 'equal (Z set)',
   ne: 'not equal (Z clear)',
   cs: 'carry set, unsigned higher or same',
@@ -327,9 +327,9 @@ export function asmFunctionAt(source: string, line: number): AsmFunction | undef
 
 // ── Parsing one instruction ───────────────────────────────────────────────────
 
-type ArgKind = 'reg' | 'freg' | 'int' | 'name' | 'addr' | 'list' | 'other'
+export type ArgKind = 'reg' | 'freg' | 'int' | 'name' | 'addr' | 'list' | 'other'
 
-interface Arg {
+export interface Arg {
   text: string
   /** 0-based columns in the line, end exclusive. */
   start: number
@@ -379,7 +379,7 @@ function classify(p: { text: string; start: number; end: number }): Arg {
   return { ...p, kind: 'other' }
 }
 
-interface Statement {
+export interface Statement {
   line: number
   /** 0-based columns of the whole statement. */
   start: number
@@ -402,7 +402,7 @@ function codePart(line: string): string {
   return line
 }
 
-function statementsOn(lineText: string, line: number): Statement[] {
+export function statementsOn(lineText: string, line: number): Statement[] {
   const code = codePart(lineText)
   const out: Statement[] = []
   for (const piece of code.split(';')) {

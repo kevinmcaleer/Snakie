@@ -1,13 +1,14 @@
-import { useCallback, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useWorkspace } from '../store/workspace'
 import { IS_WEB } from '../lib/env'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { usePrompt } from './PromptModal'
 import { useFileSelection } from '../store/file-selection'
-import { deviceAtomicOps, planUploadOf, runFolderUpload } from '../lib/folder-transfer'
+import { deviceAtomicOps } from '../lib/folder-transfer'
 import { writeAtomically } from '../../../shared/atomic-write'
 import { enqueueDeviceTask } from '../lib/device-queue'
 import { hostBaseName } from '../../../shared/transfer-plan'
+import { openSendProject } from '../lib/compiled-send'
 import './UploadControls.css'
 
 type Feedback = { kind: 'success' | 'error' | 'info'; message: string } | null
@@ -97,56 +98,6 @@ export function UploadControls(): JSX.Element {
   const canUpload = connected && (!!folderToUpload || !!activeFile) && !busy
   const canDownload = !!activeFile && activeFile.source === 'device' && !busy
 
-  /**
-   * Copy the highlighted local folder into the highlighted device folder.
-   *
-   * The copy is a QUEUED device task (#837), so it can neither start on top of a
-   * running driver install nor have one start on top of it, and the shared
-   * board-is-busy modal reports it — the per-file tick list of #848 is now this
-   * task's steps.
-   */
-  const uploadFolder = useCallback(
-    async (localRoot: string): Promise<void> => {
-      setBusy(true)
-      setFeedback(null)
-      const name = hostBaseName(localRoot)
-      try {
-        const { root, copied } = await enqueueDeviceTask({
-          key: `folder:${localRoot}->${deviceTargetDir}`,
-          label: `Copying ${name} → ${deviceTargetDir}`,
-          run: async (ctx) => {
-            // Plan BEFORE claiming a file count, so the list the modal shows is
-            // the real one rather than a guess that grows as the walk catches up.
-            const plan = await planUploadOf(localRoot, deviceTargetDir)
-            ctx.setSteps(plan.files.map((f) => f.label))
-            const result = await runFolderUpload(
-              plan,
-              (event) =>
-                ctx.step(
-                  event.index,
-                  event.state === 'copying' ? 'running' : event.state,
-                  event.error
-                ),
-              () => ctx.cancelled
-            )
-            if (!result.ok) throw new Error(result.error ?? 'Copy stopped.')
-            return { root: plan.root, copied: result.copied }
-          }
-        })
-        setFeedback({
-          kind: 'success',
-          message: `Copied ${copied} file${copied === 1 ? '' : 's'} to ${root}.`
-        })
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err)
-        setFeedback({ kind: 'error', message: `Copy stopped: ${message}` })
-      } finally {
-        setBusy(false)
-      }
-    },
-    [deviceTargetDir]
-  )
-
   async function handleUpload(): Promise<void> {
     if (!connected) return
     if (inFlight.current) return
@@ -159,8 +110,9 @@ export function UploadControls(): JSX.Element {
   }
 
   async function runUpload(): Promise<void> {
-    // A highlighted folder wins over the active buffer (#848).
-    if (folderToUpload) return uploadFolder(folderToUpload)
+    // A highlighted folder wins over the active buffer (#848). It opens Send
+    // project (#1479), which shows what goes where and offers compiled .mpy.
+    if (folderToUpload) return openSendProject(folderToUpload)
     if (!activeFile) return
     const defaultPath = `/${activeFile.name}`
     const destPath = await prompt('Upload to device path:', defaultPath)

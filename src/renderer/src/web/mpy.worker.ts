@@ -28,6 +28,8 @@ export interface MpyWorkerRequest {
   /** A BARE filename — Emscripten's in-memory filesystem starts empty. */
   name: string
   source: string
+  /** Extra mpy-cross options (#1479). */
+  args?: string[]
 }
 
 /** The compile's outcome, or the reason it never ran (a missing/blocked asset). */
@@ -52,9 +54,9 @@ const wasmBinary = (): Promise<Uint8Array> => {
 }
 
 self.onmessage = async (e: MessageEvent<MpyWorkerRequest>): Promise<void> => {
-  const { id, name, source } = e.data
+  const { id, name, source, args } = e.data
   try {
-    const out = await compileWithFactory(MpyCross, await wasmBinary(), name, source)
+    const out = await compileWithFactory(MpyCross, await wasmBinary(), name, source, args ?? [])
     const reply: MpyWorkerReply = { id, ...out }
     postMessage(reply)
   } catch (err) {

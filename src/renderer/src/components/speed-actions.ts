@@ -4,6 +4,7 @@ import { speedableFunctionAt } from '../../../shared/make-faster'
 import type { TextEdit } from '../../../shared/refactor/text'
 import { contextForModel } from './refactor-code-actions'
 import { hidePioTab } from '../lib/pio-tab'
+import { hideAsmTab } from '../lib/asm-tab'
 import {
   formatUs,
   headline,
@@ -230,6 +231,7 @@ export function registerTimingLens(): void {
   })
   const details = monaco.editor.registerCommand('snakie.timing.details', () => {
     hidePioTab()
+    hideAsmTab()
     showTimingTab()
   })
   const provider: monaco.languages.CodeLensProvider = {

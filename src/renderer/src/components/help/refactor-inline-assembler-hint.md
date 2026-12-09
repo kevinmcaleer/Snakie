@@ -70,3 +70,30 @@ assembler MicroPython accepts:
 
 Many squiggles come with a quick fix: click the lightbulb or press Ctrl+. on
 the line.
+
+## Step through it
+
+Press **Step through it** beside the `def` (or search the command palette for
+*Assembler workbench*) to open the **Asm** tab in the console. It runs the
+function in Snakie's Arm emulator, one instruction at a time, with no board:
+
+- The editor shows the line about to run, and the values it will use at the
+  end of the line. Click a line number to stop there.
+- **Step** (F10) runs one instruction and says what it did. **Step over loop**
+  finishes the loop you're in. **Run** (F8) keeps going until a breakpoint or
+  the end.
+- The registers are grouped by what they're for: the arguments that arrive in
+  `r0`–`r3`, the ones you work with, the flags a branch looks at, and where it
+  is. The bytes of the buffer it reads are shown as a strip, the ones it has
+  read so far in green.
+- The function gets what your file passes it (the first call to it), and you
+  can change the values.
+- Pick **Pico** or **Pico 2** as the chip: they count cycles differently, and
+  only the Pico 2 has Thumb-2 and float instructions. Drag across the timing
+  strip to measure a loop.
+- Anything that would freeze a real board, like a word read from an odd
+  address on a Pico or a read past the end of a buffer, stops on that line
+  and says why, often with a fix.
+
+Press **Run** on the virtual board and assembler functions run in the same
+emulator, as a Pico 2 would.
