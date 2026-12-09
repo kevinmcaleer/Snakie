@@ -30,15 +30,25 @@ describe('installEditorActions', () => {
       addAction: (a: { id: string; label: string; contextMenuGroupId?: string }) => {
         added.push(a)
         return { dispose: () => undefined }
-      }
+      },
+      // Make faster / Time this function (#1476, #1477) track whether the
+      // caret is inside a function they can work on.
+      createContextKey: () => ({ set: () => undefined, reset: () => undefined }),
+      getModel: () => null,
+      getPosition: () => null,
+      onDidChangeCursorPosition: () => ({ dispose: () => undefined }),
+      onDidChangeModel: () => ({ dispose: () => undefined }),
+      onDidChangeModelContent: () => ({ dispose: () => undefined })
     }
     return { editor: editor as unknown as Parameters<typeof installEditorActions>[0], added }
   }
 
-  it('registers help, refactor and tidy', () => {
+  it('registers make faster, time, help, refactor and tidy', () => {
     const { editor, added } = recorder()
     installEditorActions(editor, () => 'micropython')
     expect(added.map((a) => a.id)).toEqual([
+      'snakie.makeFaster',
+      'snakie.timeFunction',
       'snakie.contextHelp',
       'snakie.refactor',
       'snakie.refactor.tidyFile'
@@ -53,9 +63,10 @@ describe('installEditorActions', () => {
     for (const action of added) expect(action.contextMenuGroupId).toBe('navigation')
   })
 
-  it('hands back one disposable per action, so a pane tears its own down', () => {
+  it('hands back a disposable for every action, so a pane tears its own down', () => {
+    // Plus the three caret listeners behind Make faster's context key.
     const { editor, added } = recorder()
-    expect(installEditorActions(editor, () => 'micropython')).toHaveLength(added.length)
+    expect(installEditorActions(editor, () => 'micropython')).toHaveLength(added.length + 3)
   })
 
   it('is installed by BOTH editors — the regression this file exists for', () => {

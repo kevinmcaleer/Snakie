@@ -9,6 +9,8 @@ import { showLastError, useLastError } from '../lib/error-card-store'
 import { aiHidden, useAiAccess } from '../lib/ai-access'
 import { hideAiTab, showAiTab, useAiTabShown } from '../lib/ai-tab'
 import { ChatPanel } from './ChatPanel'
+import { TimingPanel } from './TimingPanel'
+import { hideTimingTab, showTimingTab, useHasTimings, useTimingTabShown } from '../lib/function-timing'
 import { AiBarSlot } from './AiBarSlot'
 import { ConsoleTabBadge } from './ConsoleTabBadge'
 import { askAiAboutError } from '../lib/ask-ai'
@@ -80,11 +82,21 @@ export function ShellPanel({
   const aiTabOn = !aiHidden(useAiAccess())
   const aiShown = useAiTabShown() && aiTabOn
   // While the Board or Ask AI tab shows, Console / Problems are the tabs you leave it for.
-  const view: ShellView | 'board' | 'ai' = aiShown ? 'ai' : boardActive ? 'board' : tabView
+  // Timing (#1477) is a tab once something has been timed this session.
+  const timingOn = useHasTimings()
+  const timingShown = useTimingTabShown() && timingOn
+  const view: ShellView | 'board' | 'ai' | 'timing' = aiShown
+    ? 'ai'
+    : timingShown
+      ? 'timing'
+      : boardActive
+        ? 'board'
+        : tabView
   const setView = useCallback(
     (v: ShellView): void => {
       setTabView(v)
       hideAiTab()
+      hideTimingTab()
       onShowBoard?.(false)
     },
     [onShowBoard]
@@ -211,6 +223,7 @@ export function ShellPanel({
                   className={`shell-toggle__btn${view === 'board' ? ' shell-toggle__btn--active' : ''}`}
                   onClick={() => {
                     hideAiTab()
+                    hideTimingTab()
                     onShowBoard?.(true)
                     onTabPick?.()
                   }}
@@ -226,6 +239,7 @@ export function ShellPanel({
                   aria-selected={view === 'ai'}
                   className={`shell-toggle__btn shell-toggle__btn--ai${view === 'ai' ? ' shell-toggle__btn--active' : ''}`}
                   onClick={() => {
+                    hideTimingTab()
                     showAiTab()
                     onShowBoard?.(false)
                     onTabPick?.()
@@ -236,6 +250,23 @@ export function ShellPanel({
                     ✦
                   </span>{' '}
                   Ask AI
+                </button>
+              )}
+              {timingOn && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={view === 'timing'}
+                  className={`shell-toggle__btn${view === 'timing' ? ' shell-toggle__btn--active' : ''}`}
+                  onClick={() => {
+                    hideAiTab()
+                    showTimingTab()
+                    onShowBoard?.(false)
+                    onTabPick?.()
+                  }}
+                  title="How long your timed functions take"
+                >
+                  ⏱ Timing
                 </button>
               )}
             </div>
@@ -337,7 +368,7 @@ export function ShellPanel({
         }
       />
       <div
-        className={`region__body region__body--terminal shell-split${instruments && view !== 'board' && view !== 'ai' ? ' shell-split--instruments' : ''}`}
+        className={`region__body region__body--terminal shell-split${instruments && view !== 'board' && view !== 'ai' && view !== 'timing' ? ' shell-split--instruments' : ''}`}
       >
         <div className="shell-split__main">
         <div
@@ -414,8 +445,13 @@ export function ShellPanel({
             <ChatPanel />
           </div>
         )}
+        {timingOn && view === 'timing' && (
+          <div className="shell-view shell-view--timing" role="tabpanel" aria-label="Timing">
+            <TimingPanel />
+          </div>
+        )}
         </div>
-        {instruments && view !== 'board' && view !== 'ai' && (
+        {instruments && view !== 'board' && view !== 'ai' && view !== 'timing' && (
           <div className="shell-split__instruments">{instruments}</div>
         )}
       </div>

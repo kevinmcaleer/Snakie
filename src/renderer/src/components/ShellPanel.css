@@ -518,3 +518,8 @@
   background: var(--err-card-red);
   box-shadow: 0 0 0 3px var(--tab-badge-glow-err);
 }
+
+/* ── Timing tab (#1477) ──────────────────────────────────────────────────── */
+.shell-view--timing {
+  overflow: auto;
+}

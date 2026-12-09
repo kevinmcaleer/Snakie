@@ -39,6 +39,18 @@ import {
   type RefactorFixDetail
 } from './refactor-bus'
 import { REFACTOR_SOURCE } from './refactor-hints'
+import { openMakeFaster } from './speed-actions'
+import type { SpeedStep } from '../../../shared/make-faster'
+
+/**
+ * The speed hints open the Make faster card (#1476) rather than their own diff:
+ * the card shows the whole ladder, what the board can run, and a timing.
+ */
+const SPEED_RULES: Record<string, SpeedStep> = {
+  'try-native-emitter': 'native',
+  'convert-to-viper': 'viper',
+  'inline-assembler-hint': 'asm'
+}
 
 /** Command id the code actions invoke. */
 const APPLY_COMMAND = 'snakie.refactor.apply'
@@ -170,6 +182,8 @@ function runRefactor(monaco: typeof Monaco, args: ApplyArgs): void {
 
   const ctx = contextForModel(model)
   if (!ctx) return
+  const speed = SPEED_RULES[args.ruleId]
+  if (speed && openMakeFaster(editor, { offset: args.start, prefer: speed })) return
   const offer = findOffer(ctx, args.ruleId, args.start, args.end)
   if (!offer) return
   if (offer.rule.hintOnly) {

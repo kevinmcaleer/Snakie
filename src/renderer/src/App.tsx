@@ -2,6 +2,7 @@ import { AppShell } from './components/AppShell'
 import { BoardCaptureHost } from './components/BoardCaptureHost'
 import { DeviceQueueDialog } from './components/DeviceQueueDialog'
 import { PromptProvider } from './components/PromptModal'
+import { SpeedHost } from './components/SpeedHost'
 import { RefactorPreview } from './components/RefactorPreview'
 import { UpdateNotifier } from './components/UpdateNotifier'
 import { WhatsNewHost } from './whatsnew/WhatsNewHost'
@@ -50,6 +51,8 @@ function App(): JSX.Element {
                       {/* The refactoring diff preview (#634): renders nothing
                         until a refactoring is proposed from the editor. */}
                       <RefactorPreview />
+                      {/* Make faster and Time this function (#1476, #1477). */}
+                      <SpeedHost />
                       {/* The board the PDF export photographs when the
                         Electronics view isn't open (#1110): renders nothing
                         until an export asks for one. It belongs HERE, inside
