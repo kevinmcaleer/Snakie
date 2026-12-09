@@ -1020,7 +1020,17 @@ const mpy = {
   compile: (
     path: string
   ): Promise<{ ok: true; path: string; bytes: number } | { ok: false; error: string }> =>
-    ipcRenderer.invoke('mpy:compile', path)
+    ipcRenderer.invoke('mpy:compile', path),
+  /**
+   * Compile source text and return the `.mpy` bytes, writing nothing (#1479).
+   * `march` (e.g. `armv6m`) lets native/viper/asm functions stay compiled.
+   */
+  compileText: (
+    name: string,
+    source: string,
+    march?: string | null
+  ): Promise<{ ok: true; mpy: Uint8Array } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('mpy:compileText', name, source, march)
 }
 
 const board = {

@@ -1,0 +1,230 @@
+/*
+ * Send project to board (#1479). Snakie Flat: tokens only, a shadow because it
+ * floats, green only on the one primary button and the "compiled" tag's ink,
+ * amber only when a file has to go as source. A bottom sheet on phones.
+ */
+.sendp-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1190;
+  background: var(--fl-scrim);
+}
+
+.sendp {
+  position: fixed;
+  z-index: 1200;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 16px));
+  max-height: 76vh;
+  background: var(--card);
+  color: var(--head);
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 12px;
+  box-shadow: var(--fl-float-shadow);
+  font: var(--fs-md)/1.45 var(--font-ui);
+}
+
+.sendp code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.sendp__hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px 8px;
+}
+
+.sendp__hd h3 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+
+.sendp__x {
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--txt2);
+  font-size: var(--fs-xl);
+  cursor: pointer;
+}
+
+.sendp__bd {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 20px 16px;
+  overflow: auto;
+}
+
+.sendp__where {
+  margin: 0;
+  color: var(--txt2);
+}
+
+.sendp__tick {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.sendp__tick--on {
+  background: var(--sel);
+  border-color: var(--sel-ring);
+}
+
+.sendp__tick input {
+  width: 16px;
+  height: 16px;
+  margin: 4px 0 0;
+  accent-color: var(--green);
+}
+
+.sendp__sub {
+  display: block;
+  margin-top: 4px;
+  color: var(--txt2);
+}
+
+.sendp__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.sendp__list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.sendp__list li:first-child {
+  border-top: 0;
+}
+
+.sendp__list code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sendp__tag {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sendp__tag--ok {
+  color: var(--greentext);
+}
+
+.sendp__tag--quiet {
+  color: var(--txt2);
+  font-weight: 500;
+}
+
+.sendp__tag--warn {
+  color: var(--goldink);
+}
+
+.sendp__why {
+  flex-basis: 100%;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+
+.sendp__empty {
+  color: var(--txt2);
+}
+
+.sendp__match {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--txt2);
+}
+
+.sendp__match i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success, var(--green));
+}
+
+.sendp__match--warn {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--goldbg);
+  color: var(--goldink);
+}
+
+.sendp__match--warn i {
+  display: none;
+}
+
+.sendp__err {
+  margin: 0;
+  color: var(--danger-ink);
+}
+
+.sendp__ft {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 0 0 12px 12px;
+}
+
+.sendp__note {
+  margin-right: auto;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 600px) {
+  .sendp {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    transform: none;
+    width: 100%;
+    max-height: 88vh;
+    border-radius: 16px 16px 0 0;
+    font-size: var(--fs-lg);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .sendp__ft {
+    border-radius: 0;
+  }
+
+  .sendp__ft .btn {
+    min-height: 44px;
+  }
+}

@@ -22,9 +22,11 @@ import {
   baseNameOf,
   compileErrorMessage,
   isCompilable,
+  marchArgs,
   mpyPathFor,
   type CompileOutput,
-  type CompileResult
+  type CompileResult,
+  type CompileTextResult
 } from '../../../shared/mpy-compile'
 import type { MpyWorkerReply, MpyWorkerRequest } from './mpy.worker'
 
@@ -75,10 +77,10 @@ class CompileWorker {
     return worker
   }
 
-  compile(name: string, source: string): Promise<CompileOutput> {
+  compile(name: string, source: string, args: string[] = []): Promise<CompileOutput> {
     this.worker ??= this.spawn()
     const id = this.nextId++
-    const req: MpyWorkerRequest = { id, name, source }
+    const req: MpyWorkerRequest = { id, name, source, args }
     return new Promise<CompileOutput>((resolve, reject) => {
       this.pending.set(id, { resolve, reject })
       this.worker?.postMessage(req)
@@ -146,6 +148,18 @@ export function createWebMpyApi(fs: WebMpyFs): Record<string, unknown> {
         return { ok: false, error: `Couldn’t write ${baseNameOf(out)}: ${(err as Error).message}` }
       }
       return { ok: true, path: out, bytes: result.mpy.length }
+    },
+
+    /** Compile source text to `.mpy` bytes, writing nothing (#1479). */
+    compileText: async (name: string, source: string, march?: string | null): Promise<CompileTextResult> => {
+      let result: CompileOutput
+      try {
+        result = await worker.compile(baseNameOf(name), source, marchArgs(march))
+      } catch (err) {
+        return { ok: false, error: `Couldn’t run the compiler: ${(err as Error).message}.` }
+      }
+      if (result.status !== 0 || !result.mpy) return { ok: false, error: compileErrorMessage(result) }
+      return { ok: true, mpy: result.mpy }
     }
   }
 }

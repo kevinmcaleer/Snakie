@@ -67,7 +67,8 @@ describe('the wiring holds the pieces together', () => {
     // The user pointed at something specific; uploading a different file
     // instead would be the wrong kind of clever.
     const src = readFileSync('src/renderer/src/components/UploadControls.tsx', 'utf8')
-    expect(src).toContain('if (folderToUpload) return uploadFolder(folderToUpload)')
+    // Through Send project since #1479, which shows the list and offers .mpy.
+    expect(src).toContain('if (folderToUpload) return openSendProject(folderToUpload)')
   })
 
   it('sends every file over the BYTES channel', () => {
@@ -76,6 +77,9 @@ describe('the wiring holds the pieces together', () => {
     const src = readFileSync('src/renderer/src/lib/folder-transfer.ts', 'utf8')
     expect(src).toContain('window.api.device.writeFileBytes')
     expect(src).not.toContain('window.api.device.writeFile(')
+    const send = readFileSync('src/renderer/src/lib/compiled-send.ts', 'utf8')
+    expect(send).toContain('window.api.device.writeFileBytes')
+    expect(send).not.toContain('window.api.device.writeFile(')
   })
 
   it('stops at the first failed file rather than reporting success at the end', () => {

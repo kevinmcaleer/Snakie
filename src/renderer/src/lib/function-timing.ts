@@ -113,6 +113,24 @@ export function followRunsForTiming(): void {
   })
 }
 
+/** Is a program Snakie started still running? */
+export function isProgramRunning(): boolean {
+  return programRunning
+}
+
+/**
+ * Stop whatever holds the REPL before using the board for something else
+ * (timing, Send project #1479): through the toolbar's own Stop when Snakie
+ * started it, so the Run / Stop button agrees, then a plain Ctrl-C.
+ */
+export async function stopRunningProgram(): Promise<void> {
+  if (programRunning) {
+    dispatchDeviceAction('stop')
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  await window.api.device.interrupt().catch(() => undefined)
+}
+
 // ── Reading results ──────────────────────────────────────────────────────────
 
 /** Runs for one function, oldest first. */
@@ -200,11 +218,7 @@ export async function timeOnBoard(job: TimingJob): Promise<TimingRun> {
     // A running program holds the REPL (usually a `while True:`), so stop it
     // first: through the toolbar's own Stop when Snakie started it (so the
     // Run / Stop button agrees), and a plain Ctrl-C either way.
-    if (programRunning) {
-      dispatchDeviceAction('stop')
-      await new Promise((r) => setTimeout(r, 250))
-    }
-    await window.api.device.interrupt().catch(() => undefined)
+    await stopRunningProgram()
     const out = await window.api.device.eval(buildTimingProbe(job.harness, job.fnName, job.args, TIMING_CALLS))
     const res = parseTimingResult(out)
     run = res.ok

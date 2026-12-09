@@ -311,8 +311,9 @@ describe('the wiring holds the pieces together', () => {
   })
 
   it('keeps the folder copy’s per-file receipt (#848) as the task’s steps', () => {
-    const src = read('src/renderer/src/components/UploadControls.tsx')
-    expect(src).toContain('ctx.setSteps(plan.files.map((f) => f.label))')
+    // The folder copy runs through Send project since #1479.
+    const src = read('src/renderer/src/components/SendProjectDialog.tsx')
+    expect(src).toContain('ctx.setSteps(prep.items.map((i) => i.label))')
     expect(src).toContain('() => ctx.cancelled')
   })
 })
