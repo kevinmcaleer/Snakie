@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_ESP_BAUDRATE,
+  DISCONNECT_TIMEOUT_MS,
+  friendlyEspError,
   flashEspInBrowser,
   mapWriteProgress,
   parseOffset,
@@ -188,5 +190,132 @@ describe('flashEspInBrowser', () => {
     )
 
     expect(result).toEqual({ ok: true })
+  })
+})
+
+describe('flashEspInBrowser, once the chip is known', () => {
+  const fakePort = {} as SerialPort
+
+  function loaderFor(chipName: string, seen: { address?: number; data?: Uint8Array; eraseAll?: boolean }) {
+    const driver: EspDriver<FakeTransport> = {
+      createTransport: () => ({ disconnected: false }),
+      createLoader: () => ({
+        main: async () => `${chipName} (revision v1.0)`,
+        chip: { CHIP_NAME: chipName },
+        writeFlash: async (o) => {
+          seen.address = o.fileArray[0].address
+          seen.data = o.fileArray[0].data
+          seen.eraseAll = o.eraseAll
+        },
+        after: async () => {}
+      }),
+      disconnectTransport: async () => {}
+    }
+    return driver
+  }
+
+  it('writes an ESP32-P4 at 0x2000 even when the dialog said 0x0', async () => {
+    const seen: { address?: number } = {}
+    const events: FlashProgress[] = []
+    const result = await flashEspInBrowser(
+      fakePort,
+      { firmware: new Uint8Array([1]), offset: '0x0' },
+      (p) => events.push(p),
+      loaderFor('ESP32-P4', seen)
+    )
+    expect(result.ok).toBe(true)
+    expect(seen.address).toBe(0x2000)
+    expect(events.some((e) => /starts its firmware at 0x2000/.test(e.message ?? ''))).toBe(true)
+  })
+
+  it('leaves a deliberate app offset alone', async () => {
+    const seen: { address?: number } = {}
+    await flashEspInBrowser(
+      fakePort,
+      { firmware: new Uint8Array([1]), offset: '0x10000' },
+      () => {},
+      loaderFor('ESP32-P4', seen)
+    )
+    expect(seen.address).toBe(0x10000)
+  })
+
+  it('flashes the bytes onChip hands back, and passes the erase choice on', async () => {
+    const seen: { data?: Uint8Array; eraseAll?: boolean } = {}
+    const swapped = new Uint8Array([9, 9])
+    let asked: { name?: string; description: string } | null = null
+    await flashEspInBrowser(
+      fakePort,
+      {
+        firmware: new Uint8Array([1]),
+        offset: '0x2000',
+        eraseAll: true,
+        onChip: async (chip) => {
+          asked = chip
+          return swapped
+        }
+      },
+      () => {},
+      loaderFor('ESP32-P4', seen)
+    )
+    expect(asked).toEqual({ name: 'ESP32-P4', description: 'ESP32-P4 (revision v1.0)' })
+    expect(seen.data).toBe(swapped)
+    expect(seen.eraseAll).toBe(true)
+  })
+
+  it('stops before writing when onChip throws', async () => {
+    const seen: { data?: Uint8Array } = {}
+    const result = await flashEspInBrowser(
+      fakePort,
+      {
+        firmware: new Uint8Array([1]),
+        offset: '0x2000',
+        onChip: async () => {
+          throw new Error('needs the PRE_REV3 build')
+        }
+      },
+      () => {},
+      loaderFor('ESP32-P4', seen)
+    )
+    expect(result).toEqual({ ok: false, error: 'needs the PRE_REV3 build' })
+    expect(seen.data).toBeUndefined()
+  })
+})
+
+describe('flashEspInBrowser when the port is held elsewhere', () => {
+  it('says what to do, and finishes even if esptool-js never lets go', async () => {
+    vi.useFakeTimers()
+    try {
+      const driver: EspDriver<FakeTransport> = {
+        createTransport: () => ({ disconnected: false }),
+        createLoader: () => ({
+          main: async () => {
+            throw new Error("Failed to execute 'open' on 'SerialPort': The port is already open.")
+          },
+          writeFlash: async () => {},
+          after: async () => {}
+        }),
+        // What esptool-js's Transport.disconnect does when another reader
+        // holds the port: waits for an unlock that never comes.
+        disconnectTransport: () => new Promise<void>(() => {})
+      }
+      const events: FlashProgress[] = []
+      const run = flashEspInBrowser(
+        {} as SerialPort,
+        { firmware: new Uint8Array([1]), offset: '0x0' },
+        (p) => events.push(p),
+        driver
+      )
+      await vi.advanceTimersByTimeAsync(DISCONNECT_TIMEOUT_MS + 10)
+      const result = await run
+      expect(result.ok).toBe(false)
+      expect(result.error).toMatch(/Another tab or app is connected to this board/)
+      expect(events.at(-1)?.kind).toBe('done')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('passes other errors through unchanged', () => {
+    expect(friendlyEspError('Timed out')).toBe('Timed out')
   })
 })

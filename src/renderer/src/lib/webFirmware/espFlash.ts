@@ -22,11 +22,14 @@
 import { ESPLoader, Transport } from 'esptool-js'
 import type { IEspLoaderTerminal } from 'esptool-js'
 import { hasWebSerial } from '../platform'
+import { offsetForChip } from '../../../../shared/firmware-runtime'
 import type { FlashProgress, FlashResult } from '../../../../preload/index.d'
 
 /** Minimal shape of esptool-js's `ESPLoader`, narrowed to what this module calls. */
 export interface EspLoaderLike {
   main(): Promise<string>
+  /** The ROM esptool-js identified, set once `main()` has run. */
+  chip?: { CHIP_NAME?: string }
   writeFlash(options: {
     fileArray: { data: Uint8Array; address: number }[]
     flashMode: string
@@ -69,6 +72,30 @@ export interface WebEspFlashOptions {
   offset: string
   /** esptool-js session baud rate. Defaults to {@link DEFAULT_ESP_BAUDRATE}. */
   baudrate?: number
+  /** Erase the whole flash first (the profile default for every ESP board, #826). */
+  eraseAll?: boolean
+  /**
+   * Called once esptool has named the chip, before anything is written, so the
+   * caller can swap in the build that chip needs (an ESP32-P4 before revision
+   * 3 needs the PRE_REV3 build). Return new bytes to flash those instead.
+   * Throwing stops the flash with that message.
+   */
+  onChip?: (chip: { name?: string; description: string }) => Promise<Uint8Array | void>
+}
+
+/** How long to wait for esptool-js to let go of the port before giving up on it. */
+export const DISCONNECT_TIMEOUT_MS = 3000
+
+/**
+ * A port error put in words someone can act on. The raw Web Serial message for
+ * a port another tab or app holds is "Failed to execute 'open' on 'SerialPort':
+ * The port is already open."
+ */
+export function friendlyEspError(message: string): string {
+  if (/already open/i.test(message)) {
+    return 'Another tab or app is connected to this board, so the flasher cannot use its port. Close that connection (or the other Snakie tab), then press Flash again.'
+  }
+  return message
 }
 
 /** A sink for streamed progress lines — same shape the desktop flasher emits. */
@@ -135,13 +162,25 @@ export async function flashEspInBrowser<TTransport>(
 
     const chip = await loader.main()
     emit({ kind: 'log', message: `Connected to: ${chip}` })
+    const chipName = loader.chip?.CHIP_NAME
+
+    // Now the chip is known for certain, write where IT starts, whatever the
+    // dialog guessed from the board or file.
+    const { offset, corrected } = offsetForChip(opts.offset, chipName)
+    if (corrected) {
+      emit({
+        kind: 'log',
+        message: `This is an ${chipName}, which starts its firmware at ${offset}, so Snakie is writing it there (not ${opts.offset || '0x0'}).`
+      })
+    }
+    const firmware = (await opts.onChip?.({ name: chipName, description: chip })) ?? opts.firmware
 
     await loader.writeFlash({
-      fileArray: [{ data: opts.firmware, address: parseOffset(opts.offset) }],
+      fileArray: [{ data: firmware, address: parseOffset(offset) }],
       flashMode: 'keep',
       flashFreq: 'keep',
       flashSize: 'keep',
-      eraseAll: false,
+      eraseAll: opts.eraseAll ?? false,
       compress: true,
       reportProgress: (_fileIndex, written, total) => emit(mapWriteProgress(written, total))
     })
@@ -150,15 +189,22 @@ export async function flashEspInBrowser<TTransport>(
     await loader.after('hard_reset')
     result = { ok: true }
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = friendlyEspError(err instanceof Error ? err.message : String(err))
     emit({ kind: 'error', message })
     result = { ok: false, error: message }
   } finally {
     if (transport) {
-      await driver.disconnectTransport(transport).catch(() => {
-        // Best-effort: the port may already be closed (e.g. the board reset
-        // and briefly disappeared), which isn't worth surfacing as an error.
-      })
+      // Best-effort, and bounded. esptool-js waits for the port's streams to
+      // unlock before closing it, and when the port was never ours (another
+      // reader holds it) they never do: the flash had already failed, but
+      // `done` never went out and the dialog sat on "Flashing…" for good.
+      await Promise.race([
+        driver.disconnectTransport(transport).catch(() => {
+          // The port may already be closed (the board reset and briefly
+          // disappeared), which isn't worth surfacing as an error.
+        }),
+        new Promise<void>((resolve) => setTimeout(resolve, DISCONNECT_TIMEOUT_MS))
+      ])
     }
   }
 

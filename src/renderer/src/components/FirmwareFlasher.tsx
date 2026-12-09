@@ -30,6 +30,9 @@ import {
   siblingBuildUrl,
   flashTargetForFamily,
   isVendorUf2Family,
+  buildNameFromUrl,
+  chipMajorRevision,
+  esp32p4BuildForRevision,
   type FirmwareRuntime
 } from '../../../shared/firmware-runtime'
 import {
@@ -45,13 +48,16 @@ import { flashEspInBrowser, requestEspPort } from '../lib/webFirmware/espFlash'
 import { flashMicrobitInBrowser, requestMicrobitDevice } from '../lib/webFirmware/microbitFlash'
 import { copyFirmwareToDrive } from '../lib/webFirmware/driveCopyFlash'
 import { fetchFirmwareBytes } from '../lib/webFirmware/fetchFirmware'
+import { releaseBoardForFlash } from '../lib/webFirmware/releaseBoard'
+import { grantedPortForPath } from '../web/web-serial'
 import {
   firmwareFileName,
   profileForHint,
   type FlashBoardHint
 } from '../../../shared/firmware-download'
 import { loadBundledIndex } from '../lib/board-index-source'
-import { defaultBuild } from '../../../shared/board-index'
+import { defaultBuild, newestBuilds } from '../../../shared/board-index'
+import { OVERLAY_BOARDS } from '../../../shared/board-overlay'
 import { BoardFinder } from './BoardFinder'
 import { GuidedFlash } from './GuidedFlash'
 import { rp2ChipFor } from '../../../shared/guided-flash'
@@ -351,7 +357,12 @@ export function FirmwareFlasher({
       // Name the board in the Board list too. Without this the dialog stayed on
       // "Other / set up manually" after a Board Finder pick, so it looked as
       // if the pick had been thrown away.
-      const named = BOARD_PROFILES.find((p) => p.micropythonBoard === req.boardId)
+      // A Snakie-curated board names its own profile; an upstream one is
+      // matched by the build it publishes.
+      const overlayProfile = OVERLAY_BOARDS.find((b) => b.id === req.boardId)?.profileId
+      const named =
+        (overlayProfile ? boardProfile(overlayProfile) : undefined) ??
+        BOARD_PROFILES.find((p) => p.micropythonBoard === req.boardId)
       setProfileId(named?.id ?? '')
       profileRef.current = named?.id ?? ''
       setBoard(pick.board)
@@ -673,7 +684,12 @@ export function FirmwareFlasher({
     let alive = true
     void loadBundledIndex().then((index) => {
       const entry = index.boards.find((b) => b.id === mpBoard)
-      const build = entry ? defaultBuild(entry) : null
+      // A build the profile prefers (an early ESP32-P4's PRE_REV3, say) wins
+      // over the plain one, when micropython.org publishes it.
+      const preferred = profile.preferredBuild?.name
+      const build = entry
+        ? (newestBuilds(entry).find((b) => b.build === preferred) ?? defaultBuild(entry))
+        : null
       if (!alive) return
       setWebBuild(
         build
@@ -1172,8 +1188,60 @@ export function FirmwareFlasher({
     setFlashing(true)
   }, [clearRun])
 
+  /**
+   * Swap in the build an ESP32-P4 of this revision needs, once esptool has read
+   * the chip (web). Chips before revision 3 need micropython.org's PRE_REV3
+   * build and refuse the other; nothing on the box says which you have.
+   */
+  const buildForChip = useCallback(
+    async ({ name, description }: { name?: string; description: string }): Promise<Uint8Array | void> => {
+      if (name !== 'ESP32-P4') return
+      const rev = chipMajorRevision(description)
+      if (rev === null) return
+      const url = webBuildRef.current?.url
+      const current = buildNameFromUrl(url ?? firmwarePath)
+      if (!current) return
+      const want = esp32p4BuildForRevision(current, rev)
+      if (!want) return
+      const nextUrl = url ? siblingBuildUrl(url, want) : null
+      const byHand =
+        `Download ${want} from micropython.org/download/ESP32_GENERIC_P4, press Browse to choose it, then press Flash again.`
+      if (!nextUrl) {
+        throw new Error(`This ESP32-P4 is revision v${rev}, which needs the ${want} build, not ${current}. ${byHand}`)
+      }
+      handleProgress({
+        kind: 'log',
+        message: `This ESP32-P4 is revision v${rev}, so it needs the ${want} build. Downloading that one instead…`
+      })
+      try {
+        const bytes = await fetchFirmwareBytes(nextUrl)
+        setFirmwarePath(firmwareFileName(nextUrl))
+        return bytes
+      } catch {
+        throw new Error(`Snakie couldn't download the ${want} build this chip needs. ${byHand}`)
+      }
+    },
+    [firmwarePath, handleProgress]
+  )
+
   const handleFlash = useCallback(async (): Promise<void> => {
     resetRun()
+    // Snakie's own connection to the board is the one thing certain to stop a
+    // flash (a port opens once), so let go of it here rather than make the
+    // user find Disconnect, and pick it back up when the flash is over.
+    let released: Awaited<ReturnType<typeof releaseBoardForFlash<SerialPort>>> | null = null
+    const releaseFor = async (targetPath?: string): Promise<void> => {
+      released = await releaseBoardForFlash<SerialPort>({
+        heldPath: heldSerialPort(statusRef.current),
+        targetPath,
+        portForPath: async (p) => (await grantedPortForPath(p)) as unknown as SerialPort | null,
+        disconnect: () => window.api.device.disconnect(),
+        connect: (p) => window.api.device.connect(p)
+      })
+      if (released.path) {
+        handleProgress({ kind: 'log', message: `Snakie let go of ${released.path} so the flasher can use it.` })
+      }
+    }
     try {
       if (!isElectron() && isEsp) {
         // Browser (Web Serial) ESP flash: no main process to shell out to
@@ -1184,8 +1252,17 @@ export function FirmwareFlasher({
         if (!webFirmwareBytes) {
           throw new Error('Choose a firmware .bin file first.')
         }
-        const serialPort = await requestEspPort()
-        await flashEspInBrowser(serialPort, { firmware: webFirmwareBytes, offset }, handleProgress)
+        // The board Snakie is connected to is almost always the one being
+        // flashed, so take its port over and skip the chooser. Otherwise ask
+        // (this must stay inside the click: `requestPort` needs the gesture).
+        const held = heldSerialPort(statusRef.current)
+        if (held?.startsWith('webserial://')) await releaseFor()
+        const serialPort = (released as { port: SerialPort | null } | null)?.port ?? (await requestEspPort())
+        await flashEspInBrowser(
+          serialPort,
+          { firmware: webFirmwareBytes, offset, eraseAll: eraseFirst, onChip: buildForChip },
+          handleProgress
+        )
         return
       }
       if (browserMicrobitViaWebUsb) {
@@ -1220,6 +1297,7 @@ export function FirmwareFlasher({
         // have edited the offset, so prefer the field value over the default.
         const target = flashTargetForDownload(selFamily, flashUrl)
         const esp = isEspBoard(target.board)
+        if (esp && port) await releaseFor(port)
         await window.api.firmware.downloadAndFlash({
           url: flashUrl,
           board: target.board,
@@ -1236,6 +1314,7 @@ export function FirmwareFlasher({
           chip: esp ? profile?.chipFamily : undefined
         })
       } else {
+        if (isEsp && port) await releaseFor(port)
         await window.api.firmware.flash({
           board,
           firmwarePath,
@@ -1256,9 +1335,23 @@ export function FirmwareFlasher({
       ])
       setFlashing(false)
       setOutcome('error')
+    } finally {
+      // Back to the board Snakie let go of, now running its new firmware.
+      const r = released as { path: string | null; reconnect: () => Promise<boolean> } | null
+      if (r?.path) {
+        handleProgress({ kind: 'log', message: `Reconnecting to ${r.path}…` })
+        const back = await r.reconnect()
+        handleProgress({
+          kind: 'log',
+          message: back
+            ? 'Reconnected. The console is talking to the board again.'
+            : "The board hasn't come back on the same port yet. Press Connect in the status bar once it has finished restarting (some boards need unplugging and plugging back in)."
+        })
+      }
     }
   }, [
     resetRun,
+    buildForChip,
     isEsp,
     browserMicrobitViaWebUsb,
     browserDriveCopy,
@@ -1581,6 +1674,11 @@ export function FirmwareFlasher({
                     advice above it (#885). */}
                 {recommendedUrl ? (
                   <> Snakie has found it and will download it when you press Flash.</>
+                ) : !isElectron() && webBuild?.url && buildNameFromUrl(webBuild.url) === profile.preferredBuild.name ? (
+                  // The web app has already picked this build for the file box
+                  // below, so sending people off to fetch it by hand would
+                  // contradict the box.
+                  <> Snakie has picked it for you below.</>
                 ) : (
                   profile.preferredBuild.url && (
                     <>
