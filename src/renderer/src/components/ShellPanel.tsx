@@ -9,6 +9,8 @@ import { showLastError, useLastError } from '../lib/error-card-store'
 import { aiHidden, useAiAccess } from '../lib/ai-access'
 import { hideAiTab, showAiTab, useAiTabShown } from '../lib/ai-tab'
 import { ChatPanel } from './ChatPanel'
+import { PioWorkbench } from './PioWorkbench'
+import { hidePioTab, showPioTab, usePioTab } from '../lib/pio-tab'
 import { TimingPanel } from './TimingPanel'
 import { hideTimingTab, showTimingTab, useHasTimings, useTimingTabShown } from '../lib/function-timing'
 import { AiBarSlot } from './AiBarSlot'
@@ -82,20 +84,26 @@ export function ShellPanel({
   const aiTabOn = !aiHidden(useAiAccess())
   const aiShown = useAiTabShown() && aiTabOn
   // While the Board or Ask AI tab shows, Console / Problems are the tabs you leave it for.
+  // The PIO workbench (#1480) is a tab too, once asked for.
+  const pio = usePioTab()
   // Timing (#1477) is a tab once something has been timed this session.
   const timingOn = useHasTimings()
   const timingShown = useTimingTabShown() && timingOn
-  const view: ShellView | 'board' | 'ai' | 'timing' = aiShown
-    ? 'ai'
-    : timingShown
-      ? 'timing'
-      : boardActive
-        ? 'board'
-        : tabView
+  const view: ShellView | 'board' | 'ai' | 'pio' | 'timing' =
+    pio.open && pio.shown
+      ? 'pio'
+      : aiShown
+        ? 'ai'
+        : timingShown
+          ? 'timing'
+          : boardActive
+            ? 'board'
+            : tabView
   const setView = useCallback(
     (v: ShellView): void => {
       setTabView(v)
       hideAiTab()
+      hidePioTab()
       hideTimingTab()
       onShowBoard?.(false)
     },
@@ -223,6 +231,7 @@ export function ShellPanel({
                   className={`shell-toggle__btn${view === 'board' ? ' shell-toggle__btn--active' : ''}`}
                   onClick={() => {
                     hideAiTab()
+                    hidePioTab()
                     hideTimingTab()
                     onShowBoard?.(true)
                     onTabPick?.()
@@ -232,6 +241,22 @@ export function ShellPanel({
                   Board
                 </button>
               )}
+              {pio.open && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={view === 'pio'}
+                  className={`shell-toggle__btn${view === 'pio' ? ' shell-toggle__btn--active' : ''}`}
+                  onClick={() => {
+                    showPioTab()
+                    onShowBoard?.(false)
+                    onTabPick?.()
+                  }}
+                  title="Step through a PIO program one clock cycle at a time"
+                >
+                  PIO
+                </button>
+              )}
               {aiTabOn && (
                 <button
                   type="button"
@@ -239,6 +264,7 @@ export function ShellPanel({
                   aria-selected={view === 'ai'}
                   className={`shell-toggle__btn shell-toggle__btn--ai${view === 'ai' ? ' shell-toggle__btn--active' : ''}`}
                   onClick={() => {
+                    hidePioTab()
                     hideTimingTab()
                     showAiTab()
                     onShowBoard?.(false)
@@ -260,6 +286,7 @@ export function ShellPanel({
                   className={`shell-toggle__btn${view === 'timing' ? ' shell-toggle__btn--active' : ''}`}
                   onClick={() => {
                     hideAiTab()
+                    hidePioTab()
                     showTimingTab()
                     onShowBoard?.(false)
                     onTabPick?.()
@@ -368,7 +395,7 @@ export function ShellPanel({
         }
       />
       <div
-        className={`region__body region__body--terminal shell-split${instruments && view !== 'board' && view !== 'ai' && view !== 'timing' ? ' shell-split--instruments' : ''}`}
+        className={`region__body region__body--terminal shell-split${instruments && view !== 'board' && view !== 'ai' && view !== 'pio' && view !== 'timing' ? ' shell-split--instruments' : ''}`}
       >
         <div className="shell-split__main">
         <div
@@ -445,13 +472,24 @@ export function ShellPanel({
             <ChatPanel />
           </div>
         )}
+        {/* Kept mounted while the tab is in the sheet, so its history survives
+            switching tabs. */}
+        {pio.open && (
+          <div
+            className={`shell-view shell-view--pio${view === 'pio' ? '' : ' shell-view--hidden'}`}
+            role="tabpanel"
+            aria-label="PIO workbench"
+          >
+            <PioWorkbench compact={phone} />
+          </div>
+        )}
         {timingOn && view === 'timing' && (
           <div className="shell-view shell-view--timing" role="tabpanel" aria-label="Timing">
             <TimingPanel />
           </div>
         )}
         </div>
-        {instruments && view !== 'board' && view !== 'ai' && view !== 'timing' && (
+        {instruments && view !== 'board' && view !== 'ai' && view !== 'pio' && view !== 'timing' && (
           <div className="shell-split__instruments">{instruments}</div>
         )}
       </div>

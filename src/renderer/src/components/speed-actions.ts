@@ -3,6 +3,7 @@ import type { SpeedStep } from '../../../shared/make-faster'
 import { speedableFunctionAt } from '../../../shared/make-faster'
 import type { TextEdit } from '../../../shared/refactor/text'
 import { contextForModel } from './refactor-code-actions'
+import { hidePioTab } from '../lib/pio-tab'
 import {
   formatUs,
   headline,
@@ -227,7 +228,10 @@ export function registerTimingLens(): void {
   const again = monaco.editor.registerCommand('snakie.timing.again', (_a, file: string, fnName: string, args: string) => {
     timeAgain(file, fnName, args)
   })
-  const details = monaco.editor.registerCommand('snakie.timing.details', () => showTimingTab())
+  const details = monaco.editor.registerCommand('snakie.timing.details', () => {
+    hidePioTab()
+    showTimingTab()
+  })
   const provider: monaco.languages.CodeLensProvider = {
     onDidChange: changed.event,
     provideCodeLenses(model) {

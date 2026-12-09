@@ -519,6 +519,13 @@
   box-shadow: 0 0 0 3px var(--tab-badge-glow-err);
 }
 
+/* ── PIO workbench tab (#1480) ───────────────────────────────────────────── */
+.shell-view--pio:not(.shell-view--hidden) {
+  position: relative;
+  display: flex;
+  min-height: 0;
+}
+
 /* ── Timing tab (#1477) ──────────────────────────────────────────────────── */
 .shell-view--timing {
   overflow: auto;
