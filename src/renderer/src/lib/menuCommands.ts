@@ -122,6 +122,7 @@ export interface MenuCommandDeps {
 
   /** The firmware flasher, which lives in the status bar. */
   openFlasher: () => void
+  openAboutFirmware: () => void
   /** The board gallery, on its own rather than inside the flash dialog. */
   openBoardFinder: () => void
   /** The Parts Catalog — in the BOARD VIEWER window, so this opens that window
@@ -164,6 +165,7 @@ export function menuCommandHandlers(
     'device.softReset': () => deps.softReset(),
     'device.syncNow': () => deps.syncNow(),
     'tools.flasher': () => deps.openFlasher(),
+    'tools.aboutFirmware': () => deps.openAboutFirmware(),
     'tools.boardFinder': () => deps.openBoardFinder(),
     'tools.partsCatalog': () => deps.openPartsCatalog(),
     'tools.spriteEditor': () => deps.openSpriteEditor(),

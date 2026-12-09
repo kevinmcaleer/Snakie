@@ -1,0 +1,68 @@
+/* The status bar's Firmware menu (#1594). */
+.fwmenu {
+  position: fixed;
+  z-index: 75;
+  width: 270px;
+  padding: 4px;
+  background: var(--card);
+  color: var(--head);
+  border: 1px solid var(--fl-border-strong, var(--shellbd));
+  border-radius: 9px;
+  box-shadow: var(--fl-float-shadow);
+  font: 400 var(--fs-md) var(--font-ui);
+}
+.fwmenu__hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 8px 8px 8px;
+  border-bottom: 1px solid var(--shellbd);
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+.fwmenu__it {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--head);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fwmenu__it:hover,
+.fwmenu__it:focus-visible {
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--sel-ring);
+  outline: none;
+}
+.fwmenu__ic {
+  flex: none;
+  width: 18px;
+  text-align: center;
+}
+.fwmenu__it b {
+  display: block;
+  font-weight: 600;
+  color: var(--head);
+}
+.fwmenu__it small {
+  display: block;
+  margin-top: 0;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+.fwmenu__dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  vertical-align: 2px;
+}

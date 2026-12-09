@@ -34,6 +34,7 @@ export function BoardMenu({
   firmwareNote,
   sync,
   onFlash,
+  onAbout,
   flashLabel
 }: {
   anchor: BoardMenuDetail['rect']
@@ -49,6 +50,8 @@ export function BoardMenu({
   /** The file-sync indicator, when sync is on or files are tagged. */
   sync?: ReactNode
   onFlash: () => void
+  /** About this firmware (#1591). */
+  onAbout?: () => void
   flashLabel: string
 }): JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
@@ -153,6 +156,19 @@ export function BoardMenu({
       {sync && <div className="bmenu__sync">{sync}</div>}
 
       {firmwareNote && <p className="bmenu__note">{firmwareNote}</p>}
+      {onAbout && (
+        <button
+          type="button"
+          className="bmenu__about-btn"
+          onClick={() => {
+            onClose()
+            onAbout()
+          }}
+        >
+          <span aria-hidden="true">ⓘ</span>
+          About this firmware
+        </button>
+      )}
       <button
         type="button"
         className="bmenu__flash-btn"

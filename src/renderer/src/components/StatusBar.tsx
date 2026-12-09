@@ -52,6 +52,8 @@ import { pushSimDialect, setSimDialect, useSimDialect } from '../store/sim-diale
 import { SESSION } from '../lib/first-minute'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import { BoardMenu } from './BoardMenu'
+import { FirmwareMenu } from './FirmwareMenu'
+import { AboutFirmware } from './AboutFirmware'
 import {
   BOARD_MENU_EVENT,
   publishStatus,
@@ -143,6 +145,11 @@ export function StatusBar({
   // it; the menu only asks. It does NOT own the Board Finder — that stays inside
   // the dialog (#896) and, since #917, in the app frame for the standalone case.
   useEffect(() => onOpenTool('flasher', () => setFlasherOpen(true)), [])
+  // About this firmware (#1591): opened from the Firmware menu, the board menu,
+  // Tools ▸ About This Firmware and the command palette.
+  const [aboutOpen, setAboutOpen] = useState(false)
+  const [fwMenu, setFwMenu] = useState<DOMRect | null>(null)
+  useEffect(() => onOpenTool('aboutFirmware', () => setAboutOpen(true)), [])
   // A newer build than the connected device is running — MicroPython (#173) or
   // CircuitPython (#757) — plus dismissal. The update names its own runtime, so
   // the prompt never tells a CircuitPython user about a MicroPython release.
@@ -745,21 +752,29 @@ export function StatusBar({
                 </button>
               </div>
             )}
-            {/* Pop the board catalogue out full-screen — the same corner-bracket
-              icon the Parts Library uses to expand into its catalog (#893). */}
+            {/* The Firmware menu (#1594): About this firmware and Flash new
+              firmware. The green dot still says a newer release is out. */}
             <button
               type="button"
               className="statusbar__item statusbar__flash"
-              onClick={() => setFlasherOpen(true)}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect()
+                setFwMenu((open) => (open ? null : r))
+              }}
               title={
                 fwUpdate
-                  ? `${FIRMWARE_RUNTIME_LABEL[fwUpdate.runtime]} ${displayVersion(fwUpdate.runtime, fwUpdate.latest)} available (device runs ${displayVersion(fwUpdate.runtime, fwUpdate.current)}). Flash firmware.`
-                  : `Flash ${flashRuntimeLabel} firmware to the device (ESP via esptool, UF2 boards by drive copy)`
+                  ? `${FIRMWARE_RUNTIME_LABEL[fwUpdate.runtime]} ${displayVersion(fwUpdate.runtime, fwUpdate.latest)} available (device runs ${displayVersion(fwUpdate.runtime, fwUpdate.current)}).`
+                  : 'About this firmware, or flash new firmware'
               }
-              aria-label={`Flash ${flashRuntimeLabel} firmware`}
+              aria-label="Firmware"
+              aria-haspopup="menu"
+              aria-expanded={!!fwMenu}
             >
               <span aria-hidden="true">⚡</span>
-              <span>Flash firmware</span>
+              <span>Firmware</span>
+              <span aria-hidden="true" className="statusbar__flash-caret">
+                ▾
+              </span>
               {fwUpdate && !fwDismissed && (
                 <span className="statusbar__fw-badge" aria-hidden="true" />
               )}
@@ -807,7 +822,40 @@ export function StatusBar({
             setFlasherOpen(true)
             setFwDismissed(true)
           }}
-          flashLabel="Flash firmware"
+          onAbout={() => setAboutOpen(true)}
+          flashLabel="Flash new firmware"
+        />
+      )}
+      {fwMenu && (
+        <FirmwareMenu
+          anchor={fwMenu}
+          onClose={() => setFwMenu(null)}
+          header={
+            <>
+              {connected ? `${connLabel}${runtime && !simulated ? ` · ${runtime}` : ''}` : 'No board connected'}
+            </>
+          }
+          update={
+            fwUpdate
+              ? `${FIRMWARE_RUNTIME_LABEL[fwUpdate.runtime]} ${displayVersion(fwUpdate.runtime, fwUpdate.latest)} is available`
+              : undefined
+          }
+          runtimeLabel={flashRuntimeLabel}
+          onAbout={() => setAboutOpen(true)}
+          onFlash={() => {
+            setFlasherOpen(true)
+            setFwDismissed(true)
+          }}
+        />
+      )}
+      {aboutOpen && (
+        <AboutFirmware
+          onClose={() => setAboutOpen(false)}
+          latest={fwUpdate?.runtime === 'micropython' ? fwUpdate.latest.replace(/^v/, '') : undefined}
+          onFlash={() => {
+            setFlasherOpen(true)
+            setFwDismissed(true)
+          }}
         />
       )}
       {toast && (
