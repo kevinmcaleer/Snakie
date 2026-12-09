@@ -12,11 +12,12 @@ import { VirtualBadgeWhenVirtual } from './VirtualBadge'
 import { CONSOLE_POPOUT_EVENT } from './ShellPanel'
 import { AiBarSlot } from './AiBarSlot'
 import { ConsoleTabBadge } from './ConsoleTabBadge'
+import { TimingPanel } from './TimingPanel'
 import './CompactSheet.css'
 
 /** The pull-up sheet's tabs on small screens. `lesson` (#1416) is there only
  *  while a lesson is open. */
-export type SheetTab = 'lesson' | 'console' | 'board' | 'instruments' | 'ai'
+export type SheetTab = 'lesson' | 'console' | 'board' | 'instruments' | 'ai' | 'timing'
 
 const TABS: { id: SheetTab; label: string }[] = [
   { id: 'lesson', label: 'Lesson' },
@@ -24,7 +25,9 @@ const TABS: { id: SheetTab; label: string }[] = [
   { id: 'board', label: 'Board' },
   { id: 'instruments', label: 'Instruments' },
   // Ask AI (#1407): the chat shows in the console's place, like Console.
-  { id: 'ai', label: 'AI' }
+  { id: 'ai', label: 'AI' },
+  // Timing (#1477): there once something has been timed this session.
+  { id: 'timing', label: '⏱ Timing' }
 ]
 
 /**
@@ -49,7 +52,8 @@ export function CompactSheet({
   backTip = false,
   onBackTipDone,
   liveWarning,
-  ai = false
+  ai = false,
+  timing = false
 }: {
   tab: SheetTab
   onTab: (tab: SheetTab) => void
@@ -69,6 +73,8 @@ export function CompactSheet({
   chips?: ReactNode
   /** Whether the Ask AI tab is there (AI isn't hidden). */
   ai?: boolean
+  /** Whether the Timing tab is there (something was timed). */
+  timing?: boolean
   /** Where the open lesson is ("Step 2 of 3"), for the Back to lesson button
    *  the bar shows on every other tab. */
   lessonStep?: ReactNode
@@ -166,7 +172,8 @@ export function CompactSheet({
             (t) =>
               (t.id !== 'lesson' || lesson) &&
               (t.id !== 'instruments' || !chips) &&
-              (t.id !== 'ai' || ai)
+              (t.id !== 'ai' || ai) &&
+              (t.id !== 'timing' || timing)
           ).map((t) => (
             <button
               key={t.id}
@@ -248,7 +255,7 @@ export function CompactSheet({
           className={`csheet__pane${tab === 'lesson' ? ' csheet__pane--lesson' : ''}${tab === 'instruments' ? ' csheet__pane--instruments' : ''}`}
           role="tabpanel"
         >
-          {tab === 'lesson' ? lesson : tab === 'board' ? board : instruments}
+          {tab === 'lesson' ? lesson : tab === 'board' ? board : tab === 'timing' ? <TimingPanel /> : instruments}
         </div>
       )}
     </>

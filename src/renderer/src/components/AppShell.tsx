@@ -109,6 +109,13 @@ import {
 } from '../lib/ask-ai'
 import { errorPaletteCommands, watchErrors } from '../lib/error-card-store'
 import { followRuns, hideAiTab, showAiTab, useAiTabShown } from '../lib/ai-tab'
+import {
+  followRunsForTiming,
+  hideTimingTab,
+  showTimingTab,
+  useHasTimings,
+  useTimingTabShown
+} from '../lib/function-timing'
 import { HELP_SECTIONS } from './help-content'
 import { openWhatsNew } from '../whatsnew/useWhatsNew'
 import { showWelcome } from '../welcome/welcome-store'
@@ -558,6 +565,7 @@ export function AppShell(): JSX.Element {
   const showSheetTab = useCallback(
     (tab: SheetTab): void => {
       if (tab !== 'ai') hideAiTab()
+      if (tab !== 'timing') hideTimingTab()
       setSheetTab(tab)
       openPanel(shellRef)
     },
@@ -2100,10 +2108,13 @@ export function AppShell(): JSX.Element {
   // since a sliver of chat is no use.
   const aiAccess = useAiAccess()
   const aiTabShown = useAiTabShown()
+  const timingTabShown = useTimingTabShown()
+  const hasTimings = useHasTimings()
   // Explain this error (#1409): watch the console stream for tracebacks.
   useEffect(() => watchErrors(), [])
   // A Run always goes back to the Console tab.
   useEffect(() => followRuns(), [])
+  useEffect(() => followRunsForTiming(), [])
   const openAiTab = useCallback((): void => {
     showAiTab()
     raiseSheetIfMin()
@@ -2643,13 +2654,16 @@ export function AppShell(): JSX.Element {
                         tab={
                           aiTabShown && !aiHidden(aiAccess)
                             ? 'ai'
-                            : dockWorkspace || sheetTab === 'lesson'
+                            : timingTabShown && hasTimings
+                              ? 'timing'
+                              : dockWorkspace || sheetTab === 'lesson'
                               ? sheetTab === 'ai'
                                 ? 'console'
                                 : sheetTab
                               : 'console'
                         }
                         ai={!aiHidden(aiAccess)}
+                        timing={hasTimings}
                         lesson={lessonOpen ? <LessonView variant="sheet" /> : undefined}
                         lessonNav={lessonOpen ? <LessonSheetNav /> : undefined}
                         lessonStep={lessonOpen ? <LessonStepLabel /> : undefined}
@@ -2674,11 +2688,18 @@ export function AppShell(): JSX.Element {
                         }
                         onTab={(tab) => {
                           if (tab === 'ai') {
+                            hideTimingTab()
                             showAiTab()
                             raiseSheetIfMin()
                             return
                           }
+                          if (tab === 'timing') {
+                            showTimingTab()
+                            raiseSheetIfMin()
+                            return
+                          }
                           hideAiTab()
+                          hideTimingTab()
                           setSheetTab(tab)
                           if (tab === 'board') setFloatBoard({ mode: 'card' }, 'compact')
                           raiseSheetIfMin()
