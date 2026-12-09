@@ -76,7 +76,7 @@ export interface Lesson {
 /** What board a lesson asks for (#1400). */
 export type LessonBoard = 'virtual' | 'any'
 
-export type CourseTrack = 'beginner' | 'robotics' | 'urdf'
+export type CourseTrack = 'beginner' | 'robotics' | 'pio' | 'urdf'
 
 export interface Course {
   id: string
@@ -114,6 +114,8 @@ interface RawCourse {
   emoji?: string
   accent?: string
   track?: CourseTrack
+  /** Id of the course this one follows; it is listed straight after it. */
+  after?: string
   level?: string
   board?: string
   ai?: unknown
@@ -267,10 +269,11 @@ const idOf = (path: string): string => path.replace(/.*\/courses\/([^/]+)\/.*/, 
 
 let cache: Course[] | null = null
 
-/** All bundled courses, in track order (beginner → robotics → urdf), parsed once. */
+/** All bundled courses, in track order (beginner → robotics → pio → urdf), parsed once. */
 export function loadCourses(): Course[] {
   if (cache) return cache
   const out: Course[] = []
+  const afters: [string, string][] = []
   for (const [ymlPath, yml] of Object.entries(courseYml)) {
     const id = idOf(ymlPath)
     let raw: RawCourse
@@ -299,6 +302,7 @@ export function loadCourses(): Course[] {
       })
       .filter((l): l is Lesson => l !== null)
     if (!lessons.length) continue
+    if (typeof raw.after === 'string') afters.push([id, raw.after])
     out.push({
       id,
       title: raw.title ?? id,
@@ -312,6 +316,14 @@ export function loadCourses(): Course[] {
       lessons
     })
   }
-  const order: CourseTrack[] = ['beginner', 'robotics', 'urdf']
-  return (cache = out.sort((a, b) => order.indexOf(a.track) - order.indexOf(b.track) || a.title.localeCompare(b.title)))
+  const order: CourseTrack[] = ['beginner', 'robotics', 'pio', 'urdf']
+  out.sort((a, b) => order.indexOf(a.track) - order.indexOf(b.track) || a.title.localeCompare(b.title))
+  // A follow-on course (`after:`) goes straight after the one it follows.
+  for (const [id, before] of afters) {
+    const from = out.findIndex((c) => c.id === id)
+    if (from < 0 || !out.some((c) => c.id === before)) continue
+    const [c] = out.splice(from, 1)
+    out.splice(out.findIndex((x) => x.id === before) + 1, 0, c)
+  }
+  return (cache = out)
 }

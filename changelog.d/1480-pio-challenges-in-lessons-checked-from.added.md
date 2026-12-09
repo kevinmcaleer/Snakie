@@ -1,0 +1,1 @@
+- **PIO challenges in lessons, checked from the timing, and the PIO from zero and LED strips with PIO courses (#1480).** 

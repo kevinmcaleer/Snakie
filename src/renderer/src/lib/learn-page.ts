@@ -43,7 +43,8 @@ export const LEARN_GOALS: readonly LearnGoal[] = [
   { id: 'sensor', label: 'Read a sensor', match: /sensor|button|plot|multimeter/i },
   { id: 'move', label: 'Move motors and servos', match: /servo|motor|joint|pose/i },
   { id: 'robot', label: 'Build a robot', match: /robot/i },
-  { id: 'blocks', label: 'Use blocks', match: /block/i }
+  { id: 'blocks', label: 'Use blocks', match: /block/i },
+  { id: 'pio', label: 'Exact timing with PIO', match: /\bpio\b/i }
 ]
 
 /** The minimum of a course these helpers read. */
