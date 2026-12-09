@@ -1,0 +1,1 @@
+- **Waveshare ESP32-P4-Pico and generic ESP32-P4 board profiles, Board Finder entry, and PRE_REV3 build picked from the chip revision.** 

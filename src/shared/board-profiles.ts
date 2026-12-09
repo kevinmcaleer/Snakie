@@ -340,6 +340,48 @@ export const BOARD_PROFILES: BoardProfile[] = [
     ...ESP32_C3
   },
   {
+    id: 'esp32-p4-generic',
+    vendor: 'Espressif',
+    model: 'ESP32-P4 (generic)',
+    label: 'Espressif ESP32-P4 (generic)',
+    chipFamily: 'esp32p4',
+    method: 'esptool',
+    // Not 0x0: the P4 keeps its first two sectors and boots from 0x2000.
+    offset: '0x2000',
+    matchChip: ['ESP32-P4'],
+    micropythonBoard: 'ESP32_GENERIC_P4',
+    notes:
+      'ESP32-P4 chips before revision 3 need the PRE_REV3 build. Snakie reads the revision off the chip when it connects and fetches the right one, so you do not need to know which you have.'
+  },
+  {
+    // Waveshare ESP32-P4-Pico (SKU 32094): Pico-sized, ESP32-P4NRW32 (32 MB
+    // PSRAM in package) + 32 MB flash, no WiFi co-processor, Type-C through a
+    // CH343 USB-serial chip (VID 0x1a86 / PID 0x55d3, seen on Kev's board
+    // 2026-12-09). Specs: waveshare.com/esp32-p4-pico.htm.
+    id: 'waveshare-esp32-p4-pico',
+    vendor: 'Waveshare',
+    model: 'ESP32-P4-Pico',
+    label: 'Waveshare ESP32-P4-Pico',
+    chipFamily: 'esp32p4',
+    method: 'esptool',
+    offset: '0x2000',
+    // A CH343 bridge, not the chip's own USB: the port stays put across a
+    // flash, so Snakie can reconnect without a replug.
+    nativeUsb: false,
+    matchChip: ['ESP32-P4'],
+    micropythonBoard: 'ESP32_GENERIC_P4',
+    // The ESP32-P4NRW32 (no X) is micropython.org's own example of a chip
+    // before revision 3. The flasher still checks the chip and swaps to the
+    // plain build if this board turns out to carry a newer one.
+    preferredBuild: {
+      name: 'ESP32_GENERIC_P4-PRE_REV3',
+      why: 'This board’s ESP32-P4NRW32 is an early (v1) chip, which only runs the PRE_REV3 build. Snakie checks the chip before writing and switches build if it is newer.',
+      url: 'https://micropython.org/download/ESP32_GENERIC_P4/'
+    },
+    notes:
+      'Plug in with the Type-C port (not the 4-pin USB header). If Snakie cannot reach the bootloader, hold BOOT, tap RST, then let go of BOOT and press Flash again.'
+  },
+  {
     id: 'esp8266',
     vendor: 'Espressif',
     model: 'ESP8266',
