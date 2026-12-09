@@ -136,7 +136,16 @@ describe('action links (#1392)', () => {
 
 describe('bundled examples (#1392)', () => {
   it('ships the examples the docs and content name', () => {
-    expect(EXAMPLES.map((e) => e.id)).toEqual(['blink', 'button', 'fade', 'temperature'])
+    expect(EXAMPLES.map((e) => e.id)).toEqual([
+      'blink',
+      'button',
+      'fade',
+      'pio_blink',
+      'pio_neopixel',
+      'pio_square_wave',
+      'pio_uart_tx',
+      'temperature'
+    ])
     for (const e of EXAMPLES) {
       expect(e.name).toBe(`${e.id}.py`)
       expect(e.code).toMatch(/^# /)

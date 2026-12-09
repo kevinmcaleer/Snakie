@@ -1,0 +1,619 @@
+/*
+ * The PIO workbench (epic #1480): a tab in the console sheet, so it is dark in
+ * both skins like the console. Green is the one thing to press (Step, or the
+ * action that ends a wait); no amber (waiting isn't a warning); the bits that
+ * are 1 and the pin that is high are the calm green ink.
+ */
+
+:root {
+  --pio-bg: #171a14;
+  --pio-bg2: #1d2119;
+  --pio-line: #343a2f;
+  --pio-control: #4a5043;
+  --pio-ink: #e4e7df;
+  --pio-dim: #8f9586;
+  --pio-go: #3fb97a;
+  --pio-on-go: #0f2a1b;
+  --pio-wave: #8fe6b6;
+  --pio-bus: #5b6255;
+  --pio-off: #5b6255;
+  --pio-sel: #2c3526;
+  --pio-ring: #5d6a52;
+  --pio-wait: #7aa7d9;
+  --pio-bit: rgba(255, 255, 255, 0.04);
+  --pio-bit-on: rgba(63, 185, 122, 0.22);
+  --pio-glow: rgba(63, 185, 122, 0.22);
+  --pio-future: rgba(255, 255, 255, 0.025);
+  --pio-grid: rgba(255, 255, 255, 0.06);
+  --pio-pc-line: rgba(63, 185, 122, 0.14);
+  --pio-pc-chip: #2f9e66;
+  --pio-pc-ink: #ffffff;
+  --pio-bp: #d96c5b;
+  --pio-ghost: #8a8f80;
+}
+
+.pio {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--pio-bg);
+  color: var(--pio-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  container-type: inline-size;
+}
+.pio *,
+.pio *::before {
+  box-sizing: border-box;
+}
+.pio code,
+.pio kbd {
+  font-family: var(--font-mono);
+}
+
+/* ── Bar ─────────────────────────────────────────────────────────────────── */
+.pio-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pio-line);
+  flex: none;
+  min-width: 0;
+}
+.pio-prog {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--pio-line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+.pio-prog small {
+  color: var(--pio-dim);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+}
+.pio-prog__select,
+.pio-speed {
+  background: var(--pio-bg);
+  color: var(--pio-ink);
+  border: 1px solid var(--pio-control);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  padding: 4px 4px;
+  color-scheme: dark;
+}
+.pio-prog .pio-prog__select {
+  border: 0;
+  padding: 0;
+}
+.pio-speed {
+  font-family: var(--font-ui);
+}
+.pio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--pio-control);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pio-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 4px 12px;
+  min-height: 28px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pio-btn:hover {
+  border-color: var(--pio-dim);
+}
+.pio-btn:focus-visible,
+.pio-x:focus-visible,
+.pio-pin:focus-visible,
+.pio-say__code:focus-visible,
+.pio-link:focus-visible {
+  outline: 2px solid var(--pio-wave);
+  outline-offset: 2px;
+}
+.pio-btn--go {
+  background: var(--pio-go);
+  border-color: var(--pio-go);
+  color: var(--pio-on-go);
+}
+.pio-btn--go:hover {
+  border-color: var(--pio-wave);
+}
+.pio-btn--quiet {
+  border-color: transparent;
+  color: var(--pio-dim);
+}
+.pio-btn--sm {
+  min-height: 24px;
+  padding: 0 8px;
+}
+.pio-btn kbd {
+  font-size: var(--fs-xs);
+  opacity: 0.7;
+  margin-left: 4px;
+}
+.pio-sp {
+  flex: 1;
+}
+.pio-clock {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--pio-dim);
+  white-space: nowrap;
+}
+.pio-clock b {
+  color: var(--pio-ink);
+  font-weight: 600;
+}
+.pio-x {
+  border: 0;
+  background: transparent;
+  color: var(--pio-dim);
+  font-size: var(--fs-md);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pio-x:hover {
+  color: var(--pio-ink);
+  background: var(--pio-bit);
+}
+
+/* ── The sentence ────────────────────────────────────────────────────────── */
+.pio-say {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pio-line);
+  background: var(--pio-bg2);
+  flex: none;
+}
+.pio-say--stall {
+  box-shadow: inset 3px 0 0 var(--pio-wait);
+  align-items: center;
+}
+.pio-say__code {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--pio-wave);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pio-say__t {
+  flex: 1;
+  min-width: 0;
+}
+.pio-assume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pio-line);
+  color: var(--pio-dim);
+  font-size: var(--fs-sm);
+}
+.pio-assume span {
+  flex: 1 1 280px;
+}
+.pio-assume label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pio-ink);
+}
+.pio-assume input,
+.pio-put input {
+  background: var(--pio-bg);
+  color: var(--pio-ink);
+  border: 1px solid var(--pio-control);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  padding: 4px 8px;
+  width: 112px;
+  color-scheme: dark;
+}
+.pio-assume label:last-child input {
+  width: 56px;
+}
+
+/* ── Body: the state picture and the timing diagram ──────────────────────── */
+.pio-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.pio-sm {
+  flex: 0 0 auto;
+  max-width: 50%;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: 12px 16px;
+  align-content: start;
+  border-right: 1px solid var(--pio-line);
+  overflow: auto;
+}
+.pio-sec h4,
+.pio-wave h4 {
+  margin: 0 0 4px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--pio-dim);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pio-sec h4 span,
+.pio-wave h4 span {
+  margin-left: auto;
+  font-weight: 500;
+}
+.pio-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pio-flow + .pio-flow {
+  margin-top: 4px;
+}
+.pio-arrow {
+  color: var(--pio-dim);
+}
+.pio-name {
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.pio-fifo {
+  display: inline-flex;
+  gap: 4px;
+}
+.pio-fifo i {
+  width: 48px;
+  height: 24px;
+  border: 1px dashed var(--pio-line);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-style: normal;
+  line-height: 22px;
+  text-align: center;
+  color: var(--pio-dim);
+  overflow: hidden;
+}
+.pio-fifo i.pio-fifo__f {
+  border: 1px solid var(--pio-ring);
+  background: var(--pio-sel);
+  color: var(--pio-ink);
+}
+.pio-put {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pio-box,
+.pio-sec > .pio-reg {
+  border: 1px solid var(--pio-line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: var(--pio-bg2);
+}
+.pio-box {
+  display: grid;
+  gap: 4px;
+}
+.pio-reg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+.pio-reg b {
+  font-weight: 600;
+}
+.pio-reg__n {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  width: 16px;
+}
+.pio-bits {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+.pio-bit {
+  box-sizing: content-box;
+  width: 12px;
+  height: 16px;
+  border-right: 1px solid transparent;
+  background-clip: padding-box;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  background: var(--pio-bit);
+  color: var(--pio-dim);
+}
+.pio-bit--1 {
+  background: var(--pio-bit-on);
+  color: var(--pio-wave);
+}
+.pio-bit--gap {
+  width: 4px;
+  background: none;
+}
+.pio-pins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pio-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--pio-line);
+  border-radius: 999px;
+  padding: 0 8px 0 4px;
+  min-height: 24px;
+  background: transparent;
+  color: var(--pio-ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pio-pin--in {
+  border-style: dashed;
+}
+.pio-pin i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--pio-off);
+}
+.pio-pin--on i {
+  background: var(--pio-go);
+  box-shadow: 0 0 0 3px var(--pio-glow);
+}
+.pio-pin small {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--pio-dim);
+}
+.pio-dim {
+  color: var(--pio-dim);
+  font-size: var(--fs-sm);
+}
+
+.pio-wave {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pio-wave__foot {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.pio-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--pio-wave);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pio-t {
+  flex: 1;
+  min-height: 96px;
+  position: relative;
+  cursor: crosshair;
+  touch-action: none;
+}
+.pio-t svg {
+  position: absolute;
+  inset: 0;
+}
+.pio-t__grid {
+  stroke: var(--pio-grid);
+}
+.pio-t__label {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  fill: var(--pio-dim);
+}
+.pio-t__wave {
+  fill: none;
+  stroke: var(--pio-wave);
+  stroke-width: 1.8;
+}
+.pio-t__bus {
+  fill: none;
+  stroke: var(--pio-bus);
+}
+.pio-t__busv {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  fill: var(--pio-ink);
+  text-anchor: middle;
+}
+.pio-t__axis {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  fill: var(--pio-dim);
+  text-anchor: middle;
+}
+.pio-t__axis--end {
+  text-anchor: end;
+}
+.pio-t__future {
+  fill: var(--pio-future);
+}
+.pio-t__hint {
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  fill: var(--pio-dim);
+  text-anchor: middle;
+}
+.pio-t__now {
+  stroke: var(--pio-go);
+  stroke-width: 2;
+}
+.pio-t__then {
+  stroke: var(--pio-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+.pio-t__cursor {
+  stroke: var(--pio-wait);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.pio-t__mbox {
+  fill: var(--pio-bg2);
+  stroke: var(--pio-wait);
+}
+.pio-t__mtext {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  fill: var(--pio-ink);
+  text-anchor: middle;
+}
+
+/* ── Nothing to show yet ─────────────────────────────────────────────────── */
+.pio-empty {
+  padding: 16px;
+  max-width: 640px;
+}
+.pio-empty h3 {
+  margin: 0 0 4px;
+  font-size: var(--fs-lg);
+}
+.pio-empty p {
+  margin: 0 0 12px;
+  color: var(--pio-dim);
+}
+.pio-empty__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ── Narrow: phone sheet, or a narrow window. One column, scrolls. ──────── */
+.pio--compact .pio-body {
+  flex-direction: column;
+  overflow-y: auto;
+}
+.pio--compact .pio-sm {
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+  border-right: 0;
+  border-bottom: 1px solid var(--pio-line);
+  overflow: visible;
+}
+.pio--compact .pio-wave {
+  flex: none;
+  min-height: 160px;
+}
+@container (max-width: 720px) {
+  .pio-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .pio-sm {
+    max-width: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--pio-line);
+    overflow: visible;
+  }
+  .pio-wave {
+    flex: none;
+    min-height: 160px;
+  }
+  .pio-clock {
+    display: none;
+  }
+}
+
+/* ── In the editor (pio-editor.ts) ───────────────────────────────────────── */
+.monaco-editor .pio-pc-line {
+  background: var(--pio-pc-line);
+  box-shadow: inset 3px 0 0 var(--pio-go);
+}
+.monaco-editor .pio-pc-num {
+  color: var(--pio-pc-ink) !important;
+  background: var(--pio-pc-chip);
+  border-radius: 4px;
+  font-weight: 700;
+}
+.monaco-editor .pio-bp-glyph {
+  background: var(--pio-bp);
+  border-radius: 50%;
+  width: 8px !important;
+  height: 8px !important;
+  margin-top: 8px;
+  margin-left: 4px;
+}
+.monaco-editor .pio-ghost {
+  font-style: italic;
+  color: var(--pio-ghost) !important;
+  opacity: 0.9;
+}
+.pio-lens {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border-control);
+  background: var(--panel);
+  color: var(--greentext);
+  border-radius: 999px;
+  padding: 0 12px;
+  height: 22px;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  margin-left: 16px;
+}
+.pio-lens small {
+  color: var(--txt2);
+  font-weight: 500;
+}
+.pio-lens:hover {
+  border-color: var(--greentext);
+}

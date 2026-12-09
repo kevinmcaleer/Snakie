@@ -109,6 +109,10 @@ import {
 } from '../lib/ask-ai'
 import { errorPaletteCommands, watchErrors } from '../lib/error-card-store'
 import { followRuns, hideAiTab, showAiTab, useAiTabShown } from '../lib/ai-tab'
+import { OPEN_PIO_EVENT, hidePioTab, openPioWorkbench, showPioTab, usePioTab } from '../lib/pio-tab'
+import { installPioEditor } from './pio-editor'
+import { registerPaletteSource } from '../lib/command-palette'
+import { dispatchAction } from '../lib/action-link'
 import { HELP_SECTIONS } from './help-content'
 import { openWhatsNew } from '../whatsnew/useWhatsNew'
 import { showWelcome } from '../welcome/welcome-store'
@@ -2100,6 +2104,10 @@ export function AppShell(): JSX.Element {
   // since a sliver of chat is no use.
   const aiAccess = useAiAccess()
   const aiTabShown = useAiTabShown()
+  // The PIO workbench (#1480): the editor's "Step through it" chips and marks,
+  // and opening the sheet (to the top on a phone) when it's asked for.
+  const pioTab = usePioTab()
+  useEffect(() => installPioEditor(), [])
   // Explain this error (#1409): watch the console stream for tracebacks.
   useEffect(() => watchErrors(), [])
   // A Run always goes back to the Console tab.
@@ -2135,6 +2143,51 @@ export function AppShell(): JSX.Element {
       window.removeEventListener('keydown', onKey, true)
     }
   }, [openAiTab])
+  useEffect(() => {
+    const open = (): void => {
+      raiseSheetIfMin()
+      if (phoneRef.current) {
+        requestAnimationFrame(() => {
+          const snaps = sheetSnaps(columnHeight(), sheetBarPx())
+          setSheetSize(snaps[snaps.length - 1], true)
+        })
+      }
+    }
+    window.addEventListener(OPEN_PIO_EVENT, open)
+    return () => window.removeEventListener(OPEN_PIO_EVENT, open)
+  }, [raiseSheetIfMin, setSheetSize])
+  useEffect(
+    () =>
+      registerPaletteSource(() => [
+        {
+          id: 'pio.workbench',
+          title: 'PIO workbench: step through a PIO program',
+          category: 'Code',
+          keywords: ['pio', 'rp2', 'asm_pio', 'state machine', 'simulate', 'step', 'timing', 'pico'],
+          hint: 'Step an @rp2.asm_pio program one clock cycle at a time, no board needed',
+          run: () => openPioWorkbench(null)
+        },
+        ...(
+          [
+            ['pio_uart_tx', 'serial (UART) transmit'],
+            ['pio_neopixel', 'NeoPixels (WS2812)'],
+            ['pio_square_wave', 'square wave'],
+            ['pio_blink', 'blink']
+          ] as const
+        ).map(([id, label]) => ({
+          id: `pio.example.${id}`,
+          title: `PIO example: ${label}`,
+          category: 'Code',
+          keywords: ['pio', 'example', 'rp2'],
+          hint: 'Opens the example and steps through it in the PIO workbench',
+          run: () => {
+            dispatchAction({ kind: 'open-example', example: id })
+            setTimeout(() => openPioWorkbench(null), 50)
+          }
+        }))
+      ]),
+    []
+  )
   // AI hidden while its tab is open (a course with AI off, or the student
   // role): back to the console, so nothing AI stays on screen. Switched off in
   // Settings, the tab stays and offers to switch it on again.
@@ -2641,7 +2694,9 @@ export function AppShell(): JSX.Element {
                     {compact && (
                       <CompactSheet
                         tab={
-                          aiTabShown && !aiHidden(aiAccess)
+                          pioTab.open && pioTab.shown
+                            ? 'pio'
+                            : aiTabShown && !aiHidden(aiAccess)
                             ? 'ai'
                             : dockWorkspace || sheetTab === 'lesson'
                               ? sheetTab === 'ai'
@@ -2650,6 +2705,7 @@ export function AppShell(): JSX.Element {
                               : 'console'
                         }
                         ai={!aiHidden(aiAccess)}
+                        pio={pioTab.open}
                         lesson={lessonOpen ? <LessonView variant="sheet" /> : undefined}
                         lessonNav={lessonOpen ? <LessonSheetNav /> : undefined}
                         lessonStep={lessonOpen ? <LessonStepLabel /> : undefined}
@@ -2673,6 +2729,12 @@ export function AppShell(): JSX.Element {
                           ) : undefined
                         }
                         onTab={(tab) => {
+                          if (tab === 'pio') {
+                            showPioTab()
+                            raiseSheetIfMin()
+                            return
+                          }
+                          hidePioTab()
                           if (tab === 'ai') {
                             showAiTab()
                             raiseSheetIfMin()
