@@ -21,7 +21,7 @@ properties:
   Buzzer: piezo on GP22 (mute switch on board)
   Battery monitor: GP29 (ADC3, 1:2 divider)
   USB: micro-B
-version: 0.1.2
+version: 0.1.3
 mcu: RP2040
 pcbColor: "#6b2d8f"
 aspect: 1.375
@@ -342,14 +342,17 @@ connectors:
           - adc
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 1
           adc: 2
+          uart: 0
       - name: GP7
         type: io
         gpio: 7
@@ -382,13 +385,16 @@ connectors:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 1
+          uart: 0
       - name: V+
         type: pwr
       - name: GND
@@ -406,13 +412,16 @@ connectors:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 1
+          uart: 0
       - name: V+
         type: pwr
       - name: GND
@@ -513,13 +522,16 @@ connectors:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 1
+          uart: 1
       - name: GP8
         type: io
         gpio: 8
@@ -528,13 +540,16 @@ connectors:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 1
+          uart: 1
   - kind: terminal
     label: VIN
     x: 0.2469975280761719

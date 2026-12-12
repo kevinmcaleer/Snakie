@@ -11,7 +11,7 @@ package: THT
 pinSpacing: 2.54
 voltage: 1.8–5.5V
 partNumber: SC1634
-version: 1.1.0
+version: 1.1.1
 mcu: RP2350
 pcbColor: "#0f5a2e"
 aspect: 0.3943
@@ -30,13 +30,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 0
+          uart: 0
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -50,13 +53,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 0
+          uart: 0
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -77,13 +83,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: SCK
           pwm: A
+          uart: TX
         buses:
           i2c: 1
           spi: 0
+          uart: 0
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -97,13 +106,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: TX
           pwm: B
+          uart: RX
         buses:
           i2c: 1
           spi: 0
+          uart: 0
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -117,13 +129,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 0
+          uart: 1
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -137,13 +152,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 0
+          uart: 1
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -164,13 +182,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: SCK
           pwm: A
+          uart: TX
         buses:
           i2c: 1
           spi: 0
+          uart: 1
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -184,13 +205,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: TX
           pwm: B
+          uart: RX
         buses:
           i2c: 1
           spi: 0
+          uart: 1
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -204,13 +228,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 1
+          uart: 1
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -224,13 +251,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 1
+          uart: 1
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -251,13 +281,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: SCK
           pwm: A
+          uart: TX
         buses:
           i2c: 1
           spi: 1
+          uart: 1
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -271,13 +304,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: TX
           pwm: B
+          uart: RX
         buses:
           i2c: 1
           spi: 1
+          uart: 1
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -291,13 +327,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 1
+          uart: 0
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -311,13 +350,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 1
+          uart: 0
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -338,13 +380,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: SCK
           pwm: A
+          uart: TX
         buses:
           i2c: 1
           spi: 1
+          uart: 0
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -358,13 +403,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: TX
           pwm: B
+          uart: RX
         buses:
           i2c: 1
           spi: 1
+          uart: 0
         shape: castellated
         rotation: 180
         x: 0.09969704764229911
@@ -423,14 +471,17 @@ headers:
           - adc
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 1
           adc: 2
+          uart: 0
         shape: castellated
         rotation: 0
         x: 0.9030545479910713
@@ -452,14 +503,17 @@ headers:
           - adc
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: TX
           pwm: B
+          uart: RX
         buses:
           i2c: 1
           spi: 1
           adc: 1
+          uart: 1
         shape: castellated
         rotation: 0
         x: 0.9030545479910713
@@ -474,14 +528,17 @@ headers:
           - adc
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: SCK
           pwm: A
+          uart: TX
         buses:
           i2c: 1
           spi: 1
           adc: 0
+          uart: 1
         shape: castellated
         rotation: 0
         x: 0.9030545479910713
@@ -502,13 +559,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: SCK
           pwm: A
+          uart: TX
         buses:
           i2c: 1
           spi: 0
+          uart: 1
         shape: castellated
         rotation: 0
         x: 0.9030545479910713
@@ -529,13 +589,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 0
+          uart: 1
         shape: castellated
         rotation: 0
         x: 0.9030545479910713
@@ -549,13 +612,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 0
+          uart: 1
         shape: castellated
         rotation: 0
         x: 0.9030545479910713
@@ -569,13 +635,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: TX
           pwm: B
+          uart: RX
         buses:
           i2c: 1
           spi: 0
+          uart: 0
         shape: castellated
         rotation: 0
         x: 0.9030545479910713
@@ -589,13 +658,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: SCK
           pwm: A
+          uart: TX
         buses:
           i2c: 1
           spi: 0
+          uart: 0
         shape: castellated
         rotation: 0
         x: 0.9030545479910713
@@ -616,13 +688,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 0
+          uart: 0
         shape: castellated
         rotation: 0
         x: 0.9030545479910713
@@ -636,13 +711,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 0
+          uart: 0
         shape: castellated
         rotation: 0
         x: 0.9030545479910713

@@ -86,6 +86,48 @@ describe('validateBusPins — guards', () => {
     expect(validateBusPins('i2c = I2C(0, sda=Pin(0), scl=Pin(1))', plain)).toEqual([])
   })
 
+  it('says nothing about a bus the board never mentions (the Pico UART report)', () => {
+    // I2C on every pin, UART on none: the part's author left UART out, which
+    // is not the same as the board having no UART.
+    const noUart: BoardPinInfo[] = [
+      { gpio: 0, label: 'GP0', capabilities: ['i2c'], signals: { i2c: 'SDA' }, buses: { i2c: 0 } },
+      { gpio: 1, label: 'GP1', capabilities: ['i2c'], signals: { i2c: 'SCL' }, buses: { i2c: 0 } },
+      { gpio: 25, label: 'GP25', capabilities: ['digital'] }
+    ]
+    expect(validateBusPins('uart = UART(0, baudrate=1000000, tx=Pin(0), rx=Pin(1))', noUart)).toEqual([])
+    // A bus it does describe is still checked.
+    expect(validateBusPins('i2c = I2C(0, sda=Pin(25), scl=Pin(1))', noUart)).toHaveLength(1)
+  })
+
+  it('trusts the chip over an incomplete board part', () => {
+    const pins = boardPinsFromPart({
+      mcu: 'RP2040',
+      headers: [{ pins: [
+        { gpio: 0, name: 'GP0', capabilities: ['digital', 'i2c'], signals: { i2c: 'SDA' }, buses: { i2c: 0 } },
+        { gpio: 1, name: 'GP1', capabilities: ['digital', 'i2c'], signals: { i2c: 'SCL' }, buses: { i2c: 0 } },
+        { gpio: 4, name: 'GP4', capabilities: ['digital'] },
+        { gpio: 5, name: 'GP5', capabilities: ['digital'] }
+      ] }]
+    })
+    expect(validateBusPins('u = UART(0, tx=Pin(0), rx=Pin(1))', pins)).toEqual([])
+    expect(validateBusPins('u = UART(1, tx=Pin(4), rx=Pin(5))', pins)).toEqual([])
+    expect(validateBusPins('u = UART(0, tx=Pin(4), rx=Pin(5))', pins)[0].message).toMatch(/these pins are UART1/)
+    // The dropdowns' capabilities are the part's own, untouched.
+    expect(pins.map((p) => p.capabilities)).toEqual([['digital', 'i2c'], ['digital', 'i2c'], ['digital'], ['digital']])
+  })
+
+  it('checks nothing on a chip that routes buses to any pin', () => {
+    const pins = boardPinsFromPart({
+      mcu: 'ESP32',
+      headers: [{ pins: [
+        { gpio: 16, name: 'RX2', capabilities: ['digital', 'uart'], signals: { uart: 'RX' }, buses: { uart: 2 } },
+        { gpio: 17, name: 'TX2', capabilities: ['digital', 'uart'], signals: { uart: 'TX' }, buses: { uart: 2 } },
+        { gpio: 21, name: 'D21', capabilities: ['digital'] }
+      ] }]
+    })
+    expect(validateBusPins('u = UART(1, tx=Pin(21), rx=Pin(17))', pins)).toEqual([])
+  })
+
   it('ignores pins not on the board (custom/unknown) rather than false-flagging', () => {
     expect(validateBusPins('i2c = I2C(0, sda=Pin(40), scl=Pin(41))', PICO)).toEqual([])
   })
