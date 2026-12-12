@@ -5,6 +5,7 @@ import {
   categorize,
   compatibility,
   libraryForImport,
+  libraryReplacing,
   needsOf,
   searchLibraries
 } from '../src/shared/libraries/catalogue'
@@ -125,6 +126,30 @@ describe('libraryForImport', () => {
     expect(libraryForImport(cat, 'ssd1306')?.id).toBe('ssd1306')
     expect(libraryForImport(cat, 'umqtt')?.id).toBe('umqtt.simple')
     expect(libraryForImport(cat, 'robotkit')).toBeNull()
+  })
+})
+
+describe('libraryReplacing', () => {
+  // The STS3215's board driver stands in for Feetech's computer-only SDK.
+  const cat = buildCatalogue({
+    parts: [
+      {
+        libraryId: 'snakie-standard',
+        id: 'sts3215-bus-servo',
+        name: 'Feetech STS3215 Bus Servo',
+        library: { module: 'sts_servo', replaces: ['scservo_sdk', 'STservo_sdk'] },
+        drivers: [{ source: 'sts_servo.py', target: 'lib/sts_servo.py', label: 'Bus servo driver' }]
+      }
+    ]
+  })
+  it('points a computer-only import at its board library', () => {
+    expect(libraryForImport(cat, 'scservo_sdk')).toBeNull()
+    expect(libraryReplacing(cat, 'scservo_sdk')?.id).toBe('sts_servo')
+    expect(libraryReplacing(cat, 'STservo_sdk.sts')?.id).toBe('sts_servo')
+    expect(libraryReplacing(cat, 'serial')).toBeNull()
+  })
+  it('finds the stand-in when you search for the computer name', () => {
+    expect(searchLibraries(cat, 'scservo_sdk')[0]?.id).toBe('sts_servo')
   })
 })
 

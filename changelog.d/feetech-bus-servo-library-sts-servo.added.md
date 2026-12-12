@@ -1,0 +1,1 @@
+- **Feetech bus servo library for the STS3215 part.** New `sts_servo` MicroPython driver ships with the part (ping, scan, read/write position, set ID, sync move). Parts can list computer-only imports under `library.replaces`; the import error card offers the board library instead (`scservo_sdk` -> `sts_servo`).

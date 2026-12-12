@@ -21,7 +21,7 @@ properties:
   interface: half-duplex TTL serial bus, 1 Mbps default
   connector: 2× 5264-3P (daisy chain)
   pinout: 'D V G, left to right with the horn up: data, VCC (middle), GND'
-version: 0.1.0
+version: 0.2.0
 pcbColor: '#26282b'
 aspect: 0.546
 dimensions:
@@ -97,8 +97,17 @@ imageLayer:
 mass_g: 55
 help: help.md
 library:
-  module: scservo_sdk
+  module: sts_servo
   docs: https://www.waveshare.com/wiki/ST3215_Servo
+  # Feetech's and Waveshare's SDKs run on a computer. On a board, sts_servo
+  # does the same job, so these imports point here instead of a dead end.
+  replaces:
+  - scservo_sdk
+  - STservo_sdk
+drivers:
+- source: sts_servo.py
+  target: lib/sts_servo.py
+  label: Bus servo driver
 electrical:
   model: consumer
   operatingV:

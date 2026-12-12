@@ -96,6 +96,9 @@ export interface Library {
   install: LibraryInstall
   /** Shown on the Popular shelf. */
   popular?: boolean
+  /** Computer-only import names this library stands in for on a board,
+   *  lowercased ("scservo_sdk" for sts_servo). */
+  replaces?: string[]
   /** One of Snakie's hand-picked libraries. */
   pick?: boolean
   docs?: string
@@ -234,7 +237,7 @@ export interface CataloguePartInput {
   id: string
   name: string
   imageData?: string
-  library?: { module?: string; url?: string; docs?: string }
+  library?: { module?: string; url?: string; docs?: string; replaces?: string[] }
   drivers?: { source: string; target: string; label?: string }[]
   description?: string
   version?: string
@@ -285,6 +288,10 @@ export function buildCatalogue(input: BuildCatalogueInput = {}): Library[] {
     }
     if (lib.popular) have.popular = true
     if (lib.pick) have.pick = true
+    for (const r of lib.replaces ?? []) {
+      have.replaces ??= []
+      if (!have.replaces.includes(r)) have.replaces.push(r)
+    }
   }
 
   // micropython-lib first: the broadest, plainest records.
@@ -368,6 +375,9 @@ export function buildCatalogue(input: BuildCatalogueInput = {}): Library[] {
       image: part.imageData
     }
     const id = mod.toLowerCase()
+    const replaces = (part.library?.replaces ?? [])
+      .map((r) => String(r).trim().toLowerCase())
+      .filter(Boolean)
     if (!route) {
       // A part that names a module with no route of its own still labels the
       // record the index or an instrument made.
@@ -385,7 +395,8 @@ export function buildCatalogue(input: BuildCatalogueInput = {}): Library[] {
       needs: needsOf(mod),
       parts: [label],
       install: route,
-      docs: part.library?.docs
+      docs: part.library?.docs,
+      ...(replaces.length ? { replaces } : {})
     })
   }
 
@@ -412,6 +423,21 @@ export function libraryForImport(
   return byRoot.find((l) => l.popular) ?? byRoot.find((l) => /\.simple$/.test(l.id)) ?? byRoot[0]
 }
 
+/**
+ * The board library that stands in for a computer-only import (`scservo_sdk`
+ * -> `sts_servo`), or null. Only asked once {@link libraryForImport} found
+ * nothing, so a real library of that name always wins.
+ */
+export function libraryReplacing(
+  catalogue: readonly Library[],
+  importName: string
+): Library | null {
+  const want = importName.trim().toLowerCase()
+  if (!want) return null
+  const root = want.split('.')[0]
+  return catalogue.find((l) => l.replaces?.some((r) => r === want || r === root)) ?? null
+}
+
 /** Search names, titles, descriptions, part names and instruments. Best matches first. */
 export function searchLibraries(catalogue: readonly Library[], query: string): Library[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -425,7 +451,8 @@ export function searchLibraries(catalogue: readonly Library[], query: string): L
       lib.description,
       lib.instrument ?? '',
       CATEGORY_LABELS[lib.category],
-      ...lib.parts.map((p) => p.name)
+      ...lib.parts.map((p) => p.name),
+      ...(lib.replaces ?? [])
     ]
       .join(' ')
       .toLowerCase()
