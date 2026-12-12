@@ -134,7 +134,10 @@ function LibraryFix({ module, green }: { module?: string; green: boolean }): JSX
   const libs = useLibraries()
   const [runAfter, setRunAfter] = useState<string | null>(null)
   const lib = module && libs ? libs.findForImport(module) : null
+  // A computer-only library with a board stand-in (scservo_sdk -> sts_servo).
+  const standIn = module && libs && !lib ? libs.findReplacement(module) : null
   const st = lib && libs ? libs.installs[lib.id] : undefined
+  const standInSt = standIn && libs ? libs.installs[standIn.id] : undefined
 
   // Run again once the install lands.
   useEffect(() => {
@@ -156,6 +159,45 @@ function LibraryFix({ module, green }: { module?: string; green: boolean }): JSX
       >
         Libraries
       </button>
+    )
+  }
+  if (!lib && standIn) {
+    const onBoard = libs.isOnBoard(standIn)
+    const forPart = standIn.parts[0] ? ` for the ${standIn.parts[0].name}` : ''
+    return (
+      <>
+        <span className="err-card__note">
+          <code>{module}</code> runs on a computer, not on a board. On the board, use Snakie&rsquo;s{' '}
+          <code>{standIn.name}</code> library{forPart} instead: change the import to{' '}
+          <code>from {standIn.name} import &hellip;</code>.
+          {onBoard ? ` It's already on the board.` : ''}
+        </span>
+        {standInSt?.status === 'installing' ? (
+          <span className="err-card__progress" role="status">
+            {progressText(standInSt.total, standInSt.done)}
+          </span>
+        ) : (
+          !onBoard && (
+            <button
+              type="button"
+              className={`err-card__btn${green ? ' err-card__btn--go' : ''}`}
+              onClick={() => libs.install(standIn)}
+            >
+              {standInSt?.status === 'error' ? 'Try the install again' : `Install ${standIn.name}`}
+            </button>
+          )
+        )}
+        <button
+          type="button"
+          className="err-card__btn"
+          onClick={() => libs.openCatalog({ focus: standIn.id })}
+        >
+          See {standIn.name} in Libraries
+        </button>
+        {standInSt?.status === 'error' && standInSt.message && (
+          <span className="err-card__note">{standInSt.message}</span>
+        )}
+      </>
     )
   }
   if (!lib) {

@@ -28,9 +28,47 @@ supply's minus on a working chain.
 Don't connect D straight to a microcontroller TX/RX pair. The bus is
 half-duplex, so it needs an adapter such as the Waveshare Bus Servo Adapter.
 
-## Python
+## MicroPython (on a Pico or other board)
 
-From a Raspberry Pi or PC, with the adapter on USB:
+Snakie puts the `sts_servo` library on the board for you (Libraries chip, or
+**Install** on the import error). Wire the board to a Waveshare Bus Servo
+Adapter (A) with its jumper on **A**: board TX to adapter RX, RX to TX, GND to
+GND.
+
+```python
+from machine import UART, Pin
+from sts_servo import ServoBus, STS3215
+
+bus = ServoBus(UART(0, tx=Pin(0), rx=Pin(1)))   # 1 Mbps, the servo default
+print(bus.scan())             # IDs that answer, e.g. [1]
+
+servo = STS3215(bus, 1)
+servo.move_to(2048)           # centre; 0-4095 is one turn
+print(servo.position())
+```
+
+### Set a servo's ID
+
+Every servo ships as ID 1, so connect **one servo at a time** and give each
+its own ID before chaining them:
+
+```python
+print(bus.find_one())         # the ID of the one servo on the bus
+bus.set_id(1, 7)              # ID 1 becomes ID 7, saved in the servo
+```
+
+`set_id` refuses an ID another servo already answers on, and the servo keeps
+its new ID after power off.
+
+Also there: `servo.ping()`, `angle()`, `move_to_angle()`, `speed()`,
+`load()`, `voltage()`, `temperature()`, `torque(False)` to go limp, and
+`bus.sync_move({1: 1000, 2: 3000})` to move several servos together.
+
+## Python on a computer
+
+With the adapter's jumper on **B** and USB-C to a Raspberry Pi or PC, use
+Feetech's `scservo_sdk` (`pip install feetech-servo-sdk`). It doesn't run on
+a board: use `sts_servo` there.
 
 ```python
 from scservo_sdk import PortHandler, sms_sts
@@ -41,9 +79,6 @@ servo = sms_sts(port)
 servo.WritePosEx(1, 2048, 1500, 50)   # id 1 to centre, speed, accel
 print(servo.ReadPos(1))
 ```
-
-Every servo ships as ID 1. Set unique IDs one servo at a time before chaining
-them.
 
 ## Links
 
