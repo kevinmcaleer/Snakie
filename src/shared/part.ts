@@ -1497,6 +1497,13 @@ export interface PartLibraryLink {
   url?: string
   /** URL of the library's docs / README. */
   docs?: string
+  /**
+   * Computer-only import names this library stands in for on a board (e.g. the
+   * STS3215's `sts_servo` replaces Feetech's desktop `scservo_sdk`). An
+   * `import scservo_sdk` on the board then points at this library instead of a
+   * dead end.
+   */
+  replaces?: string[]
 }
 
 /**

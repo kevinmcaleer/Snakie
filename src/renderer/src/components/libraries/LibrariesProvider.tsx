@@ -17,6 +17,7 @@ import {
   boardCaps,
   buildCatalogue,
   libraryForImport,
+  libraryReplacing,
   type BoardCaps,
   type CataloguePartInput,
   type Library
@@ -134,6 +135,8 @@ export interface LibrariesApi extends LibrariesState {
   /** Whether a library is on the board (in /lib, or built in). */
   isOnBoard: (lib: Library) => boolean
   findForImport: (importName: string) => Library | null
+  /** The board library standing in for a computer-only import (scservo_sdk -> sts_servo). */
+  findReplacement: (importName: string) => Library | null
   dismissJustInstalled: () => void
   setOptions: (o: Partial<LibraryOptions>) => void
   connectBoard: () => void
@@ -470,6 +473,10 @@ export function LibrariesProvider({
     (name: string): Library | null => libraryForImport(catalogue, name),
     [catalogue]
   )
+  const findReplacement = useCallback(
+    (name: string): Library | null => libraryReplacing(catalogue, name),
+    [catalogue]
+  )
 
   // The editor's missing-import squiggles (#1457): only once the board has
   // said what it has, and only for libraries the catalogue knows.
@@ -555,6 +562,7 @@ export function LibrariesProvider({
     updateFor,
     isOnBoard,
     findForImport,
+    findReplacement,
     dismissJustInstalled: () => setJustInstalled(null),
     setOptions: (o) => setOptionsState((prev) => ({ ...prev, ...o })),
     connectBoard: () => void requestBoard('notfound'),

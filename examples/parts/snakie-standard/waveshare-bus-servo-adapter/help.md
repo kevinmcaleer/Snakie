@@ -23,6 +23,19 @@ servos' half-duplex bus and passes servo power through.
 Servo V comes straight from the supply, so the supply voltage must suit the
 servos.
 
+## Code
+
+On a Pico or other MicroPython board (jumper **A**), use Snakie's `sts_servo`
+library. It comes with the STS3215 part:
+
+```python
+from machine import UART, Pin
+from sts_servo import ServoBus
+
+bus = ServoBus(UART(0, tx=Pin(0), rx=Pin(1)))
+print(bus.scan())     # the servo IDs on the bus
+```
+
 ## Links
 
 - [Waveshare wiki](https://www.waveshare.com/wiki/Bus_Servo_Adapter_(A))
