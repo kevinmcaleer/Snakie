@@ -5,7 +5,8 @@ family: Microcontroller
 package: THT
 pinSpacing: 2.54
 voltage: 3.3V
-version: 0.1.13
+mcu: RP2040
+version: 0.1.14
 pcbColor: "#0f5a2e"
 aspect: 0.5
 dimensions:
@@ -31,9 +32,10 @@ headers:
         shape: castellated
         x: 0.9286866974058485
         y: 0.3005318286372166
-      - name: GP0
+      - name: A0
         type: io
-        gpio: 0
+        number: 1
+        gpio: 29
         capabilities:
           - digital
           - pwm
@@ -42,7 +44,7 @@ headers:
           - i2c
           - uart
         signals:
-          i2c: SDA
+          i2c: SCL
           spi: CSn
           uart: RX
           pwm: B
@@ -55,10 +57,10 @@ headers:
         shape: castellated
         x: 0.08095220138438868
         y: 0.1858137242934283
-      - name: GP1
+      - name: A1
         type: io
         number: 2
-        gpio: 1
+        gpio: 28
         capabilities:
           - digital
           - pwm
@@ -67,7 +69,7 @@ headers:
           - i2c
           - uart
         signals:
-          i2c: SCL
+          i2c: SDA
           spi: RX
           uart: TX
           pwm: A
@@ -87,25 +89,22 @@ headers:
         shape: castellated
         x: 0.9286866974058485
         y: 0.4152499329810049
-      - name: P5
+      - name: MO
         type: io
         number: 11
-        gpio: 5
+        gpio: 3
         capabilities:
           - digital
           - pwm
           - spi
           - i2c
-          - uart
         signals:
           i2c: SCL
           spi: TX
-          uart: RX
           pwm: B
         buses:
           i2c: 1
           spi: 0
-          uart: 0
         castellated: true
         shape: castellated
         x: 0.9286866974058485
@@ -113,7 +112,7 @@ headers:
       - name: MI
         type: io
         number: 10
-        gpio: 6
+        gpio: 4
         capabilities:
           - digital
           - pwm
@@ -122,7 +121,7 @@ headers:
           - uart
         signals:
           i2c: SDA
-          spi: TX
+          spi: RX
           uart: TX
           pwm: A
         buses:
@@ -136,30 +135,27 @@ headers:
       - name: SCK
         type: io
         number: 9
-        gpio: 7
+        gpio: 6
         capabilities:
           - digital
           - pwm
           - spi
           - i2c
-          - uart
         signals:
           i2c: SDA
           spi: SCK
-          uart: TX
           pwm: A
         buses:
           i2c: 1
           spi: 0
-          uart: 1
         castellated: true
         shape: castellated
         x: 0.9286866974058485
         y: 0.7594042460123698
-      - name: P8
+      - name: RX
         type: io
         number: 8
-        gpio: 8
+        gpio: 5
         capabilities:
           - digital
           - pwm
@@ -182,23 +178,20 @@ headers:
       - name: A2
         type: io
         number: 3
-        gpio: 9
+        gpio: 27
         capabilities:
           - digital
           - pwm
           - adc
           - spi
           - i2c
-          - uart
         signals:
           i2c: SCL
           spi: TX
-          uart: RX
           pwm: B
         buses:
           i2c: 1
           spi: 1
-          uart: 1
           adc: 1
         castellated: true
         shape: castellated
@@ -207,23 +200,20 @@ headers:
       - name: A3
         type: io
         number: 4
-        gpio: 10
+        gpio: 26
         capabilities:
           - digital
           - pwm
           - adc
           - spi
           - i2c
-          - uart
         signals:
           i2c: SDA
           spi: SCK
-          uart: TX
           pwm: A
         buses:
           i2c: 1
           spi: 1
-          uart: 1
           adc: 0
         castellated: true
         shape: castellated
@@ -232,7 +222,7 @@ headers:
       - name: SDA
         type: io
         number: 5
-        gpio: 11
+        gpio: 24
         capabilities:
           - digital
           - pwm
@@ -255,7 +245,7 @@ headers:
       - name: SCL
         type: io
         number: 6
-        gpio: 12
+        gpio: 25
         capabilities:
           - digital
           - pwm
@@ -278,7 +268,7 @@ headers:
       - name: TX
         type: io
         number: 7
-        gpio: 7
+        gpio: 20
         capabilities:
           - digital
           - pwm
