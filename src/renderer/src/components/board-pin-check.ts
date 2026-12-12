@@ -16,8 +16,16 @@
  * Pure + DOM-free (no `monaco`), so it unit-tests directly. The Monaco layer
  * ({@link ./board-pin-diagnostics}) turns {@link BusDiagnostic}s into squiggles +
  * a code action. Positions are 1-based (line, column) to match Monaco markers.
+ *
+ * WHERE THE TRUTH COMES FROM. A board part's per-pin bus data is hand-written
+ * and can be incomplete, so a pin is judged by, in order: the chip's own pin
+ * table when the chip is known (`BoardPinInfo.chip`); else the board part's
+ * declared data, and then only for a bus the part declares on at least one
+ * pin. A board that says nothing about UART is a board we know nothing about
+ * UART on, not a board without UART.
  */
 import { buildPinVarMap, resolvePinToken } from './parse-pins'
+import { mcuFamilyOf, rpPinMux, type PinBusFunction } from '../../../shared/mcu-pinmux'
 
 /** One board pin's bus-relevant data (projected from a PartDefinition pin). */
 export interface BoardPinInfo {
@@ -26,6 +34,14 @@ export interface BoardPinInfo {
   capabilities: string[]
   signals?: { i2c?: string; spi?: string; uart?: string; pwm?: string }
   buses?: { i2c?: number; spi?: number; uart?: number; adc?: number }
+  /**
+   * What the CHIP says this pin can do on each bus, when the board's chip is
+   * known (`shared/mcu-pinmux`). It outranks the hand-written `signals` /
+   * `buses` above, which a board part can leave incomplete: the Pico part
+   * listed no UART at all. `'any'` means the chip routes that bus to any pin
+   * (ESP32, nRF52), so there is nothing to check.
+   */
+  chip?: Partial<Record<'i2c' | 'spi' | 'uart', PinBusFunction | 'any'>>
 }
 
 /** A problem found in the wiring, with an optional one-click fix. */
@@ -176,7 +192,7 @@ export function validateBusPins(source: string, pins: BoardPinInfo[]): BusDiagno
   if (!source || pins.length === 0) return []
   // Only validate boards that actually declare bus/signal data for their pins;
   // otherwise we can't tell right from wrong and must stay silent.
-  const hasBusData = pins.some((p) => p.signals || p.buses)
+  const hasBusData = pins.some((p) => p.signals || p.buses || p.chip)
   if (!hasBusData) return []
 
   const byGpio = new Map<number, BoardPinInfo>()
@@ -185,6 +201,12 @@ export function validateBusPins(source: string, pins: BoardPinInfo[]): BusDiagno
     if (typeof p.gpio === 'number') byGpio.set(p.gpio, p)
     if (p.label) byLabel.set(p.label.toLowerCase(), p)
   }
+
+  // Which buses the board part declares at all. A bus no pin mentions is one
+  // the part's author never filled in, so its absence on a pin proves nothing.
+  const declared = (key: BusKey): boolean =>
+    pins.some((p) => p.capabilities?.includes(key) || p.signals?.[key] !== undefined || p.buses?.[key] !== undefined)
+  const declares: Record<BusKey, boolean> = { i2c: declared('i2c'), spi: declared('spi'), uart: declared('uart') }
 
   const out: BusDiagnostic[] = []
   const varMap = buildPinVarMap(source)
@@ -196,12 +218,20 @@ export function validateBusPins(source: string, pins: BoardPinInfo[]): BusDiagno
     for (const rp of u.pins) {
       const pin = findPin(rp.resolved, byGpio, byLabel)
       if (!pin) continue // unknown on this board → can't judge; skip.
-      const sig = pin.signals?.[u.busKey]
-      const busNo = pin.buses?.[u.busKey]
-      const capable = (pin.capabilities?.includes(u.busKey) ?? false) || sig !== undefined || busNo !== undefined
+      const chip = pin.chip?.[u.busKey]
+      if (chip === 'any') continue // the chip routes this bus to any pin.
+      // The chip's table when we have it, else what the board part declares.
+      const declaredSig = pin.signals?.[u.busKey]
+      const sigs = chip ? chip.signals : declaredSig !== undefined ? [declaredSig] : []
+      const busNo = chip ? chip.bus : pin.buses?.[u.busKey]
+      const capable = chip
+        ? sigs.length > 0
+        : (pin.capabilities?.includes(u.busKey) ?? false) || sigs.length > 0 || busNo !== undefined
       const gpName = pin.label || `GP${pin.gpio}`
 
       if (!capable) {
+        // Only a board that declares this bus somewhere can say a pin lacks it.
+        if (!declares[u.busKey]) continue
         out.push({
           line: u.line,
           startCol: rp.startCol,
@@ -212,13 +242,13 @@ export function validateBusPins(source: string, pins: BoardPinInfo[]): BusDiagno
         continue
       }
       // Role check: the pin's fixed-function signal must match the kwarg's role.
-      if (sig !== undefined && sig.toUpperCase() !== rp.expected.toUpperCase()) {
+      if (sigs.length > 0 && !sigs.some((s) => s.toUpperCase() === rp.expected.toUpperCase())) {
         out.push({
           line: u.line,
           startCol: rp.startCol,
           endCol: rp.endCol,
           severity: 'error',
-          message: `${gpName} is ${spec.label}${busNo ?? ''} ${sig} — not ${rp.expected}. Check the ${Object.keys(spec.roles).join('/')} assignment.`
+          message: `${gpName} is ${spec.label}${busNo ?? ''} ${sigs.join('/')} — not ${rp.expected}. Check the ${Object.keys(spec.roles).join('/')} assignment.`
         })
       }
       if (typeof busNo === 'number') resolvedBuses.add(busNo)
@@ -283,8 +313,13 @@ export function boardPinsFromPart(part: {
   connectors?: { pins?: Array<PartPinLike> }[]
   buttons?: Array<{ gpio?: number; label?: string }>
   onboardLeds?: Array<{ gpio?: number; label?: string }>
+  mcu?: string
+  tags?: string[]
+  id?: string
+  name?: string
 } | null | undefined): BoardPinInfo[] {
   if (!part) return []
+  const family = mcuFamilyOf(part)
   const src: PartPinLike[] = [
     ...(part.headers ?? []).flatMap((h) => h.pins ?? []),
     ...(part.connectors ?? []).flatMap((c) => c.pins ?? []),
@@ -310,10 +345,24 @@ export function boardPinsFromPart(part: {
       signals: p.signals,
       buses: p.buses
     }
+    const chip = chipBusesFor(family, p.gpio)
+    if (chip) info.chip = chip
     byGpio.set(p.gpio, info)
     out.push(info)
   }
   return out
+}
+
+/**
+ * What the chip says a GPIO can do on each bus, for the bus check. Kept apart
+ * from `capabilities` on purpose: those feed the block dropdowns, which offer
+ * what the board's author chose to expose, while this only stops the check
+ * calling a working pin wrong.
+ */
+function chipBusesFor(family: ReturnType<typeof mcuFamilyOf>, gpio: number): BoardPinInfo['chip'] {
+  if (family === 'matrix') return { i2c: 'any', spi: 'any', uart: 'any' }
+  const mux = rpPinMux(family, gpio)
+  return mux ? { i2c: mux.i2c, spi: mux.spi, uart: mux.uart } : undefined
 }
 
 /** The dropdown label for a pin: its declared name, else its silk label if that names a GPIO, else `GP<n>`. */

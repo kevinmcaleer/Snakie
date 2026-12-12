@@ -22,13 +22,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 0
+          uart: 0
         shape: round
         x: 0.34715705455433243
         y: 0.22107806816101078
@@ -43,13 +46,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 0
+          uart: 0
         shape: round
         x: 0.34715705455433243
         y: 0.25053056816101077
@@ -114,13 +120,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 0
+          uart: 1
         shape: round
         x: 0.34715705455433243
         y: 0.36840431816101077
@@ -135,13 +144,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 0
+          uart: 1
         shape: round
         x: 0.34715705455433243
         y: 0.39785681816101076
@@ -206,13 +218,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 1
+          uart: 1
         shape: round
         x: 0.34715705455433243
         y: 0.5156668181610108
@@ -227,13 +242,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 1
+          uart: 1
         shape: round
         x: 0.34715705455433243
         y: 0.5451193181610107
@@ -298,13 +316,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 1
+          uart: 0
         shape: round
         x: 0.34715705455433243
         y: 0.6629930681610108
@@ -319,13 +340,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 1
+          uart: 0
         shape: round
         x: 0.34715705455433243
         y: 0.6924455681610108
@@ -439,14 +463,17 @@ headers:
           - adc
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 1
           adc: 2
+          uart: 0
         shape: round
         x: 0.6538935546875
         y: 0.39785681816101076
@@ -552,13 +579,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 0
+          uart: 1
         shape: round
         x: 0.6538935546875
         y: 0.6040243181610108
@@ -573,13 +603,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 0
+          uart: 1
         shape: round
         x: 0.6538935546875
         y: 0.6334768181610108
@@ -644,13 +677,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SCL
           spi: CSn
           pwm: B
+          uart: RX
         buses:
           i2c: 0
           spi: 0
+          uart: 0
         shape: round
         x: 0.6538935546875
         y: 0.7513505681610108
@@ -665,13 +701,16 @@ headers:
           - pwm
           - spi
           - i2c
+          - uart
         signals:
           i2c: SDA
           spi: RX
           pwm: A
+          uart: TX
         buses:
           i2c: 0
           spi: 0
+          uart: 0
         shape: round
         x: 0.6538935546875
         y: 0.7808030681610106
