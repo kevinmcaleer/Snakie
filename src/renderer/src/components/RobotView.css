@@ -9,7 +9,13 @@
   /* Soft Shell parchment behind the canvas (was a hard #191a1d that flashed dark
      under the light-grid scene in the skeuomorph skin). */
   background: var(--shell);
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  /* The UI font, as in every other workspace; numbers that need columns ask for mono themselves. */
+  font-family: var(--font-ui);
+  /* The tool row's height: overlays along the top of the stage start below it.
+     0 when there is no tool row (the mini viewer, the editor-mounted view). */
+  --rv-bar: 0px;
+  /* The Build panel's width: the bottom-left readout starts beside it. */
+  --rv-dock: 300px;
 
   /* SOFT SHELL restyle (#580, epic #573) — the Build (Robot) workspace. Every
      nested Build panel (build dock, pose studio, timeline, sequencer, properties,
@@ -28,6 +34,14 @@
   /* Gold #d9a441 is a mid tone: dark ink reads on it in BOTH skins (the legacy
      skeuomorph white-on-brass would be illegible on the lighter gold). */
   --accent-contrast: #191a1d;
+}
+
+/* With the Build tool row along the top. */
+.robotview--bar {
+  --rv-bar: 44px;
+}
+:root[data-density='comfortable'] .robotview--bar {
+  --rv-bar: 52px;
 }
 
 /* The main row: 3D stage + the pose sidebar beside it. */
@@ -50,6 +64,8 @@
 .robotview__canvas {
   position: absolute;
   inset: 0;
+  /* Under the tool row, not behind it: the 3-D view starts where the row ends. */
+  top: var(--rv-bar);
 }
 .robotview__canvas canvas {
   display: block;
@@ -98,12 +114,17 @@
   border-radius: 6px;
   background: var(--panel);
   border: 1px solid var(--shellbd);
-  font-size: 0.64rem;
-  color: var(--head);
+  font-size: var(--fs-xs);
+  color: var(--txt2);
   pointer-events: none;
 }
+/* Beside the Build panel, not under it. */
+.robotview__stage:has(> .robotbuild__dock) .robotview__hud {
+  left: calc(var(--rv-dock) + 0.6rem);
+}
 .robotview__hud strong {
-  color: var(--txt2);
+  color: var(--head);
+  font-weight: 600;
 }
 .robotview__hud-hint {
   color: var(--txt2);
@@ -116,7 +137,7 @@
 .robotview__navzone {
   position: absolute;
   right: 10px;
-  top: 10px;
+  top: calc(var(--rv-bar) + 10px);
   z-index: 30;
   width: 144px;
   /* Taller than the 144px cube so the projection dropdown below it lives INSIDE
@@ -367,7 +388,7 @@
 .robotview__notes {
   position: absolute;
   right: 216px;
-  top: 0.55rem;
+  top: calc(var(--rv-bar) + 0.55rem);
   max-width: 70%;
   display: flex;
   flex-direction: column;
@@ -504,7 +525,7 @@
    zone, shown only while 3-D is on. */
 .robotview__stereo-ctl {
   position: absolute;
-  top: 200px;
+  top: calc(var(--rv-bar) + 200px);
   right: 10px;
   z-index: 30;
   display: flex;

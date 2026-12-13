@@ -1,154 +1,231 @@
-/* Robot build checklist (#436) — at the foot of the Build panel (#1559).
-   Theme tokens throughout (reads in
-   both skins), the friendly learn sans for prose, mono only for the counter. */
+/* Robot build guide (#436) — one next step at the foot of the Build panel.
+   Flat: one card, UI font, sentence case. Green only on what you can press;
+   the step you are on is the calm --sel chip. */
 
-.bcl {
-  margin: 10px 14px 4px;
-  border: 1px solid var(--shellbd);
-  border-left: 5px solid var(--sel-ring);
-  border-radius: 12px;
-  background: var(--panel);
-  overflow: hidden;
-}
-
-.bcl__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.bcl__head-emoji {
-  font-size: 18px;
-  line-height: 1;
-}
-.bcl__head-title {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--fs-md);
-  font-weight: 800;
-}
-.bcl__count {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--txt2);
-  white-space: nowrap;
-}
-.bcl__count--done {
-  color: var(--success);
-  font-weight: 700;
-}
-.bcl__chev {
-  color: var(--txt2);
-  font-size: var(--fs-xs);
-}
-
-.bcl__list {
-  list-style: none;
-  margin: 0;
-  padding: 0 12px 10px;
+.bguide {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* Size to the panel, never widen it: the tree decides the panel's width. */
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--head);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
 }
 
-.bcl__row {
+.bguide__top {
   display: flex;
-  gap: 9px;
-  align-items: flex-start;
+  align-items: center;
+  gap: 8px;
 }
-.bcl__row--done {
-  opacity: 0.82;
+.bguide__kicker {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--txt2);
+  font-size: var(--fs-xs);
+}
+.bguide__title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.bguide__hint {
+  margin: -4px 0 0;
+  color: var(--txt2);
+  line-height: 1.45;
+}
+.bguide__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
-/* Auto-detected steps: a numbered pip that flips to a green tick. */
-.bcl__tick {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
+/* The step's button: green because you can press it, outlined because the
+   view's one filled green action is Run. */
+.bguide__go {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border: 1px solid var(--shellbd);
-  border-radius: 50%;
-  background: var(--panel2);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--txt2);
-}
-.bcl__row--done .bcl__tick {
-  border-color: var(--success);
-  background: var(--success);
-  color: var(--sel-ink);
+  min-height: var(--d-control-h, 30px);
+  padding: 0 12px;
+  border: 1px solid var(--green);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--greentext);
+  font: inherit;
   font-weight: 700;
-}
-
-/* Manual (observed) steps: a real checkbox the maker can tick. */
-.bcl__check {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 2px 1px 0;
-  accent-color: var(--success);
   cursor: pointer;
-}
-
-.bcl__body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 1px;
-}
-.bcl__row-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.bcl__row--done .bcl__row-title {
-  text-decoration: line-through;
-  text-decoration-thickness: 1px;
-  text-decoration-color: var(--success);
-}
-.bcl__where {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 500;
-  padding: 1px 6px;
-  border-radius: 999px;
-  border: 1px solid var(--shellbd);
-  background: var(--panel2);
-  color: var(--txt2);
   white-space: nowrap;
 }
-.bcl__hint {
-  font-size: 11.5px;
-  line-height: 1.4;
+.bguide__go:hover {
+  background: var(--greenpill);
+}
+.bguide__link {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--greentext);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bguide__link:hover {
+  text-decoration: underline;
+}
+.bguide__link--quiet {
   color: var(--txt2);
+  font-weight: 500;
+}
+.bguide__close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--txt2);
+  font-size: var(--fs-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+.bguide__close:hover {
+  color: var(--head);
+  border-color: var(--shellbd);
+}
+.bguide__go:focus-visible,
+.bguide__link:focus-visible,
+.bguide__close:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--green));
+  outline-offset: 2px;
 }
 
-.bcl__congrats {
+/* Progress: one short bar per step. */
+.bguide__segs {
+  display: flex;
+  gap: 4px;
+}
+.bguide__segs i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--shellbd);
+}
+.bguide__segs i.is-done {
+  background: var(--success);
+}
+.bguide__segs i.is-next {
+  background: var(--sel-ring);
+}
+
+/* All steps, in place. */
+.bguide__list {
+  list-style: none;
   margin: 0;
-  padding: 8px 12px 10px;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--success);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-/* Keep the trailing confetti icon (#549) on the text's optical line. */
-.bcl__congrats svg {
-  vertical-align: -0.15em;
+.bguide__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 6px;
+}
+.bguide__item.is-next {
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--sel-ring);
+}
+.bguide__num {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--shellbd);
+  border-radius: 50%;
+  color: var(--txt2);
+  font-size: var(--fs-xs);
+}
+.bguide__item.is-done .bguide__num {
+  border-color: transparent;
+  background: var(--greenpill);
+  color: var(--greentext);
+}
+.bguide__item.is-next .bguide__num {
+  border-color: var(--green);
+  color: var(--greentext);
+  font-weight: 700;
+}
+.bguide__item-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.bguide__item-title {
+  font-weight: 600;
+}
+.bguide__item.is-done .bguide__item-title {
+  color: var(--txt2);
+  font-weight: 500;
+}
+.bguide__item-hint,
+.bguide__item-where {
+  color: var(--txt2);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.bguide__item-go {
+  margin-top: 4px;
 }
 
-/* In the Build panel (#1559): the panel sets the side margins. */
-.robotbuild__dock .bcl {
-  margin: 12px 0 4px;
+/* Finished: one quiet line. */
+.bguide--done {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  border-color: transparent;
+  background: var(--greenpill);
+  color: var(--greentext);
+  font-weight: 600;
+}
+.bguide__tick {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--success);
+  color: var(--fl-on-primary);
+  font-size: var(--fs-xs);
+}
+.bguide__done-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Bigger targets where the density asks for them. */
+:root[data-density='comfortable'] .bguide__go {
+  min-height: 40px;
+}
+:root[data-density='comfortable'] .bguide__close {
+  width: 32px;
+  height: 32px;
 }

@@ -12,14 +12,12 @@
   z-index: 30;
 }
 
-/* Build workspace: top-right, tucked immediately LEFT of the ViewCube nav zone —
-   `right: 10px` + its `width: 144px` + a 10px gap = 164px (see .robotview__navzone;
-   keep these in step if the cube resizes). It sat bottom-RIGHT before, on top of
-   the zoom cluster at right:16px/bottom:16px. */
+/* Build workspace: the right end of the tool row, as Sync sits at the right of
+   Electronics' tool row (the row keeps 7.5rem free for it, see .robottool). */
 .esync__float--right {
   left: auto;
-  right: 164px;
-  top: 0.6rem;
+  right: 12px;
+  top: 7px;
   bottom: auto;
 }
 

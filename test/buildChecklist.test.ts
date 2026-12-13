@@ -5,7 +5,12 @@ import {
   checklistProgress,
   countUrdfJoints,
   detectSteps,
+  guideKey,
+  guideVisible,
   latchSticky,
+  loadGuideState,
+  nextStep,
+  saveGuideState,
   loadSticky,
   looksLikeRobotApp,
   resolveChecklist,
@@ -209,5 +214,73 @@ describe('per-project persistence (#436)', () => {
       }
     }
     expect(() => saveSticky(s, '/p/a', { code: true })).not.toThrow()
+  })
+})
+
+describe('the build guide: one next step', () => {
+  const none = Object.fromEntries(BUILD_STEPS.map((s) => [s.id, false])) as Record<
+    (typeof BUILD_STEPS)[number]['id'],
+    boolean
+  >
+
+  it('every step names what its button does', () => {
+    for (const step of BUILD_STEPS) {
+      expect(step.action.trim()).not.toBe('')
+      expect(step.hint.trim()).not.toBe('')
+    }
+  })
+
+  it('the next step is the first one not done, even when later ones are', () => {
+    const items = resolveChecklist({ ...none, board: true, meshes: true }, {})
+    expect(nextStep(items)?.step.id).toBe('servos')
+  })
+
+  it('there is no next step once every step is done', () => {
+    const all = Object.fromEntries(BUILD_STEPS.map((s) => [s.id, true])) as typeof none
+    expect(nextStep(resolveChecklist(all, {}))).toBeNull()
+    // Observed steps count when remembered, not only when seen right now.
+    const live = { ...all, code: false, simulate: false }
+    expect(nextStep(resolveChecklist(live, { code: true, simulate: true }))).toBeNull()
+  })
+})
+
+describe('the build guide: shown, hidden, done', () => {
+  const memory = (): ChecklistStorage & { map: Map<string, string> } => {
+    const map = new Map<string, string>()
+    return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) }
+  }
+
+  it('shows by default, per project', () => {
+    const store = memory()
+    expect(loadGuideState(store, '/p/a')).toBe('shown')
+    saveGuideState(store, '/p/a', 'hidden')
+    expect(loadGuideState(store, '/p/a')).toBe('hidden')
+    expect(loadGuideState(store, '/p/b')).toBe('shown')
+    expect(store.map.has(guideKey('/p/a'))).toBe(true)
+  })
+
+  it('reads anything unexpected as shown', () => {
+    const store = memory()
+    store.map.set(guideKey('/p'), 'banana')
+    expect(loadGuideState(store, '/p')).toBe('shown')
+    const broken: ChecklistStorage = {
+      getItem: () => {
+        throw new Error('no storage')
+      },
+      setItem: () => {
+        throw new Error('no storage')
+      }
+    }
+    expect(loadGuideState(broken, '/p')).toBe('shown')
+    expect(() => saveGuideState(broken, '/p', 'hidden')).not.toThrow()
+  })
+
+  it('hidden stays hidden; done comes back when a step stops being true', () => {
+    expect(guideVisible('shown', false)).toBe(true)
+    expect(guideVisible('shown', true)).toBe(true)
+    expect(guideVisible('hidden', false)).toBe(false)
+    expect(guideVisible('hidden', true)).toBe(false)
+    expect(guideVisible('done', true)).toBe(false)
+    expect(guideVisible('done', false)).toBe(true)
   })
 })

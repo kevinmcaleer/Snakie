@@ -29,7 +29,7 @@
      screen at once; nothing here is closer than 4px to its neighbour. */
   --bm-tap: 40px;
   --bm-edge: 8px;
-  --bm-row2: 62px; /* top of row 2: edge + tool bar (40 + 2×4 pad + 2 border) + 4 gap */
+  --bm-row2: 57px; /* top of row 2: the edge-to-edge tool bar (40 + 2×4 pad + 1 hairline) + 8 gap */
   --bm-cube: 84px;
 }
 
@@ -429,13 +429,60 @@
 }
 
 /* ── Landscape: ~290px of stage ──────────────────────────────────────────── */
+/* ── Snakie Flat on a phone ──────────────────────────────────────────────────
+   On a desktop the tool row runs full width under the header and the Build
+   panel is docked full height (RobotToolbar.css, RobotBuildPanel.css). Here the
+   tool row is still row 1, edge to edge, and the panel is still a sheet. */
+.shell[data-size='phone'] .robotdock--full .robotview--bar {
+  /* The tool row: a 40px tap target, 4px padding, a hairline. */
+  --rv-bar: 49px;
+}
+.shell[data-size='phone'] .robotdock--full .robottool {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  padding: 4px var(--bm-edge);
+}
+.shell[data-size='phone'] .robotdock--full .robotbuild__dock {
+  border-right: 0;
+  max-width: none;
+}
+.shell[data-size='phone'] .robotdock--full .robotbuild__head {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+/* The next-step card leads the sheet, so it shows even with the sheet low. */
+.shell[data-size='phone'] .robotdock--full .robotbuild__head {
+  order: -2;
+}
+.shell[data-size='phone'] .robotdock--full .bguide {
+  order: -1;
+  margin-top: 0;
+}
+.shell[data-size='phone'] .robotdock--full .robotbuild__tab {
+  bottom: auto;
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
 @media (orientation: landscape) {
   .shell[data-size='phone'] .robotdock--full {
     --bm-row2: var(--bm-edge); /* rows 1 and 2 share one row */
     --bm-cube: 72px;
   }
+  /* The tool row shares row 1 with other controls and floats on the robot. */
+  .shell[data-size='phone'] .robotdock--full .robotview--bar {
+    --rv-bar: 0px;
+  }
   /* [Build]  [ tool bar … ]  Sync  Home  Cube */
   .shell[data-size='phone'] .robotdock--full .robottool {
+    /* One shared row: the tool bar is a segment of it, so it keeps its own edge. */
+    top: var(--bm-edge);
+    border: 1px solid var(--shellbd);
+    border-radius: 8px;
     left: calc(var(--bm-edge) + 76px);
     right: calc(var(--bm-edge) + var(--bm-cube) + var(--bm-tap) + 12px + 84px);
   }

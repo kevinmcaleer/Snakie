@@ -34,13 +34,15 @@ export interface BuildStepDef {
   id: BuildStepId
   /** Short row title. */
   title: string
-  /** One line of child-friendly guidance. */
+  /** One line of child-friendly guidance: what to do, and why. */
   hint: string
-  /** The panel/surface where this step happens (shown as a chip). */
+  /** The workspace where this step happens (the list's "In …" line). */
   where: string
+  /** The next-step button: names what pressing it does. */
+  action: string
   /**
    * 'live'     — recomputed from project state on every change (no checkbox).
-   * 'observed' — latched ON when detected, with a manual checkbox fallback.
+   * 'observed' — latched ON when detected, with a manual "I've done this" fallback.
    */
   mode: 'live' | 'observed'
 }
@@ -50,57 +52,65 @@ export const BUILD_STEPS: readonly BuildStepDef[] = [
   {
     id: 'board',
     title: 'Pick your board',
-    hint: 'Choose the brain of your robot (like a Pico) on the breadboard.',
+    hint: 'Choose the brain of your robot, like a Pico, in Electronics.',
     where: 'Electronics',
+    action: 'Open Electronics',
     mode: 'live'
   },
   {
     id: 'servos',
     title: 'Add a servo',
-    hint: 'Drag a servo (like the SG90) onto the breadboard from the parts list.',
-    where: 'Electronics · Library',
+    hint: 'Drag a servo, like the SG90, from the Library onto the breadboard.',
+    where: 'Electronics',
+    action: 'Open Electronics',
     mode: 'live'
   },
   {
     id: 'meshes',
     title: 'Import a 3-D shape',
-    hint: 'Give your robot a body: import an STL file in Build.',
-    where: 'Build · + STL / DAE',
+    hint: 'Give your robot a body: import an STL or DAE file.',
+    where: 'Build',
+    action: 'Import a shape',
     mode: 'live'
   },
   {
     id: 'joints',
     title: 'Create a joint',
-    hint: 'Join two parts so one can move — pick two faces and add a joint.',
-    where: 'Build · Add a joint',
+    hint: 'Join two parts so one can move: pick a point on each, then add the joint.',
+    where: 'Build',
+    action: 'Add a joint',
     mode: 'live'
   },
   {
     id: 'bind',
     title: 'Connect a servo to a joint',
-    hint: 'Tell Snakie which servo moves which joint, so wires and 3-D match up.',
-    where: 'Build · Servos',
+    hint: 'Choose which joint each servo moves, so the wires and the 3-D robot match.',
+    where: 'Build',
+    action: 'Connect servos',
     mode: 'live'
   },
   {
     id: 'poses',
     title: 'Save some poses',
-    hint: 'Slide the joints until your robot looks cool, then save the pose with a name.',
-    where: 'Animate · Save pose',
+    hint: 'Move the joints until your robot looks right, then save the pose with a name.',
+    where: 'Build',
+    action: 'Save a pose',
     mode: 'live'
   },
   {
     id: 'code',
     title: 'Write your robot app',
-    hint: 'Make a Python file that moves your servos — try exporting your poses to code.',
+    hint: 'Turn your poses into a Python file that moves the servos.',
     where: 'Code',
+    action: 'Make the code',
     mode: 'observed'
   },
   {
     id: 'simulate',
-    title: 'Run it on the simulator',
-    hint: 'Press Run and choose Use the virtual board — no hardware needed!',
-    where: 'Run · Use the virtual board',
+    title: 'Run it on the virtual board',
+    hint: 'Press Run and watch your robot move. No hardware needed.',
+    where: 'Code',
+    action: 'Run it',
     mode: 'observed'
   }
 ]
@@ -216,7 +226,12 @@ export function resolveChecklist(
   }))
 }
 
-/** Progress summary for the header ("3 / 8"). */
+/** The first step still to do, or null once every step is done. */
+export function nextStep(items: readonly BuildStepState[]): BuildStepState | null {
+  return items.find((i) => !i.done) ?? null
+}
+
+/** Progress summary ("3 of 8"). */
 export function checklistProgress(items: readonly BuildStepState[]): { done: number; total: number } {
   return { done: items.filter((i) => i.done).length, total: items.length }
 }
@@ -264,4 +279,53 @@ export function saveSticky(
   } catch {
     /* best-effort — a checklist tick not persisting is non-fatal */
   }
+}
+
+// ── The guide card's own visibility, per project ────────────────────────────
+
+/**
+ * 'shown'  — the card is on (the default).
+ * 'hidden' — the maker closed it (×); only the command palette brings it back.
+ * 'done'   — the robot was finished and the maker pressed Done. It stays away
+ *            while the robot is complete, and comes back if a step stops being
+ *            true (a servo removed, say), because then there is a next step again.
+ */
+export type GuideState = 'shown' | 'hidden' | 'done'
+
+const GUIDE_PREFIX = 'snakie.buildGuide.v1'
+
+/** The storage key for the guide's state in a project folder. */
+export function guideKey(folder: string | null | undefined): string {
+  return folder ? `${GUIDE_PREFIX}:${folder}` : GUIDE_PREFIX
+}
+
+export function loadGuideState(
+  storage: ChecklistStorage,
+  folder: string | null | undefined
+): GuideState {
+  try {
+    const raw = storage.getItem(guideKey(folder))
+    return raw === 'hidden' || raw === 'done' ? raw : 'shown'
+  } catch {
+    return 'shown'
+  }
+}
+
+export function saveGuideState(
+  storage: ChecklistStorage,
+  folder: string | null | undefined,
+  state: GuideState
+): void {
+  try {
+    storage.setItem(guideKey(folder), state)
+  } catch {
+    /* best-effort */
+  }
+}
+
+/** Whether the guide card shows, given its state and whether the robot is complete. */
+export function guideVisible(state: GuideState, complete: boolean): boolean {
+  if (state === 'hidden') return false
+  if (state === 'done') return !complete
+  return true
 }

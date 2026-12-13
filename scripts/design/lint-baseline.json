@@ -1,10 +1,10 @@
 {
   "note": "Counts may only go down. See scripts/design/lint-design.mjs.",
   "totals": {
-    "colors": 883,
-    "fontSizes": 929,
+    "colors": 866,
+    "fontSizes": 901,
     "fontFamily": 36,
-    "spacing": 2212,
+    "spacing": 2185,
     "legacy": 0
   },
   "files": {
@@ -108,9 +108,9 @@
     },
     "src/renderer/src/components/BuildChecklist.css": {
       "colors": 0,
-      "fontSizes": 5,
+      "fontSizes": 0,
       "fontFamily": 0,
-      "spacing": 13,
+      "spacing": 4,
       "legacy": 0
     },
     "src/renderer/src/components/BuildEmptyState.css": {
@@ -163,7 +163,7 @@
       "legacy": 0
     },
     "src/renderer/src/components/CompactSheet.css": {
-      "colors": 10,
+      "colors": 5,
       "fontSizes": 1,
       "fontFamily": 0,
       "spacing": 3,
@@ -383,7 +383,7 @@
       "colors": 0,
       "fontSizes": 6,
       "fontFamily": 0,
-      "spacing": 54,
+      "spacing": 53,
       "legacy": 0
     },
     "src/renderer/src/components/LocalFileTree.css": {
@@ -604,10 +604,10 @@
       "legacy": 0
     },
     "src/renderer/src/components/RobotBuildPanel.css": {
-      "colors": 12,
-      "fontSizes": 24,
+      "colors": 3,
+      "fontSizes": 2,
       "fontFamily": 0,
-      "spacing": 48,
+      "spacing": 32,
       "legacy": 0
     },
     "src/renderer/src/components/RobotControls.css": {
@@ -681,15 +681,15 @@
       "legacy": 0
     },
     "src/renderer/src/components/RobotToolbar.css": {
-      "colors": 4,
+      "colors": 1,
       "fontSizes": 1,
       "fontFamily": 0,
-      "spacing": 7,
+      "spacing": 6,
       "legacy": 0
     },
     "src/renderer/src/components/RobotView.css": {
       "colors": 19,
-      "fontSizes": 11,
+      "fontSizes": 10,
       "fontFamily": 0,
       "spacing": 24,
       "legacy": 0
