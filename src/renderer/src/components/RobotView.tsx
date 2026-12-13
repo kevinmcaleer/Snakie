@@ -135,6 +135,7 @@ import { RobotToolbar } from './RobotToolbar'
 import { loadPin, savePin, PIN_KEYS } from './pin-overlay'
 import { RobotTimeline } from './RobotTimeline'
 import { RobotPoseTimeline } from './RobotPoseTimeline'
+import { SESSION } from '../lib/first-minute'
 import { RobotNextStep, type NextStep } from './RobotNextStep'
 import {
   createFrameSink,
@@ -995,6 +996,16 @@ export function RobotView({
     saveBuildMode(window.localStorage, m)
     if (m === 'animate') setMeasureActive(false)
   }
+  // Import and export write beside the robot's .urdf, so they need one in a
+  // project. Pressed without it, say so and offer the way there.
+  const explainNeedsFile = (what: string): void =>
+    setNextStep({
+      title: 'Open the robot from a project first',
+      body: `To ${what}, Snakie saves next to the robot’s .urdf file, so the robot needs to be a file in your project folder. Open a .urdf from your project to carry on.`,
+      actions: [
+        { label: 'Open a robot…', primary: true, onPress: () => void handleOpenRobotFile() }
+      ]
+    })
   // Animate has nothing to move: say why, and offer to fix it in one press.
   const explainAnimate = (): void => {
     const why = animateBlocker(readAllJoints(contentRef.current))
@@ -6390,7 +6401,7 @@ export function RobotView({
   const showTimeline = poseUI && !error && !isEmpty && movableNames.length > 0 && animating
 
   return (
-    <div className={`robotview${compact ? ' robotview--compact' : ''}${poseUI ? ' robotview--pose' : ''}`}>
+    <div className={`robotview${compact ? ' robotview--compact' : ''}${poseUI ? ' robotview--pose' : ''}${showPanel ? ' robotview--bar' : ''}`}>
       <div className="robotview__main">
       <div className="robotview__stage">
         <div className="robotview__canvas" ref={mountRef} />
@@ -6408,7 +6419,10 @@ export function RobotView({
           info && (
             <div className="robotview__hud" aria-hidden="true">
               <strong>{info.name}</strong> · {info.joints} joints · {info.links} links
-              {!compact && <span className="robotview__hud-hint">drag to orbit · scroll to zoom</span>}
+              {/* How to move the camera, for a first session only: after that it is noise. */}
+              {!compact && SESSION.firstSession && (
+                <span className="robotview__hud-hint">Drag to orbit, scroll to zoom</span>
+              )}
             </div>
           )
         )}
@@ -6875,10 +6889,12 @@ export function RobotView({
             onMakeBase={handleMakeBase}
             onRename={handleRenameLink}
             onDelete={handleDeleteLink}
-            onImportStl={() => void handleImportStl()}
+            onImportStl={() => (canImport ? void handleImportStl() : explainNeedsFile('import a 3-D shape'))}
             canImport={!!canImport}
-            onExportUrdf={() => void handleExportUrdf()}
+            onExportUrdf={() => (canExport ? void handleExportUrdf() : explainNeedsFile('export it'))}
             canExport={canExport}
+            onAddJoint={handleAddJoint}
+            onMakeCode={handleExport}
             importing={importing}
             canEdit={canEdit}
             onOpenRobot={() => void handleOpenRobotFile()}

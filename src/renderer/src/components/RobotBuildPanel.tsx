@@ -9,7 +9,9 @@ import type {
 } from './robot-assembly'
 import type { Vec3 } from './robot-build'
 import { principalAxisName } from './robot-build'
-import { BuildChecklist } from './BuildChecklist'
+import { BuildChecklist, type StepOverride } from './BuildChecklist'
+import type { BuildStepId } from './build-checklist'
+import { useWorkspaceLayout } from '../store/layout'
 import { toDisplay, toNative, unitLabel, normPin, type MovableType } from './robot-pose'
 import { boundJoint, type BindableServo } from './servo-bind'
 import { shouldAutoHide } from './pin-overlay'
@@ -104,8 +106,12 @@ export interface RobotBuildPanelProps {
   onExportUrdf: () => void
   canExport: boolean
   importing: boolean
-  /** Editing needs a saved project file — disables add/edit with a hint. */
+  /** Editing needs a saved project file — add/edit says how to get one. */
   canEdit: boolean
+  /** Start adding a joint (the build guide's "Add a joint"). */
+  onAddJoint: () => void
+  /** Write the poses into motion.py (the build guide's "Make the code"). */
+  onMakeCode: () => void
   /** Open a different robot `.urdf` via the native picker (works popped out). */
   onOpenRobot: () => void
   /** Open a part's menu at a point: a right-click or a held finger on the part
@@ -511,13 +517,28 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     importing,
     canEdit,
     onOpenRobot,
+    onAddJoint,
+    onMakeCode,
     menuRequest
   } = props
+  const { switchWorkspace } = useWorkspaceLayout()
   const dockRef = useRef<HTMLElement | null>(null)
   const prompt = usePrompt()
   // Which tree branches are collapsed (all expanded by default).
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const toggle = (id: string): void => setCollapsed((c) => ({ ...c, [id]: !c[id] }))
+  const expand = (id: string): void => setCollapsed((c) => ({ ...c, [id]: false }))
+  // The build guide's "show me": the ONE control to use next wears the focus
+  // ring until it is used (or the step it belongs to is done).
+  const [ring, setRing] = useState<{ kind: 'bind'; id: string } | { kind: 'pose' } | null>(null)
+  const servoKey = servos.map((b) => `${b.pin}:${b.joint}`).join(',')
+  useEffect(() => setRing(null), [servoKey, poses.length])
+  useEffect(() => {
+    if (!ring) return
+    const el = dockRef.current?.querySelector<HTMLElement>('.is-ringed')
+    el?.scrollIntoView({ block: 'nearest' })
+    el?.focus({ preventScroll: true })
+  }, [ring])
   // Right-click menu (Fusion-style): rename / make base / delete a part — plus
   // this row's JOINT, since #720 stopped giving joints rows of their own. The
   // menu is keyed on the NODE, not just the link, so it can offer both.
@@ -605,6 +626,41 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
   // aren't shown twice in the Servos section.
   const bindablePins = new Set(bindableServos.filter((s) => s.pin).map((s) => normPin(s.pin as string)))
   const orphanBindings = servos.filter((b) => !bindablePins.has(normPin(b.pin)))
+
+  // The build guide's "Connect servos": ring the first wired servo that has no
+  // joint yet; with none wired, wiring is the real next step (Electronics); with
+  // no servo at all, bind one by hand.
+  const firstUnbound = bindableServos.find((s) => s.pin && !boundJoint(servos, s.pin))
+  const hasUnwired = bindableServos.some((s) => s.pin == null)
+  const connectServos = (): void => {
+    if (firstUnbound) {
+      expand('servos')
+      setRing({ kind: 'bind', id: firstUnbound.id })
+    } else if (hasUnwired) {
+      switchWorkspace('board')
+    } else {
+      onNewServo()
+    }
+  }
+  const guideOverrides: Partial<Record<BuildStepId, StepOverride>> = {
+    bind:
+      ring?.kind === 'bind'
+        ? { hint: 'Pick a joint for each servo in Servos above. Start with the one that is lit.' }
+        : !firstUnbound && hasUnwired
+          ? {
+              hint: 'Wire each servo’s signal pin to the board in Electronics, then pick its joint here.',
+              action: 'Wire the servos'
+            }
+          : !firstUnbound
+            ? { hint: 'Choose a pin and the joint it moves.', action: 'Bind a servo' }
+            : undefined,
+    poses:
+      ring?.kind === 'pose'
+        ? {
+            hint: 'Move the joints until your robot looks right, then press New pose above and give it a name.'
+          }
+        : undefined
+  }
 
   const partMenu = menu && (
     <ContextMenu position={menu.pos} items={menuItems(menu.node)} onClose={() => setMenu(null)} />
@@ -731,22 +787,29 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
                       </span>
                     )}
                     {s.pin == null ? (
-                      <span
+                      <button
+                        type="button"
                         className="robotbuild__servo-pin robotbuild__servo-pin--unwired"
-                        title="Wire this servo's signal pin to a GPIO in the Board View"
+                        title="Wire this servo's signal pin to the board in Electronics"
+                        onClick={() => switchWorkspace('board')}
                       >
-                        unwired
-                      </span>
+                        Wire it
+                      </button>
                     ) : (
                       <>
                         <span className="robotbuild__servo-pin">GP{s.pin}</span>
                         <select
-                          className="robotbuild__servo-joint"
+                          className={`robotbuild__servo-joint${
+                            ring?.kind === 'bind' && ring.id === s.id ? ' is-ringed' : ''
+                          }`}
                           value={cur ?? ''}
                           aria-label={`Joint driven by GP${s.pin}`}
-                          onChange={(e) => onBindServo(s.pin as string, e.target.value)}
+                          onChange={(e) => {
+                            setRing(null)
+                            onBindServo(s.pin as string, e.target.value)
+                          }}
                         >
-                          <option value="">→ (none)</option>
+                          <option value="">Pick a joint</option>
                           {jointOptions.map((j) => (
                             <option key={j} value={j}>
                               {j}
@@ -807,8 +870,11 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
             <li className="robotbuild__part">
               <button
                 type="button"
-                className="robotbuild__node robotbuild__newpose"
-                onClick={onNewPose}
+                className={`robotbuild__node robotbuild__newpose${ring?.kind === 'pose' ? ' is-ringed' : ''}`}
+                onClick={() => {
+                  setRing(null)
+                  onNewPose()
+                }}
                 title="Save the current joint positions as a new pose"
               >
                 ＋ New pose
@@ -866,8 +932,9 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
         <button
           type="button"
           className="robotbuild__stl"
-          disabled={!canImport || importing}
-          onClick={onImportStl}
+          onClick={() => {
+            if (!importing) onImportStl()
+          }}
           title={canImport ? 'Import an STL / DAE mesh' : 'Save the robot to a project folder to import meshes'}
         >
           {importing ? 'Importing…' : '+ STL / DAE'}
@@ -875,7 +942,6 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
         <button
           type="button"
           className="robotbuild__stl"
-          disabled={!canExport}
           onClick={onExportUrdf}
           title={
             canExport
@@ -888,7 +954,17 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
       </div>
       {/* The robot build checklist (#436) lives with the robot it guides
           (#1559): it used to open the Learn panel, where it isn't a course. */}
-      <BuildChecklist />
+      <BuildChecklist
+        onImportShape={onImportStl}
+        onAddJoint={onAddJoint}
+        onConnectServos={connectServos}
+        onSavePose={() => {
+          expand('poses')
+          setRing({ kind: 'pose' })
+        }}
+        onMakeCode={onMakeCode}
+        overrides={guideOverrides}
+      />
       {partMenu}
     </aside>
   )

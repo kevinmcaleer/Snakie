@@ -1,75 +1,79 @@
-/* Build dock (#315a) — a floating, transparent, pinnable LEFT panel over the 3-D
-   stage (mirrors the breadboard library dock). Prefix robotbuild__. */
+/* Build panel (#315a) — the pinnable LEFT side panel of the Build workspace.
+   Snakie Flat: a docked panel like Electronics' Library (flat --panel, one
+   hairline, UI font, sentence case), under the tool row. Phones turn it into a
+   pull-up sheet (RobotView.small.css). Prefix robotbuild__. */
 
-/* Closed: a slim vertical edge tab on the left. */
+/* Closed: a slim full-height edge tab, like the Library dock's. */
 .robotbuild__tab {
   position: absolute;
-  top: 0.6rem;
+  top: var(--rv-bar, 0px);
+  bottom: 0;
   left: 0;
   z-index: 4;
   /* Vertical label reading top→bottom (no 180° flip — that read wrong-way-round). */
   writing-mode: vertical-rl;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.06em;
-  color: var(--head);
-  background: rgba(20, 21, 24, 0.72);
-  border: 1px solid var(--shellbd);
-  border-left: none;
-  border-radius: 0; /* square edge tab — no rounded corners */
-  padding: 0.5rem 0.2rem;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--txt3);
+  background: var(--panel2);
+  border: 0;
+  border-right: 1px solid var(--shellbd);
+  border-radius: 0;
+  padding: 12px 8px;
   cursor: pointer;
 }
 .robotbuild__tab:hover {
-  color: var(--txt2);
-  border-color: var(--txt2);
+  color: var(--head);
 }
 
 /* Open: the glass dock, anchored left. */
 .robotbuild__dock {
   position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  /* Grow only to the top of the bottom-left Help hint (`.robotview__hud`, ~2.7rem
-     tall) + the foot buttons: leave that much clearance so the buttons never sit
-     over the hint; the parts list scrolls past that. */
-  max-height: calc(100% - 3.25rem);
+  top: var(--rv-bar, 0px);
+  bottom: 0;
+  left: 0;
   z-index: 4;
-  /* Fit the widest row (a long STL-derived link name + its indentation), capped at
-     a THIRD of the screen — beyond that, row labels truncate (ellipsis) rather than
-     let the floating dock swallow the 3-D stage. */
-  width: max-content;
-  min-width: 13rem;
-  max-width: 33vw;
+  /* One fixed width, like the Library dock: long STL-derived names ellipsize. */
+  width: var(--rv-dock, 300px);
+  max-width: 45%;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.4rem 0.45rem;
+  gap: 8px;
+  padding: 0 12px 12px;
   box-sizing: border-box;
-  border: none;
-  border-radius: 8px;
-  /* Fully floating (Fusion-style): no panel slab — each tree line carries its own
-     subtle backing (below) so it reads over the 3-D canvas. */
-  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--shellbd);
+  border-radius: 0;
+  background: var(--panel);
   color: var(--head);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
   outline: none;
+}
+/* Unpinned, it hides when you click away: it floats, so it gets the float shadow. */
+.robotbuild__dock--overlay {
+  box-shadow: var(--fl-float-shadow);
 }
 
 .robotbuild__head {
   display: flex;
   align-items: center;
   gap: 0.3rem;
+  /* The same header as the other side panels (Files, Library). */
+  min-height: var(--d-header-h, 34px);
+  margin: 0 -12px;
+  padding: 0 4px 0 12px;
+  border-bottom: 1px solid var(--shellbd);
   /* Fixed chrome: never shrink, so the scrolling tree is the ONLY flexible child
      (else a tall hierarchy squeezes/overlaps the header + foot). */
   flex: 0 0 auto;
 }
 .robotbuild__title {
   flex: 1 1 auto;
+  font-size: var(--d-header-font, var(--fs-sm));
   font-weight: 700;
   color: var(--txt2);
-  letter-spacing: 0.04em;
 }
 .robotbuild__pin,
 .robotbuild__collapse {
@@ -105,10 +109,8 @@
    `HierarchyPanel` now, and both workspaces share its CSS. */
 .robotbuild__hint {
   margin: 0;
-  /* Cap + wrap so a full-sentence hint doesn't drag the max-content dock out to its
-     full 1/3-screen width; the tree rows decide the width instead. */
-  max-width: 15rem;
-  font-size: 0.56rem;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
   color: var(--txt2);
 }
 
@@ -129,16 +131,21 @@
   flex-direction: column;
 }
 .robotbuild__section > .cpanel__head {
-  background: var(--panel2);
-  border-radius: 5px;
+  background: transparent;
+  border-radius: 6px;
 }
 .robotbuild__section > .cpanel__head .cpanel__toggle {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  padding: 0.22rem 0.35rem 0.2rem;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--head);
+  padding: 8px 4px 4px;
 }
 .robotbuild__section > .cpanel__head .cpanel__badge {
-  font-size: 0.62rem;
+  font-size: var(--fs-xs);
+  color: var(--txt2);
 }
 .robotbuild__section-body {
   min-width: 0;
@@ -152,9 +159,7 @@
   gap: 0.12rem;
 }
 .robotbuild__part {
-  border-radius: 5px;
-  /* Each row is its own subtle line over the canvas (Fusion-style). */
-  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  border-radius: 6px;
 }
 /* A leaf node that opens a context dialog (joint / servo / pose). */
 .robotbuild__node {
@@ -165,25 +170,23 @@
   justify-content: space-between;
   gap: 0.3rem;
   font-family: inherit;
-  font-size: 0.72rem;
+  font-size: var(--fs-sm);
   color: var(--head);
   background: transparent;
   border: none;
-  border-radius: 5px;
-  padding: 0.2rem 0.3rem;
+  border-radius: 6px;
+  padding: 4px 8px;
   cursor: pointer;
   text-align: left;
 }
 .robotbuild__node:hover {
-  background: rgba(128, 128, 128, 0.14);
+  background: var(--panel2);
 }
-.robotbuild__node.is-on {
-  background: rgba(200, 162, 74, 0.18);
-  outline: 1px solid rgba(200, 162, 74, 0.5);
-}
+/* What you have open: the calm selected chip. */
+.robotbuild__node.is-on,
 .robotbuild__part.is-sel {
-  background: rgba(200, 162, 74, 0.18);
-  outline: 1px solid rgba(200, 162, 74, 0.5);
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--sel-ring);
 }
 .robotbuild__part-label {
   flex: 1 1 auto;
@@ -196,7 +199,7 @@
   flex: 0 0 auto;
   white-space: nowrap;
   padding-left: 0.3rem;
-  font-size: 0.6rem;
+  font-size: var(--fs-xs);
   color: var(--txt2);
 }
 .robotbuild__part-geo.is-mesh {
@@ -207,8 +210,8 @@
 .robotbuild__servo {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.2rem 0.3rem;
+  gap: 8px;
+  padding: 4px 8px;
 }
 .robotbuild__servo-name {
   flex: 1 1 auto;
@@ -216,7 +219,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.66rem;
+  font-family: inherit;
+  font-size: var(--fs-sm);
   color: var(--head);
   background: none;
   border: none;
@@ -232,24 +236,38 @@
 }
 .robotbuild__servo-pin {
   flex: 0 0 auto;
-  font-size: 0.58rem;
+  font-size: var(--fs-xs);
   color: var(--txt2);
 }
+/* Not wired yet: not a warning, a next step — so it is a link to Electronics. */
 .robotbuild__servo-pin--unwired {
-  color: #b4844a;
-  font-style: italic;
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--greentext);
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.robotbuild__servo-pin--unwired:hover {
+  text-decoration: underline;
 }
 .robotbuild__servo-joint {
   flex: 0 1 auto;
-  max-width: 7rem;
+  max-width: 8rem;
   font-family: inherit;
-  font-size: 0.6rem;
+  font-size: var(--fs-xs);
   color: var(--head);
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-  border-radius: 4px;
-  padding: 0.05rem 0.2rem;
+  background: var(--card);
+  border: 1px solid var(--border-control, var(--shellbd));
+  border-radius: 6px;
+  padding: 4px;
   cursor: pointer;
+}
+/* The build guide's "show me": the one control to use next. */
+.robotbuild__dock .is-ringed {
+  outline: 2px solid var(--focus-ring, var(--green));
+  outline-offset: 1px;
 }
 .robotbuild__editrow {
   display: flex;
@@ -276,14 +294,14 @@
   flex-wrap: wrap;
 }
 .robotbuild__jlabel {
-  font-size: 0.54rem;
+  font-size: var(--fs-xs);
   color: var(--txt2);
   width: 2.3rem;
   flex-shrink: 0;
 }
 .robotbuild__chip {
   font-family: inherit;
-  font-size: 0.55rem;
+  font-size: var(--fs-xs);
   color: var(--txt2);
   background: var(--panel2);
   border: 1px solid var(--shellbd);
@@ -300,13 +318,13 @@
   border-color: var(--txt2);
 }
 .robotbuild__chip.is-on {
-  color: #1a1c20;
+  color: var(--sel-ink);
   background: var(--sel);
-  border-color: var(--sel-ink);
+  border-color: var(--sel-ring);
 }
 .robotbuild__jnote,
 .robotbuild__jsel {
-  font-size: 0.55rem;
+  font-size: var(--fs-xs);
   color: var(--txt2);
 }
 .robotbuild__jsel {
@@ -322,13 +340,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.12rem;
-  font-size: 0.55rem;
+  font-size: var(--fs-xs);
   color: var(--txt2);
 }
 .robotbuild__jratio input {
   width: 2.4rem;
   font-family: inherit;
-  font-size: 0.58rem;
+  font-size: var(--fs-xs);
   color: var(--head);
   background: var(--panel2);
   border: 1px solid var(--shellbd);
@@ -346,13 +364,13 @@
   display: flex;
   align-items: center;
   gap: 0.12rem;
-  font-size: 0.55rem;
+  font-size: var(--fs-xs);
   color: var(--txt2);
 }
 .robotbuild__mm input {
   width: 2.6rem;
   font-family: inherit;
-  font-size: 0.58rem;
+  font-size: var(--fs-xs);
   color: var(--head);
   background: var(--panel2);
   border: 1px solid var(--shellbd);
@@ -361,44 +379,44 @@
   text-align: center;
 }
 .robotbuild__mm-unit {
-  font-size: 0.54rem;
+  font-size: var(--fs-xs);
   color: var(--txt2);
 }
 .robotbuild__editnote {
-  font-size: 0.56rem;
+  font-size: var(--fs-xs);
   color: var(--txt2);
   font-style: italic;
 }
 
 .robotbuild__foot {
   border-top: 1px solid var(--shellbd);
-  padding-top: 0.35rem;
+  padding-top: 8px;
   display: flex;
-  gap: 0.3rem;
+  gap: 8px;
   flex: 0 0 auto; /* fixed footer — the tree scrolls above it (see .robotbuild__head) */
 }
 .robotbuild__open,
 .robotbuild__stl {
   flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: var(--d-control-h, 30px);
   font-family: inherit;
-  font-size: 0.62rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
   color: var(--head);
-  background: var(--panel2);
+  background: var(--card);
   border: 1px solid var(--shellbd);
-  border-radius: 5px;
-  padding: 0.25rem;
+  border-radius: 6px;
+  padding: 0 8px;
   cursor: pointer;
 }
 .robotbuild__open:hover,
-.robotbuild__stl:hover:not(:disabled) {
-  border-color: var(--txt2);
-}
-.robotbuild__stl:hover:not(:disabled) {
-  border-color: var(--txt2);
-}
-.robotbuild__stl:disabled {
-  opacity: 0.45;
-  cursor: default;
+.robotbuild__stl:hover {
+  background: var(--panel2);
 }
 
 /* Live push/pull measurement HUD (follows the pointer). */
@@ -427,7 +445,7 @@
   font-weight: 600;
 }
 .robotbuild__newpose:hover {
-  background: rgba(128, 128, 128, 0.14);
+  background: var(--panel2);
 }
 
 /* Total-mass readout (#555 / #567) — a compact bar above the panel footer.
@@ -437,9 +455,9 @@
   align-items: center;
   justify-content: space-between;
   flex: 0 0 auto; /* fixed row above the foot — the tree scrolls, this never shrinks */
-  padding: 0.25rem 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
+  padding: 8px 4px 0;
+  font-family: inherit;
+  font-size: var(--fs-xs);
   color: var(--txt2);
   border-top: 1px solid var(--shellbd);
 }
@@ -448,11 +466,8 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-/* Partial coverage (#719): the total is a LOWER BOUND (the "+"), so it reads
-   amber — a half-weighed robot must not look like a finished measurement. */
-.robotbuild__masstotal-bar.is-partial .robotbuild__masstotal-g {
-  color: var(--warn);
-}
+/* Partial coverage (#719): the total is a LOWER BOUND — the "+" and the
+   tooltip say so. Not amber: that is for warnings only (Snakie Flat). */
 
 /* "Remove duplicate 3-D copy" on a servo that's already a joint (#) — a subtle
    amber affordance under the servo row; binding is the picker just above it. */
@@ -461,20 +476,56 @@
   margin: 0.1rem 0 0.15rem 0.35rem;
   padding: 0.08rem 0.4rem;
   font-family: inherit;
-  font-size: 0.56rem;
-  color: var(--warn);
-  background: color-mix(in srgb, var(--warn) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
-  border-radius: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  /* A fix you can press: green, not amber. */
+  color: var(--greentext);
+  background: var(--greenpill);
+  border: 1px solid color-mix(in srgb, var(--green) 40%, transparent);
+  border-radius: 6px;
   cursor: pointer;
   text-align: left;
 }
 .robotbuild__servo-dupmesh:hover {
-  background: color-mix(in srgb, var(--warn) 22%, transparent);
+  background: color-mix(in srgb, var(--green) 18%, transparent);
 }
 /* The tree SCROLLS when it is short of room (a phone's sheet, a small window).
    Its sections must keep their full height for that: left to shrink, a section
    squashes instead and its rows spill underneath the next section's header. */
 .robotbuild__tree > * {
   flex-shrink: 0;
+}
+
+/* The hierarchy follows the skin here (Snakie Flat): it is part of the Build
+   panel, not a blueprint card on top of it. Electronics' board browser keeps
+   its blueprint card. Real wiring warnings stay amber; nothing else is. */
+.robotbuild__dock .uhier {
+  --uhier-ink: var(--head);
+  --uhier-muted: var(--txt2);
+  --uhier-warn: var(--warn);
+  --uhier-surface: transparent;
+  --uhier-edge: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+.robotbuild__dock .uhier__coverage {
+  font-size: var(--fs-xs);
+}
+.robotbuild__dock .uhier__coverage.is-partial {
+  /* A lower bound, not a warning: the wording says "known for 0 of 9". */
+  color: var(--txt2);
+}
+/* The tree's own branch header reads like the Servos and Poses headers below it. */
+.robotbuild__dock .uhier .cpanel__toggle {
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--head);
+  padding: 8px 4px 4px;
+}
+.robotbuild__dock .uhier .cpanel__badge {
+  font-size: var(--fs-xs);
+  color: var(--txt2);
 }

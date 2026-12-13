@@ -1,19 +1,24 @@
 /* Build tool cluster (#335) — floating pill, top-centre of the 3-D stage. */
 .robottool {
+  /* The workspace tool row (Snakie Flat): full width along the top of the
+     stage, like Electronics' Breadboard / Schematic row — not a floating glass
+     pill. Phones re-place it in RobotView.small.css. */
   position: absolute;
-  top: 0.5rem;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 5;
+  height: var(--rv-bar, 44px);
+  box-sizing: border-box;
   display: flex;
+  align-items: center;
   gap: 0.2rem;
-  padding: 0.2rem;
-  border: 1px solid var(--shellbd);
-  border-radius: 8px;
-  /* Soft Shell glass — parchment in the light skin, dark glass in the dark skin. */
-  background: var(--glass);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(8px);
+  /* Room on the right for the Electronics ⇄ Build Sync button, which sits in this row. */
+  padding: 0 7.5rem 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--shellbd);
+  border-radius: 0;
+  background: var(--panel);
 }
 .robottool__btn {
   display: inline-flex;
@@ -28,16 +33,15 @@
   cursor: pointer;
 }
 .robottool__btn:hover:not(:disabled) {
-  border-color: var(--shellbd);
   color: var(--head);
-  background: rgba(128, 128, 128, 0.18);
+  background: var(--panel2);
 }
-/* Active tool: a neutral filled state (no brass) — brighter text on a subtle
-   sunken fill so it reads without the hard-to-see orange highlight. */
+/* Active tool: the calm selected chip, as everywhere else in Snakie Flat. */
 .robottool__btn.is-active {
-  color: var(--head);
-  border-color: var(--txt2);
-  background: rgba(128, 128, 128, 0.28);
+  color: var(--sel-ink);
+  border-color: transparent;
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--sel-ring);
 }
 .robottool__btn--add {
   font-size: var(--fs-xl);
