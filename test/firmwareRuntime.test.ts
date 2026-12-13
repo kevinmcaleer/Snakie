@@ -13,7 +13,12 @@ import {
   isVendorUf2Family,
   newestStableVersion,
   sameBoardId,
-  variantBoardId
+  variantBoardId,
+  bootloaderOffsetForChip,
+  offsetForChip,
+  chipMajorRevision,
+  esp32p4BuildForRevision,
+  buildNameFromUrl
 } from '../src/shared/firmware-runtime'
 import { isNewerVersion } from '../src/shared/version-compare'
 import { buildCatalog } from '../src/main/firmware/catalog'
@@ -311,5 +316,55 @@ describe('runtime glyphs', () => {
 
   it('draws the two runtimes differently', () => {
     expect(FIRMWARE_RUNTIME_ICON.micropython).not.toBe(FIRMWARE_RUNTIME_ICON.circuitpython)
+  })
+})
+
+describe('ESP32-P4 builds and offsets, once the chip is known', () => {
+  it('knows each chip’s bootloader offset by esptool’s name for it', () => {
+    expect(bootloaderOffsetForChip('ESP32-P4')).toBe('0x2000')
+    expect(bootloaderOffsetForChip('ESP32-C5')).toBe('0x2000')
+    expect(bootloaderOffsetForChip('ESP32')).toBe('0x1000')
+    expect(bootloaderOffsetForChip('ESP32-S2')).toBe('0x1000')
+    expect(bootloaderOffsetForChip('ESP32-S3')).toBe('0x0')
+    expect(bootloaderOffsetForChip('ESP8266')).toBe('0x0')
+    expect(bootloaderOffsetForChip('RP2040')).toBeUndefined()
+  })
+
+  it('corrects only bootloader-style offsets', () => {
+    expect(offsetForChip('0x0', 'ESP32-P4')).toEqual({ offset: '0x2000', corrected: true })
+    expect(offsetForChip('0x1000', 'ESP32-S3')).toEqual({ offset: '0x0', corrected: true })
+    expect(offsetForChip('0x2000', 'ESP32-P4')).toEqual({ offset: '0x2000', corrected: false })
+    expect(offsetForChip('0x10000', 'ESP32-P4')).toEqual({ offset: '0x10000', corrected: false })
+    expect(offsetForChip('0x0', undefined)).toEqual({ offset: '0x0', corrected: false })
+  })
+
+  it('reads the major revision from esptool’s description', () => {
+    expect(chipMajorRevision('ESP32-P4 (revision v1.0)')).toBe(1)
+    expect(chipMajorRevision('ESP32-P4 (revision v3.1)')).toBe(3)
+    expect(chipMajorRevision('ESP32-P4')).toBeNull()
+  })
+
+  it('swaps to the PRE_REV3 build for an early chip, keeping the WiFi co-processor', () => {
+    expect(esp32p4BuildForRevision('ESP32_GENERIC_P4', 1)).toBe('ESP32_GENERIC_P4-PRE_REV3')
+    expect(esp32p4BuildForRevision('ESP32_GENERIC_P4-C6_WIFI', 0)).toBe('ESP32_GENERIC_P4-PRE_REV3_C6_WIFI')
+    expect(esp32p4BuildForRevision('ESP32_GENERIC_P4-PRE_REV3', 1)).toBeNull()
+  })
+
+  it('swaps back to the plain build for a revision 3 chip', () => {
+    expect(esp32p4BuildForRevision('ESP32_GENERIC_P4-PRE_REV3', 3)).toBe('ESP32_GENERIC_P4')
+    expect(esp32p4BuildForRevision('ESP32_GENERIC_P4-PRE_REV3_C5_WIFI', 3)).toBe('ESP32_GENERIC_P4-C5_WIFI')
+    expect(esp32p4BuildForRevision('ESP32_GENERIC_P4', 3)).toBeNull()
+  })
+
+  it('ignores builds for other chips', () => {
+    expect(esp32p4BuildForRevision('ESP32_GENERIC_S3', 1)).toBeNull()
+  })
+
+  it('reads the build name off a URL or a bare file name', () => {
+    expect(
+      buildNameFromUrl('https://micropython.org/resources/firmware/ESP32_GENERIC_P4-C6_WIFI-20260824-v1.29.0.bin')
+    ).toBe('ESP32_GENERIC_P4-C6_WIFI')
+    expect(buildNameFromUrl('ESP32_GENERIC_P4-20260824-v1.29.0.bin')).toBe('ESP32_GENERIC_P4')
+    expect(buildNameFromUrl('firmware.bin')).toBeNull()
   })
 })
