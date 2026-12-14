@@ -1,6 +1,6 @@
 {
   "source": "https://micropython.org/pi/v2/index.json",
-  "updated": "2026-12-04T23:35:27.495Z",
+  "updated": "2026-12-14T05:35:45.210Z",
   "packages": [
     {
       "name": "__future__",
@@ -607,7 +607,7 @@
     },
     {
       "name": "usb-device-hid",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "license": "MIT"
     },
     {
