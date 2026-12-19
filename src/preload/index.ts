@@ -113,6 +113,7 @@ import type {
   KrSendWiring
 } from '../shared/kevsrobots-account'
 import type { GhCourseShare, GhPartFix, GithubApi } from '../shared/github-account'
+import type { GithubOrigin, LocalChanges, SendChangesRequest } from '../shared/github-repo'
 
 /** The active-file snapshot the main renderer streams to the Board View window. */
 export interface BoardSourcePayload {
@@ -1526,7 +1527,14 @@ const github: GithubApi = {
   shareCourse: (share: GhCourseShare) => ipcRenderer.invoke('github:shareCourse', share),
   partSends: (partId: string) => ipcRenderer.invoke('github:partSends', partId),
   approvePartChange: (n: number) => ipcRenderer.invoke('github:approvePartChange', n),
-  makeVerified: (partId: string) => ipcRenderer.invoke('github:makeVerified', partId)
+  makeVerified: (partId: string) => ipcRenderer.invoke('github:makeVerified', partId),
+  repoInfo: (owner: string, name: string) => ipcRenderer.invoke('github:repoInfo', owner, name),
+  repoSnapshot: (owner: string, name: string, ref: string) =>
+    ipcRenderer.invoke('github:repoSnapshot', owner, name, ref),
+  repoFile: (owner: string, name: string, commit: string, path: string) =>
+    ipcRenderer.invoke('github:repoFile', owner, name, commit, path),
+  sendRepoChanges: (req: SendChangesRequest) => ipcRenderer.invoke('github:sendRepoChanges', req),
+  copyFolderFor: (owner: string, name: string) => ipcRenderer.invoke('github:copyFolderFor', owner, name)
 }
 
 /**
@@ -1534,6 +1542,21 @@ const github: GithubApi = {
  * kevsrobots project. Sign-in runs in main (loopback redirect, tokens in the
  * OS keychain); the renderer never sees a token.
  */
+type GitCopyResult<T> = { ok: true; value: T } | { ok: false; error: string; noGit?: boolean }
+const githubGit = {
+  available: (): Promise<boolean> => ipcRenderer.invoke('github:gitAvailable'),
+  clone: (origin: GithubOrigin, dest: string): Promise<GitCopyResult<GithubOrigin>> =>
+    ipcRenderer.invoke('github:clone', origin, dest),
+  state: (
+    dir: string
+  ): Promise<GitCopyResult<{ origin: GithubOrigin; head: string; changes: LocalChanges }>> =>
+    ipcRenderer.invoke('github:gitCopyState', dir),
+  pull: (dir: string): Promise<GitCopyResult<{ updated: string[]; head: string }>> =>
+    ipcRenderer.invoke('github:gitPull', dir),
+  afterSend: (dir: string, commit: string): Promise<GitCopyResult<null>> =>
+    ipcRenderer.invoke('github:gitAfterSend', dir, commit)
+}
+
 const kevsrobots: KevsrobotsApi = {
   status: () => ipcRenderer.invoke('kevsrobots:status'),
   signIn: () => ipcRenderer.invoke('kevsrobots:signIn'),
@@ -1635,6 +1658,8 @@ const api = {
   kevsrobots,
   /** Optional Sign in with GitHub + send part fixes (#1441). */
   github,
+  /** Desktop only: Open from GitHub as a real git clone (absent on the web). */
+  githubGit,
   /** Open an http(s) URL externally in the default browser. */
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('app:openExternal', url),
   /**

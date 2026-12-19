@@ -13,6 +13,7 @@
  */
 import type { PaletteCommand } from './command-palette'
 import { requestLibraryCatalog } from '../components/libraries/library-markers'
+import { requestOpenFromGithub } from './github-project'
 import type { HelpNode } from '../components/help-content'
 import type { InstrumentDef } from '../components/instruments-registry'
 
@@ -141,6 +142,16 @@ export function shellPaletteCommands(d: ShellPaletteDeps): PaletteCommand[] {
     }
   ]
 
+  const projects: PaletteCommand[] = [
+    {
+      id: 'project.open-github',
+      title: 'Open from GitHub…',
+      category: 'Project',
+      keywords: ['github', 'repo', 'repository', 'clone', 'download', 'link', 'open project'],
+      run: () => requestOpenFromGithub()
+    }
+  ]
+
   const articles: PaletteCommand[] = helpArticles(d.help).map((a) => ({
     id: `help:${a.id}`,
     title: a.title,
@@ -152,5 +163,5 @@ export function shellPaletteCommands(d: ShellPaletteDeps): PaletteCommand[] {
     run: () => d.openHelp(a.id)
   }))
 
-  return [...panels, ...skins, ...instruments, ...libraries, ...articles]
+  return [...panels, ...skins, ...instruments, ...libraries, ...projects, ...articles]
 }
