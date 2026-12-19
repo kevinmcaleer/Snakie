@@ -299,10 +299,18 @@ describe('flashTargetForFamily', () => {
     expect(flashTargetForFamily('esp32s2')).toEqual({ board: 'esp32', offset: '0x1000' })
   })
 
-  it('maps the S3 and the RISC-V parts to 0x0', () => {
-    for (const fam of ['esp32s3', 'esp32c2', 'esp32c3', 'esp32c5', 'esp32c6', 'esp32p4']) {
+  it('maps the S3 and the older RISC-V parts to 0x0', () => {
+    for (const fam of ['esp32s3', 'esp32c2', 'esp32c3', 'esp32c6', 'esp32h2']) {
       expect(flashTargetForFamily(fam)).toEqual({ board: 'esp32', offset: '0x0' })
     }
+  })
+
+  it('puts the ESP32-P4 and ESP32-C5 at 0x2000', () => {
+    // esptool's BOOTLOADER_FLASH_OFFSET for both, and micropython.org's own
+    // ESP32_GENERIC_P4 instructions. This test asserted 0x0 for them before,
+    // which flashed "successfully" and left the board unable to boot.
+    expect(flashTargetForFamily('esp32p4')).toEqual({ board: 'esp32', offset: '0x2000' })
+    expect(flashTargetForFamily('esp32c5')).toEqual({ board: 'esp32', offset: '0x2000' })
   })
 
   it('maps esp8266 to esp8266 board at 0x0', () => {
