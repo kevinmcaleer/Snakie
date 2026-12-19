@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="122" height="20" viewBox="0 0 122 20" role="img" aria-label="Open in Snakie">
+  <title>Open in Snakie</title>
+  <clipPath id="r"><rect width="122" height="20" rx="3"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="66" height="20" fill="#24261f"/>
+    <rect x="66" width="56" height="20" fill="#1d8150"/>
+  </g>
+  <g fill="#fff" font-family="Plus Jakarta Sans,Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" font-weight="700">
+    <path d="M7 6l6 4-6 4z"/>
+    <text x="17" y="14">Open in</text>
+    <text x="72" y="14">Snakie</text>
+  </g>
+</svg>

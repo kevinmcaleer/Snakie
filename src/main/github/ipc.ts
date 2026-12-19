@@ -1,4 +1,6 @@
-import { ipcMain, shell } from 'electron'
+import { app, ipcMain, shell } from 'electron'
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
 import {
   GithubSession,
   deviceStart,
@@ -11,6 +13,7 @@ import {
   type GhStatus,
   type GhTokenStore
 } from '../../shared/github-account'
+import type { SendChangesRequest } from '../../shared/github-repo'
 import { clearKey, getKey, setKey } from '../llm/keyStore'
 
 /**
@@ -88,4 +91,28 @@ export function registerGithubIpc(): void {
   ipcMain.handle('github:partSends', (_e, partId: string) => session.partSends(String(partId)))
   ipcMain.handle('github:approvePartChange', (_e, n: number) => session.approvePartChange(Number(n)))
   ipcMain.handle('github:makeVerified', (_e, partId: string) => session.makeVerified(String(partId)))
+  // Open from GitHub: reads run here (the renderer's CSP keeps it off GitHub).
+  ipcMain.handle('github:repoInfo', (_e, owner: string, name: string) =>
+    session.repoInfo(safeName(owner), safeName(name))
+  )
+  ipcMain.handle('github:repoSnapshot', (_e, owner: string, name: string, ref: string) =>
+    session.repoSnapshot(safeName(owner), safeName(name), String(ref))
+  )
+  ipcMain.handle('github:repoFile', (_e, owner: string, name: string, commit: string, path: string) =>
+    session.repoFile(safeName(owner), safeName(name), String(commit), String(path))
+  )
+  ipcMain.handle('github:sendRepoChanges', (_e, req: SendChangesRequest) => session.sendRepoChanges(req))
+  // Where Snakie keeps a copy it opened from GitHub: <userData>/GitHub/<owner>/<name>.
+  ipcMain.handle('github:copyFolderFor', async (_e, owner: string, name: string) => {
+    const dir = join(app.getPath('userData'), 'GitHub', safeName(owner), safeName(name))
+    await mkdir(dir, { recursive: true })
+    return dir
+  })
+}
+
+/** Owner and repo names only: never a path that could climb out of a folder. */
+function safeName(s: unknown): string {
+  const v = String(s ?? '')
+  if (!/^[A-Za-z0-9_.-]{1,100}$/.test(v) || v === '.' || v === '..') throw new Error('Not a GitHub name')
+  return v
 }

@@ -1,0 +1,358 @@
+/*
+ * Open from GitHub: the dialog, the card at the top of the Files panel, Send
+ * changes and Share a link. Snakie Flat: hairlines, green for what you press,
+ * the calm --sel chip for the chosen option, a shadow only on what floats.
+ */
+
+.newproj.ghp {
+  width: min(36rem, 100%);
+  gap: 12px;
+}
+.ghp__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ghp-label {
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--head);
+}
+.ghp-in {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--fl-border-strong);
+  background: var(--panel);
+  color: var(--txt2);
+}
+.ghp-in:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px var(--greenpill);
+}
+.ghp-in input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--head);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xl); /* 16px: iOS zooms into smaller inputs */
+  outline: none;
+}
+.ghp-repo {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.ghp-repo__av {
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--sel-ring);
+  font-weight: 800;
+}
+.ghp-repo__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ghp-repo__desc {
+  color: var(--txt2);
+}
+.ghp-repo__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: var(--fs-sm);
+  color: var(--txt2);
+}
+.ghp-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ghp-opt {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 4px 12px;
+  padding: 12px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ghp-opt small {
+  grid-column: 2;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+.ghp-opt__r {
+  grid-row: span 2;
+  width: 16px;
+  height: 16px;
+  margin-top: 4px;
+  border-radius: 50%;
+  border: 2px solid var(--txt3);
+}
+.ghp-opt--on {
+  border-color: var(--sel-ring);
+  background: var(--sel);
+}
+.ghp-opt--on .ghp-opt__r {
+  border-color: var(--sel-ink);
+  background: var(--sel-ink);
+  box-shadow: inset 0 0 0 3px var(--sel);
+}
+.ghp-opt:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.ghp__foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ghp__hint {
+  flex: 1 1 12rem;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+.ghp-note {
+  margin: 0;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+.ghp-note--box {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--head);
+}
+.ghp-note--box svg {
+  flex: 0 0 auto;
+  margin-top: 4px;
+}
+.ghp-note--box b {
+  display: block;
+}
+.ghp-devcode {
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+}
+.ghp-files {
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  max-height: 12rem;
+  overflow-y: auto;
+}
+.ghp-files label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.ghp-files label:first-child {
+  border-top: 0;
+}
+.ghp-files input {
+  accent-color: var(--green);
+}
+.ghp-files code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+.ghp-files span {
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+.ghp-ta {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--fl-border-strong);
+  background: var(--panel);
+  color: var(--head);
+  font: inherit;
+  font-size: var(--fs-xl);
+  resize: vertical;
+}
+.ghp-ta:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.ghp-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--greentext);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ghp-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.ghp-code code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+.ghp-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  overflow: hidden;
+  border-radius: 4px;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.ghp-badge i {
+  font-style: normal;
+  padding: 4px 8px;
+  background: var(--head);
+  color: var(--card);
+}
+.ghp-badge b {
+  padding: 4px 8px;
+  background: var(--success);
+  color: var(--card);
+}
+
+/* The card at the top of the Files panel */
+.ghp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px;
+  padding: 12px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--head);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+}
+.ghp-card__t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  min-width: 0;
+}
+.ghp-card__t span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ghp-card__t svg {
+  flex: 0 0 auto;
+}
+.ghp-card__s {
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+.ghp-card__a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ghp-card__b {
+  min-height: var(--d-control-h, 28px);
+}
+.ghp-card__more {
+  position: relative;
+}
+.ghp-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 4px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 15rem;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--fl-border-strong);
+  background: var(--card);
+  box-shadow: var(--fl-float-shadow);
+}
+.ghp-menu button {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--head);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ghp-menu button:hover,
+.ghp-menu button:focus-visible {
+  background: var(--sel);
+}
+.ghp-card__note {
+  margin: 0;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+
+/* Phones: the dialogs rise from the bottom, with 44px targets. */
+@media (max-width: 600px) {
+  .newproj-overlay.ghp-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .newproj.ghp {
+    width: 100%;
+    max-height: 90vh;
+    border-radius: 16px 16px 0 0;
+  }
+  .ghp .btn,
+  .ghp-card__b,
+  .ghp-opt {
+    min-height: 44px;
+  }
+}
+
+/* The dialog takes the focus so Esc closes it; no ring on the panel itself. */
+.newproj.ghp:focus {
+  outline: none;
+}

@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { GithubCopyCard, GithubMark } from './GithubProject'
+import { requestOpenFromGithub } from '../lib/github-project'
+import { ORIGIN_DIR } from '../../../shared/github-repo'
 import type { FsEntry } from '../../../main/fs/types'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { useWorkspace, FILE_SAVED_EVENT, type FileSavedDetail } from '../store/workspace'
@@ -667,6 +670,7 @@ export function LocalFileTree(): JSX.Element {
               re-roots to the parent + the current folder name, truncated with an
               ellipsis to fit instead of wrapping the full ancestor path over lines.
               The full path is on the row's hover title. */}
+          <GithubCopyCard />
           <nav
             className="localtree__breadcrumb"
             aria-label="Working folder path"
@@ -700,21 +704,23 @@ export function LocalFileTree(): JSX.Element {
             aria-label="Local file tree"
             onContextMenu={(e) => handleContextMenu(e, null)}
           >
-            {entries.map((entry) => (
-              <TreeNode
-                key={entry.path}
-                entry={entry}
-                depth={0}
-                selectedPath={selectedPath}
-                onSelect={handleSelect}
-                onOpenFile={handleOpenFile}
-                onChanged={refresh}
-                onContextMenu={handleContextMenu}
-                isSynced={isSynced}
-                toggleSync={toggleSync}
-                refreshNonce={refreshNonce}
-              />
-            ))}
+            {entries
+              .filter((entry) => entry.name !== ORIGIN_DIR)
+              .map((entry) => (
+                <TreeNode
+                  key={entry.path}
+                  entry={entry}
+                  depth={0}
+                  selectedPath={selectedPath}
+                  onSelect={handleSelect}
+                  onOpenFile={handleOpenFile}
+                  onChanged={refresh}
+                  onContextMenu={handleContextMenu}
+                  isSynced={isSynced}
+                  toggleSync={toggleSync}
+                  refreshNonce={refreshNonce}
+                />
+              ))}
           </div>
         </>
       ) : (
@@ -734,6 +740,9 @@ export function LocalFileTree(): JSX.Element {
             onClick={handleOpenFolder}
           >
             <span aria-hidden>{'▸'}</span> Open Folder
+          </button>
+          <button className="btn btn--ghost" onClick={() => requestOpenFromGithub()}>
+            <GithubMark /> Open from GitHub
           </button>
         </div>
       )}

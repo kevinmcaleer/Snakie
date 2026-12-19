@@ -24,6 +24,17 @@
 import type { CompletenessItemId } from './part-completeness'
 
 /** The Snakie OAuth app's client ID (public; registered 2026-12-03). */
+import {
+  fetchRepoFile,
+  fetchRepoInfo,
+  fetchRepoSnapshot,
+  sendRepoChanges,
+  type RepoInfo,
+  type RepoSnapshot,
+  type SendChangesRequest,
+  type SendChangesResult
+} from './github-repo'
+
 export const GH_CLIENT_ID = 'Ov23liG6eIhOo4IoN8MZ'
 /** Where the sign-in helper Worker (`workers/github-auth`) runs. */
 export const GH_AUTH_WORKER = 'https://snakie-github-auth.kevinmcaleer.workers.dev'
@@ -104,6 +115,16 @@ export interface GithubApi {
   approvePartChange(number: number): Promise<GhResult<null>>
   /** Maintainer only: list the part in verified.yml (#1452). */
   makeVerified(partId: string): Promise<GhResult<GhSent>>
+  /** Open from GitHub: a repo's details (signed in or not). */
+  repoInfo(owner: string, name: string): Promise<GhResult<RepoInfo>>
+  /** Open from GitHub: the commit a ref points at and its files. */
+  repoSnapshot(owner: string, name: string, ref: string): Promise<GhResult<RepoSnapshot>>
+  /** Open from GitHub: one file's bytes at a commit. */
+  repoFile(owner: string, name: string, commit: string, path: string): Promise<GhResult<Uint8Array>>
+  /** Send changes from a copy back to its repo (needs sign-in). */
+  sendRepoChanges(req: SendChangesRequest): Promise<GhResult<SendChangesResult>>
+  /** Desktop only: the folder Snakie keeps a copy of owner/name in (made if missing). */
+  copyFolderFor?(owner: string, name: string): Promise<string>
 }
 
 // --- Sign-in ----------------------------------------------------------------
@@ -965,6 +986,42 @@ export class GithubSession {
 
   async makeVerified(partId: string): Promise<GhResult<GhSent>> {
     return this.withToken((token) => makeVerified(this.fetchFn, token, partId))
+  }
+
+  async repoInfo(owner: string, name: string): Promise<GhResult<RepoInfo>> {
+    return this.withOptionalToken((token) => fetchRepoInfo(this.fetchFn, token, owner, name))
+  }
+
+  async repoSnapshot(owner: string, name: string, ref: string): Promise<GhResult<RepoSnapshot>> {
+    return this.withOptionalToken((token) => fetchRepoSnapshot(this.fetchFn, token, owner, name, ref))
+  }
+
+  async repoFile(owner: string, name: string, commit: string, path: string): Promise<GhResult<Uint8Array>> {
+    return this.withOptionalToken(() => fetchRepoFile(this.fetchFn, owner, name, commit, path))
+  }
+
+  async sendRepoChanges(req: SendChangesRequest): Promise<GhResult<SendChangesResult>> {
+    return this.withToken((token) => sendRepoChanges(this.fetchFn, token, req))
+  }
+
+  /** Reading public repos works signed out; signed in only lifts the rate limit. */
+  private async withOptionalToken<T>(run: (token: string | null) => Promise<T>): Promise<GhResult<T>> {
+    const token = this.available ? await this.store.load() : null
+    try {
+      return { ok: true, value: await run(token) }
+    } catch (err) {
+      // A dead token must not stop a public read: forget it and go on without.
+      if (token && err instanceof Error && 'status' in err && (err as { status: number }).status === 401) {
+        await this.store.save(null)
+        this.user = null
+        try {
+          return { ok: true, value: await run(null) }
+        } catch (again) {
+          return { ok: false, error: again instanceof Error ? again.message : String(again) }
+        }
+      }
+      return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    }
   }
 
   private async withToken<T>(run: (token: string) => Promise<T>): Promise<GhResult<T>> {

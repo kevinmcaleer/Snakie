@@ -89,6 +89,18 @@ export function opfsFallbackAvailable(): boolean {
   )
 }
 
+/** True when a handle is inside this origin's private storage (no permission needed). */
+async function isOpfsHandle(h: unknown): Promise<boolean> {
+  try {
+    const opfs = (await navigator.storage.getDirectory()) as unknown as {
+      resolve?: (h: unknown) => Promise<string[] | null>
+    }
+    return !!opfs.resolve && (await opfs.resolve(h)) !== null
+  } catch {
+    return false
+  }
+}
+
 /** The root folder's name: the first segment of a web path. */
 export function splitRootName(path: string): string {
   return (
@@ -152,6 +164,14 @@ export function createWebFsApi(): Record<string, unknown> {
     // token ('Projects') work from the first frame.
     if (opfsFallbackAvailable()) {
       try {
+        // A copy opened from GitHub lives in its own OPFS folder: come back
+        // to it rather than to Projects/.
+        const last = (await loadFolderHandle().catch(() => null)) as DirHandle | null
+        if (last && (await isOpfsHandle(last))) {
+          root = last
+          rootPath = last.name
+          return
+        }
         root = await opfsProjects()
         rootPath = root.name
       } catch {
@@ -235,6 +255,18 @@ export function createWebFsApi(): Record<string, unknown> {
   }
 
   return {
+    /**
+     * Open from GitHub: make (or reopen) a folder in this browser's own
+     * storage, `GitHub/<owner>/<name>`, and open it as the project. No picker,
+     * so it works from a link with no click, on every browser with OPFS.
+     */
+    adoptOpfsDir: async (segments: string[]): Promise<string> => {
+      await ready
+      let h = (await navigator.storage.getDirectory()) as unknown as DirHandle
+      void navigator.storage.persist?.().catch(() => undefined)
+      for (const seg of segments) h = await h.getDirectoryHandle(seg, { create: true })
+      return adopt(h)
+    },
     openFolderDialog: async (): Promise<string | null> => {
       if (!w.showDirectoryPicker) {
         // No picker (iPad) → "open" the OPFS projects folder instead. No dialog
@@ -268,9 +300,10 @@ export function createWebFsApi(): Record<string, unknown> {
           await dirAt(path)
           return path
         }
-        if (opfsFallbackAvailable()) return null // one OPFS root; a miss is a miss
         const handle = (await loadRecentHandle(name)) as DirHandle | null
         if (!handle) return null
+        // Browser-storage folders (iPad projects, GitHub copies) need no permission.
+        if (opfsFallbackAvailable() && !(await isOpfsHandle(handle))) return null
         const perm =
           (await handle.queryPermission?.({ mode: 'readwrite' })) === 'granted'
             ? 'granted'
