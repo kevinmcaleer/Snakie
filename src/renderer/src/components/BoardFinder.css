@@ -834,6 +834,16 @@
 .bfind__flash:hover:not(:disabled) {
   filter: brightness(1.05);
 }
+.bfind__flash--alt {
+  color: var(--bf-ink);
+  background: transparent;
+  border: 1px solid var(--bf-line);
+  box-shadow: none;
+  margin-right: 8px;
+}
+.bfind__flash--alt:hover {
+  border-color: var(--bf-ink4);
+}
 .bfind__flash:disabled {
   color: var(--bf-ink4);
   background: var(--bf-card);

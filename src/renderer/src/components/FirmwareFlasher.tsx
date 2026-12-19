@@ -30,6 +30,7 @@ import {
   siblingBuildUrl,
   flashTargetForFamily,
   isVendorUf2Family,
+  sameBoardId,
   type FirmwareRuntime
 } from '../../../shared/firmware-runtime'
 import {
@@ -59,8 +60,10 @@ import {
   FLASH_BOARD_EVENT,
   takePendingFlash,
   flasherSelectionFor,
-  type BoardFlashRequest
+  isCircuitPythonRequest,
+  type AnyFlashRequest
 } from './board-finder-bus'
+import { findCircuitPythonBuild } from '../lib/webFirmware/circuitPythonBuild'
 import { sortByName } from '../../../shared/sort-by-name'
 import './FirmwareFlasher.css'
 
@@ -216,6 +219,16 @@ export function FirmwareFlasher({
   const [board, setBoard] = useState<BoardType>('esp32')
   /** The chosen board profile (#682) — drives the mechanics below it. */
   const [profileId, setProfileId] = useState<string>('')
+  /**
+   * A board picked in Board Finder with "Flash CircuitPython": its
+   * CircuitPython Board ID and chip family. It names the build even when no
+   * board profile carries that id, and is dropped once a board is chosen by hand.
+   */
+  const [pickedCp, setPickedCp] = useState<{
+    boardId: string
+    family: string
+    label: string
+  } | null>(null)
   /** Erase the whole flash before writing (#683). */
   // Defaults ON: the dialog opens on an ESP board, and a stale flash is the more
   // likely hazard than a wasted seven seconds (#826).
@@ -299,6 +312,9 @@ export function FirmwareFlasher({
 
   // --- Which Python is being flashed (#756) ---
   const [runtime, setRuntime] = useState<FirmwareRuntime>(initialRuntime ?? 'micropython')
+  /** The runtime now, for a catalog fetch that lands after it changed. */
+  const runtimeRef = useRef<FirmwareRuntime>(runtime)
+  runtimeRef.current = runtime
   const runtimeLabel = FIRMWARE_RUNTIME_LABEL[runtime]
 
   // --- Catalog (download-from-micropython.org / circuitpython.org) state (#64) ---
@@ -346,7 +362,49 @@ export function FirmwareFlasher({
    * it can simply listen, and the gallery needs no knowledge of who opened it.
    */
   const applyFlashRequest = useCallback(
-    (req: BoardFlashRequest): void => {
+    (req: AnyFlashRequest): void => {
+      if (isCircuitPythonRequest(req)) {
+        // CircuitPython: switch the dialog over and name the board by its
+        // CircuitPython Board ID. The build is found from that id: by the
+        // catalog match on the desktop, by the web download effect in a browser.
+        const named =
+          BOARD_PROFILES.find((p) =>
+            sameBoardId(p.circuitPythonBoardId, req.circuitPythonBoardId)
+          ) ?? BOARD_PROFILES.find((p) => p.micropythonBoard === req.boardId)
+        setProfileId(named?.id ?? '')
+        profileRef.current = named?.id ?? ''
+        setPickedCp({
+          boardId: req.circuitPythonBoardId,
+          family: req.mcu || req.port,
+          label: named?.label ?? `${req.vendor} ${req.product}`
+        })
+        runtimeRef.current = 'circuitpython'
+        setRuntime('circuitpython')
+        appliedMatchRef.current = ''
+        setCatalog(null)
+        setCatalogError(null)
+        setSelFamily('')
+        setSelModel('')
+        setSelVariant('')
+        setSelVersionUrl('')
+        // No offset from the family here: CircuitPython's ESP images are
+        // combined and go at 0x0, which the chosen download decides.
+        setBoard(flashTargetForFamily(req.mcu || req.port).board)
+        if (isElectron()) setSource('catalog')
+        setWebBuild(null)
+        setWebFetch('idle')
+        setNudge(null)
+        dropFinder()
+        return
+      }
+      setPickedCp(null)
+      if (runtimeRef.current !== 'micropython') {
+        runtimeRef.current = 'micropython'
+        setRuntime('micropython')
+        appliedMatchRef.current = ''
+        setCatalog(null)
+        setCatalogError(null)
+      }
       const pick = flasherSelectionFor(req)
       // Name the board in the Board list too. Without this the dialog stayed on
       // "Other / set up manually" after a Board Finder pick, so it looked as
@@ -379,7 +437,7 @@ export function FirmwareFlasher({
       // Clear the retained copy: this dialog was already open and has just
       // handled the request, so the mount path below must not apply it again.
       takePendingFlash()
-      applyFlashRequest((e as CustomEvent<BoardFlashRequest>).detail)
+      applyFlashRequest((e as CustomEvent<AnyFlashRequest>).detail)
     }
     window.addEventListener(FLASH_BOARD_EVENT, onFlashBoard)
     return () => window.removeEventListener(FLASH_BOARD_EVENT, onFlashBoard)
@@ -611,8 +669,12 @@ export function FirmwareFlasher({
     setCatalogError(null)
     try {
       const fetched = await window.api.firmware.fetchCatalog(runtime)
+      // Switched runtime while this was in flight (a Board Finder pick of
+      // CircuitPython as the dialog opens): drop it, the next fetch is right.
+      if (runtimeRef.current !== runtime) return
       setCatalog(fetched)
     } catch (err) {
+      if (runtimeRef.current !== runtime) return
       setCatalog(null)
       setCatalogError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -686,6 +748,35 @@ export function FirmwareFlasher({
     }
   }, [profile, runtime])
 
+  // WEB, CircuitPython: find the named board's newest build in the same
+  // catalog the desktop reads (fetched in the browser), so a Board Finder pick
+  // or a board chosen by hand downloads itself here too.
+  const webCpBoardId = isElectron() ? '' : (pickedCp?.boardId ?? profile?.circuitPythonBoardId ?? '')
+  const webCpFamily = pickedCp?.family ?? profile?.chipFamily ?? ''
+  const webCpLabel = pickedCp?.label ?? profile?.label ?? webCpBoardId
+  const [webCpMissing, setWebCpMissing] = useState(false)
+  useEffect(() => {
+    setWebCpMissing(false)
+    if (isElectron() || runtime !== 'circuitpython' || !webCpBoardId) return undefined
+    if (webBuildRef.current?.board === webCpBoardId) return undefined
+    let alive = true
+    void findCircuitPythonBuild(webCpBoardId).then((found) => {
+      if (!alive) return
+      if (!found) {
+        setWebBuild(null)
+        setWebCpMissing(true)
+        return
+      }
+      const target = flashTargetForDownload(webCpFamily, found.url)
+      setBoard(target.board)
+      setOffset(target.offset ?? DEFAULT_OFFSET[target.board])
+      setWebBuild({ board: webCpBoardId, url: found.url, version: found.version, label: webCpLabel })
+    })
+    return () => {
+      alive = false
+    }
+  }, [runtime, webCpBoardId, webCpFamily, webCpLabel])
+
   // …and fetch it, so the file box fills itself in.
   useEffect(() => {
     if (!webBuild) return undefined
@@ -722,6 +813,7 @@ export function FirmwareFlasher({
     (id: string): void => {
       setProfileId(id)
       profileRef.current = id
+      setPickedCp(null)
       const p = boardProfile(id)
       if (!p) return
       const next: BoardType =
@@ -759,7 +851,8 @@ export function FirmwareFlasher({
    * builds are per board, so an unknown board means we offer nothing rather than
    * pre-select something that looks close.
    */
-  const activeBoardId = profileId ? (profile?.circuitPythonBoardId ?? '') : (boardId ?? '')
+  const activeBoardId =
+    pickedCp?.boardId ?? (profileId ? (profile?.circuitPythonBoardId ?? '') : (boardId ?? ''))
 
   /** The micropython.org BOARD name of the board picked by hand, if it has one. */
   const activeMicropythonBoard = profile?.micropythonBoard ?? ''
@@ -2179,16 +2272,17 @@ export function FirmwareFlasher({
                   (the newest release <code>.uf2</code>), then choose it here.
                 </p>
               )}
-              {runtime === 'circuitpython' && profile?.circuitPythonBoardId && (
+              {!webBuild && runtime === 'circuitpython' && activeBoardId && (
                 <p className="firmware-hint">
-                  Get it from{' '}
+                  {webCpMissing ? 'Snakie couldn’t find this board’s build here. ' : ''}Get it
+                  from{' '}
                   <a
                     className="firmware-link"
-                    href={`https://circuitpython.org/board/${profile.circuitPythonBoardId}/`}
+                    href={`https://circuitpython.org/board/${activeBoardId}/`}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    circuitpython.org/board/{profile.circuitPythonBoardId}
+                    circuitpython.org/board/{activeBoardId}
                   </a>
                   , then choose it here.
                 </p>

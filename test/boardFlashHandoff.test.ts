@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
+  circuitPythonRequestFor,
   flashRequestFor,
   flasherSelectionFor,
+  isCircuitPythonRequest,
   type BoardFlashRequest
 } from '../src/renderer/src/components/board-finder-bus'
+import { circuitPythonBuildFor } from '../src/shared/circuitpython-build'
 import type { IndexedBoard } from '../src/shared/board-index'
 
 /**
@@ -126,5 +129,103 @@ describe('both ends are wired', () => {
 
   it('a pick closes the gallery outright rather than animating back', () => {
     expect(flasher).toContain('dropFinder()')
+  })
+})
+
+describe('Flash CircuitPython from the Board Finder', () => {
+  it('asks for CircuitPython by the board’s own CircuitPython id', () => {
+    const req = circuitPythonRequestFor(
+      board({
+        id: 'RPI_PICO2',
+        port: 'rp2',
+        mcu: 'rp2350',
+        circuitPythonBoardId: 'raspberry_pi_pico2'
+      })
+    )
+    expect(req).toMatchObject({
+      runtime: 'circuitpython',
+      boardId: 'RPI_PICO2',
+      circuitPythonBoardId: 'raspberry_pi_pico2',
+      mcu: 'rp2350'
+    })
+    expect(req && isCircuitPythonRequest(req)).toBe(true)
+  })
+
+  it('offers nothing for a board CircuitPython does not build for', () => {
+    expect(circuitPythonRequestFor(board({ circuitPythonBoardId: null }))).toBeNull()
+  })
+
+  it('still works for a board MicroPython publishes no build for', () => {
+    const req = circuitPythonRequestFor(board({ builds: [], circuitPythonBoardId: 'some_board' }))
+    expect(req?.circuitPythonBoardId).toBe('some_board')
+  })
+
+  it('a MicroPython request is never read as CircuitPython', () => {
+    expect(isCircuitPythonRequest(flashRequestFor(board()) as BoardFlashRequest)).toBe(false)
+  })
+})
+
+describe('the newest CircuitPython build for a board (web)', () => {
+  const uf2 = [
+    {
+      vendor: 'Raspberry Pi',
+      model: 'Pico 2',
+      family: 'rp2',
+      downloads: [
+        {
+          version: '10.3.2',
+          url: 'https://downloads.circuitpython.org/bin/raspberry_pi_pico2/en_US/adafruit-circuitpython-raspberry_pi_pico2-en_US-10.3.2.uf2'
+        },
+        {
+          version: '11.0.0-beta.1',
+          url: 'https://downloads.circuitpython.org/bin/raspberry_pi_pico2/en_US/adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0-beta.1.uf2'
+        },
+        {
+          version: '11.0.0',
+          url: 'https://downloads.circuitpython.org/bin/raspberry_pi_pico2/en_US/adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2'
+        }
+      ]
+    },
+    {
+      vendor: 'Raspberry Pi',
+      model: 'Pico 2 W',
+      family: 'rp2',
+      downloads: [
+        {
+          version: '11.0.0',
+          url: 'https://downloads.circuitpython.org/bin/raspberry_pi_pico2_w/en_US/adafruit-circuitpython-raspberry_pi_pico2_w-en_US-11.0.0.uf2'
+        }
+      ]
+    }
+  ]
+  const bin = [
+    {
+      vendor: 'Espressif',
+      model: 'S3 DevKit',
+      family: 'esp32s3',
+      downloads: [
+        {
+          version: '11.0.0',
+          url: 'https://downloads.circuitpython.org/bin/espressif_esp32s3_devkitc_1_n8/en_US/adafruit-circuitpython-espressif_esp32s3_devkitc_1_n8-en_US-11.0.0.bin'
+        }
+      ]
+    }
+  ]
+
+  it('picks the newest stable build, never a beta, and never a neighbouring board', () => {
+    const found = circuitPythonBuildFor([uf2, bin], 'raspberry_pi_pico2')
+    expect(found?.version).toBe('11.0.0')
+    expect(found?.url).toContain('raspberry_pi_pico2-en_US-11.0.0.uf2')
+    expect(found?.label).toBe('Raspberry Pi Pico 2')
+  })
+
+  it('finds an esptool build when there is no UF2', () => {
+    expect(circuitPythonBuildFor([uf2, bin], 'espressif_esp32s3_devkitc_1_n8')?.url).toMatch(
+      /\.bin$/
+    )
+  })
+
+  it('returns null for a board with no build, and survives junk', () => {
+    expect(circuitPythonBuildFor([uf2, [null, 3, { downloads: 'x' }]], 'nope')).toBeNull()
   })
 })
