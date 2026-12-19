@@ -29,10 +29,10 @@
  * the payload type without pulling in the gallery component or the index.
  */
 import { defaultBuild, type BoardBuild, type IndexedBoard } from '../../../shared/board-index'
-import { flashTargetForFamily } from '../../../shared/firmware-runtime'
+import { flashTargetForFamily, type FirmwareRuntime } from '../../../shared/firmware-runtime'
 import type { BoardType } from '../../../main/firmware/types'
 
-/** Window event name. `event.detail` is a {@link BoardFlashRequest}. */
+/** Window event name. `event.detail` is an {@link AnyFlashRequest}. */
 export const FLASH_BOARD_EVENT = 'snakie:flash-board'
 
 /**
@@ -56,6 +56,49 @@ export interface BoardFlashRequest {
   flashOffset: string | null
   /** The build to offer, already chosen: newest version, plain over variant. */
   build: BoardBuild
+  /** Absent on a MicroPython request, which is every request before this one. */
+  runtime?: 'micropython'
+}
+
+/**
+ * "Put CircuitPython on this board" from the Board Finder.
+ *
+ * No build is carried: the board index lists only MicroPython's builds. The
+ * flasher finds CircuitPython's own build for this Board ID (the desktop from
+ * its catalog, the web app from the same catalog fetched in the browser).
+ */
+export interface CircuitPythonFlashRequest {
+  runtime: 'circuitpython'
+  /** Upstream MicroPython's board id, e.g. `RPI_PICO2`, for naming the board. */
+  boardId: string
+  vendor: string
+  product: string
+  port: string
+  mcu: string
+  /** CircuitPython's own id for the board, e.g. `raspberry_pi_pico2`. */
+  circuitPythonBoardId: string
+}
+
+/** Either kind of pick. `runtime` says which. */
+export type AnyFlashRequest = BoardFlashRequest | CircuitPythonFlashRequest
+
+/** Whether this pick asks for CircuitPython. */
+export function isCircuitPythonRequest(req: AnyFlashRequest): req is CircuitPythonFlashRequest {
+  return req.runtime === 'circuitpython'
+}
+
+/** The CircuitPython request for a board, or null when it has no Board ID. */
+export function circuitPythonRequestFor(board: IndexedBoard): CircuitPythonFlashRequest | null {
+  if (!board.circuitPythonBoardId) return null
+  return {
+    runtime: 'circuitpython',
+    boardId: board.id,
+    vendor: board.vendor,
+    product: board.product,
+    port: board.port,
+    mcu: board.mcu,
+    circuitPythonBoardId: board.circuitPythonBoardId
+  }
 }
 
 /**
@@ -81,16 +124,22 @@ export function flashRequestFor(board: IndexedBoard): BoardFlashRequest | null {
 }
 
 /**
- * Ask the flasher to open on this board.
+ * Ask the flasher to open on this board, with MicroPython (the default) or
+ * CircuitPython.
  *
- * Returns false when the board has no published build, so a caller that reaches
+ * Returns false when the board has no published build (or, for CircuitPython,
+ * no Board ID), so a caller that reaches
  * here anyway fails visibly rather than silently doing nothing.
  */
-export function requestFlash(board: IndexedBoard): boolean {
-  const detail = flashRequestFor(board)
+export function requestFlash(
+  board: IndexedBoard,
+  runtime: FirmwareRuntime = 'micropython'
+): boolean {
+  const detail: AnyFlashRequest | null =
+    runtime === 'circuitpython' ? circuitPythonRequestFor(board) : flashRequestFor(board)
   if (!detail) return false
   pending = detail
-  window.dispatchEvent(new CustomEvent<BoardFlashRequest>(FLASH_BOARD_EVENT, { detail }))
+  window.dispatchEvent(new CustomEvent<AnyFlashRequest>(FLASH_BOARD_EVENT, { detail }))
   return true
 }
 
@@ -108,10 +157,10 @@ export function requestFlash(board: IndexedBoard): boolean {
  * because applying it twice would silently re-select a board the user had since
  * changed by hand.
  */
-let pending: BoardFlashRequest | null = null
+let pending: AnyFlashRequest | null = null
 
 /** Take the waiting request, if any. Clears it — a request is used once. */
-export function takePendingFlash(): BoardFlashRequest | null {
+export function takePendingFlash(): AnyFlashRequest | null {
   const held = pending
   pending = null
   return held

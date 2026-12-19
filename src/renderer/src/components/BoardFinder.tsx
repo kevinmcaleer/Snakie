@@ -252,8 +252,8 @@ export function BoardFinder({ onClose, origin, closing, onClosed }: BoardFinderP
   }, [])
 
   const flash = useCallback(
-    (board: IndexedBoard): void => {
-      if (requestFlash(board)) onClose()
+    (board: IndexedBoard, runtime: FirmwareRuntime = 'micropython'): void => {
+      if (requestFlash(board, runtime)) onClose()
     },
     [onClose]
   )
@@ -421,6 +421,7 @@ export function BoardFinder({ onClose, origin, closing, onClosed }: BoardFinderP
             board={selected}
             onClose={() => setSelected(null)}
             onFlash={() => flash(selected)}
+            onFlashCircuitPython={() => flash(selected, 'circuitpython')}
           />
         )}
       </div>
@@ -850,11 +851,13 @@ function useLinkedPart(boardId: string): { link: BoardPartLink; part: PartDefini
 function BoardDetails({
   board,
   onClose,
-  onFlash
+  onFlash,
+  onFlashCircuitPython
 }: {
   board: IndexedBoard
   onClose: () => void
   onFlash: () => void
+  onFlashCircuitPython: () => void
 }): JSX.Element {
   const src = thumbUrl(board.thumb)
   const hardware = useLinkedPart(board.id)
@@ -871,19 +874,34 @@ function BoardDetails({
           <span className="bfind__det-name">{board.product}</span>
         </span>
         <span className="bfind__spacer" />
-        <button
-          type="button"
-          className="bfind__flash"
-          onClick={onFlash}
-          disabled={!chosen}
-          title={
-            chosen
-              ? `Flash MicroPython ${chosen.version} (${buildLabel(chosen)}) to a ${board.product}`
-              : 'MicroPython publishes no firmware for this board'
-          }
-        >
-          {chosen ? `⚡ Flash MicroPython ${chosen.version}` : 'No firmware published'}
-        </button>
+        {/* CircuitPython is the second choice, so it is the quieter button —
+            unless MicroPython publishes nothing for this board, when it is the
+            one thing to do here. */}
+        {board.circuitPythonBoardId && (
+          <button
+            type="button"
+            className={chosen ? 'bfind__flash bfind__flash--alt' : 'bfind__flash'}
+            onClick={onFlashCircuitPython}
+            title={`Flash CircuitPython (board id ${board.circuitPythonBoardId}) to a ${board.product}`}
+          >
+            ⚡ Flash CircuitPython
+          </button>
+        )}
+        {(chosen || !board.circuitPythonBoardId) && (
+          <button
+            type="button"
+            className="bfind__flash"
+            onClick={onFlash}
+            disabled={!chosen}
+            title={
+              chosen
+                ? `Flash MicroPython ${chosen.version} (${buildLabel(chosen)}) to a ${board.product}`
+                : 'MicroPython publishes no firmware for this board'
+            }
+          >
+            {chosen ? `⚡ Flash MicroPython ${chosen.version}` : 'No firmware published'}
+          </button>
+        )}
         {/* The way out is an X in the top-right corner (#919), where a
             full-screen view's close always is — and it is the same control, in
             the same place, as the gallery's own. The "← All boards" button it
@@ -954,8 +972,8 @@ function BoardDetails({
                   needs re-flashing before it will talk again. */}
               <p className="bfind__note">
                 CircuitPython board id{' '}
-                <code className="bfind__code">{board.circuitPythonBoardId}</code>. Choose
-                CircuitPython in the flash dialog to put it on.
+                <code className="bfind__code">{board.circuitPythonBoardId}</code>. Press Flash
+                CircuitPython above to put it on.
               </p>
             </section>
           )}
