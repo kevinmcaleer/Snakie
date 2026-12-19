@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
+import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react'
 import { useWorkspace, readRecentFolders, FILE_SAVED_EVENT } from '../store/workspace'
 import { useWorkspaceLayout } from '../store/layout'
 import { showStatus } from '../lib/status-bar'
@@ -17,6 +17,8 @@ import {
 } from '../lib/project-model'
 import { NewProjectDialog, type NewProjectMode } from './NewProjectDialog'
 import { ShareProjectDialog } from './ShareProjectDialog'
+import { GithubMark, OpenFromGithubHost } from './GithubProject'
+import { requestOpenFromGithub } from '../lib/github-project'
 import './ProjectSwitcher.css'
 
 /** Window events the app menu (File ▸ New Project… / Close Project) raises. */
@@ -370,6 +372,14 @@ export function ProjectSwitcher(): JSX.Element {
             }}
           />
           <Action glyph="↗" label="Open project…" onClick={() => void openProject()} />
+          <Action
+            glyph={<GithubMark />}
+            label="Open from GitHub…"
+            onClick={() => {
+              setOpen(false)
+              requestOpenFromGithub()
+            }}
+          />
           {!currentFolder && shareAction}
           {unsaved && (
             <Action
@@ -414,6 +424,8 @@ export function ProjectSwitcher(): JSX.Element {
           onSaveAsProject={() => setDialog(unsaved ? 'save' : 'new')}
         />
       )}
+
+      <OpenFromGithubHost />
 
       {dialog && (
         <NewProjectDialog
@@ -463,7 +475,7 @@ function Action({
   primary,
   onClick
 }: {
-  glyph: string
+  glyph: ReactNode
   label: string
   hint?: string
   primary?: boolean

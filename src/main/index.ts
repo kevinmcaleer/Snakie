@@ -23,6 +23,7 @@ import { registerRobotIpc } from './robot/ipc'
 import { registerFeedbackIpc } from './feedback/ipc'
 import { registerKevsrobotsIpc } from './kevsrobots/ipc'
 import { registerGithubIpc } from './github/ipc'
+import { registerGithubCloneIpc } from './github/clone'
 import { setupAppMenu, disposeAppMenu } from './menu'
 import { initDeepLinks, watchDeepLinkWindow } from './deepLink'
 
@@ -276,6 +277,7 @@ app.whenReady().then(() => {
   registerKevsrobotsIpc()
   // Optional Sign in with GitHub, to send part fixes to the parts catalogue (#1441).
   registerGithubIpc()
+  registerGithubCloneIpc()
 
   // Register the per-module installer layer (issue #120). Generalises the #108
   // instrument-library install to ANY catalog driver: it enumerates the module

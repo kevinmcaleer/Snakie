@@ -3,6 +3,8 @@ import { useWorkspace } from '../store/workspace'
 import { useWorkspaceLayout } from '../store/layout'
 import { RESTORE_GUARD_KEY } from '../store/session-restore'
 import { IS_WEB } from '../lib/env'
+import { requestOpenFromGithub } from '../lib/github-project'
+import { wholeRepoLink } from '../../../shared/github-repo'
 import type { Fetcher } from './source'
 import { resolveSharedLink, workspaceForSharedCode, type SharedProgram } from './shared-link'
 import { dispatchRevealInstruments } from '../components/editorBridge'
@@ -61,6 +63,18 @@ export function OpenFromUrl(): null {
       }
     }
     const open = async (search: string, hash: string, fetcher: Fetcher): Promise<boolean> => {
+      // A whole repo (`?repo=owner/name`, no `path`): Open from GitHub asks
+      // first, with the project shown, rather than downloading on its own.
+      const whole = wholeRepoLink(search, hash)
+      if (whole) {
+        await afterRestore()
+        if (!cancelled)
+          requestOpenFromGithub({
+            link: `github.com/${whole.owner}/${whole.name}${whole.ref ? `/tree/${whole.ref}` : ''}`,
+            fromLink: true
+          })
+        return true
+      }
       let program: SharedProgram | null
       try {
         program = await resolveSharedLink(search, hash, fetcher)

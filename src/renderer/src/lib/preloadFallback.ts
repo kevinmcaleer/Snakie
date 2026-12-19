@@ -297,7 +297,11 @@ if (!w.api) {
       shareCourse: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       partSends: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       approvePartChange: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
-      makeVerified: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' })
+      makeVerified: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
+      repoInfo: P({ ok: false, error: 'GitHub is unavailable here.' }),
+      repoSnapshot: P({ ok: false, error: 'GitHub is unavailable here.' }),
+      repoFile: P({ ok: false, error: 'GitHub is unavailable here.' }),
+      sendRepoChanges: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' })
     },
     kevsrobots: {
       status: P({ signedIn: false }),

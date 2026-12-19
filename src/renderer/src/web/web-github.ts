@@ -92,6 +92,10 @@ export function createWebGithubApi(): GithubApi {
     shareCourse: (share) => session.shareCourse(share),
     partSends: (partId) => session.partSends(partId),
     approvePartChange: (n) => session.approvePartChange(n),
-    makeVerified: (partId) => session.makeVerified(partId)
+    makeVerified: (partId) => session.makeVerified(partId),
+    repoInfo: (owner, name) => session.repoInfo(owner, name),
+    repoSnapshot: (owner, name, ref) => session.repoSnapshot(owner, name, ref),
+    repoFile: (owner, name, commit, path) => session.repoFile(owner, name, commit, path),
+    sendRepoChanges: (req) => session.sendRepoChanges(req)
   }
 }
