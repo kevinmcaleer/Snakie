@@ -71,23 +71,34 @@ numbers or code-level detail: that goes in the changelog fragment. The web app
 ships on every merge, so notes are keyed by file name, not version, and stay in
 the bundle. `test/whatsNew.test.ts*` checks the format.
 
-**Cutting a release:**
-1. `npm run changelog -- release X.Y.Z` — folds the `changelog.d/` fragments
-   and anything still in `[Unreleased]` into a new dated `[X.Y.Z]` section,
+**Desktop releases ship themselves.** After every merge (once the patch bump
+lands), `version-bump.yml` dispatches `release.yml` on `master`: it builds the
+installers (macOS arm64+x64 signed and notarized, Linux x64 + arm64, Windows
+x64), creates the `vX.Y.Z` tag on that commit and **publishes** the GitHub
+Release, so desktop users get the same changes as app.snakie.org within the
+hour. Its notes are the What's new notes added since the last release plus
+GitHub's list of merged PRs. A burst of merges builds only the newest (an older
+automatic run is cancelled), and a version that already has a published release
+is skipped. Nobody needs to push a tag.
+
+**Cutting a minor release** (new features, curated changelog):
+1. `npm run changelog -- release X.Y.0` — folds the `changelog.d/` fragments
+   and anything still in `[Unreleased]` into a new dated `[X.Y.0]` section,
    merging duplicate headings, leaves a fresh empty `[Unreleased]`, updates the
    compare links, and deletes the fragments. Review the diff.
-2. `master` is already at the latest patch number, so a patch release just
-   uses that (`X.Y.Z` = the current `package.json` version). For a minor
-   release, set it: `npm version X.Y.0 --no-git-tag-version`.
-3. Commit, push `master`.
-4. Tag and push: `git tag -a vX.Y.Z -m "…" && git push origin vX.Y.Z`. The
-   `release.yml` workflow builds installers (macOS arm64+x64, Linux x64, Windows
-   x64; the tag drives the installer version) and creates a **draft** GitHub
-   Release; review and publish it.
+2. `npm version X.Y.0 --no-git-tag-version`.
+3. Open it as a PR and merge it. The bump workflow sees the version changed,
+   leaves it alone, and starts the desktop release; its notes start with the
+   `[X.Y.0]` changelog section.
+
+A hand-pushed `v*` tag still works for a one-off rebuild: it makes a **draft**
+release to review and publish (skipped if that version is already published).
 
 The in-app updater (electron-updater) reads published GitHub Releases, so the
 update notification (#74) only fires for **packaged** builds against a newer
-published release.
+published release. If the macOS job fails (usually an Apple developer agreement
+to accept, see the "Check Apple notarization login" step), nothing is published
+for that version and the next merge tries again.
 
 ## Conventions
 

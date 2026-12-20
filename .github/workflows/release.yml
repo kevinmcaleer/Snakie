@@ -1,18 +1,74 @@
 name: Release
 
+# Two ways in:
+#
+#   - Every merged pull request (the usual way, since Kev asked for desktop
+#     builds as fresh as the web app). version-bump.yml dispatches this workflow
+#     on master once the patch bump has landed. The run builds that commit,
+#     creates the vX.Y.Z tag itself and PUBLISHES the release straight away, so
+#     the in-app updater offers it within the hour. No tag push needed.
+#   - A hand-pushed v* tag (the old way, kept for a one-off rebuild). That still
+#     makes a DRAFT to review and publish by hand.
+#
+# A version that already has a release is skipped, so a tag pushed for a version
+# the automatic run already shipped (or a re-dispatch) builds nothing.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+# Merges often land in bursts. Automatic runs share one group and a newer one
+# cancels the older, so a burst ships only its last commit (whose version is the
+# highest anyway) instead of queueing a 20-minute notarized build per merge.
+# Hand-pushed tags each get their own group and are never cancelled.
+concurrency:
+  group: desktop-release-${{ github.event_name == 'workflow_dispatch' && 'auto' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+
 jobs:
+  # Work out the version once, and skip everything if it has already shipped.
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      skip: ${{ steps.v.outputs.skip }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Decide the version
+        id: v
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            ver="${GITHUB_REF_NAME#v}"
+          else
+            ver="$(jq -r .version package.json)"
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          # A draft from an earlier hand-pushed tag doesn't count as shipped.
+          if gh release view "v$ver" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx false; then
+            echo "v$ver is already published; nothing to build."
+            echo "### v$ver is already published, skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Building v$ver ($GITHUB_EVENT_NAME)."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # Build installers on each OS in parallel. NOTHING publishes here — each job
   # just uploads its artifacts. This avoids the multi-job race where parallel
   # electron-builder --publish runs each create a duplicate draft release.
   build:
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'true'
     # One job per (runner, electron-builder flag) combination. Each entry maps
     # to a specific OS/arch set of installers:
     #   - windows-latest  -> Windows x64 nsis
@@ -59,12 +115,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Set version from tag
-        # Derive the app version from the git tag (e.g. v0.1.0 -> 0.1.0) so the
-        # installers and update metadata are named correctly, independent of the
-        # committed package.json version.
+      - name: Set version
+        # The tag's version for a hand-pushed tag (e.g. v0.1.0 -> 0.1.0), else
+        # package.json's, so the installers and update metadata are named
+        # correctly, independent of the committed package.json version.
         shell: bash
-        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+        run: npm version "${{ needs.prepare.outputs.version }}" --no-git-tag-version --allow-same-version
 
       # platform_flag selects platform (+ arch for Linux). --mac builds both mac
       # arches (universal serialport prebuild); each Linux job is pinned to its
@@ -238,16 +294,22 @@ jobs:
   # Collect every OS's artifacts and publish ONE draft GitHub Release for the
   # tag. Draft so a human reviews before it goes public.
   publish:
-    needs: build
+    needs: [prepare, build]
+    if: needs.prepare.outputs.skip != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       # Needed for CHANGELOG.md — the draft used to ship with EMPTY release
       # notes because this job never checked the repo out. Checking out the
       # pushed tag reads the changelog exactly as it was at release time.
+      # Full history so the What's new notes since the last release can be found.
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
@@ -272,7 +334,7 @@ jobs:
       - name: Extract release notes from CHANGELOG
         shell: bash
         run: |
-          ver="${GITHUB_REF_NAME#v}"
+          ver="$VERSION"
           awk -v hdr="## [${ver}]" '
             index($0, hdr) == 1                                   { flag = 1; next }
             flag && index($0, "## [") == 1                        { exit }
@@ -284,15 +346,50 @@ jobs:
           if [ -n "$(tr -d '[:space:]' < notes.md)" ]; then
             echo "Release notes for $ver: $(wc -l < notes.md) lines"
           else
-            echo "::warning::No CHANGELOG.md section found for $ver — falling back to autogenerated notes"
+            echo "::warning::No CHANGELOG.md section found for $ver — falling back to What's new notes + autogenerated notes"
           fi
 
-      - name: Publish draft release
+      # Automatic per-merge releases have no CHANGELOG section of their own (the
+      # fragments are folded only when a minor release is cut by hand). Their
+      # notes are the plain-language What's new notes added since the last
+      # published release, the same text the in-app card shows, followed by
+      # GitHub's own list of merged pull requests.
+      - name: Add What's new notes since the last release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          prev="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)"
+          if [ -z "$prev" ] || ! git rev-parse -q --verify "refs/tags/$prev" >/dev/null; then
+            echo "No earlier published release tag to compare with; skipping."
+            exit 0
+          fi
+          dir=src/renderer/src/whatsnew/notes
+          files="$(git diff --diff-filter=A --name-only "$prev" HEAD -- "$dir" | sort)"
+          [ -n "$files" ] || { echo "No new What's new notes since $prev."; exit 0; }
+          {
+            if [ -n "$(tr -d '[:space:]' < notes.md)" ]; then printf '\n'; fi
+            echo "## What's new since ${prev}"
+            for f in $files; do
+              printf '\n'
+              # Each note opens with "# Title"; nest it under the heading above.
+              sed -e '1s/^# /### /' "$f"
+            done
+          } >> notes.md
+          echo "Added $(echo "$files" | wc -l) What's new notes since $prev."
+
+      # A hand-pushed tag still makes a draft for review. An automatic run
+      # creates the tag on the commit it built (target_commitish) and publishes
+      # at once, marked latest, which is what the in-app updater reads.
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
-          tag_name: ${{ github.ref_name }}
-          name: Snakie ${{ github.ref_name }}
+          draft: ${{ github.event_name == 'push' }}
+          make_latest: ${{ github.event_name == 'push' && 'legacy' || 'true' }}
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: Snakie v${{ env.VERSION }}
           body_path: notes.md
           # GitHub appends its own "What's Changed" + full-changelog link after
           # body_path, and carries the release on its own if the changelog
