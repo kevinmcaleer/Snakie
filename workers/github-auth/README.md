@@ -57,6 +57,16 @@ export const GH_AUTH_WORKER = 'https://snakie-github-auth.<you>.workers.dev'
 Until both are set, Send in "Help finish this part" opens a prefilled issue
 page on GitHub instead, so nothing is ever a dead end.
 
+## Opening projects from GitHub (`GET /archive`)
+
+"Open from GitHub" on app.snakie.org downloads a public project as one zip
+through `/archive?repo=owner/name&ref=main`. GitHub's zip downloads aren't
+limited to 60 an hour like its API, but web pages can't read them directly, so
+the Worker passes the zip through for the allowed origins. Nothing is stored;
+Cloudflare caches each zip for a minute. After pulling this change, run
+`npx wrangler deploy` here once. Until then Snakie falls back to the slower
+way (the API's file list plus each file from raw.githubusercontent.com).
+
 ## Signing out and revoking
 
 Signing out in Snakie forgets the token and asks this Worker to revoke it.

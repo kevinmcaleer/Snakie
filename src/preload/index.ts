@@ -1531,6 +1531,8 @@ const github: GithubApi = {
   repoInfo: (owner: string, name: string) => ipcRenderer.invoke('github:repoInfo', owner, name),
   repoSnapshot: (owner: string, name: string, ref: string) =>
     ipcRenderer.invoke('github:repoSnapshot', owner, name, ref),
+  repoArchive: (owner: string, name: string, ref: string | null) =>
+    ipcRenderer.invoke('github:repoArchive', owner, name, ref),
   repoFile: (owner: string, name: string, commit: string, path: string) =>
     ipcRenderer.invoke('github:repoFile', owner, name, commit, path),
   sendRepoChanges: (req: SendChangesRequest) => ipcRenderer.invoke('github:sendRepoChanges', req),

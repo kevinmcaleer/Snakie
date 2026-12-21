@@ -13,7 +13,7 @@ import {
   type GhStatus,
   type GhTokenStore
 } from '../../shared/github-account'
-import type { SendChangesRequest } from '../../shared/github-repo'
+import { codeloadZipUrl, type SendChangesRequest } from '../../shared/github-repo'
 import { clearKey, getKey, setKey } from '../llm/keyStore'
 
 /**
@@ -102,6 +102,12 @@ export function registerGithubIpc(): void {
     session.repoFile(safeName(owner), safeName(name), String(commit), String(path))
   )
   ipcMain.handle('github:sendRepoChanges', (_e, req: SendChangesRequest) => session.sendRepoChanges(req))
+  ipcMain.handle('github:repoArchive', (_e, owner: string, name: string, ref: string | null) => {
+    const o = safeName(owner)
+    const n = safeName(name)
+    const r = ref ? String(ref) : null
+    return session.repoArchive(codeloadZipUrl(o, n, r), o, n, r)
+  })
   // Where Snakie keeps a copy it opened from GitHub: <userData>/GitHub/<owner>/<name>.
   ipcMain.handle('github:copyFolderFor', async (_e, owner: string, name: string) => {
     const dir = join(app.getPath('userData'), 'GitHub', safeName(owner), safeName(name))

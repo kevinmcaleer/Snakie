@@ -300,6 +300,7 @@ if (!w.api) {
       makeVerified: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       repoInfo: P({ ok: false, error: 'GitHub is unavailable here.' }),
       repoSnapshot: P({ ok: false, error: 'GitHub is unavailable here.' }),
+      repoArchive: P({ ok: false, error: 'GitHub is unavailable here.' }),
       repoFile: P({ ok: false, error: 'GitHub is unavailable here.' }),
       sendRepoChanges: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' })
     },

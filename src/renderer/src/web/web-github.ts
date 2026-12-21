@@ -12,6 +12,7 @@
  * Signing out forgets it and asks GitHub to revoke it.
  */
 import {
+  GH_AUTH_WORKER,
   GithubSession,
   exchangeViaWorker,
   githubAuthorizeUrl,
@@ -22,6 +23,7 @@ import {
   type GhTokenStore,
   type GithubApi
 } from '../../../shared/github-account'
+import { workerZipUrl } from '../../../shared/github-repo'
 import { parseCallback, pkceChallenge, randomUrlSafe } from '../../../shared/kevsrobots-account'
 import { waitForCallback } from './web-kevsrobots'
 
@@ -95,6 +97,8 @@ export function createWebGithubApi(): GithubApi {
     makeVerified: (partId) => session.makeVerified(partId),
     repoInfo: (owner, name) => session.repoInfo(owner, name),
     repoSnapshot: (owner, name, ref) => session.repoSnapshot(owner, name, ref),
+    repoArchive: (owner, name, ref) =>
+      session.repoArchive(workerZipUrl(GH_AUTH_WORKER, owner, name, ref), owner, name, ref),
     repoFile: (owner, name, commit, path) => session.repoFile(owner, name, commit, path),
     sendRepoChanges: (req) => session.sendRepoChanges(req)
   }
