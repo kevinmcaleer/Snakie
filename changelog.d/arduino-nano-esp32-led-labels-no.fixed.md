@@ -1,0 +1,1 @@
+- **Arduino Nano ESP32 LED labels no longer cover the board.** The RGB, LED_Builtin and Power names now sit above the board, clear of the photo and the pin labels, in the board view and in Electronics.

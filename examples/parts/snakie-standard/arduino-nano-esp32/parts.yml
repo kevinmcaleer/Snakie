@@ -6,7 +6,7 @@ family: Microcontroller
 package: THT
 pinSpacing: 2.54
 voltage: 3.3V
-version: 0.1.17
+version: 0.1.18
 pcbColor: "#047283"
 aspect: 0.5
 dimensions:
@@ -391,11 +391,17 @@ onboardLeds:
     label: LED_Builtin
     gpio: 48
     color: "#e99d1c"
+    labelOffset:
+      x: -0.071
+      y: -0.227
   - kind: power
     x: 0.8404210006718591
     y: 0.05078656208307335
     z: 1
     label: Power
+    labelOffset:
+      x: 0.32
+      y: -0.226
   - kind: rgb
     x: 0.7258217165432974
     y: 0.26460729847716885
@@ -404,6 +410,9 @@ onboardLeds:
       r: 46
       g: 0
       b: 45
+    labelOffset:
+      x: -0.226
+      y: -0.51
 image: image.jpg
 imageLayer:
   x: 0.014914905323701766
