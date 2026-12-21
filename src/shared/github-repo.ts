@@ -24,6 +24,8 @@
  *    a fork when the repo isn't theirs) and a pull request, so the owner decides.
  */
 
+import { unzipSync } from 'fflate'
+
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 /** Where the copy keeps what it came from. A dot folder, so it stays out of the way. */
@@ -106,7 +108,7 @@ export function parseGithubLink(input: unknown): RepoLink | null {
 
 /** The repo's page on GitHub (at a ref, when not the default branch). */
 export function repoPageUrl(owner: string, name: string, ref?: string | null): string {
-  return `https://github.com/${owner}/${name}${ref ? `/tree/${encodeURIComponent(ref)}` : ''}`
+  return `https://github.com/${owner}/${name}${ref && ref !== 'HEAD' ? `/tree/${encodeURIComponent(ref)}` : ''}`
 }
 
 /** The link that opens a whole repo in Snakie (web; the desktop takes the same query). */
@@ -158,6 +160,33 @@ export interface RepoInfo {
   /** The signed-in person may push to it (false when signed out). */
   canPush: boolean
   avatarUrl: string | null
+  /**
+   * GitHub wouldn't give the details (its API allows 60 requests an hour per
+   * network without sign-in). The project still opens: that goes through the
+   * zip download, which has no such limit. `defaultBranch` is then 'HEAD'.
+   */
+  partial?: boolean
+}
+
+/** Details for a project when GitHub's API won't say (rate limit): enough to open it. */
+export function partialRepoInfo(owner: string, name: string): RepoInfo {
+  return {
+    owner,
+    name,
+    description: '',
+    defaultBranch: 'HEAD',
+    stars: -1,
+    private: false,
+    sizeKb: 0,
+    canPush: false,
+    avatarUrl: null,
+    partial: true
+  }
+}
+
+/** 'HEAD' means "the default branch", for a copy opened while GitHub's API was busy. */
+export function branchLabel(ref: string): string {
+  return ref === 'HEAD' ? 'the default branch' : ref
 }
 
 export interface RepoFile {
@@ -366,6 +395,175 @@ export function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`
 }
 
+// --- The whole project as one zip ------------------------------------------------
+//
+// The API above allows 60 requests an hour per network without sign-in: a
+// classroom (or a busy home network) runs out fast, and then nothing opens.
+// GitHub's archive host (codeload.github.com) has no such limit and gives the
+// whole project in ONE download, with the commit in the zip's comment. The
+// desktop fetches it directly; a web page can't (codeload sends no CORS
+// headers), so the web goes through Snakie's GitHub Worker (`GET /archive`).
+
+/** A zip of the project is refused past this (the files inside are checked again). */
+export const MAX_ZIP_BYTES = 40 * 1024 * 1024
+
+/** codeload's zip of a branch, tag or commit; `HEAD` (or null) is the default branch. */
+export function codeloadZipUrl(owner: string, name: string, ref: string | null): string {
+  return `https://codeload.github.com/${owner}/${name}/zip/${ref ? ref.split('/').map(encodeURIComponent).join('/') : 'HEAD'}`
+}
+
+/** The same zip through Snakie's GitHub Worker, for web pages. */
+export function workerZipUrl(
+  worker: string,
+  owner: string,
+  name: string,
+  ref: string | null
+): string {
+  const q = new URLSearchParams({ repo: `${owner}/${name}`, ref: ref || 'HEAD' })
+  return `${worker.replace(/\/+$/, '')}/archive?${q.toString()}`
+}
+
+export interface RepoArchive {
+  snapshot: RepoSnapshot
+  /** Every file in the snapshot, with its bytes. */
+  files: { path: string; bytes: Uint8Array }[]
+}
+
+/** The commit GitHub writes into an archive's zip comment, or ''. */
+export function zipComment(zip: Uint8Array): string {
+  // End of central directory: signature 0x06054b50, comment length at +20.
+  for (let i = zip.length - 22; i >= Math.max(0, zip.length - 22 - 0xffff); i--) {
+    if (zip[i] === 0x50 && zip[i + 1] === 0x4b && zip[i + 2] === 0x05 && zip[i + 3] === 0x06) {
+      const len = zip[i + 20] | (zip[i + 21] << 8)
+      return new TextDecoder().decode(zip.subarray(i + 22, i + 22 + len)).trim()
+    }
+  }
+  return ''
+}
+
+/** Read a GitHub archive zip into a snapshot (git blob hashes worked out here). */
+export async function archiveFromZip(
+  zip: Uint8Array,
+  owner: string,
+  name: string,
+  ref: string
+): Promise<RepoArchive> {
+  const comment = zipComment(zip)
+  const commit = /^[0-9a-f]{40}$/.test(comment) ? comment : ''
+  const skipped: RepoSnapshot['skipped'] = []
+  let raw: Record<string, Uint8Array>
+  try {
+    raw = unzipSync(zip, {
+      filter: (f) => {
+        if (f.name.endsWith('/')) return false
+        const path = f.name.split('/').slice(1).join('/')
+        if (!path || isIgnoredPath(path)) return false
+        if (f.originalSize > MAX_FILE_BYTES) {
+          skipped.push({ path, why: `too big (${formatBytes(f.originalSize)})` })
+          return false
+        }
+        return true
+      }
+    })
+  } catch {
+    throw new RepoError("GitHub's download of the project didn't arrive whole. Try again.")
+  }
+  const files: RepoArchive['files'] = []
+  const listed: RepoFile[] = []
+  let total = 0
+  for (const [full, bytes] of Object.entries(raw)) {
+    const path = full.split('/').slice(1).join('/')
+    files.push({ path, bytes })
+    listed.push({ path, sha: await gitBlobSha(bytes), size: bytes.length })
+    total += bytes.length
+  }
+  if (listed.length > MAX_REPO_FILES)
+    throw new RepoError(
+      `${owner}/${name} has ${listed.length} files. Snakie opens projects of up to ${MAX_REPO_FILES}.`
+    )
+  if (total > MAX_REPO_BYTES)
+    throw new RepoError(
+      `${owner}/${name} is ${formatBytes(total)}. Snakie opens projects of up to ${formatBytes(MAX_REPO_BYTES)}.`
+    )
+  listed.sort((a, b) => a.path.localeCompare(b.path))
+  return {
+    snapshot: { owner, name, ref, commit, files: listed, skipped, totalBytes: total },
+    files
+  }
+}
+
+/** Download the whole project as one zip (no API calls, so no rate limit). */
+/** RepoError status when the zip download itself can't be used (fall back to the API). */
+export const ARCHIVE_UNAVAILABLE = 599
+
+/**
+ * The slow way round, when the zip download can't be reached: the file list
+ * from the API (2 calls) and each file from raw.githubusercontent.com, which
+ * isn't rate limited like the API.
+ */
+export async function fetchRepoArchiveFromApi(
+  fetchFn: FetchLike,
+  token: string | null,
+  owner: string,
+  name: string,
+  ref: string
+): Promise<RepoArchive> {
+  const snapshot = await fetchRepoSnapshot(fetchFn, token, owner, name, ref)
+  const files: RepoArchive['files'] = []
+  for (let i = 0; i < snapshot.files.length; i += 8) {
+    const batch = snapshot.files.slice(i, i + 8)
+    const bytes = await Promise.all(
+      batch.map((f) => fetchRepoFile(fetchFn, owner, name, snapshot.commit, f.path))
+    )
+    batch.forEach((f, j) => files.push({ path: f.path, bytes: bytes[j] }))
+  }
+  return { snapshot, files }
+}
+
+export async function fetchRepoArchive(
+  fetchFn: FetchLike,
+  url: string,
+  owner: string,
+  name: string,
+  ref: string
+): Promise<RepoArchive> {
+  let res: Response
+  try {
+    res = await fetchFn(url)
+  } catch {
+    throw new RepoError(
+      "Couldn't reach GitHub. Check you're online and try again.",
+      ARCHIVE_UNAVAILABLE
+    )
+  }
+  // Snakie's Worker before it learnt /archive answers {"error":"not_found"}: not GitHub's 404.
+  if (res.status === 404 && /json/.test(res.headers.get('Content-Type') || '')) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string }
+    if (body.error === 'not_found')
+      throw new RepoError('The download helper is out of date.', ARCHIVE_UNAVAILABLE)
+  }
+  // codeload answers 404 for a missing branch and 403 for a missing (or private) repo.
+  if (res.status === 404 || res.status === 403)
+    throw new RepoError(
+      ref === 'HEAD'
+        ? `${owner}/${name} isn't on GitHub, or it's private.`
+        : `${owner}/${name} has no branch called ${ref}, or the project is private.`,
+      res.status
+    )
+  if (res.status === 413) throw new RepoError(`${owner}/${name} is too big to open in Snakie.`, 413)
+  if (!res.ok)
+    throw new RepoError(
+      `GitHub answered ${res.status} when downloading ${owner}/${name}. Try again in a moment.`,
+      res.status
+    )
+  const size = Number(res.headers.get('Content-Length') || 0)
+  if (size > MAX_ZIP_BYTES) throw new RepoError(`${owner}/${name} is too big to open in Snakie.`)
+  const zip = new Uint8Array(await res.arrayBuffer())
+  if (zip.length > MAX_ZIP_BYTES)
+    throw new RepoError(`${owner}/${name} is too big to open in Snakie.`)
+  return archiveFromZip(zip, owner, name, ref)
+}
+
 // --- The copy's memory of where it came from ------------------------------------
 
 export interface GithubOrigin {
@@ -559,6 +757,8 @@ export async function sendRepoChanges(
   if (req.files.length === 0) throw new RepoError('Nothing has changed since you opened it.')
   const message = req.message.trim() || 'Changes from Snakie'
   const info = await fetchRepoInfo(fetchFn, token, req.owner, req.name)
+  // A copy opened while the API was busy follows 'HEAD': the default branch.
+  if (req.ref === 'HEAD') req = { ...req, ref: info.defaultBranch }
 
   // Where the commit is made: the repo itself, or the person's fork of it.
   let target = { owner: req.owner, name: req.name }

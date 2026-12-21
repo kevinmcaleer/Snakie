@@ -31,9 +31,11 @@ import {
   originAfterUpdate,
   originFromSnapshot,
   parseOrigin,
+  partialRepoInfo,
   planUpdate,
   type GithubOrigin,
   type LocalChanges,
+  type RepoArchive,
   type RepoInfo,
   type RepoLink,
   type RepoSnapshot,
@@ -77,16 +79,29 @@ export function relPath(folder: string, path: string): string {
 
 // --- Reading ---------------------------------------------------------------------
 
+/**
+ * A project's details for the dialog. When GitHub's API won't answer (it
+ * allows 60 requests an hour per network without sign-in, and a school or a
+ * busy home network runs out), the project still opens: the files come as one
+ * zip, which has no such limit. Only "it isn't there" stops it here.
+ */
 export async function repoInfo(owner: string, name: string): Promise<RepoInfo> {
-  return unwrap(await window.api.github?.repoInfo?.(owner, name))
+  try {
+    return unwrap(await window.api.github?.repoInfo?.(owner, name))
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    if (/isn't on GitHub|private/i.test(msg)) throw err
+    return partialRepoInfo(owner, name)
+  }
 }
 
-export async function repoSnapshot(
+/** The whole project in one download (no API calls). */
+export async function repoArchive(
   owner: string,
   name: string,
-  ref: string
-): Promise<RepoSnapshot> {
-  return unwrap(await window.api.github?.repoSnapshot?.(owner, name, ref))
+  ref: string | null
+): Promise<RepoArchive> {
+  return unwrap(await window.api.github?.repoArchive?.(owner, name, ref))
 }
 
 /** Every file under the project folder (relative path -> absolute path), skipping .git and .snakie. */
@@ -175,7 +190,7 @@ export async function readCopy(folder: string): Promise<GithubCopy | null> {
 export type CopyPlace = 'snakie' | 'choose'
 
 export interface OpenProgress {
-  phase: 'reading' | 'downloading' | 'cloning' | 'done'
+  phase: 'reading' | 'downloading' | 'writing' | 'cloning' | 'done'
   done: number
   total: number
 }
@@ -186,6 +201,7 @@ export interface OpenedCopy {
   /** The copy was already there: opened as it was, nothing overwritten. */
   reopened: boolean
   snapshot: RepoSnapshot | null
+  fileCount: number
   /** The file to show first. */
   firstFile: string | null
 }
@@ -270,43 +286,67 @@ export async function openCopy(
       kind: existing.kind,
       reopened: true,
       snapshot: null,
+      fileCount: files.length,
       firstFile: pickFirstFile(files, link.path)
     }
   }
   if (!(await isEmpty(folder)))
     throw new Error('That folder already has files in it. Pick an empty folder, or a new one.')
 
-  const snap = await repoSnapshot(info.owner, info.name, ref)
-  const firstFile = pickFirstFile(
-    snap.files.map((f) => f.path),
-    link.path
-  )
-
-  // Desktop with Git: a real clone.
+  // Desktop with Git: a real clone (git's own download, no API calls).
   const git = gitApi()
   if (git && (await git.available().catch(() => false))) {
-    onProgress({ phase: 'cloning', done: 0, total: snap.files.length })
-    const res = await git.clone(originFromSnapshot(snap), folder)
+    onProgress({ phase: 'cloning', done: 0, total: 0 })
+    const res = await git.clone(
+      {
+        v: 1,
+        owner: info.owner,
+        name: info.name,
+        ref,
+        commit: '',
+        files: {},
+        openedAt: new Date().toISOString()
+      },
+      folder
+    )
     if (res.ok) {
-      onProgress({ phase: 'done', done: snap.files.length, total: snap.files.length })
-      return { folder, kind: 'clone', reopened: false, snapshot: snap, firstFile }
+      const files = [...(await listFiles(folder)).keys()]
+      onProgress({ phase: 'done', done: files.length, total: files.length })
+      return {
+        folder,
+        kind: 'clone',
+        reopened: false,
+        snapshot: null,
+        fileCount: files.length,
+        firstFile: pickFirstFile(files, link.path)
+      }
     }
     if (!res.noGit) throw new Error(`Couldn't copy it with Git: ${res.error}`)
     // No usable git after all: download instead.
   }
 
+  onProgress({ phase: 'downloading', done: 0, total: 0 })
+  const archive = await repoArchive(info.owner, info.name, ref)
+  const snap = archive.snapshot
   let done = 0
-  onProgress({ phase: 'downloading', done, total: snap.files.length })
-  await pool(snap.files, 6, async (f) => {
-    const bytes = unwrap(
-      await window.api.github?.repoFile?.(info.owner, info.name, snap.commit, f.path)
-    )
-    await writeBytes(folder, f.path, bytes)
-    onProgress({ phase: 'downloading', done: ++done, total: snap.files.length })
+  onProgress({ phase: 'writing', done, total: archive.files.length })
+  await pool(archive.files, 6, async (f) => {
+    await writeBytes(folder, f.path, f.bytes)
+    onProgress({ phase: 'writing', done: ++done, total: archive.files.length })
   })
   await writeOrigin(folder, originFromSnapshot(snap))
-  onProgress({ phase: 'done', done, total: snap.files.length })
-  return { folder, kind: 'download', reopened: false, snapshot: snap, firstFile }
+  onProgress({ phase: 'done', done, total: archive.files.length })
+  return {
+    folder,
+    kind: 'download',
+    reopened: false,
+    snapshot: snap,
+    fileCount: snap.files.length,
+    firstFile: pickFirstFile(
+      snap.files.map((f) => f.path),
+      link.path
+    )
+  }
 }
 
 // --- Get latest ----------------------------------------------------------------------
@@ -327,16 +367,16 @@ export async function getLatest(copy: GithubCopy): Promise<LatestResult> {
     return { updated: res.value.updated, removed: [], kept: [] }
   }
   const { origin, folder } = copy
-  const remote = await repoSnapshot(origin.owner, origin.name, origin.ref)
+  const archive = await repoArchive(origin.owner, origin.name, origin.ref)
+  const remote = archive.snapshot
+  const bytes = new Map(archive.files.map((f) => [f.path, f.bytes]))
   const local = await localHashes(folder)
   const shas: Record<string, string> = {}
   for (const [rel, v] of local) shas[rel] = v.sha
   const plan = planUpdate(origin, shas, remote)
   await pool(plan.write, 6, async (rel) => {
-    const bytes = unwrap(
-      await window.api.github?.repoFile?.(origin.owner, origin.name, remote.commit, rel)
-    )
-    await writeBytes(folder, rel, bytes)
+    const b = bytes.get(rel)
+    if (b) await writeBytes(folder, rel, b)
   })
   for (const rel of plan.remove)
     await window.api.fs.remove(inFolder(folder, rel)).catch(() => undefined)

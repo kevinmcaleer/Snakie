@@ -8,6 +8,13 @@
  *
  *   POST /token   { code, code_verifier, redirect_uri }  →  { access_token, scope }
  *   POST /revoke  { access_token }                       →  204 (signing out)
+ *   GET  /archive?repo=owner/name&ref=main               →  the repo as one .zip
+ *
+ * /archive is for "Open from GitHub" on app.snakie.org (Snakie#1612): GitHub's
+ * own zip downloads (codeload.github.com) aren't rate limited like the API is
+ * (60 calls an hour per network without sign-in), but they don't let web pages
+ * read them, so this passes the zip through with CORS. Public repos only: no
+ * token is ever sent to GitHub from here.
  *
  * Nothing is stored and nothing is logged: no console.log anywhere in this
  * file, on purpose. Only the origins in ALLOWED_ORIGINS may call it, and only
@@ -22,6 +29,9 @@
 
 const GITHUB_TOKEN_URL = 'https://github.com/login/oauth/access_token'
 const MAX_FIELD = 512
+const MAX_ZIP_BYTES = 40 * 1024 * 1024
+const NAME_RE = /^[A-Za-z0-9_.-]{1,100}$/
+const REF_RE = /^[A-Za-z0-9_./-]{1,200}$/
 
 function corsHeaders(request, env) {
   const origin = request.headers.get('Origin') || ''
@@ -32,7 +42,7 @@ function corsHeaders(request, env) {
   if (!allowed.includes(origin)) return null
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin'
@@ -87,11 +97,40 @@ async function revoke(body, env, cors) {
   return new Response(null, { status: 204, headers: cors })
 }
 
+async function archive(url, cors) {
+  const repo = url.searchParams.get('repo') || ''
+  const ref = url.searchParams.get('ref') || 'HEAD'
+  const [owner, name, extra] = repo.split('/')
+  const okName = (v) => NAME_RE.test(v || '') && !/^\.+$/.test(v)
+  if (extra !== undefined || !okName(owner) || !okName(name) || !REF_RE.test(ref) || ref.includes('..')) {
+    return json({ error: 'bad_request' }, 400, cors)
+  }
+  const res = await fetch(`https://codeload.github.com/${owner}/${name}/zip/${ref}`, {
+    headers: { 'User-Agent': 'snakie-github-auth' },
+    cf: { cacheTtl: 60, cacheEverything: true }
+  })
+  // Pass GitHub's 403 (no such repo, or private) and 404 (no such branch) through.
+  if (!res.ok) {
+    const status = res.status === 404 || res.status === 403 ? res.status : 502
+    return json({ error: 'github_' + res.status }, status, cors)
+  }
+  if (Number(res.headers.get('Content-Length') || 0) > MAX_ZIP_BYTES) return json({ error: 'too_big' }, 413, cors)
+  return new Response(res.body, {
+    status: 200,
+    headers: { 'Content-Type': 'application/zip', 'Cache-Control': 'public, max-age=60', ...cors }
+  })
+}
+
 export default {
   async fetch(request, env) {
     const cors = corsHeaders(request, env)
     if (request.method === 'OPTIONS') return new Response(null, { status: cors ? 204 : 403, headers: cors || {} })
-    const { pathname } = new URL(request.url)
+    const url = new URL(request.url)
+    const { pathname } = url
+    if (request.method === 'GET' && pathname === '/archive') {
+      if (!cors) return json({ error: 'origin_not_allowed' }, 403, null)
+      return archive(url, cors)
+    }
     if (request.method !== 'POST' || (pathname !== '/token' && pathname !== '/revoke')) {
       return json({ error: 'not_found' }, 404, cors)
     }

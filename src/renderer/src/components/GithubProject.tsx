@@ -22,6 +22,7 @@ import {
   type OpenProgress
 } from '../lib/github-project'
 import {
+  branchLabel,
   formatBytes,
   openInSnakieBadge,
   openRepoInSnakieUrl,
@@ -108,9 +109,18 @@ function RepoCard({ info, link }: { info: RepoInfo; link: RepoLink }): JSX.Eleme
           {info.owner} / {info.name}
         </b>
         {info.description && <span className="ghp-repo__desc">{info.description}</span>}
+        {info.partial && (
+          <span className="ghp-repo__desc">
+            GitHub is too busy to describe it right now, but it opens just the same.
+          </span>
+        )}
         <span className="ghp-repo__meta">
-          <span>★ {info.stars}</span>
-          <span>Branch {link.ref ?? info.defaultBranch}</span>
+          {info.stars >= 0 && <span>★ {info.stars}</span>}
+          <span>
+            {(link.ref ?? info.defaultBranch) === 'HEAD'
+              ? 'Default branch'
+              : `Branch ${link.ref ?? info.defaultBranch}`}
+          </span>
           {link.path && <span>Opens {link.path}</span>}
         </span>
       </div>
@@ -138,8 +148,9 @@ export function OpenFromGithubHost(): JSX.Element | null {
 
 function progressText(p: OpenProgress | null): string {
   if (!p) return 'Opening…'
-  if (p.phase === 'cloning') return `Copying ${p.total} files with Git…`
-  if (p.phase === 'downloading') return `Downloading ${p.done} of ${p.total} files…`
+  if (p.phase === 'cloning') return 'Copying it with Git…'
+  if (p.phase === 'downloading') return 'Downloading from GitHub…'
+  if (p.phase === 'writing') return `Saving ${p.done} of ${p.total} files…`
   return 'Opening…'
 }
 
@@ -385,7 +396,7 @@ export function GithubCopyCard(): JSX.Element | null {
         </span>
       </div>
       <div className="ghp-card__s">
-        Branch {origin.ref} ·{' '}
+        {origin.ref === 'HEAD' ? 'Default branch' : `Branch ${origin.ref}`} ·{' '}
         {n === 0
           ? `your copy${copy.kind === 'clone' ? ' (a Git clone)' : ''}, no changes yet`
           : `${n} file${n === 1 ? '' : 's'} changed by you`}
@@ -634,7 +645,7 @@ function SendChangesDialog({
       setDone({ url: res.url, mode: res.mode })
       onSent(
         res.mode === 'commit'
-          ? `Sent to ${origin.owner}/${origin.name} (${origin.ref}).`
+          ? `Sent to ${origin.owner}/${origin.name} (${branchLabel(origin.ref)}).`
           : `Suggested to ${origin.owner}/${origin.name} as a pull request. The owner decides whether to take it.`
       )
     } catch (err) {
@@ -653,7 +664,7 @@ function SendChangesDialog({
         </h2>
         <p className="newproj__lede">
           {done.mode === 'commit'
-            ? `Your changes are on ${origin.ref} in ${origin.owner}/${origin.name}.`
+            ? `Your changes are on ${branchLabel(origin.ref)} in ${origin.owner}/${origin.name}.`
             : `Snakie opened a pull request on ${origin.owner}/${origin.name}. Its owner can take your changes, ask about them or say no. Your copy keeps them either way.`}
         </p>
         <div className="newproj__actions">
@@ -684,7 +695,7 @@ function SendChangesDialog({
           ) : own ? (
             <>
               <b>{`You can change ${origin.owner}/${origin.name}`}</b>
-              {`Your changes go straight onto ${origin.ref}. If someone else changed it since, Snakie sends a pull request instead.`}
+              {`Your changes go straight onto ${branchLabel(origin.ref)}. If someone else changed it since, Snakie sends a pull request instead.`}
             </>
           ) : (
             <>
@@ -768,7 +779,9 @@ function SendChangesDialog({
               : !gh?.signedIn
                 ? 'Sign in and send'
                 : own
-                  ? `Send to ${origin.ref}`
+                  ? origin.ref === 'HEAD'
+                    ? 'Send changes'
+                    : `Send to ${origin.ref}`
                   : 'Suggest changes'}
         </button>
       </div>

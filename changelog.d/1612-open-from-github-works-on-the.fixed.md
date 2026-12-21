@@ -1,0 +1,1 @@
+- **Open from GitHub works on the web when GitHub's API is busy (#1612).** 

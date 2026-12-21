@@ -104,14 +104,26 @@ export function registerGithubCloneIpc(): void {
       if (there.length > 0) throw new Error('That folder already has files in it.')
       const url = `https://github.com/${origin.owner}/${origin.name}.git`
       try {
-        await simpleGit().clone(url, dest, ['--branch', origin.ref])
+        // 'HEAD': the default branch (its name wasn't known when the API was busy).
+        await simpleGit().clone(
+          url,
+          dest,
+          origin.ref && origin.ref !== 'HEAD' ? ['--branch', origin.ref] : []
+        )
       } catch (err) {
         await rm(join(dest, '.git'), { recursive: true, force: true }).catch(() => undefined)
         throw err
       }
       const git = simpleGit({ baseDir: dest })
       const head = (await git.revparse(['HEAD'])).trim()
-      const mine: GithubOrigin = { ...origin, commit: head, files: {} }
+      const branch = (await git.revparse(['--abbrev-ref', 'HEAD']).catch(() => '')).trim()
+      const ref =
+        origin.ref && origin.ref !== 'HEAD'
+          ? origin.ref
+          : branch && branch !== 'HEAD'
+            ? branch
+            : 'HEAD'
+      const mine: GithubOrigin = { ...origin, ref, commit: head, files: {} }
       await writeFile(join(dest, '.git', MARKER), JSON.stringify(mine, null, 2))
       return mine
     })

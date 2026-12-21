@@ -25,10 +25,15 @@ import type { CompletenessItemId } from './part-completeness'
 
 /** The Snakie OAuth app's client ID (public; registered 2026-12-03). */
 import {
+  ARCHIVE_UNAVAILABLE,
+  fetchRepoArchive,
+  fetchRepoArchiveFromApi,
   fetchRepoFile,
   fetchRepoInfo,
   fetchRepoSnapshot,
+  RepoError,
   sendRepoChanges,
+  type RepoArchive,
   type RepoInfo,
   type RepoSnapshot,
   type SendChangesRequest,
@@ -119,6 +124,8 @@ export interface GithubApi {
   repoInfo(owner: string, name: string): Promise<GhResult<RepoInfo>>
   /** Open from GitHub: the commit a ref points at and its files. */
   repoSnapshot(owner: string, name: string, ref: string): Promise<GhResult<RepoSnapshot>>
+  /** Open from GitHub: the whole project in one zip download (no API rate limit). */
+  repoArchive(owner: string, name: string, ref: string | null): Promise<GhResult<RepoArchive>>
   /** Open from GitHub: one file's bytes at a commit. */
   repoFile(owner: string, name: string, commit: string, path: string): Promise<GhResult<Uint8Array>>
   /** Send changes from a copy back to its repo (needs sign-in). */
@@ -994,6 +1001,28 @@ export class GithubSession {
 
   async repoSnapshot(owner: string, name: string, ref: string): Promise<GhResult<RepoSnapshot>> {
     return this.withOptionalToken((token) => fetchRepoSnapshot(this.fetchFn, token, owner, name, ref))
+  }
+
+  /** `url`: codeload on the desktop, Snakie's Worker on the web (codeload sends no CORS). */
+  async repoArchive(
+    url: string,
+    owner: string,
+    name: string,
+    ref: string | null
+  ): Promise<GhResult<RepoArchive>> {
+    try {
+      return {
+        ok: true,
+        value: await fetchRepoArchive(this.fetchFn, url, owner, name, ref || 'HEAD')
+      }
+    } catch (err) {
+      if (err instanceof RepoError && err.status === ARCHIVE_UNAVAILABLE) {
+        return this.withOptionalToken((token) =>
+          fetchRepoArchiveFromApi(this.fetchFn, token, owner, name, ref || 'HEAD')
+        )
+      }
+      return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    }
   }
 
   async repoFile(owner: string, name: string, commit: string, path: string): Promise<GhResult<Uint8Array>> {
