@@ -1,6 +1,6 @@
 {
   "source": "https://micropython.org/pi/v2/index.json",
-  "updated": "2026-12-14T05:35:45.210Z",
+  "updated": "2026-12-21T05:30:24.015Z",
   "packages": [
     {
       "name": "__future__",
@@ -14,12 +14,12 @@
     },
     {
       "name": "aioble",
-      "version": "0.6.2",
+      "version": "0.6.3",
       "license": "MIT"
     },
     {
       "name": "aioble-central",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "license": "MIT"
     },
     {
@@ -622,7 +622,7 @@
     },
     {
       "name": "usb-device-mouse",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "license": "MIT"
     },
     {
