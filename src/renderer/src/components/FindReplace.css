@@ -264,3 +264,51 @@
 .find-replace__keyhint {
   text-align: right;
 }
+
+/* --- Web: the panel floats inside the page (FindPanel.tsx) --------------- */
+/* A browser tab has no second window, so the same panel sits over the top
+   right of the editor, with a small header of its own for the close button. */
+.find-panel {
+  position: fixed;
+  top: 96px;
+  right: 24px;
+  z-index: 1200;
+  width: min(520px, calc(100vw - 32px));
+  border: 1px solid var(--shellbd);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--fl-float-shadow);
+  overflow: hidden;
+}
+
+.find-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 0 10px;
+  color: var(--head);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.find-panel__close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--head);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.find-panel__close:hover {
+  background: var(--shellbd);
+}
+
+.find-panel .find-replace {
+  width: 100%;
+  height: auto;
+}

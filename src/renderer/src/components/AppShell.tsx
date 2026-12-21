@@ -128,6 +128,7 @@ import { openWhatsNew } from '../whatsnew/useWhatsNew'
 import { showWelcome } from '../welcome/welcome-store'
 import { unfoldRoleChoice } from '../lib/role'
 import { IS_WEB } from '../lib/env'
+import { FindPanel } from './FindPanel'
 import { StatusBar } from './StatusBar'
 import { SettingsDialog, type SettingsTab } from './SettingsDialog'
 import { OPEN_SETTINGS_EVENT } from './settingsBus'
@@ -3019,6 +3020,8 @@ export function AppShell(): JSX.Element {
       {/* Tools ▸ Board Finder (#917) — the standalone door; the other is inside
           the flash dialog, and both end a pick in the same place. */}
       {finderOpen && <BoardFinder onClose={() => setFinderOpen(false)} />}
+      {/* Find & Replace floats in the page on the web (desktop: its own window). */}
+      {IS_WEB && <FindPanel />}
     </div>
   )
   return <LibrariesProvider requiredModules={requiredModules}>{shell}</LibrariesProvider>
