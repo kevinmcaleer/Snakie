@@ -12,6 +12,7 @@ import {
   type KrNewProject,
   type KrSendRobot,
   type KrSendWiring,
+  type KrSignInOptions,
   type KrStatus,
   type KrTokens,
   type TokenStore
@@ -48,7 +49,8 @@ const store: TokenStore = {
   }
 }
 
-const client = new KevsrobotsClient(store, (input, init) => fetch(input, init))
+/** Also hands main/github its key when GitHub is connected to the kevsrobots account. */
+export const kevsrobotsClient = new KevsrobotsClient(store, (input, init) => fetch(input, init))
 
 const PAGE = (title: string, line: string): string =>
   `<!doctype html><meta charset="utf-8"><title>${title}</title>` +
@@ -100,33 +102,40 @@ function waitForRedirect(): Promise<{ redirectUri: string; result: Promise<strin
 
 let signingIn: Promise<KrResult<KrStatus>> | null = null
 
-async function signIn(): Promise<KrResult<KrStatus>> {
+async function openSignIn({ connectGithub }: KrSignInOptions): Promise<KrResult<KrStatus>> {
   try {
     const verifier = randomUrlSafe(48)
     const state = randomUrlSafe(16)
     const { redirectUri, result } = await waitForRedirect()
-    await shell.openExternal(authorizeUrl({ redirectUri, challenge: await pkceChallenge(verifier), state }))
+    const github = await kevsrobotsClient.githubAvailable()
+    await shell.openExternal(
+      authorizeUrl({ redirectUri, challenge: await pkceChallenge(verifier), state, github, connectGithub })
+    )
     const back = parseCallback(await result, state)
     if ('error' in back) return { ok: false, error: back.error }
     const tokens = await exchangeCode((i, init) => fetch(i, init), { code: back.code, verifier, redirectUri })
-    return { ok: true, value: await client.signedIn(tokens) }
+    return { ok: true, value: await kevsrobotsClient.signedIn(tokens) }
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) }
   }
 }
 
-export function registerKevsrobotsIpc(): void {
-  ipcMain.handle('kevsrobots:status', () => client.status())
-  ipcMain.handle('kevsrobots:signIn', () => {
-    // A second click while the browser is open joins the same sign-in.
-    signingIn ??= signIn().finally(() => {
-      signingIn = null
-    })
-    return signingIn
+export function signInToKevsrobots(opts: KrSignInOptions = {}): Promise<KrResult<KrStatus>> {
+  // A second click while the browser is open joins the same sign-in.
+  signingIn ??= openSignIn(opts).finally(() => {
+    signingIn = null
   })
-  ipcMain.handle('kevsrobots:signOut', () => client.signOut())
-  ipcMain.handle('kevsrobots:listProjects', () => client.listProjects())
-  ipcMain.handle('kevsrobots:sendWiring', (_e, payload: KrSendWiring) => client.sendWiring(payload))
-  ipcMain.handle('kevsrobots:createProject', (_e, payload: KrNewProject) => client.createProject(payload))
-  ipcMain.handle('kevsrobots:sendRobot', (_e, payload: KrSendRobot) => client.sendRobot(payload))
+  return signingIn
+}
+
+export function registerKevsrobotsIpc(): void {
+  ipcMain.handle('kevsrobots:status', () => kevsrobotsClient.status())
+  ipcMain.handle('kevsrobots:signIn', (_e, opts?: KrSignInOptions) =>
+    signInToKevsrobots({ connectGithub: opts?.connectGithub === true })
+  )
+  ipcMain.handle('kevsrobots:signOut', () => kevsrobotsClient.signOut())
+  ipcMain.handle('kevsrobots:listProjects', () => kevsrobotsClient.listProjects())
+  ipcMain.handle('kevsrobots:sendWiring', (_e, payload: KrSendWiring) => kevsrobotsClient.sendWiring(payload))
+  ipcMain.handle('kevsrobots:createProject', (_e, payload: KrNewProject) => kevsrobotsClient.createProject(payload))
+  ipcMain.handle('kevsrobots:sendRobot', (_e, payload: KrSendRobot) => kevsrobotsClient.sendRobot(payload))
 }

@@ -24,8 +24,13 @@ import {
   type GithubApi
 } from '../../../shared/github-account'
 import { workerZipUrl } from '../../../shared/github-repo'
-import { parseCallback, pkceChallenge, randomUrlSafe } from '../../../shared/kevsrobots-account'
-import { waitForCallback } from './web-kevsrobots'
+import {
+  parseCallback,
+  pkceChallenge,
+  randomUrlSafe,
+  type KevsrobotsApi
+} from '../../../shared/kevsrobots-account'
+import { waitForCallback, webKevsrobotsClient } from './web-kevsrobots'
 
 const STORAGE_KEY = 'snakie.github.token'
 
@@ -47,10 +52,14 @@ const store: GhTokenStore = {
   }
 }
 
-export function createWebGithubApi(): GithubApi {
+export function createWebGithubApi(kevsrobots: Pick<KevsrobotsApi, 'signIn'>): GithubApi {
   const fetchFn = (input: string, init?: RequestInit): Promise<Response> => fetch(input, init)
-  const session = new GithubSession(store, fetchFn, githubConfigured().web, (t) =>
-    revokeViaWorker(fetchFn, t)
+  const session = new GithubSession(
+    store,
+    fetchFn,
+    githubConfigured().web,
+    (t) => revokeViaWorker(fetchFn, t),
+    webKevsrobotsClient
   )
   let last: GhResult<GhStatus> | null = null
 
@@ -90,12 +99,18 @@ export function createWebGithubApi(): GithubApi {
     startSignIn,
     finishSignIn: async () => last ?? { ok: true, value: await session.status() },
     signOut: () => session.signOut(),
+    kevsrobots: () => webKevsrobotsClient.githubState(),
+    connectViaKevsrobots: async () => {
+      // Straight from the click: this opens the popup.
+      const res = await kevsrobots.signIn({ connectGithub: true })
+      return res.ok ? session.useKevsrobots() : res
+    },
     sendPartFix: (fix) => session.sendPartFix(fix),
     shareCourse: (share) => session.shareCourse(share),
     partSends: (partId) => session.partSends(partId),
     approvePartChange: (n) => session.approvePartChange(n),
     makeVerified: (partId) => session.makeVerified(partId),
-    repoInfo: (owner, name) => session.repoInfo(owner, name),
+    repoInfo: (owner, name, asMe) => session.repoInfo(owner, name, asMe),
     repoSnapshot: (owner, name, ref) => session.repoSnapshot(owner, name, ref),
     repoArchive: (owner, name, ref) =>
       session.repoArchive(workerZipUrl(GH_AUTH_WORKER, owner, name, ref), owner, name, ref),

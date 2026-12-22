@@ -14,6 +14,7 @@ import {
   type GhTokenStore
 } from '../../shared/github-account'
 import { codeloadZipUrl, type SendChangesRequest } from '../../shared/github-repo'
+import { kevsrobotsClient, signInToKevsrobots } from '../kevsrobots/ipc'
 import { clearKey, getKey, setKey } from '../llm/keyStore'
 
 /**
@@ -37,7 +38,7 @@ const store: GhTokenStore = {
   }
 }
 
-const session = new GithubSession(store, fetchFn, githubConfigured().desktop)
+const session = new GithubSession(store, fetchFn, githubConfigured().desktop, undefined, kevsrobotsClient)
 
 let pending: DeviceStart | null = null
 let finishing: Promise<GhResult<GhStatus>> | null = null
@@ -86,14 +87,19 @@ export function registerGithubIpc(): void {
     return finishing
   })
   ipcMain.handle('github:signOut', () => session.signOut())
+  ipcMain.handle('github:kevsrobots', () => kevsrobotsClient.githubState())
+  ipcMain.handle('github:connectViaKevsrobots', async () => {
+    const res = await signInToKevsrobots({ connectGithub: true })
+    return res.ok ? session.useKevsrobots() : res
+  })
   ipcMain.handle('github:sendPartFix', (_e, fix: GhPartFix) => session.sendPartFix(fix))
   ipcMain.handle('github:shareCourse', (_e, share: GhCourseShare) => session.shareCourse(share))
   ipcMain.handle('github:partSends', (_e, partId: string) => session.partSends(String(partId)))
   ipcMain.handle('github:approvePartChange', (_e, n: number) => session.approvePartChange(Number(n)))
   ipcMain.handle('github:makeVerified', (_e, partId: string) => session.makeVerified(String(partId)))
   // Open from GitHub: reads run here (the renderer's CSP keeps it off GitHub).
-  ipcMain.handle('github:repoInfo', (_e, owner: string, name: string) =>
-    session.repoInfo(safeName(owner), safeName(name))
+  ipcMain.handle('github:repoInfo', (_e, owner: string, name: string, asMe?: boolean) =>
+    session.repoInfo(safeName(owner), safeName(name), asMe === true)
   )
   ipcMain.handle('github:repoSnapshot', (_e, owner: string, name: string, ref: string) =>
     session.repoSnapshot(safeName(owner), safeName(name), String(ref))

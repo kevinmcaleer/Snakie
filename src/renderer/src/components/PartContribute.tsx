@@ -18,6 +18,9 @@ import {
 } from './part-contribute'
 import { meshKind } from './robot-mesh'
 import type { GhDeviceCode, GhSent, GhStatus } from '../../../shared/github-account'
+import { githubStep, signInToGithub, type GithubStep } from '../lib/github-sign-in'
+import { GithubSaveOffer } from './GithubSaveOffer'
+import { announceAccountChange } from './SuiteBar'
 import './catalogue-tokens.css'
 import './PartContribute.css'
 
@@ -264,21 +267,19 @@ function FinishForm({
     return undefined
   }
 
+  const step = githubStep(gh.status)
+  const signIn = async (how: Exclude<GithubStep, 'ready'>): Promise<void> => {
+    setBusy('signing-in')
+    gh.set(await signInToGithub(how, setCode))
+    if (how !== 'github') announceAccountChange()
+  }
+
   const sendSignedIn = async (): Promise<void> => {
     const api = window.api?.github
     if (!api) return
-    let status = gh.status
-    if (!status?.signedIn) {
-      setBusy('signing-in')
-      const started = await api.startSignIn()
-      if (!started.ok) throw new Error(started.error)
-      if (started.value) setCode(started.value)
-      const done = await api.finishSignIn()
-      setCode(null)
-      if (!done.ok) throw new Error(done.error)
-      status = done.value
-      gh.set(status)
-    }
+    if (step !== 'ready') await signIn(step)
+    // That sign-in may have brought GitHub with it: show who it goes as first.
+    if (step === 'kevsrobots') return
     setBusy('sending')
     const res = await api.sendPartFix({
       partId: part.id,
@@ -289,10 +290,21 @@ function FinishForm({
       file: await fileToSend()
     })
     if (!res.ok) {
-      if (res.signedOut) gh.set({ signedIn: false, available: true })
+      if (res.signedOut) await gh.refresh()
       throw new Error(res.error)
     }
     setSentTo(res.value)
+  }
+
+  const run = (what: () => Promise<void>): void => {
+    if (busy) return
+    setProblem(null)
+    void what()
+      .catch((err: unknown) => setProblem(err instanceof Error ? err.message : String(err)))
+      .finally(() => {
+        setBusy(null)
+        setCode(null)
+      })
   }
 
   const send = (): void => {
@@ -305,12 +317,7 @@ function FinishForm({
     }
     setProblem(null)
     if (gh.status?.available) {
-      void sendSignedIn()
-        .catch((err: unknown) => setProblem(err instanceof Error ? err.message : String(err)))
-        .finally(() => {
-          setBusy(null)
-          setCode(null)
-        })
+      run(sendSignedIn)
       return
     }
     // Sign-in isn't set up in this build: the prefilled page on GitHub.
@@ -474,7 +481,7 @@ function FinishForm({
         </div>
       )}
       {busy === 'signing-in' && !code && (
-        <p className="pcon__sent">Finish signing in in the GitHub window…</p>
+        <p className="pcon__sent">Finish signing in in the window that opened…</p>
       )}
       {busy === 'sending' && <p className="pcon__sent">Sending it to the parts catalogue…</p>}
       {problem && (
@@ -490,6 +497,7 @@ function FinishForm({
           </button>
         </p>
       )}
+      {sentTo && <GithubSaveOffer status={gh.status} />}
       {sent && (
         <p className="pcon__sent" role="status">
           {file
@@ -502,10 +510,29 @@ function FinishForm({
         <span className="pcon__foot-note">
           {gh.status?.signedIn && gh.status.user ? (
             <>
-              Sends from <b>@{gh.status.user.login}</b> on GitHub.{' '}
-              <button type="button" className="pcon__text-btn" onClick={() => void gh.signOut()}>
-                Sign out
-              </button>{' '}
+              Sends from <b>@{gh.status.user.login}</b> on GitHub
+              {gh.status.via === 'kevsrobots' ? ', connected through your kevsrobots account. ' : '. '}
+              {gh.status.via !== 'kevsrobots' && (
+                <>
+                  <button type="button" className="pcon__text-btn" onClick={() => void gh.signOut()}>
+                    Sign out
+                  </button>{' '}
+                </>
+              )}
+            </>
+          ) : step === 'connect' || step === 'kevsrobots' ? (
+            <>
+              {step === 'connect'
+                ? 'You connect GitHub once, and it’s saved to your kevsrobots account. '
+                : 'One sign-in: if your kevsrobots account has GitHub connected, that’s enough. If not, you connect it on the way. '}
+              <button
+                type="button"
+                className="pcon__text-btn"
+                onClick={() => run(() => signIn('github'))}
+              >
+                Use GitHub on this computer only
+              </button>
+              .{' '}
             </>
           ) : gh.status?.available ? (
             <>The first time, you sign in with GitHub. </>
@@ -536,7 +563,11 @@ function FinishForm({
               ? 'Sending…'
               : sent || sentTo
                 ? 'Send again'
-                : 'Send'}
+                : step === 'connect'
+                  ? 'Connect GitHub and send'
+                  : step === 'kevsrobots'
+                    ? 'Sign in with kevsrobots'
+                    : 'Send'}
         </button>
       </div>
     </div>
@@ -566,9 +597,15 @@ export function SuggestDetail({
 export function useGithub(): {
   status: GhStatus | null
   set: (s: GhStatus) => void
+  /** Ask again who is signed in, after a sign-in ended. */
+  refresh: () => Promise<void>
   signOut: () => Promise<void>
 } {
   const [status, setStatus] = useState<GhStatus | null>(null)
+  const refresh = async (): Promise<void> => {
+    const next = await window.api?.github?.status().catch(() => null)
+    if (next) setStatus(next)
+  }
   useEffect(() => {
     let live = true
     void window.api?.github
@@ -582,9 +619,10 @@ export function useGithub(): {
   return {
     status,
     set: setStatus,
+    refresh,
     signOut: async () => {
       await window.api?.github?.signOut()
-      setStatus((s) => (s ? { ...s, signedIn: false, user: undefined } : s))
+      await refresh()
     }
   }
 }

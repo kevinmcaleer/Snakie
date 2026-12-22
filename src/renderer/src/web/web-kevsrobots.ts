@@ -22,6 +22,7 @@ import {
   randomUrlSafe,
   type KevsrobotsApi,
   type KrResult,
+  type KrSignInOptions,
   type KrStatus,
   type KrTokens,
   type TokenStore
@@ -84,12 +85,16 @@ export function waitForCallback(popup: Window): Promise<string | null> {
   })
 }
 
+const fetchFn = (input: string, init?: RequestInit): Promise<Response> => fetch(input, init)
+
+/** Also hands web-github.ts its key when GitHub is connected to the kevsrobots account. */
+export const webKevsrobotsClient = new KevsrobotsClient(store, fetchFn)
+
 export function createWebKevsrobotsApi(): KevsrobotsApi {
-  const fetchFn = (input: string, init?: RequestInit): Promise<Response> => fetch(input, init)
-  const client = new KevsrobotsClient(store, fetchFn)
+  const client = webKevsrobotsClient
   let signingIn: Promise<KrResult<KrStatus>> | null = null
 
-  const signIn = async (): Promise<KrResult<KrStatus>> => {
+  const signIn = async ({ connectGithub }: KrSignInOptions): Promise<KrResult<KrStatus>> => {
     // Open the popup FIRST, inside the click, so the browser doesn't block it;
     // the address is filled in once the PKCE challenge is ready.
     const popup = window.open('', 'kevsrobots-sign-in', 'popup,width=520,height=720')
@@ -105,7 +110,9 @@ export function createWebKevsrobotsApi(): KevsrobotsApi {
       popup.location.href = authorizeUrl({
         redirectUri: KR_WEB_REDIRECT_URI,
         challenge: await pkceChallenge(verifier),
-        state
+        state,
+        github: await client.githubAvailable(),
+        connectGithub
       })
       const url = await waitForCallback(popup)
       if (!url) return { ok: false, error: 'Sign-in was cancelled.' }
@@ -129,8 +136,8 @@ export function createWebKevsrobotsApi(): KevsrobotsApi {
 
   return {
     status: () => client.status(),
-    signIn: () => {
-      signingIn ??= signIn().finally(() => {
+    signIn: (opts = {}) => {
+      signingIn ??= signIn(opts).finally(() => {
         signingIn = null
       })
       return signingIn

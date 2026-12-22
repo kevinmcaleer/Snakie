@@ -20,6 +20,9 @@ import { COURSES_REPO, type GhDeviceCode, type GhStatus } from '../../../shared/
 import { courseZipName, zipCourse } from '../../../shared/course-zip'
 import { courseLinkForZip, downloadBytes, qrPng, qrSvg, rawGithubUrl } from '../lib/course-actions'
 import { IClose, ICopy, IDown, IDownload, IGithub, ILock, IProjector, ISend, ITick, IZip } from './course-icons'
+import { githubStep, signInToGithub, type GithubStep } from '../lib/github-sign-in'
+import { GithubSaveOffer } from './GithubSaveOffer'
+import { announceAccountChange } from './SuiteBar'
 import './CourseBuilder.css'
 
 type Host = 'github' | 'zip'
@@ -95,6 +98,7 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
   }, [])
   if (!doc) return null
   const auto = host === 'github' && !!gh?.available && !byHand
+  const step = githubStep(gh)
 
   const pupil = pupilCopy(doc)
   const visible = visibleLessonIndexes(doc)
@@ -124,27 +128,23 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
       : null
     return prev?.[1] ?? (slugify(doc.title) || doc.id)
   }
-  const shareViaGithub = async (): Promise<void> => {
+  const signIn = async (how: Exclude<GithubStep, 'ready'>): Promise<void> => {
+    setBusy('signing-in')
+    setGh(await signInToGithub(how, setCode))
+    if (how !== 'github') announceAccountChange()
+  }
+  const shareViaGithub = async (only?: 'github'): Promise<void> => {
     const api = window.api?.github
     if (!api || busy) return
     setPhase({ kind: 'choose' })
     try {
-      let status = gh
-      if (!status?.signedIn) {
-        setBusy('signing-in')
-        const started = await api.startSignIn()
-        if (!started.ok) throw new Error(started.error)
-        if (started.value) setCode(started.value)
-        const done = await api.finishSignIn()
-        setCode(null)
-        if (!done.ok) throw new Error(done.error)
-        status = done.value
-        setGh(status)
-      }
+      if (step !== 'ready') await signIn(only ?? step)
+      // That sign-in may have brought GitHub with it: show who it goes to first.
+      if (only || step === 'kevsrobots') return
       setBusy('sharing')
       const res = await api.shareCourse({ slug: shareSlug(), title: doc.title, zip: pupilZip() })
       if (!res.ok) {
-        if (res.signedOut) setGh({ signedIn: false, available: true })
+        if (res.signedOut) setGh(await api.status())
         throw new Error(res.error)
       }
       const url = courseLinkForZip(res.value.rawUrl)
@@ -263,6 +263,7 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
               Download zip too
             </button>
           </div>
+          {viaGithub && <GithubSaveOffer status={gh} />}
         </div>
       </div>
     )
@@ -320,7 +321,20 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
               Snakie keeps the course in a <b>{COURSES_REPO}</b> repository in your GitHub account
               {gh?.user ? <> (<b>{gh.user.login}</b>)</> : ''} and updates it for you. Free, and the link never changes.
             </p>
-            {!gh?.signedIn && <p>The first time, you sign in to GitHub once.</p>}
+            {step === 'github' && <p>The first time, you sign in to GitHub once.</p>}
+            {step === 'connect' && (
+              <p>You connect GitHub once. It’s saved to your kevsrobots account, so you won’t be asked again on any computer.</p>
+            )}
+            {step === 'kevsrobots' && (
+              <p>If your kevsrobots account has GitHub connected, that one sign-in is enough. If not, you connect it on the way.</p>
+            )}
+            {(step === 'connect' || step === 'kevsrobots') && (
+              <p>
+                <button type="button" className="cb-btn cb-btn--ghost" onClick={() => void shareViaGithub('github')}>
+                  Use GitHub on this computer only
+                </button>
+              </p>
+            )}
             <p>
               <button type="button" className="cb-btn cb-btn--ghost" onClick={() => setByHand(true)}>
                 Upload it to GitHub yourself instead
@@ -340,7 +354,7 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
             </p>
           </div>
         )}
-        {busy === 'signing-in' && !code && <p className="cb-hint">Finish signing in in the GitHub window…</p>}
+        {busy === 'signing-in' && !code && <p className="cb-hint">Finish signing in in the window that opened…</p>}
         {busy === 'sharing' && <p className="cb-hint">Putting the course on GitHub…</p>}
         {host === 'github' && !auto && (
           <div className="cb-note">
@@ -376,9 +390,13 @@ export function PublishCourseDialog({ onClose }: { onClose: () => void }): JSX.E
               ? 'Get the class link'
               : busy
                 ? 'Sharing…'
-                : gh?.signedIn
+                : step === 'ready'
                   ? 'Share with class'
-                  : 'Sign in with GitHub and share'}
+                  : step === 'connect'
+                    ? 'Connect GitHub and share'
+                    : step === 'kevsrobots'
+                      ? 'Sign in with kevsrobots'
+                      : 'Sign in with GitHub and share'}
         </button>
       </>
     )

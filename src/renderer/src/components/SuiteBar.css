@@ -27,3 +27,35 @@
 .toolbar__side--end > * {
   pointer-events: auto;
 }
+
+/* The GitHub line in the account menu, drawn like the menu's own items. */
+.suite-github {
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--head);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+}
+.suite-github:hover {
+  background: var(--panel2);
+}
+.suite-github:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.suite-github b,
+.suite-github small {
+  display: block;
+}
+.suite-github b {
+  font-weight: 500;
+}
+.suite-github small {
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}

@@ -85,9 +85,10 @@ export function relPath(folder: string, path: string): string {
  * busy home network runs out), the project still opens: the files come as one
  * zip, which has no such limit. Only "it isn't there" stops it here.
  */
-export async function repoInfo(owner: string, name: string): Promise<RepoInfo> {
+/** `asMe`: also say whether the signed-in person can change it (only when sending). */
+export async function repoInfo(owner: string, name: string, asMe = false): Promise<RepoInfo> {
   try {
-    return unwrap(await window.api.github?.repoInfo?.(owner, name))
+    return unwrap(await window.api.github?.repoInfo?.(owner, name, asMe))
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     if (/isn't on GitHub|private/i.test(msg)) throw err

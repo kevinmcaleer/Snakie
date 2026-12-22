@@ -30,6 +30,8 @@ export const KR_PROJECTS_API = 'https://projects.kevsrobots.com'
 export const KR_CLIENT_ID = 'snakie'
 /** Name and avatar, list your projects, make one, send wiring and the robot model. No scope touches code. */
 export const KR_SCOPES = 'profile projects:read projects:write'
+/** Added when kevsrobots can connect GitHub accounts ({@link KevsrobotsClient.githubAvailable}). */
+export const KR_GITHUB_SCOPE = 'github'
 export const KR_WEB_REDIRECT_URI = 'https://app.snakie.org/auth/callback'
 /** The desktop's loopback redirect; Chatter accepts it on any port. */
 export const KR_LOOPBACK_PATH = '/callback'
@@ -37,6 +39,11 @@ export const KR_LOOPBACK_PATH = '/callback'
 const TIMEOUT_MS = 20_000
 /** Refresh a little before the access token actually runs out. */
 const EXPIRY_MARGIN_MS = 60_000
+/** kevsrobots renews the GitHub key inside its last 30 minutes, which ends the old one: ask again by then. */
+const GITHUB_MARGIN_MS = 30 * 60_000
+/** Asking whether GitHub can be connected mustn't hold up a dialog. */
+const AVAILABLE_TIMEOUT_MS = 5_000
+const AVAILABLE_RETRY_MS = 60_000
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -53,6 +60,23 @@ export interface KrUser {
   name: string
   picture: string | null
   profileUrl: string
+  /** The GitHub account connected to it, when there is one Snakie may use. */
+  github?: string
+}
+
+/** GitHub, seen through someone's kevsrobots account. */
+export interface KrGithub {
+  /** Can kevsrobots connect GitHub accounts at all? If not, Snakie signs in to GitHub on its own. */
+  available: boolean
+  signedIn: boolean
+  username?: string
+  /** The connected GitHub account. */
+  login?: string
+}
+
+export interface KrSignInOptions {
+  /** Also connect GitHub on the way through, if it isn't yet. */
+  connectGithub?: boolean
 }
 
 export interface KrStatus {
@@ -129,7 +153,7 @@ export type KrResult<T> = { ok: true; value: T } | { ok: false; error: string; s
 /** What the renderer sees as `window.api.kevsrobots`, on both platforms. */
 export interface KevsrobotsApi {
   status(): Promise<KrStatus>
-  signIn(): Promise<KrResult<KrStatus>>
+  signIn(opts?: KrSignInOptions): Promise<KrResult<KrStatus>>
   signOut(): Promise<void>
   listProjects(): Promise<KrResult<KrProject[]>>
   sendWiring(payload: KrSendWiring): Promise<KrResult<KrSent>>
@@ -165,15 +189,23 @@ export async function pkceChallenge(verifier: string): Promise<string> {
   return base64Url(new Uint8Array(digest))
 }
 
-export function authorizeUrl(opts: { redirectUri: string; challenge: string; state: string }): string {
+export function authorizeUrl(opts: {
+  redirectUri: string
+  challenge: string
+  state: string
+  /** Ask to use the connected GitHub account. Only when kevsrobots knows the scope. */
+  github?: boolean
+  connectGithub?: boolean
+}): string {
   const q = new URLSearchParams({
     response_type: 'code',
     client_id: KR_CLIENT_ID,
     redirect_uri: opts.redirectUri,
-    scope: KR_SCOPES,
+    scope: opts.github ? `${KR_SCOPES} ${KR_GITHUB_SCOPE}` : KR_SCOPES,
     state: opts.state,
     code_challenge: opts.challenge,
-    code_challenge_method: 'S256'
+    code_challenge_method: 'S256',
+    ...(opts.github && opts.connectGithub ? { connect_github: '1' } : {})
   })
   return `${KR_ACCOUNTS_URL}/oauth/authorize?${q.toString()}`
 }
@@ -268,6 +300,10 @@ const SIGNED_OUT = 'Your kevsrobots sign-in has ended. Sign in again to send.'
 
 /** Projects API and userinfo calls with the stored tokens, refreshed as needed. */
 export class KevsrobotsClient {
+  /** The GitHub key, in memory only, and which sign-in it came from. */
+  private github: { token: string; until: number; grant: string } | null = null
+  private canGithub: { value: boolean; until: number } | null = null
+
   constructor(
     private readonly store: TokenStore,
     private readonly fetchFn: FetchFn,
@@ -276,22 +312,79 @@ export class KevsrobotsClient {
 
   /** Store fresh tokens from a sign-in and read who signed in. */
   async signedIn(tokens: KrTokens): Promise<KrStatus> {
+    this.github = null
     await this.store.save(tokens)
     return this.status()
   }
 
   async status(): Promise<KrStatus> {
     if (!(await this.store.load())) return { signedIn: false }
-    const res = await this.call<{ username: string; name: string; picture: string | null; profile_url: string }>(
-      `${KR_ACCOUNTS_URL}/oauth/userinfo`
-    )
+    const res = await this.call<{
+      username: string
+      name: string
+      picture: string | null
+      profile_url: string
+      github?: string | null
+    }>(`${KR_ACCOUNTS_URL}/oauth/userinfo`)
     if (!res.ok) return { signedIn: !res.signedOut }
     const u = res.value
-    return { signedIn: true, user: { username: u.username, name: u.name, picture: u.picture, profileUrl: u.profile_url } }
+    const user: KrUser = { username: u.username, name: u.name, picture: u.picture, profileUrl: u.profile_url }
+    if (u.github) user.github = u.github
+    return { signedIn: true, user }
+  }
+
+  /** Is connecting GitHub switched on at kevsrobots? Asked once; no answer counts as no, for a minute. */
+  async githubAvailable(): Promise<boolean> {
+    if (this.canGithub && this.canGithub.until > this.now()) return this.canGithub.value
+    let value = false
+    let until = this.now() + AVAILABLE_RETRY_MS
+    try {
+      const res = await this.fetchFn(`${KR_ACCOUNTS_URL}/github/available`, {
+        signal: AbortSignal.timeout(AVAILABLE_TIMEOUT_MS)
+      })
+      const body = (await res.json()) as { available?: unknown }
+      value = res.ok && body.available === true
+      if (value) until = Infinity
+    } catch {
+      // Offline, or a kevsrobots without it.
+    }
+    this.canGithub = { value, until }
+    return value
+  }
+
+  /** What a dialog needs to know before it asks someone to sign in to GitHub. */
+  async githubState(): Promise<KrGithub> {
+    if (!(await this.githubAvailable())) return { available: false, signedIn: false }
+    const { signedIn, user } = await this.status()
+    return { available: true, signedIn, username: user?.username, login: user?.github }
+  }
+
+  /**
+   * A GitHub key for the connected account, good for a few hours. `rejected`:
+   * GitHub turned the last one down. `signedOut` when nothing is connected.
+   */
+  async githubToken(rejected = false): Promise<KrResult<string>> {
+    const grant = grantOf((await this.store.load())?.accessToken)
+    if (!rejected && this.github && this.github.grant === grant && this.github.until > this.now())
+      return { ok: true, value: this.github.token }
+    this.github = null
+    const { status, ...res } = await this.request<{ access_token: string; expires_in: number | null }>(
+      `${KR_ACCOUNTS_URL}/github/token`,
+      { method: 'POST', body: new URLSearchParams(rejected ? { rejected: 'true' } : {}) }
+    )
+    if (!res.ok) {
+      // 404: not connected (any more). 403: this sign-in was made before Snakie asked for it.
+      const none = status === 404 || status === 403
+      return none ? { ok: false, error: 'Connect GitHub to your kevsrobots account first.', signedOut: true } : res
+    }
+    const life = (res.value.expires_in ?? 3600) * 1000 - GITHUB_MARGIN_MS
+    this.github = { token: res.value.access_token, until: this.now() + life, grant }
+    return { ok: true, value: res.value.access_token }
   }
 
   async signOut(): Promise<void> {
     const tokens = await this.store.load()
+    this.github = null
     await this.store.save(null)
     if (!tokens) return
     // Tell kevsrobots too, so the app disappears from Connected apps. Best effort.
@@ -413,6 +506,13 @@ export class KevsrobotsClient {
   }
 
   private async call<T>(url: string, init: RequestInit = {}): Promise<KrResult<T>> {
+    const res = await this.request<T>(url, init)
+    delete res.status
+    return res
+  }
+
+  /** `status`: the HTTP status of a refusal, for callers that treat some of them as an answer. */
+  private async request<T>(url: string, init: RequestInit = {}): Promise<KrResult<T> & { status?: number }> {
     try {
       for (const forceRefresh of [false, true]) {
         const token = await this.accessToken(forceRefresh)
@@ -425,8 +525,8 @@ export class KevsrobotsClient {
           ...init,
           headers: {
             Accept: 'application/json',
-            // A form sets its own multipart boundary.
-            ...(init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+            // A form sets its own content type.
+            ...(typeof init.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
             Authorization: `Bearer ${token}`
           },
           signal: AbortSignal.timeout(TIMEOUT_MS)
@@ -438,12 +538,22 @@ export class KevsrobotsClient {
           await this.store.save(null)
           return { ok: false, error: SIGNED_OUT, signedOut: true }
         }
-        return { ok: false, error: describeError(res.status, body) }
+        return { ok: false, error: describeError(res.status, body), status: res.status }
       }
       return { ok: false, error: SIGNED_OUT, signedOut: true }
     } catch {
       return { ok: false, error: "Couldn't reach kevsrobots. Check you're online and try again." }
     }
+  }
+}
+
+/** Which sign-in an access token belongs to (its `gid` claim), so another account's GitHub key is never reused. */
+function grantOf(accessToken: string | undefined): string {
+  try {
+    const claims = (accessToken ?? '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return String((JSON.parse(atob(claims)) as { gid?: unknown }).gid ?? '')
+  } catch {
+    return ''
   }
 }
 

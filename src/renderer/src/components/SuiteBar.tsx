@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import '../vendor/kr-suite.js'
 import type { KrAccount, KrSuiteUser } from '../vendor/kr-suite.js'
 import type { KrStatus } from '../../../shared/kevsrobots-account'
+import type { KrGithub } from '../../../shared/kevsrobots-account'
+import { signInToGithub } from '../lib/github-sign-in'
 import './SuiteBar.css'
 
 /**
@@ -15,7 +17,8 @@ import './SuiteBar.css'
  * at all. Snakie asks for an account only when someone chooses to share (the
  * Share sheet, Send to kevsrobots), and that dialog says what will be shared
  * and with whom. Once signed in, the button appears so they can see who they
- * are and sign out. Signing in is only for sharing; code is never sent. The
+ * are and sign out, and whether GitHub is connected to that account. Signing in
+ * is only for sharing; kevsrobots never gets the code. The
  * full list of places that ask for an account is docs/design/sign-in.md.
  */
 
@@ -67,6 +70,55 @@ export function suiteUser(status: KrStatus): KrSuiteUser | null {
     username: status.user.username,
     avatarUrl: status.user.picture
   }
+}
+
+const ACCOUNT_URL = 'https://www.kevsrobots.com/account'
+
+/** The account menu's GitHub line: who it is, or a way to connect it. */
+function GithubMenuItem({ status }: { status: KrStatus }): JSX.Element | null {
+  const [kr, setKr] = useState<KrGithub | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const login = status.user?.github
+  useEffect(() => {
+    if (login) return
+    let live = true
+    void window.api?.github
+      ?.kevsrobots?.()
+      .then((s) => live && setKr(s))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [login, status])
+
+  if (login)
+    return (
+      <button
+        type="button"
+        slot="items"
+        className="suite-github"
+        onClick={() => void window.api?.openExternal?.(ACCOUNT_URL).catch(() => undefined)}
+      >
+        <b>GitHub: {login}</b>
+        <small>Connected. Used when you press Send or Share.</small>
+      </button>
+    )
+  if (!kr?.available) return null
+  const connect = (): void => {
+    setNote('Finish in the window that opened…')
+    void signInToGithub('connect', () => undefined)
+      .then(() => {
+        setNote(null)
+        announceAccountChange()
+      })
+      .catch((err: unknown) => setNote(err instanceof Error ? err.message : String(err)))
+  }
+  return (
+    <button type="button" slot="items" className="suite-github" onClick={connect}>
+      <b>Connect GitHub</b>
+      <small role="status">{note ?? 'Send code without a second sign-in.'}</small>
+    </button>
+  )
 }
 
 export function SuiteAccount(): JSX.Element | null {
@@ -142,6 +194,7 @@ export function SuiteAccount(): JSX.Element | null {
       theme={theme}
       busy={busy ? '' : undefined}
     >
+      <GithubMenuItem status={status} />
       <span slot="note">Used only to share to your kevsrobots projects. Your code is never sent.</span>
     </kr-account>
   )
