@@ -1,0 +1,1 @@
+- **Find & Replace works in the web app (#1614).** The Find button and Ctrl/Cmd+F did nothing on app.snakie.org: the web build kept the fallback no-op `find` stub. The same `FindReplace` panel now floats over the editor on the web (`lib/in-page-find.ts`, `FindPanel.tsx`).
