@@ -34,6 +34,7 @@ import {
 import { installWebConsoleMain, installWebConsoleWindow } from './web-console'
 import { VIRTUAL_PORT_PATH } from '../../../shared/virtual-device'
 import { createWebLintApi } from './web-lint'
+import { inPageFind } from '../lib/in-page-find'
 
 /** Which renderer entry is installing: the main editor (`main.tsx`), the
  *  popped-out Board View window (`board-main.tsx`), a popped-out instrument
@@ -173,6 +174,10 @@ export function installWebApi(kind: WebWindowKind = 'main'): boolean {
     // there is neither. Elsewhere the menu item keeps saying "(unavailable)".
     w.api.mpy = createWebMpyApi(fs as unknown as WebMpyFs) as unknown as Window['api']['mpy']
   }
+  // Find & Replace (#146) is its own OS window on desktop. Here it floats inside
+  // the page (FindPanel), on the same find contract; the fallback's no-op stub
+  // made the Find button and Ctrl/Cmd-F do nothing.
+  w.api.find = inPageFind() as unknown as Window['api']['find']
   // Board View popup (the desktop's floating BrowserWindow, as a browser window):
   // each side gets its half of the BroadcastChannel relay. AFTER the robot api
   // above, so the relay can wrap `robot.save` with the cross-window notify.
