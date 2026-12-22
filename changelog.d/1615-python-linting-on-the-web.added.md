@@ -1,0 +1,1 @@
+- **Python linting on the web (#1615).** app.snakie.org lints `.py` files with ruff's WebAssembly build (`@astral-sh/ruff-wasm-web`) in a worker, mapped to the same diagnostics as the desktop `python_linter` plugin (`src/shared/ruff-lint.ts`, CLI default rules E4/E7/E9/F). The 11 MB `.wasm` is fetched on the first lint and runtime-cached, not precached.
