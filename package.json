@@ -78,6 +78,7 @@
     "yaml": "^2.9.0"
   },
   "devDependencies": {
+    "@astral-sh/ruff-wasm-web": "^0.17.8",
     "@electron-toolkit/tsconfig": "^1.0.1",
     "@playwright/test": "^1.63.0",
     "@storybook/react-vite": "9.1.21",

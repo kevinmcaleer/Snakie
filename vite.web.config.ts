@@ -161,12 +161,26 @@ export default defineConfig({
         // Part photos (~28 MB, growing with every photo added to the catalogue)
         // are NOT precached either: a first visit used to download every one.
         // Each is cached the first time it is shown (runtime rule below).
-        globIgnores: ['assets/parts/**'],
+        // ruff's WebAssembly linter (~11 MB, #1615) is left out too: only a
+        // session that opens a .py file fetches it, and the runtime rule below
+        // keeps it for offline after that.
+        globIgnores: ['assets/parts/**', 'assets/ruff_wasm_bg-*.wasm'],
         // Part 3-D models (STL/DAE, ~7 MB in all) are NOT precached — most
         // projects use a few. Each is cached the first time a part that uses it
         // lands in Build, so it is there offline afterwards. Their names carry a
         // content hash, so cache-first can never serve a stale model.
         runtimeCaching: [
+          {
+            // The Python linter's WASM (#1615). Its name carries a content
+            // hash, so cache-first never serves a stale build.
+            urlPattern: /\/assets\/ruff_wasm_bg-[^/]+\.wasm$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'snakie-python-linter',
+              expiration: { maxEntries: 2 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          },
           {
             // Also matches a catalogue model on raw.githubusercontent.com, which
             // carries its folder fingerprint as `?v=` so cache-first stays fresh.

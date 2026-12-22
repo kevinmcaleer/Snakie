@@ -33,6 +33,7 @@ import {
 } from './web-instruments'
 import { installWebConsoleMain, installWebConsoleWindow } from './web-console'
 import { VIRTUAL_PORT_PATH } from '../../../shared/virtual-device'
+import { createWebLintApi } from './web-lint'
 
 /** Which renderer entry is installing: the main editor (`main.tsx`), the
  *  popped-out Board View window (`board-main.tsx`), a popped-out instrument
@@ -119,6 +120,12 @@ export function installWebApi(kind: WebWindowKind = 'main'): boolean {
     session: safeStorage(() => window.sessionStorage),
     local: safeStorage(() => window.localStorage)
   }) as unknown as Window['api']['llm']
+  // Python linting (#1615): ruff's WebAssembly build in a worker answers the
+  // lint calls the editors make, in place of the desktop's Python plugin.
+  // The rest of `plugins` keeps the fallback stub.
+  const plugins = (w.api.plugins ?? {}) as Record<string, unknown>
+  Object.assign(plugins, createWebLintApi())
+  w.api.plugins = plugins as unknown as Window['api']['plugins']
   // The device namespace multiplexes the WASM simulator + real Web Serial boards.
   w.api.device = createWebDeviceRouter() as unknown as Window['api']['device']
   // Serve the bundled MicroPython library sources so the "Install library" banner
