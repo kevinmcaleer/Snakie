@@ -1,0 +1,38 @@
+/* The one-time "save GitHub to your kevsrobots account" offer. Prefix: ghsave */
+.ghsave {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--head);
+  font-size: var(--fs-sm);
+}
+.ghsave span {
+  color: var(--txt2);
+}
+.ghsave--done {
+  color: var(--greentext);
+}
+.ghsave .ghsave__problem {
+  color: var(--danger-ink);
+}
+.ghsave__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.ghsave__no {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--txt2);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

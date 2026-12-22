@@ -71,9 +71,10 @@ export function installWebApi(kind: WebWindowKind = 'main'): boolean {
   w.api.diagnostics = fb.diagnostics as unknown as Window['api']['diagnostics']
   // Optional Sign in with kevsrobots + Send to kevsrobots (#1310): popup sign-in,
   // then the projects API straight from the page (CSP allowlists both hosts).
-  w.api.kevsrobots = createWebKevsrobotsApi() as unknown as Window['api']['kevsrobots']
+  const kevsrobots = createWebKevsrobotsApi()
+  w.api.kevsrobots = kevsrobots as unknown as Window['api']['kevsrobots']
   // Optional Sign in with GitHub, to send part fixes to the parts catalogue (#1441).
-  w.api.github = createWebGithubApi() as unknown as Window['api']['github']
+  w.api.github = createWebGithubApi(kevsrobots) as unknown as Window['api']['github']
   // The modules-changed broadcast is Electron IPC on desktop; on the web the
   // fallback stubs made it a silent no-op, so a driver/instruments install
   // never refreshed the Packages panel's ON BOARD list or the device tree.

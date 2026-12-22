@@ -32,6 +32,9 @@ import {
   type RepoLink
 } from '../../../shared/github-repo'
 import type { GhDeviceCode, GhStatus } from '../../../shared/github-account'
+import { githubStep, signInToGithub, type GithubStep } from '../lib/github-sign-in'
+import { GithubSaveOffer } from './GithubSaveOffer'
+import { announceAccountChange } from './SuiteBar'
 import './GithubProject.css'
 
 /**
@@ -588,7 +591,7 @@ function SendChangesDialog({
   useEffect(() => {
     if (!gh?.signedIn) return
     let live = true
-    repoInfo(origin.owner, origin.name)
+    repoInfo(origin.owner, origin.name, true)
       .then((i) => live && setCanPush(i.canPush))
       .catch(() => live && setCanPush(false))
     return () => {
@@ -596,21 +599,15 @@ function SendChangesDialog({
     }
   }, [gh?.signedIn, origin.owner, origin.name])
 
-  const signIn = async (): Promise<GhStatus | null> => {
-    const api = window.api.github
+  const signIn = async (how: Exclude<GithubStep, 'ready'>): Promise<GhStatus | null> => {
     setBusy('signing-in')
     setError(null)
     try {
-      const started = await api.startSignIn()
-      if (!started.ok) throw new Error(started.error)
-      if (started.value) setCode(started.value)
-      const fin = await api.finishSignIn()
-      setCode(null)
-      if (!fin.ok) throw new Error(fin.error)
-      setGh(fin.value)
-      return fin.value
+      const status = await signInToGithub(how, setCode)
+      setGh(status)
+      if (how !== 'github') announceAccountChange()
+      return status
     } catch (err) {
-      setCode(null)
       setError(err instanceof Error ? err.message : String(err))
       return null
     } finally {
@@ -618,7 +615,14 @@ function SendChangesDialog({
     }
   }
 
+  const step = githubStep(gh)
   const send = async (asPullRequest: boolean): Promise<void> => {
+    // Signing in to kevsrobots may already bring GitHub with it: do that first,
+    // then show who it will be sent as before anything goes.
+    if (step === 'kevsrobots') {
+      await signIn(step)
+      return
+    }
     if (pick.size === 0) {
       setError('Tick at least one file to send.')
       return
@@ -635,7 +639,7 @@ function SendChangesDialog({
         )
         return
       }
-      status = await signIn()
+      status = await signIn(step === 'ready' ? 'github' : step)
       if (!status?.signedIn) return
     }
     setBusy('sending')
@@ -651,6 +655,11 @@ function SendChangesDialog({
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
       reporter('send changes to github')(err)
+      // The sign-in may have ended: offer the right next step.
+      void window.api.github
+        .status()
+        .then(setGh)
+        .catch(() => undefined)
     } finally {
       setBusy(null)
     }
@@ -667,6 +676,7 @@ function SendChangesDialog({
             ? `Your changes are on ${branchLabel(origin.ref)} in ${origin.owner}/${origin.name}.`
             : `Snakie opened a pull request on ${origin.owner}/${origin.name}. Its owner can take your changes, ask about them or say no. Your copy keeps them either way.`}
         </p>
+        <GithubSaveOffer status={gh} />
         <div className="newproj__actions">
           <button type="button" className="btn btn--ghost" onClick={onClose}>
             Close
@@ -681,25 +691,43 @@ function SendChangesDialog({
 
   const who = gh?.user?.login
   const own = canPush === true
+  const viaKr = gh?.via === 'kevsrobots'
   return (
     <Overlay onClose={onClose} busy={!!busy} label="Send changes to GitHub">
       <h2 className="newproj__title">Send changes to GitHub</h2>
       <div className="ghp-note ghp-note--box">
         {GH_MARK}
         <span>
-          {!gh?.signedIn ? (
+          {step === 'connect' ? (
+            <>
+              <b>Connect GitHub to send this</b>
+              {`You do this once. It's saved to your kevsrobots account${gh?.kr?.username ? ` (${gh.kr.username})` : ''}, so you won't be asked again on this or any other computer.`}
+            </>
+          ) : step === 'kevsrobots' ? (
+            <>
+              <b>Sign in to send this</b>
+              If your kevsrobots account has GitHub connected, that one sign-in is enough. If not,
+              you connect it on the way.
+            </>
+          ) : !gh?.signedIn ? (
             <>
               <b>Sign in with GitHub to send changes</b>
               {`If ${origin.owner}/${origin.name} isn't yours, Snakie suggests your changes to its owner (a pull request), and they choose whether to take them.`}
             </>
           ) : own ? (
             <>
-              <b>{`You can change ${origin.owner}/${origin.name}`}</b>
+              <b>
+                {viaKr && who
+                  ? `Sending as ${who}`
+                  : `You can change ${origin.owner}/${origin.name}`}
+              </b>
+              {viaKr && 'Connected through your kevsrobots account. '}
               {`Your changes go straight onto ${branchLabel(origin.ref)}. If someone else changed it since, Snakie sends a pull request instead.`}
             </>
           ) : (
             <>
-              <b>{who ? `Signed in as ${who}` : 'Signed in'}</b>
+              <b>{who ? `${viaKr ? 'Sending' : 'Signed in'} as ${who}` : 'Signed in'}</b>
+              {viaKr && 'Connected through your kevsrobots account. '}
               {`${origin.name} isn't yours, so Snakie suggests your changes to its owner (a pull request). They choose whether to take them.`}
             </>
           )}
@@ -750,7 +778,11 @@ function SendChangesDialog({
       {error && <p className="newproj__error">{error}</p>}
       <div className="ghp__foot">
         <span className="ghp__hint">
-          {own ? (
+          {step === 'connect' || step === 'kevsrobots' ? (
+            <button type="button" className="ghp-link" onClick={() => void signIn('github')}>
+              Use GitHub on this computer only
+            </button>
+          ) : own ? (
             <button
               type="button"
               className="ghp-link"
@@ -776,13 +808,17 @@ function SendChangesDialog({
             ? 'Signing in…'
             : busy === 'sending'
               ? 'Sending…'
-              : !gh?.signedIn
-                ? 'Sign in and send'
-                : own
-                  ? origin.ref === 'HEAD'
-                    ? 'Send changes'
-                    : `Send to ${origin.ref}`
-                  : 'Suggest changes'}
+              : step === 'connect'
+                ? 'Connect GitHub and send'
+                : step === 'kevsrobots'
+                  ? 'Sign in with kevsrobots'
+                  : !gh?.signedIn
+                    ? 'Sign in and send'
+                    : own
+                      ? origin.ref === 'HEAD'
+                        ? 'Send changes'
+                        : `Send to ${origin.ref}`
+                      : 'Suggest changes'}
         </button>
       </div>
     </Overlay>

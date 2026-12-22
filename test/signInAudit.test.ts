@@ -34,6 +34,22 @@ describe('where Snakie can ask someone to sign in', () => {
     expect(callers).toEqual([...ALLOWED].sort())
   })
 
+  it('only sending, the offer after it and the account menu sign in to GitHub', () => {
+    const root = join(__dirname, '../src/renderer/src')
+    const callers = files(root)
+      .filter((f) => !/[\\/](web|lib)[\\/]/.test(f))
+      .filter((f) => /signInToGithub\(|connectViaKevsrobots|startSignIn\(/.test(readFileSync(f, 'utf8')))
+      .map((f) => f.slice(root.length + 1).replace(/\\/g, '/'))
+      .sort()
+    expect(callers).toEqual([
+      'components/GithubProject.tsx',
+      'components/GithubSaveOffer.tsx',
+      'components/PartContribute.tsx',
+      'components/PublishCourseDialog.tsx',
+      'components/SuiteBar.tsx'
+    ])
+  })
+
   it('the toolbar is the only place the account button is mounted', () => {
     const root = join(__dirname, '../src/renderer/src')
     const mounts = files(root)

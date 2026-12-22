@@ -18,10 +18,15 @@
  * and open a pull request. (An OAuth app's scopes are coarse; the token never
  * leaves this device except to call GitHub.)
  *
+ * Or neither: someone who connected GitHub to their kevsrobots account only
+ * signs in to kevsrobots, and Snakie borrows a key that lasts a few hours from
+ * there ({@link GithubViaKevsrobots}). It is never stored on this device.
+ *
  * Pure: no DOM, no Node. `fetch` is passed in, so main, renderer and the unit
  * tests share this one file.
  */
 import type { CompletenessItemId } from './part-completeness'
+import type { KrGithub, KrResult } from './kevsrobots-account'
 
 /** The Snakie OAuth app's client ID (public; registered 2026-12-03). */
 import {
@@ -72,6 +77,16 @@ export interface GhStatus {
   user?: GhUser
   /** Is sign-in available in this build at all? */
   available: boolean
+  /** Signed in on this device, or through the kevsrobots account. */
+  via?: 'github' | 'kevsrobots'
+  /** The kevsrobots side, when this device has no GitHub sign-in of its own. */
+  kr?: KrGithub
+}
+
+/** Where a GitHub key comes from when GitHub is connected to a kevsrobots account. */
+export interface GithubViaKevsrobots {
+  githubState(): Promise<KrGithub>
+  githubToken(rejected?: boolean): Promise<KrResult<string>>
 }
 
 /** What the desktop needs to show while the person types the code on GitHub. */
@@ -111,6 +126,10 @@ export interface GithubApi {
   /** Desktop: wait for the person to type the code. Web: already done. */
   finishSignIn(): Promise<GhResult<GhStatus>>
   signOut(): Promise<void>
+  /** GitHub as the kevsrobots account sees it (optional: older hosts lack it). */
+  kevsrobots?(): Promise<KrGithub>
+  /** Sign in to kevsrobots, connecting GitHub on the way, and use that from now on. */
+  connectViaKevsrobots?(): Promise<GhResult<GhStatus>>
   sendPartFix(fix: GhPartFix): Promise<GhResult<GhSent>>
   /** Put a course's pupil zip in the teacher's snakie-courses repository (#1562). */
   shareCourse(share: GhCourseShare): Promise<GhResult<GhCourseShared>>
@@ -120,8 +139,8 @@ export interface GithubApi {
   approvePartChange(number: number): Promise<GhResult<null>>
   /** Maintainer only: list the part in verified.yml (#1452). */
   makeVerified(partId: string): Promise<GhResult<GhSent>>
-  /** Open from GitHub: a repo's details (signed in or not). */
-  repoInfo(owner: string, name: string): Promise<GhResult<RepoInfo>>
+  /** Open from GitHub: a repo's details. `asMe`: also whether you can change it (when sending). */
+  repoInfo(owner: string, name: string, asMe?: boolean): Promise<GhResult<RepoInfo>>
   /** Open from GitHub: the commit a ref points at and its files. */
   repoSnapshot(owner: string, name: string, ref: string): Promise<GhResult<RepoSnapshot>>
   /** Open from GitHub: the whole project in one zip download (no API rate limit). */
@@ -310,7 +329,8 @@ export async function githubUser(fetchFn: FetchFn, token: string): Promise<GhUse
 
 /** Is this a GitHub "your sign-in no longer works" answer? */
 export function isSignedOutError(err: unknown): boolean {
-  return err instanceof GhHttpError && err.status === 401
+  // Also a RepoError (github-repo.ts), from sending a project's changes.
+  return err instanceof Error && (err as { status?: number }).status === 401
 }
 
 // --- Part fixes -----------------------------------------------------------------
@@ -940,26 +960,49 @@ export class GithubSession {
     private store: GhTokenStore,
     private fetchFn: FetchFn,
     private available: boolean,
-    private onSignOut?: (token: string) => Promise<void>
+    private onSignOut?: (token: string) => Promise<void>,
+    private kr?: GithubViaKevsrobots
   ) {}
 
   async status(): Promise<GhStatus> {
     if (!this.available) return { signedIn: false, available: false }
     const token = await this.store.load()
-    if (!token) return { signedIn: false, available: true }
+    if (!token) return this.statusViaKevsrobots()
     if (!this.user) {
       try {
         this.user = await githubUser(this.fetchFn, token)
       } catch (err) {
         if (isSignedOutError(err)) {
           await this.store.save(null)
-          return { signedIn: false, available: true }
+          return this.statusViaKevsrobots()
         }
         // Offline: still signed in, just not able to say as whom right now.
-        return { signedIn: true, available: true }
+        return { signedIn: true, available: true, via: 'github' }
       }
     }
-    return { signedIn: true, available: true, user: this.user }
+    return { signedIn: true, available: true, via: 'github', user: this.user }
+  }
+
+  private async statusViaKevsrobots(): Promise<GhStatus> {
+    if (!this.kr) return { signedIn: false, available: true }
+    const kr = await this.kr.githubState()
+    if (!kr.login) return { signedIn: false, available: true, kr }
+    return {
+      signedIn: true,
+      available: true,
+      via: 'kevsrobots',
+      user: { login: kr.login, name: kr.login, avatar: null },
+      kr
+    }
+  }
+
+  /** After signing in to kevsrobots with GitHub connected: use that, and drop this device's own sign-in. */
+  async useKevsrobots(): Promise<GhResult<GhStatus>> {
+    const status = await this.statusViaKevsrobots()
+    if (!status.signedIn)
+      return { ok: false, error: 'You’re signed in to kevsrobots, but GitHub isn’t connected yet. Try again.' }
+    await this.signOut()
+    return { ok: true, value: status }
   }
 
   async signedIn(token: string): Promise<GhStatus> {
@@ -995,7 +1038,8 @@ export class GithubSession {
     return this.withToken((token) => makeVerified(this.fetchFn, token, partId))
   }
 
-  async repoInfo(owner: string, name: string): Promise<GhResult<RepoInfo>> {
+  async repoInfo(owner: string, name: string, asMe = false): Promise<GhResult<RepoInfo>> {
+    if (asMe) return this.withToken((token) => fetchRepoInfo(this.fetchFn, token, owner, name))
     return this.withOptionalToken((token) => fetchRepoInfo(this.fetchFn, token, owner, name))
   }
 
@@ -1033,7 +1077,10 @@ export class GithubSession {
     return this.withToken((token) => sendRepoChanges(this.fetchFn, token, req))
   }
 
-  /** Reading public repos works signed out; signed in only lifts the rate limit. */
+  /**
+   * Reading public repos works signed out; signed in only lifts the rate limit.
+   * A key borrowed from kevsrobots isn't used here: people agreed to it for sending.
+   */
   private async withOptionalToken<T>(run: (token: string | null) => Promise<T>): Promise<GhResult<T>> {
     const token = this.available ? await this.store.load() : null
     try {
@@ -1055,7 +1102,7 @@ export class GithubSession {
 
   private async withToken<T>(run: (token: string) => Promise<T>): Promise<GhResult<T>> {
     const token = await this.store.load()
-    if (!token) return { ok: false, error: 'Sign in with GitHub first.', signedOut: true }
+    if (!token) return this.withKevsrobotsToken(run)
     try {
       return { ok: true, value: await run(token) }
     } catch (err) {
@@ -1070,5 +1117,26 @@ export class GithubSession {
       }
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
     }
+  }
+
+  private async withKevsrobotsToken<T>(run: (token: string) => Promise<T>): Promise<GhResult<T>> {
+    const none = { ok: false as const, error: 'Sign in with GitHub first.', signedOut: true }
+    if (!this.kr) return none
+    for (const rejected of [false, true]) {
+      const key = await this.kr.githubToken(rejected)
+      if (!key.ok) return key.signedOut ? { ...none, error: key.error } : key
+      try {
+        return { ok: true, value: await run(key.value) }
+      } catch (err) {
+        // Turned down: kevsrobots may have renewed it for another computer. Ask once more.
+        if (isSignedOutError(err) && !rejected) continue
+        // Renewed under a minute ago, so kevsrobots gave the same one. The next
+        // try either gets a new key or finds the connection was removed.
+        if (isSignedOutError(err))
+          return { ok: false, error: 'GitHub turned that down. Wait a minute, then try again.', signedOut: true }
+        return { ok: false, error: err instanceof Error ? err.message : String(err) }
+      }
+    }
+    return none
   }
 }

@@ -110,6 +110,7 @@ import type {
   KevsrobotsApi,
   KrNewProject,
   KrSendRobot,
+  KrSignInOptions,
   KrSendWiring
 } from '../shared/kevsrobots-account'
 import type { GhCourseShare, GhPartFix, GithubApi } from '../shared/github-account'
@@ -1523,12 +1524,15 @@ const github: GithubApi = {
   startSignIn: () => ipcRenderer.invoke('github:startSignIn'),
   finishSignIn: () => ipcRenderer.invoke('github:finishSignIn'),
   signOut: () => ipcRenderer.invoke('github:signOut'),
+  kevsrobots: () => ipcRenderer.invoke('github:kevsrobots'),
+  connectViaKevsrobots: () => ipcRenderer.invoke('github:connectViaKevsrobots'),
   sendPartFix: (fix: GhPartFix) => ipcRenderer.invoke('github:sendPartFix', fix),
   shareCourse: (share: GhCourseShare) => ipcRenderer.invoke('github:shareCourse', share),
   partSends: (partId: string) => ipcRenderer.invoke('github:partSends', partId),
   approvePartChange: (n: number) => ipcRenderer.invoke('github:approvePartChange', n),
   makeVerified: (partId: string) => ipcRenderer.invoke('github:makeVerified', partId),
-  repoInfo: (owner: string, name: string) => ipcRenderer.invoke('github:repoInfo', owner, name),
+  repoInfo: (owner: string, name: string, asMe?: boolean) =>
+    ipcRenderer.invoke('github:repoInfo', owner, name, asMe),
   repoSnapshot: (owner: string, name: string, ref: string) =>
     ipcRenderer.invoke('github:repoSnapshot', owner, name, ref),
   repoArchive: (owner: string, name: string, ref: string | null) =>
@@ -1561,7 +1565,7 @@ const githubGit = {
 
 const kevsrobots: KevsrobotsApi = {
   status: () => ipcRenderer.invoke('kevsrobots:status'),
-  signIn: () => ipcRenderer.invoke('kevsrobots:signIn'),
+  signIn: (opts?: KrSignInOptions) => ipcRenderer.invoke('kevsrobots:signIn', opts),
   signOut: () => ipcRenderer.invoke('kevsrobots:signOut'),
   listProjects: () => ipcRenderer.invoke('kevsrobots:listProjects'),
   sendWiring: (payload: KrSendWiring) => ipcRenderer.invoke('kevsrobots:sendWiring', payload),
