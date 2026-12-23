@@ -4,6 +4,7 @@ import type { KrAccount, KrSuiteUser } from '../vendor/kr-suite.js'
 import type { KrStatus } from '../../../shared/kevsrobots-account'
 import type { KrGithub } from '../../../shared/kevsrobots-account'
 import { signInToGithub } from '../lib/github-sign-in'
+import { useRole, type Role } from '../lib/role'
 import './SuiteBar.css'
 
 /**
@@ -13,12 +14,11 @@ import './SuiteBar.css'
  * offline and on the desktop), at the far right of the toolbar. The app
  * switcher beside the logo is `KrAppSwitcher`.
  *
- * Login only when publishing (#1395): signed out, there is no account button
- * at all. Snakie asks for an account only when someone chooses to share (the
- * Share sheet, Send to kevsrobots), and that dialog says what will be shared
- * and with whom. Once signed in, the button appears so they can see who they
- * are and sign out, and whether GitHub is connected to that account. Signing in
- * is only for sharing; kevsrobots never gets the code. The
+ * Always there, except for students (Kev, 2026-12-23): signed out it is a plain
+ * person icon whose card offers "Sign in with kevsrobots"; signed in it shows
+ * who they are, whether GitHub is connected, and Sign out. It never asks on its
+ * own (#1395). Set up for students, it stays away until someone signs in by
+ * sharing. Signing in is only for sharing; kevsrobots never gets the code. The
  * full list of places that ask for an account is docs/design/sign-in.md.
  */
 
@@ -55,10 +55,13 @@ function useSuiteTheme(): 'light' | 'dark' {
   return theme
 }
 
-/** Is the account button on the toolbar? Only when signed in. (pure) */
-export function accountButtonShown(status: KrStatus): boolean {
-  return status.signedIn
+/** Is the account button on the toolbar? Students only see it once signed in. (pure) */
+export function accountButtonShown(status: KrStatus, role: Role | null): boolean {
+  return status.signedIn || role !== 'student'
 }
+
+const SIGN_IN_NOTE =
+  'Share projects to kevsrobots, and connect GitHub to save your code there. Snakie works without an account, and kevsrobots never gets your code.'
 
 /** What the account button shows for a sign-in status. */
 export function suiteUser(status: KrStatus): KrSuiteUser | null {
@@ -126,7 +129,10 @@ export function SuiteAccount(): JSX.Element | null {
   const theme = useSuiteTheme()
   const ref = useRef<KrAccount | null>(null)
   const [status, setStatus] = useState<KrStatus>({ signedIn: false })
-  const [busy, setBusy] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  /** How signing in is going, in place of the usual line on the card. */
+  const [note, setNote] = useState<string | null>(null)
+  const { role } = useRole()
 
   const refresh = useCallback(async (): Promise<void> => {
     if (!api) return
@@ -144,7 +150,7 @@ export function SuiteAccount(): JSX.Element | null {
     return () => window.removeEventListener(KR_ACCOUNT_CHANGED, onChange)
   }, [refresh])
 
-  const shown = accountButtonShown(status)
+  const shown = accountButtonShown(status, role)
 
   useEffect(() => {
     if (ref.current) ref.current.user = suiteUser(status)
@@ -155,24 +161,32 @@ export function SuiteAccount(): JSX.Element | null {
     if (!el || !api) return
     const signIn = (): void => {
       // Straight from the click: the web build opens its sign-in popup here.
-      setBusy(true)
+      // The button stays live: on the desktop, pressing it again reopens the page.
+      setNote('Finish signing in in the browser window that opened.')
       void api
         .signIn()
         .then((res) => {
-          if (res.ok) setStatus(res.value)
+          if (res.ok) {
+            setStatus(res.value)
+            setNote(null)
+            announceAccountChange()
+          } else {
+            setNote(res.error)
+            el.show()
+          }
         })
-        .finally(() => {
-          setBusy(false)
-          announceAccountChange()
+        .catch((err: unknown) => {
+          setNote(err instanceof Error ? err.message : String(err))
+          el.show()
         })
     }
     const signOut = (): void => {
-      setBusy(true)
+      setSigningOut(true)
       void api
         .signOut()
         .catch(() => undefined)
         .finally(() => {
-          setBusy(false)
+          setSigningOut(false)
           setStatus({ signedIn: false })
           announceAccountChange()
         })
@@ -192,10 +206,12 @@ export function SuiteAccount(): JSX.Element | null {
       className="suite-account"
       app="snakie"
       theme={theme}
-      busy={busy ? '' : undefined}
+      busy={signingOut ? '' : undefined}
     >
-      <GithubMenuItem status={status} />
-      <span slot="note">Used only to share to your kevsrobots projects. Your code is never sent.</span>
+      {status.signedIn && <GithubMenuItem status={status} />}
+      <span slot="note" role="status">
+        {note ?? SIGN_IN_NOTE}
+      </span>
     </kr-account>
   )
 }

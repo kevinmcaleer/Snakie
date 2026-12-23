@@ -440,8 +440,8 @@ export function Toolbar({
           <span className="toolbar__find-label">Search</span>
           <kbd className="toolbar__find-keys">{paletteKeys(isMac())}</kbd>
         </button>
-        {/* Shows only once someone is signed in (#1395): sign-in is asked for
-            only when they choose to share. See docs/design/sign-in.md. */}
+        {/* Signed out: a person icon to sign in from. Set up for students, it
+            shows only once someone is signed in. See docs/design/sign-in.md. */}
         <SuiteAccount />
       </div>
 
