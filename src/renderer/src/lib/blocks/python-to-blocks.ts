@@ -59,6 +59,8 @@ export interface BlockJson {
   fields?: Record<string, unknown>
   inputs?: Record<string, { block?: BlockJson; shadow?: BlockJson }>
   extraState?: unknown
+  /** Blockly's free-form note to self: how a wait block was spelt. */
+  data?: string
   /**
    * Blockly's own serialisation for a block's attachments — the comment bubble
    * is `icons.comment`, which is how a `def`'s docstring comes across as the
@@ -245,6 +247,10 @@ const GREY_VALUE_TYPES = new Set(['snakie_python_value', 'snakie_python_call_val
  * imports this module, so this module must not import back.
  */
 const PYTHON_CALL = 'snakie_python_call'
+/** The blocks {@link Converter.bareWait} may build, and the note it leaves on them. */
+const WAIT_TYPES = new Set(['snakie_wait_seconds', 'snakie_wait_ms', 'snakie_wait_us'])
+/** `FROM_TIME` in `palette/wait.ts`, restated for the same reason as the types. */
+const FROM_TIME = 'from time'
 const PYTHON_CALL_VALUE = 'snakie_python_call_value'
 const PYTHON_ATTR_GET = 'snakie_python_attr_get'
 const PYTHON_ATTR_SET = 'snakie_python_attr_set'
@@ -1338,6 +1344,21 @@ function importedNames(lines: readonly LogicalLine[]): Set<string> {
   return out
 }
 
+/** The functions a module-level `from time import …` binds under their own names. */
+function namesFromTime(lines: readonly LogicalLine[]): Set<string> {
+  const out = new Set<string>()
+  for (const line of lines) {
+    if (line.indent > 0) continue
+    // A note on the end of the import does not change what it binds.
+    const at = trailingCommentAt(line.text)
+    const text = at >= 0 ? line.text.slice(0, at).trim() : line.text
+    const from = /^from\s+time\s+import\s+(.+)$/.exec(text)
+    if (!from) continue
+    for (const name of from[1].replace(/[()]/g, '').split(',')) out.add(name.trim())
+  }
+  return out
+}
+
 /** `led_15 = Led(...)` → `led_15`. Null for anything that is not an assignment. */
 export function constructorName(text: string): string | null {
   return /^([A-Za-z_]\w*)\s*=\s*\S/.test(text) ? /^([A-Za-z_]\w*)/.exec(text)![1] : null
@@ -1610,7 +1631,7 @@ function convert(
   consumable: ReadonlySet<string> | null,
   aliases: ReadonlyMap<string, Alias> = new Map()
 ): Converter {
-  const state = new Converter(hoisted, consumable, importedNames(lines), aliases)
+  const state = new Converter(hoisted, consumable, importedNames(lines), aliases, namesFromTime(lines))
   const nodes = tree(lines)
   state.indexDefinitions(nodes)
   // The return value is the module's FIRST root; the rest of them — the `def`
@@ -1758,6 +1779,8 @@ class Converter {
 
   /** Names an import line in this file binds — see {@link importedNames}. */
   private readonly imported: ReadonlySet<string>
+  /** The functions this file imports from `time` by name: see {@link bareWait}. */
+  private readonly fromTime: ReadonlySet<string>
   /** Names this file gives a pin (W10, #1097), by name. */
   private readonly aliases: ReadonlyMap<string, Alias>
 
@@ -1765,8 +1788,10 @@ class Converter {
     hoisted: ReadonlyMap<string, Hoisted> = new Map(),
     consumable: ReadonlySet<string> | null = null,
     imported: ReadonlySet<string> = new Set(),
-    aliases: ReadonlyMap<string, Alias> = new Map()
+    aliases: ReadonlyMap<string, Alias> = new Map(),
+    fromTime: ReadonlySet<string> = new Set()
   ) {
+    this.fromTime = fromTime
     this.hoisted = hoisted
     this.consumable = consumable
     this.imported = imported
@@ -3589,7 +3614,7 @@ class Converter {
       // "module" is an object this file declared, not a module at all.
       const onObject = this.receiverCall(call, 'statement')
       if (onObject) return onObject
-      const known = this.matchCall(call, 'statement')
+      const known = this.matchCall(call, 'statement') ?? this.bareWait(call)
       if (known) return known
     }
     const onObject = this.objectCallStatement(text, tokens)
@@ -3761,6 +3786,22 @@ class Converter {
   }
 
   /** Fill a rule's block from the argument texts. */
+  /**
+   * `sleep(1)` under `from time import sleep` → the same wait block
+   * `time.sleep(1)` is.
+   *
+   * The block remembers which way it was written, so the line comes back as it
+   * went in. ONLY WHEN THIS FILE IMPORTS THE NAME FROM `time`: a `sleep` that
+   * came from anywhere else is somebody's own function.
+   */
+  private bareWait(call: { module?: string; fn: string; args: string[] }): BlockJson | null {
+    if (call.module || !this.fromTime.has(call.fn)) return null
+    const block = this.matchCall({ ...call, module: 'time' }, 'statement')
+    // Only the wait blocks know how to write themselves back without `time.`.
+    if (!block || !WAIT_TYPES.has(block.type)) return null
+    return { ...block, data: FROM_TIME }
+  }
+
   /**
    * The block for a call, from the first rule that can actually hold it.
    *
