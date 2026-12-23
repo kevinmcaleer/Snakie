@@ -82,6 +82,7 @@ import { voltageColour, formatVoltage } from '../../../shared/circuit-probe'
 import { BoardMeter, type BoardMeterReading } from './BoardMeter'
 import { useFloatPlacement } from './InstrumentWindow'
 import { registerShareCapture } from '../lib/share-captures'
+import { DOT_STROKE_SHARE, MAX_DOT_R, dotRadii } from '../lib/wiring-dots'
 import './WiringCanvas.css'
 
 /** The pin NAME in an endpoint id (`board.3V3#54` → `3V3`, `sensor.VCC#0` → `VCC`). */
@@ -357,12 +358,11 @@ function WiringGrid({
 // Left inset (viewBox units) reserved for the floating BROWSER (14rem, pinned
 // top-left) so a fit places the leftmost item to the RIGHT of it, not under it.
 const BROWSER_INSET = 300
-const DOT_R = 5
 /** Pin grab radius (screen px, divided by zoom): the mouse one hugs the dot; the
  *  touch one is finger-sized (#525) — `dotAt` picks the NEAREST dot, so a fat
  *  radius can't mis-wire dense footprints, it just wins over pan/box-drag. */
-const DOT_TOL = DOT_R + 5
-const TOUCH_DOT_TOL = DOT_R + 15
+const DOT_TOL = MAX_DOT_R + 5
+const TOUCH_DOT_TOL = MAX_DOT_R + 15
 
 // Zoom bounds + per-click step for the viewport (shared by wheel + buttons).
 // Max is generous (600%) so dense boards like the Servo 2040 — which pack their
@@ -4506,6 +4506,8 @@ function SubjectBody({
   const dx = s.bodyDX ?? 0
   const dy = s.bodyDY ?? 0 // visible (rotated) top, so the title sits above it (#180)
   const highlightIndices = s.codeUsed ? new Set(s.codeUsed.keys()) : undefined
+  // Schematic draws no dots, so it needs no sizes.
+  const dotR = useMemo(() => (s.mode === 'schematic' ? [] : dotRadii(s.pins.map((p) => p.anchors[0]))), [s.mode, s.pins])
   return (
     <g
       transform={`translate(${s.x} ${s.y})`}
@@ -4632,7 +4634,7 @@ function SubjectBody({
           means inversion, and connections are just where a wire meets the stub end
           (pins stay grabbable via the hit-test). --- */}
       {s.mode !== 'schematic' &&
-        s.pins.map((p) => {
+        s.pins.map((p, i) => {
           if (p.primary === false) return null
           const a = p.anchors[0]
           return (
@@ -4640,7 +4642,8 @@ function SubjectBody({
               key={p.index}
               cx={a.x}
               cy={a.y}
-              r={DOT_R}
+              r={dotR[i]}
+              strokeWidth={dotR[i] * DOT_STROKE_SHARE}
               className={`wc__dot wc__dot--${p.net}`}
               onPointerEnter={onHoverPin ? () => onHoverPin(p.index) : undefined}
               onPointerLeave={onHoverPin ? (e) => e.pointerType !== 'touch' && onHoverPin(null) : undefined}

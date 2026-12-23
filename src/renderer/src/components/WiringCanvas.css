@@ -663,8 +663,8 @@
 
 /* Pin dots, coloured by net. */
 .wc__dot {
+  /* stroke-width comes from the dot's own size (lib/wiring-dots.ts). */
   stroke: var(--bv-outline);
-  stroke-width: 1;
   cursor: crosshair;
 }
 .wc__dot--vcc {
