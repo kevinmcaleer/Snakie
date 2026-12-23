@@ -1,0 +1,1 @@
+- **Electronics pin circles no longer overlap.** 

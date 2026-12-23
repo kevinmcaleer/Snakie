@@ -322,7 +322,10 @@ export function castellationGeom(
   // Chunkier than a header pad — a real castellation is ≈2.5mm (run) × 1.7mm
   // (along the edge); these keep that ~1.47 aspect while reading a bit larger.
   const hR = size * 0.26 // hole radius
-  const half = hR + 3.6 // pad half-thickness (perpendicular to the run) → ~2·half tall
+  // Pad half-thickness (perpendicular to the run) → ~2·half tall. The copper round
+  // the hole is 3.6 on a full-size (12) pad and shrinks with a smaller one: `size`
+  // is already fitted to the pin pitch, so a fixed 3.6 ran each pad into the next.
+  const half = hR + Math.min(3.6, size * 0.3)
   const ext = size * 1.06 // distance from the main hole out to the edge half-hole
   let ox: number
   let oy: number
