@@ -22,7 +22,7 @@ import { clearKey, getKey, setKey } from '../llm/keyStore'
 /**
  * Sign in with kevsrobots on the DESKTOP (#1310, Chatter#80).
  *
- * Optional: nothing here runs until someone chooses "Send to kevsrobots".
+ * Optional: nothing here runs until someone chooses to sign in or share.
  * Sign-in opens the system browser (never an embedded web view) at
  * accounts.kevsrobots.com and listens once on a loopback address,
  * `http://127.0.0.1:<free port>/callback` (RFC 8252), for the redirect back.
@@ -101,6 +101,8 @@ function waitForRedirect(): Promise<{ redirectUri: string; result: Promise<strin
 }
 
 let signingIn: Promise<KrResult<KrStatus>> | null = null
+/** The page the current sign-in is waiting on, to open again if its tab was closed. */
+let signInPage: string | null = null
 
 async function openSignIn({ connectGithub }: KrSignInOptions): Promise<KrResult<KrStatus>> {
   try {
@@ -108,9 +110,8 @@ async function openSignIn({ connectGithub }: KrSignInOptions): Promise<KrResult<
     const state = randomUrlSafe(16)
     const { redirectUri, result } = await waitForRedirect()
     const github = await kevsrobotsClient.githubAvailable()
-    await shell.openExternal(
-      authorizeUrl({ redirectUri, challenge: await pkceChallenge(verifier), state, github, connectGithub })
-    )
+    signInPage = authorizeUrl({ redirectUri, challenge: await pkceChallenge(verifier), state, github, connectGithub })
+    await shell.openExternal(signInPage)
     const back = parseCallback(await result, state)
     if ('error' in back) return { ok: false, error: back.error }
     const tokens = await exchangeCode((i, init) => fetch(i, init), { code: back.code, verifier, redirectUri })
@@ -121,9 +122,12 @@ async function openSignIn({ connectGithub }: KrSignInOptions): Promise<KrResult<
 }
 
 export function signInToKevsrobots(opts: KrSignInOptions = {}): Promise<KrResult<KrStatus>> {
-  // A second click while the browser is open joins the same sign-in.
+  // A second click joins the same sign-in, and brings its page back in case
+  // the browser tab was closed: a closed tab can't tell us it's gone.
+  if (signingIn && signInPage) void shell.openExternal(signInPage).catch(() => undefined)
   signingIn ??= openSignIn(opts).finally(() => {
     signingIn = null
+    signInPage = null
   })
   return signingIn
 }
