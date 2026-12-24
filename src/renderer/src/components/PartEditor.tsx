@@ -121,6 +121,7 @@ import {
   withShapesFromFeatures,
   type HierItem,
   type LayerBucket,
+  saveLibraryFor,
   saveTargets,
   type ResolvedPin,
   type LayerNode,
@@ -681,7 +682,7 @@ export function PartEditor({
     canUndo,
     canRedo
   } = useHistory<PartDefinition>(initialSeedRef.current as PartDefinition)
-  const [libId, setLibId] = useState<string>(libraryId)
+  const [libId, setLibId] = useState<string>(() => saveLibraryFor(libraryId))
   // Where parts land on disk, so "My Parts" is a place rather than an abstraction
   // (#633). Empty on the web, which has no filesystem — the hint is then hidden.
   const [partsFolder, setPartsFolder] = useState('')
@@ -1620,6 +1621,10 @@ export function PartEditor({
         // the pre-save one and be refused as stale (#750).
         sourceHashRef.current = res.sourceHash
         if (nextVersion !== part.version) patch({ version: nextVersion }) // reflect the bump in the field
+        // Say the library's name, not its folder ("My Parts", not "my-parts").
+        const savedLib = res.libraryId ?? libId
+        const savedTo = targets.find((t) => t.id === savedLib)?.name ?? savedLib
+        if (savedLib !== libId) setLibId(savedLib)
         // A part whose `mesh:` names a file that isn't beside it is broken, and
         // nothing downstream can tell that from "no model" (#787). The save DID
         // work, so this is a warning on a success — not an error.
@@ -1627,12 +1632,14 @@ export function PartEditor({
           res.missingMesh
             ? {
                 kind: 'error',
-                text: `Saved "${clean.name}" to ${res.libraryId ?? libId} (v${nextVersion}) — but its 3-D model "${res.missingMesh}" is not in the part folder. Re-link it in the 3-D tab, or it will show as a plain block in Build.`
+                text: `Saved "${clean.name}" to ${savedTo} (v${nextVersion}) — but its 3-D model "${res.missingMesh}" is not in the part folder. Re-link it in the 3-D tab, or it will show as a plain block in Build.`
               }
-            : {
-                kind: 'ok',
-                text: `Saved "${clean.name}" to ${res.libraryId ?? libId} (v${nextVersion}).`
-              }
+            : res.note
+              ? { kind: 'error', text: `Saved "${clean.name}" to ${savedTo}. ${res.note}` }
+              : {
+                  kind: 'ok',
+                  text: `Saved "${clean.name}" to ${savedTo} (v${nextVersion}).`
+                }
         )
         onSaved(res.libraryId ?? libId, res.id ?? clean.id)
       } else if (res?.conflict) {

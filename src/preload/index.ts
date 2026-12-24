@@ -1249,6 +1249,9 @@ export interface PartsWriteResult {
   /** The stamp of the file as just written: the caller's new baseline, so the
    *  next save in the same session isn't mistaken for a stale one (#750). */
   sourceHash?: string
+  /** Saved, with something the person should know (the web build: the browser
+   *  refused storage, so the part lasts only until the tab closes). */
+  note?: string
 }
 
 /**

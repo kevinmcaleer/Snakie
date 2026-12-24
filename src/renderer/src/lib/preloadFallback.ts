@@ -314,7 +314,10 @@ if (!w.api) {
     parts: {
       listLibraries: P([]),
       openPartsFolder: P(undefined),
-      savePart: P({ ok: false, error: 'window.api is unavailable (preload not loaded).' }),
+      savePart: P({
+        ok: false,
+        error: 'Snakie has not finished loading, so the part was not saved. Reload the page and save again.'
+      }),
       deletePart: P({ ok: false }),
       promoteToStandard: P({ ok: false }),
       publishStandard: P({ ok: false }),

@@ -3381,6 +3381,17 @@ export function withGroupName(part: PartDefinition, groupId: string, name: strin
 export const STANDARD_LIB_ID = 'snakie-standard'
 /** The auto-created library a user's own parts are saved into. */
 export const LOCAL_LIB_ID = 'my-parts'
+/** The catalogue's community parts (mirrors `COMMUNITY_LIBRARY_ID` in shared). */
+export const COMMUNITY_LIB_ID = 'snakie-community'
+
+/**
+ * Where the editor saves a part opened from `libraryId`. The Community library
+ * is a copy of the parts catalogue that every sync rewrites, so a part saved
+ * into it would vanish: an edit of a community part is saved as your own copy.
+ */
+export function saveLibraryFor(libraryId: string): string {
+  return !libraryId || libraryId === COMMUNITY_LIB_ID ? LOCAL_LIB_ID : libraryId
+}
 
 /**
  * The libraries offered as SAVE TARGETS in the Part Editor (#633).
@@ -3414,9 +3425,12 @@ export function saveTargets(
   add(LOCAL_LIB_ID, known.get(LOCAL_LIB_ID) ?? 'My Parts')
   for (const lib of libraries) {
     if (lib.id === STANDARD_LIB_ID && !isDev) continue
+    // A copy of the catalogue, rewritten on every sync: never a place to save.
+    if (lib.id === COMMUNITY_LIB_ID) continue
     add(lib.id, lib.name)
   }
   // Never let the picker misreport where a save is going.
-  add(currentLibId, known.get(currentLibId) ?? currentLibId)
+  if (currentLibId !== COMMUNITY_LIB_ID)
+    add(currentLibId, known.get(currentLibId) ?? currentLibId)
   return out
 }
