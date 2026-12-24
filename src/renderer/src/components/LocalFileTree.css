@@ -12,40 +12,21 @@
   min-height: 4rem;
 }
 
-/*
- * Header layout (issue #87): the title sits on the left and the compact,
- * icon-only actions (New File / New Folder / Open Folder) on the right. At
- * narrow widths the header wraps (matching the #85 narrow-width work) so the
- * actions stay reachable, and the title ellipsises rather than pushing past
- * the edge.
- */
-/* Two-row header (#…): title + collapse chevron on top, the 4 file-action icons
-   centred below. */
+/* One line: title, then the icons at the right, then the collapse chevron. The
+   title gives way first, so the icons are always reachable. */
 .localtree__header {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
-}
-.localtree__header-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 0.4rem;
 }
 
 .localtree__title {
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* The file actions are a FULL-WIDTH segmented group (`.btn-seg btn-seg--full`
-   in index.css, #865/#868), which supplies the seams between the buttons and
-   centres them itself — so no `gap` and no `justify-content` here. A gap would
-   show the group's own background through the middle of the control, and the
-   `--center` modifier this rule used to carry is now the group's own job. */
+/* A segmented group (`.btn-seg` in index.css, #865), so no `gap` here. */
 .localtree__header-actions {
   display: flex;
   align-items: center;
@@ -53,7 +34,7 @@
 }
 /* Collapse-the-Files-panel chevron, pinned top-right. */
 .localtree__collapse {
-  margin-left: auto;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;

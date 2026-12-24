@@ -1,4 +1,17 @@
-Keep your project's history with the built-in Source Control panel.
+Keep your project on GitHub, and its history, with the Source control panel.
+
+## On app.snakie.org
+
+Open **Source control** in the activity bar.
+
+- **Not on GitHub yet?** Press **Publish to GitHub**, or **Open from GitHub** to
+  work on a project that is already there.
+- **Send changes** puts your edits on GitHub. **Get latest** brings in anything
+  new. **View on GitHub** opens the project's page.
+- The number on the icon is how many files you've changed since GitHub. The
+  panel lists them: press one to open it.
+
+The rest of this page is about the desktop app, which uses Git on your computer.
 
 ## Point it at your project
 

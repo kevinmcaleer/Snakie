@@ -707,7 +707,7 @@ export function DeviceFileTree(): JSX.Element {
         {/* Icon-only header actions mirroring the local section (issue #104):
             the file-sync toggle (#178), then Refresh, New file, New folder. */}
         <div
-          className="devicetree__header-actions btn-seg btn-seg--full"
+          className="devicetree__header-actions btn-seg"
           role="toolbar"
           aria-label="Device file actions"
         >

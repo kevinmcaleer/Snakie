@@ -350,6 +350,24 @@ body {
   background: var(--success);
   box-shadow: 0 0 0 2px var(--fl-rail);
 }
+/* How many files changed since GitHub. Information, not a button: the calm chip. */
+.activitybar__count {
+  position: absolute;
+  /* Hangs off the corner, so the icon under it still reads. */
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--sel);
+  color: var(--sel-ink);
+  box-shadow: 0 0 0 1px var(--sel-ring);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
 /* The update dot only matters where there is no status bar to show it. */
 .shell[data-size='wide'] .activitybar__dot--update {
   display: none;

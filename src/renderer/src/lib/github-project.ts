@@ -42,7 +42,7 @@ import {
   type SendChangesResult
 } from '../../../shared/github-repo'
 import type { GhResult } from '../../../shared/github-account'
-import { leftOutBy } from '../../../shared/github-publish'
+import { isJunkPath, leftOutBy } from '../../../shared/github-publish'
 import { IS_WEB } from './env'
 
 export type CopyKind = 'download' | 'clone'
@@ -176,12 +176,19 @@ export async function readGitignore(folder: string): Promise<string | null> {
   return window.api.fs.readFile(inFolder(folder, '.gitignore')).catch(() => null)
 }
 
+/** `.DS_Store`, `__pycache__` and the like are never someone's changes to send. */
+export function withoutJunk(c: LocalChanges): LocalChanges {
+  const mine = (p: string): boolean => !isJunkPath(p)
+  // A deleted one stays: that's how it gets off GitHub.
+  return { changed: c.changed.filter(mine), added: c.added.filter(mine), removed: c.removed }
+}
+
 /** The GitHub copy open in `folder`, or null when it isn't one. Counts what changed. */
 export async function readCopy(folder: string): Promise<GithubCopy | null> {
   const git = gitApi()
   if (git) {
     const st = await git.state(folder).catch(() => null)
-    if (st?.ok) return { folder, kind: 'clone', origin: st.value.origin, changes: st.value.changes }
+    if (st?.ok) return { folder, kind: 'clone', origin: st.value.origin, changes: withoutJunk(st.value.changes) }
   }
   const origin = await readOriginFile(folder)
   if (!origin) return null
@@ -195,7 +202,7 @@ export async function readCopy(folder: string): Promise<GithubCopy | null> {
     folder,
     kind: 'download',
     origin,
-    changes: { ...changes, added: changes.added.filter((p) => !leaveOut(p)) }
+    changes: withoutJunk({ ...changes, added: changes.added.filter((p) => !leaveOut(p)) })
   }
 }
 
