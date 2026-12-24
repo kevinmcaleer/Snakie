@@ -74,7 +74,6 @@ import {
   readAllJoints,
   readJoint,
   readPrimitive,
-  readVisualOrigin,
   readInertial,
   setInertial,
   removeInertial,
@@ -87,7 +86,6 @@ import {
   renameJoint,
   setJoint,
   setJointOrigin,
-  orientJoint,
   subtreeOf,
   setPrimitiveSize,
   setLinkColor,
@@ -96,7 +94,6 @@ import {
   setVisualOrigin,
   type JointDef,
   type JointSpec,
-  type JointType,
   type PrimitiveGeom,
   meshImportScale
 } from './robot-assembly'
@@ -134,7 +131,19 @@ import {
 import { RobotBuildPanel } from './RobotBuildPanel'
 import { detectSnapCentres, type SnapCentre } from './robot-holes'
 import { faceRpy, snapToHole } from './build-snap'
-import { jointFromPicks } from './robot-joint-frame'
+import {
+  changeChild,
+  changeParent,
+  flipJoint,
+  joinAt,
+  firstAxis,
+  nudgeGap,
+  pickChildPoint,
+  pickParentPoint,
+  swapJoint,
+  type JointEdit
+} from './joint-edit'
+import type { JointEditorProps, JointEnd } from './RobotJointPanel'
 import { RobotPropertiesDialog, type PropsContext } from './RobotPropertiesDialog'
 import { RobotToolbar } from './RobotToolbar'
 import { loadPin, savePin, PIN_KEYS } from './pin-overlay'
@@ -194,6 +203,8 @@ import type { PartLibraryWithParts } from '../../../preload/index.d'
 import { useTelemetryStream } from './instrument-telemetry-subscribe'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import type {
+  JointFixing,
+  JointMate,
   MirrorPair,
   MotionEasing,
   MotionSequence,
@@ -463,6 +474,12 @@ function applyBodyTo(r: THREE.Object3D, vals: Record<string, number>): void {
   r.updateMatrixWorld(true)
 }
 
+/** What the next click in the 3-D view is for. */
+const pickTitle = (step: JointEnd, moving: string | null): string => {
+  const it = moving ? friendlyJointName(moving) : 'the part that moves'
+  return step === 'child' ? `Click the point where ${it} joins on` : `Click where ${it} goes`
+}
+
 export function RobotView({
   urdfContent,
   urdfPath,
@@ -586,7 +603,10 @@ export function RobotView({
   const overridesRef = useRef<Record<string, { min?: number; max?: number }>>({})
   const defaultPoseRef = useRef<Record<string, number>>({}) // native, non-mimic
   const jointRollRef = useRef<Record<string, number>>({}) // joint name → absolute roll (deg)
+  const startAtRef = useRef<Record<string, number>>({}) // joint → where it starts, deg or mm (defaultPose)
   const jointNormalRef = useRef<Record<string, [number, number, number]>>({}) // joint → mating normal (parent frame)
+  const jointMateRef = useRef<Record<string, JointMate>>({}) // joint → what its points are, and the gap
+  const jointFixingsRef = useRef<Record<string, JointFixing>>({}) // joint → the screws that hold it
   const measureActiveRef = useRef(false)
   const measureApiRef = useRef<{ clear: () => void } | null>(null)
   const highlightApiRef = useRef<{ apply: (link: string | null) => void } | null>(null)
@@ -678,6 +698,20 @@ export function RobotView({
     pinRef.current.reanchor()
   }
 
+  // A joint edit changes the URDF and robot.yml together, and the changed URDF makes
+  // the view load robot.yml again. That load must not read the file from before the
+  // save, or the next save would write the old notes back over the new ones.
+  const persistSeq = useRef(0)
+  const savingRef = useRef<Promise<unknown>>(Promise.resolve())
+  const loadSettled = async (): Promise<RobotDefinition> => {
+    for (;;) {
+      await savingRef.current
+      const at = persistSeq.current
+      const def = await window.api.robot.load(currentFolder || undefined)
+      if (at === persistSeq.current) return def
+    }
+  }
+
   // Merge a patch into robot.yml's `robot:` section and persist (preserving the
   // wiring). Writes to the project folder's robot.yml, else userData.
   const persist = async (mutate: (m: RobotModel) => void, done = 'saved ✓'): Promise<void> => {
@@ -696,7 +730,10 @@ export function RobotView({
     defRef.current = def
     setSavingLabel('saving…')
     try {
-      const res = await window.api.robot.save(currentFolder || undefined, def)
+      persistSeq.current++
+      const saving = window.api.robot.save(currentFolder || undefined, def)
+      savingRef.current = saving.catch(() => {})
+      const res = await saving
       setSavingLabel(res.ok ? done : 'save failed')
     } catch {
       setSavingLabel('save failed')
@@ -967,25 +1004,37 @@ export function RobotView({
     step: 'parent' | 'child'
     parent: JointPickPt | null
     child: JointPickPt | null
+    /** Re-picking a point of this part's joint, rather than joining two parts. */
+    edit?: string
   } | null>(null)
+  // What the last joint change did beyond what was asked, said in the panel.
+  const [jointNote, setJointNote] = useState<string | null>(null)
   // Refs the three.js pointer callbacks read (avoids re-subscribing on each edit).
   const buildToolsRef = useRef(false)
   const selectedLinkRef = useRef<string | null>(null)
   const editLinkRef = useRef<string | null>(null)
   // Join-tool bridges: pick mode state for the effect, the pick callback, + a
-  // handle to clear the 3-D pick markers. `parentLink`/`childLink` let the pick
-  // handler reject a same-block pick BEFORE it draws a marker.
-  const jointPickRef = useRef<{
-    active: boolean
-    step: 'parent' | 'child'
-    parentLink: string | null
-    childLink: string | null
-  }>({ active: false, step: 'parent', parentLink: null, childLink: null })
+  // handle to clear the 3-D pick markers. `allows` says which parts the next click
+  // can land on: the rest are looked straight through.
+  const jointPickRef = useRef<{ active: boolean; step: JointEnd; allows: (link: string | null) => boolean }>({
+    active: false,
+    step: 'child',
+    allows: () => false
+  })
+  const pickBanned = useMemo(
+    () => (jointPick?.edit ? subtreeOf(content, jointPick.edit) : null),
+    [content, jointPick?.edit]
+  )
   jointPickRef.current = {
     active: !!jointPick,
-    step: jointPick?.step ?? 'parent',
-    parentLink: jointPick?.parent?.link ?? null,
-    childLink: jointPick?.child?.link ?? null
+    step: jointPick?.step ?? 'child',
+    allows: (link) => {
+      if (!link || !jointPick) return false
+      // A point on the moving part can only be on that part. Its other end can be
+      // on any part that doesn't hang from it (the part list covers those).
+      if (jointPick.edit) return jointPick.step === 'child' ? link === jointPick.edit : !pickBanned?.has(link)
+      return link !== (jointPick.step === 'child' ? jointPick.parent : jointPick.child)?.link
+    }
   }
   // The full pick state (with local coords) for the effect to REDRAW markers after
   // a rebuild mid-pick (deps change) — otherwise the dialog shows picks but 3-D is bare.
@@ -1003,7 +1052,13 @@ export function RobotView({
   const jointPickApiRef = useRef<{
     clear: () => void
     dim: (link: string | null) => void
+    /** Keep the two name tags over their parts (called every frame). */
+    placeTags: () => void
   } | null>(null)
+  // The part names shown over a joint while it is open: which moves, which stays.
+  const jointTagsRef = useRef<{ moves: string | null; stays: string | null }>({ moves: null, stays: null })
+  const movesTagRef = useRef<HTMLSpanElement>(null)
+  const staysTagRef = useRef<HTMLSpanElement>(null)
   // The build TOOLS act on the viewport and their toolbar stays up while the
   // hierarchy panel is hidden, so they must keep working then too — on a phone
   // the panel is a sheet that is closed most of the time.
@@ -1122,7 +1177,7 @@ export function RobotView({
     () => (editLink ? readJoint(content, editLink) : null),
     [content, editLink]
   )
-  const allJointNames = useMemo(() => jointNames(content), [content])
+  const allJoints = useMemo(() => readAllJoints(content), [content])
   // Each joint's real travel (deg / mm), to seed a new servo binding's joint range
   // from the joint's limits instead of a flat 0…180 (which clamped the 3-D model).
   const jointLimits = useMemo(() => jointDisplayLimits(content), [content])
@@ -1144,18 +1199,9 @@ export function RobotView({
     const it = parseAssembly(content).find((i) => i.link === editLink)
     return it?.kind === 'mesh' && /\.stl$/i.test(it.mesh ?? '')
   }, [content, editLink])
-  // Valid parents for the part being edited: every link EXCEPT itself and its own
-  // descendants (attaching onto its own branch would loop) — the "Attaches to" picker.
-  const parentOptions = useMemo(() => {
-    if (!editLink) return []
-    const banned = subtreeOf(content, editLink) // includes editLink itself
-    return parseAssembly(content)
-      .map((i) => i.link)
-      .filter((l) => !banned.has(l))
-  }, [content, editLink])
   // Parts that are only parked on the base, so the count under the view goes up
   // when one is joined.
-  const parkedCount = useMemo(() => readAllJoints(content).filter((j) => j.loose).length, [content])
+  const parkedCount = useMemo(() => allJoints.filter((j) => j.loose).length, [allJoints])
   // The effective base for the hierarchy's anchor marker. The rule moved into
   // `robot-assembly` with #718 so the Electronics hierarchy resolves the SAME
   // base — two trees that disagreed about the root would not be one hierarchy.
@@ -1265,6 +1311,7 @@ export function RobotView({
     histRef.current = historyUndo(histRef.current)
     applyUrdf(histRef.current.present)
     bumpHist()
+    notesFollowRef.current(histRef.current.present)
   }
   const redoUrdf = (): void => {
     syncPresent()
@@ -1272,7 +1319,20 @@ export function RobotView({
     histRef.current = historyRedo(histRef.current)
     applyUrdf(histRef.current.present)
     bumpHist()
+    notesFollowRef.current(histRef.current.present)
   }
+  // Joint notes as they stood at each URDF a joint edit touched, so undo and redo
+  // put back what robot.yml says about the joint along with the joint itself.
+  const notesAtRef = useRef(new Map<string, JointNotes>())
+  const notesFollowRef = useRef<(urdf: string) => void>(() => {})
+  notesFollowRef.current = (urdf) => {
+    const n = notesAtRef.current.get(urdf)
+    if (n) saveJointNotes(n)
+    if (dialogCtx?.kind !== 'joint') return
+    setJointNote(null) // it described the change that was just undone
+    disarmPick()
+  }
+  const [, bumpNotes] = useState(0)
   // Latest undo/redo for the (stable-deps) keyboard listener.
   const undoRedoRef = useRef({ undo: (): void => {}, redo: (): void => {} })
   undoRedoRef.current = { undo: undoUrdf, redo: redoUrdf }
@@ -1517,91 +1577,249 @@ export function RobotView({
     commitUrdf(setLinkColor(content, link, hex))
   }
   const handleSetJoint = (link: string, spec: JointSpec): void => {
-    commitUrdf(setJoint(content, link, spec))
+    const j = readJoint(content, link)
+    // The first time a fixed joint is told to move, it moves about the face that
+    // was picked, so there is no axis to work out.
+    const axis = spec.axis ?? (j ? firstAxis(j, spec.type, jointNormalRef.current[j.name]) : undefined)
+    commitUrdf(setJoint(content, link, { ...spec, axis }))
   }
-  // Reposition an existing joint's origin (keep its orientation) — the Offset fields
-  // on the joint editor.
+  // Reposition an existing joint's origin (keep its orientation): the exact-position
+  // fields on the joint panel.
   const handleSetJointOrigin = (child: string, xyz: [number, number, number]): void => {
     const j = readJoint(content, child)
-    if (j) commitUrdf(setJointOrigin(content, child, xyz, j.rpy))
+    if (!j) return
+    commitUrdf(setJointOrigin(content, child, xyz, j.rpy))
+    // It has left the point that was picked, so stop naming it.
+    keepJointNotes((n) => {
+      n.mate = { ...n.mate }
+      delete n.mate[j.name]
+    })
   }
-  // Explicit re-parent (#354): move `child` under `newParent` in the chain WITHOUT
-  // moving it on screen (topology only). Keeps the joint TYPE/axis/limit (connectJoint
-  // preserves them) and computes a REST-pose-preserving origin. The origin is derived
-  // by PURE forward-kinematics over the authored joint origins (not the live/articulated
-  // matrixWorld) — so re-parenting while the robot is posed can't bake a transient
-  // articulation into the saved rest pose. The base has no parent (use Make base).
-  const handleReparent = (child: string, newParent: string): void => {
-    if (!child || !newParent || child === newParent || child === effectiveBaseLink) return
-    if (subtreeOf(content, child).has(newParent)) return // would form a loop
-    const old = readJoint(content, child) // null for a loose/rootless part
-    if (old && old.parent === newParent) return // already there
-    const joints = readAllJoints(content)
-    const parentJointOf = new Map(joints.map((j) => [j.child, j]))
-    // A link's REST world transform = product of authored joint origins from the root
-    // down to it. Pose-independent; the robot's root rotation is a common prefix that
-    // cancels in the newParent⁻¹·old relative, so we can ignore it. Cycle-guarded.
-    const restWorld = (link: string): THREE.Matrix4 => {
-      const chain: JointDef[] = []
-      const seen = new Set<string>()
-      let cur: string | undefined = link
-      while (cur && parentJointOf.has(cur) && !seen.has(cur)) {
-        seen.add(cur)
-        const j = parentJointOf.get(cur)!
-        chain.push(j)
-        cur = j.parent
-      }
-      const m = new THREE.Matrix4()
-      for (let i = chain.length - 1; i >= 0; i--) {
-        const j = chain[i]
-        m.multiply(
-          new THREE.Matrix4().compose(
-            new THREE.Vector3(j.xyz[0], j.xyz[1], j.xyz[2]),
-            new THREE.Quaternion().setFromEuler(new THREE.Euler(j.rpy[0], j.rpy[1], j.rpy[2], 'ZYX')),
-            new THREE.Vector3(1, 1, 1)
-          )
-        )
-      }
-      return m
-    }
-    // The child's authored origin frame in the robot frame (rest). For a loose part its
-    // own link frame IS that frame (restWorld walks no joints → identity/its position).
-    const childRestWorld = old ? restWorld(old.parent).multiply(
-      new THREE.Matrix4().compose(
-        new THREE.Vector3(old.xyz[0], old.xyz[1], old.xyz[2]),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(old.rpy[0], old.rpy[1], old.rpy[2], 'ZYX')),
-        new THREE.Vector3(1, 1, 1)
-      )
-    ) : restWorld(child)
-    const local = restWorld(newParent).invert().multiply(childRestWorld)
-    const p = new THREE.Vector3()
-    const q = new THREE.Quaternion()
-    local.decompose(p, q, new THREE.Vector3())
-    const e = new THREE.Euler().setFromQuaternion(q, 'ZYX') // URDF rpy order
-    const xyz: [number, number, number] = [p.x, p.y, p.z]
-    const rpy: [number, number, number] = [e.x, e.y, e.z]
-    let next = connectJoint(content, { parent: newParent, child, xyz })
-    if (next === content) return // refused (cycle / no-op) — backstop to the guard above
-    next = setJointOrigin(next, child, xyz, rpy) // connectJoint keeps the OLD rpy; set ours
-    commitUrdf(next)
-    setSelectedLink(child)
-    // The stored mating normal lived in the OLD parent frame → now stale. Reset the roll
-    // baseline to 0 and drop the normal (mirrors handleDeleteJoint); the world-preserving
-    // rpy already holds the real orientation, so nothing moves — only the roll baseline.
-    const jn = readJoint(next, child)?.name
-    if (jn) {
-      jointRollRef.current = { ...jointRollRef.current, [jn]: 0 }
-      const norm = { ...jointNormalRef.current }
-      delete norm[jn]
-      jointNormalRef.current = norm
-      void persist((m) => {
-        m.jointRoll = { ...(m.jointRoll ?? {}), [jn]: 0 }
-        const mn = { ...(m.jointNormal ?? {}) }
-        delete mn[jn]
-        m.jointNormal = mn
-      })
-    }
+
+  // ── What robot.yml remembers about joints ────────────────────────────────
+  // Everything keyed by joint that a finished URDF can't hold. It changes together
+  // with the URDF, so it is read, written and put back as one thing.
+  type JointNotes = {
+    roll: Record<string, number>
+    normal: Record<string, [number, number, number]>
+    mate: Record<string, JointMate>
+    fixings: Record<string, JointFixing>
+    startAt: Record<string, number>
+    contacts: Record<string, [number, number, number][]>
+    base: string | null
   }
+  const jointNotes = (): JointNotes => ({
+    roll: jointRollRef.current,
+    normal: jointNormalRef.current,
+    mate: jointMateRef.current,
+    fixings: jointFixingsRef.current,
+    startAt: startAtRef.current,
+    contacts: contactsRef.current,
+    base: chosenBase
+  })
+  const saveJointNotes = (n: JointNotes, done?: string): void => {
+    jointRollRef.current = n.roll
+    jointNormalRef.current = n.normal
+    jointMateRef.current = n.mate
+    jointFixingsRef.current = n.fixings
+    startAtRef.current = n.startAt
+    contactsRef.current = n.contacts
+    setContacts(n.contacts)
+    setChosenBase(n.base)
+    bumpNotes((v) => v + 1)
+    void persist((m) => {
+      const keep = <K extends keyof RobotModel>(key: K, v: NonNullable<RobotModel[K]>): void => {
+        if (Object.keys(v).length) m[key] = v
+        else delete m[key] // an empty section only clutters the file
+      }
+      keep('jointRoll', n.roll)
+      keep('jointNormal', n.normal)
+      keep('jointMate', n.mate)
+      keep('jointFixings', n.fixings)
+      keep('defaultPose', n.startAt)
+      keep('contacts', n.contacts)
+      if (n.base) m.baseLink = n.base
+      else delete m.baseLink
+    }, done)
+  }
+  const keepJointNotes = (change: (n: JointNotes) => void, done?: string): void => {
+    const n = { ...jointNotes() }
+    change(n)
+    saveJointNotes(n, done)
+  }
+  // Commit a joint edit: the URDF, and everything that has to follow it.
+  const commitJointEdit = (e: JointEdit, change?: (n: JointNotes) => void, done?: string): void => {
+    const before = jointNotes()
+    notesAtRef.current.set(contentRef.current, before)
+    const n: JointNotes = { ...before, normal: e.normals }
+    // Floor points are kept in their part's own frame, which may have moved.
+    for (const { link, map } of e.reframed) {
+      const points = n.contacts[link]
+      if (points) n.contacts = { ...n.contacts, [link]: points.map(map) }
+    }
+    // A chain that was turned about may have a different part at its root.
+    const up = new Map(readAllJoints(e.urdf).map((j) => [j.child, j.parent]))
+    let root = effectiveBaseLink
+    for (let i = 0; root && up.has(root) && i < 500; i++) root = up.get(root)!
+    if (root !== effectiveBaseLink) n.base = root
+    change?.(n)
+    notesAtRef.current.set(e.urdf, n)
+    while (notesAtRef.current.size > 100) {
+      notesAtRef.current.delete(notesAtRef.current.keys().next().value as string)
+    }
+    commitUrdf(e.urdf)
+    saveJointNotes(n, done)
+    setSelectedLink(e.child)
+  }
+
+  // ── Editing a joint that is already there ────────────────────────────────
+  const disarmPick = (): void => {
+    setJointPick(null)
+    jointPickApiRef.current?.clear()
+  }
+  /** Ask for a new point on one end of the open joint, or of the one being made. */
+  const handlePickPoint = (end: JointEnd): void => {
+    setMeasureActive(false)
+    jointPickApiRef.current?.clear()
+    setJointPick((jp) =>
+      jp && !jp.edit
+        ? { ...jp, step: end, [end]: null }
+        : dialogCtx?.kind === 'joint'
+          ? { step: end, parent: null, child: null, edit: dialogCtx.child }
+          : jp
+    )
+  }
+  const handleSwapJoint = (): void => {
+    if (dialogCtx?.kind !== 'joint') return
+    const e = swapJoint(content, dialogCtx.child, jointNormalRef.current)
+    if (!e) return
+    disarmPick()
+    const base = effectiveBaseLink === e.child
+    setJointNote(
+      base
+        ? `${friendlyJointName(e.child)} was the base. ${friendlyJointName(dialogCtx.child)} is the base now.`
+        : null
+    )
+    commitJointEdit(e, (n) => {
+      const m = n.mate[dialogCtx.joint]
+      if (m) n.mate = { ...n.mate, [dialogCtx.joint]: { ...m, child: m.parent, parent: m.child } }
+    })
+    setDialogCtx({ ...dialogCtx, child: e.child })
+  }
+  const handleSetJointPart = (end: JointEnd, link: string): void => {
+    if (dialogCtx?.kind !== 'joint') return
+    const { child, joint } = dialogCtx
+    const now = readJoint(content, child)
+    if (!now) return
+    if (end === 'child' && link === now.parent) {
+      handleSwapJoint()
+      return
+    }
+    const e =
+      end === 'child'
+        ? changeChild(content, child, link, jointNormalRef.current)
+        : changeParent(content, child, link, jointNormalRef.current)
+    if (!e) return
+    const had = end === 'child' ? readJoint(content, link) : null
+    setJointNote(
+      end === 'child'
+        ? `${friendlyJointName(child)} stays where it was, not joined to anything.` +
+            (had && !had.loose
+              ? ` ${friendlyJointName(link)} is no longer joined to ${friendlyJointName(had.parent)}.`
+              : '')
+        : subtreeOf(content, child).has(link)
+          ? `${friendlyJointName(link)} hung from ${friendlyJointName(child)}, so they have swapped round.`
+          : null
+    )
+    commitJointEdit(e, (n) => {
+      // That end is on a part nobody has picked a point on yet.
+      const rest = { ...n.mate[joint] }
+      delete rest.gap
+      delete rest[end]
+      n.mate = { ...n.mate, [joint]: rest }
+      n.roll = { ...n.roll, [joint]: 0 }
+      if (e.removed && e.removed !== joint) {
+        n.fixings = { ...n.fixings }
+        delete n.fixings[e.removed]
+      }
+    })
+    setDialogCtx({ kind: 'joint', child: e.child, joint })
+    // Nothing has moved: the next thing to say is where the new part joins.
+    jointPickApiRef.current?.clear()
+    setJointPick({ step: end, parent: null, child: null, edit: e.child })
+  }
+  const handleFlipJoint = (child: string): void => {
+    const j = readJoint(content, child)
+    if (j) commitUrdf(flipJoint(content, child, jointNormalRef.current[j.name]))
+  }
+  const handleSetGap = (child: string, gap: number): void => {
+    const j = readJoint(content, child)
+    if (!j) return
+    const m = jointMateRef.current[j.name] ?? {}
+    commitUrdf(nudgeGap(content, child, gap - (m.gap ?? 0), jointNormalRef.current[j.name]))
+    keepJointNotes((n) => {
+      n.mate = { ...n.mate, [j.name]: { ...m, gap } }
+    })
+  }
+  // "Try it": run the joint through its travel once and put it back.
+  const tryRef = useRef<{ raf: number; stop: () => void } | null>(null)
+  const handleTryJoint = (name: string): void => {
+    const m = metaRef.current.find((x) => x.name === name)
+    if (!m) {
+      setJointNote('A fixed joint doesn’t move. Pick Hinge, Wheel or Slider first, then try it.')
+      return
+    }
+    if (m.isMimic) {
+      setJointNote(`This joint copies ${friendlyJointName(m.master ?? '')}, so try that one.`)
+      return
+    }
+    tryRef.current?.stop()
+    setJointNote(null)
+    const home = valuesRef.current[name] ?? 0
+    const wheel = m.type === 'continuous'
+    const [lo, hi] = wheel ? [home, home + 2 * Math.PI] : [m.lower, m.upper]
+    const start = performance.now()
+    const stop = (): void => {
+      cancelAnimationFrame(tryRef.current?.raf ?? 0)
+      tryRef.current = null
+      robotRef.current?.setJointValue(name, home)
+    }
+    const step = (t: number): void => {
+      const k = (t - start) / 2600
+      if (k >= 1) return stop()
+      // Home, up to one end, down to the other, and home again.
+      const legs = wheel ? [lo, hi] : [home, hi, lo, home]
+      const at = k * (legs.length - 1)
+      const i = Math.min(Math.floor(at), legs.length - 2)
+      robotRef.current?.setJointValue(name, legs[i] + (legs[i + 1] - legs[i]) * easeInOutCubic(at - i))
+      if (tryRef.current) tryRef.current.raf = requestAnimationFrame(step)
+    }
+    tryRef.current = { raf: requestAnimationFrame(step), stop }
+  }
+  const handleDrivenBy = (joint: string, pin: string | null): void => {
+    const rest = bindingsRef.current.filter((b) => b.joint !== joint)
+    const next = pin ? bindServoJoint(rest, pin, joint, jointLimits[joint]) : rest
+    setBindings(next)
+    void persist((mm) => {
+      mm.servoJointMap = next
+    })
+  }
+  const handleSetStart = (joint: string, value: number): void => {
+    keepJointNotes((n) => {
+      n.startAt = { ...n.startAt, [joint]: value }
+    })
+    const m = metaRef.current.find((x) => x.name === joint)
+    if (!m || m.isMimic) return
+    const native = clamp(toNative(m.type, value), m.lower, m.upper)
+    defaultPoseRef.current = { ...defaultPoseRef.current, [joint]: native }
+    handleJointChange(joint, native) // show it there now
+  }
+  const handleSetFixing = (joint: string, fixing: JointFixing | null): void =>
+    keepJointNotes((n) => {
+      n.fixings = { ...n.fixings }
+      if (fixing) n.fixings[joint] = fixing
+      else delete n.fixings[joint]
+    })
   // Set an existing joint's ABSOLUTE roll about the MATING NORMAL — the same axis the
   // Add-Joint mate rolled about (the parent's picked face normal, stored per joint since
   // it can't be recovered from the finished rpy). Keeps position; applied as a DELTA on
@@ -1613,9 +1831,8 @@ export function RobotView({
     const j = readJoint(content, child)
     if (!j) return
     const prev = jointRollRef.current[j.name] ?? 0
-    jointRollRef.current = { ...jointRollRef.current, [j.name]: absDeg }
-    void persist((m) => {
-      m.jointRoll = { ...(m.jointRoll ?? {}), [j.name]: absDeg }
+    keepJointNotes((n) => {
+      n.roll = { ...n.roll, [j.name]: absDeg }
     })
     const delta = absDeg - prev
     if (!delta) return
@@ -1727,12 +1944,16 @@ export function RobotView({
     void persist((m) => {
       if (m.servoJointMap) m.servoJointMap = m.servoJointMap.map((b) => (b.joint === oldName ? { ...b, joint: name } : b))
       if (m.poses) m.poses = m.poses.map((p) => (oldName in p.values ? { ...p, values: rekey(p.values)! } : p))
-      m.defaultPose = rekey(m.defaultPose)
       m.joints = rekey(m.joints)
-      m.jointRoll = rekey(m.jointRoll)
-      m.jointNormal = rekey(m.jointNormal)
       if (m.timeline) m.timeline = { ...m.timeline, tracks: m.timeline.tracks.map((t) => (t.joint === oldName ? { ...t, joint: name } : t)) }
       if (m.mirror) m.mirror = m.mirror.map((mp) => ({ ...mp, a: mp.a === oldName ? name : mp.a, b: mp.b === oldName ? name : mp.b }))
+    })
+    keepJointNotes((n) => {
+      n.roll = rekey(n.roll)!
+      n.normal = rekey(n.normal)!
+      n.mate = rekey(n.mate)!
+      n.fixings = rekey(n.fixings)!
+      n.startAt = rekey(n.startAt)!
     })
     // Follow an open joint dialog to the new name.
     setDialogCtx((c) => (c?.kind === 'joint' && c.joint === oldName ? { ...c, joint: name } : c))
@@ -1742,6 +1963,7 @@ export function RobotView({
   // block/mesh/joint we snapshot the URDF so Cancel can revert the live edits; OK
   // keeps them. Servo/pose contexts hold their own drafts (committed on OK).
   const editSnapshotRef = useRef<string | null>(null)
+  const notesSnapshotRef = useRef<{ notes: JointNotes; bindings: ServoJointBinding[] } | null>(null)
   // Live joint values captured when the pose editor opens (it recalls the pose onto
   // the model) — restored on Cancel so opening a pose to peek/rename can be undone.
   const poseRevertRef = useRef<Record<string, number> | null>(null)
@@ -1751,6 +1973,9 @@ export function RobotView({
   // Cancel only ever reverts the NEW node's edits, never the previous node's.
   const openContext = (ctx: PropsContext | null, snapshot: string | null): void => {
     editSnapshotRef.current = snapshot
+    notesSnapshotRef.current = snapshot === null ? null : { notes: jointNotes(), bindings: bindingsRef.current }
+    setJointNote(null)
+    tryRef.current?.stop()
     setDialogCtx(ctx)
     if (ctx?.kind !== 'addjoint') {
       setJointPick(null) // leaving the Join tool disarms picking + clears markers
@@ -1818,25 +2043,16 @@ export function RobotView({
     poseRevertRef.current = null // a new pose starts from the live posture — no revert
     openContext({ kind: 'pose', name: '' }, null)
   }
-  // Add Joint (#354): the toolbar opens the dialog + ARMS picking. The user clicks
-  // a point on each block in 3-D (onJointPick), picks a type + offset, then Add.
+  // Join two parts (#354): open the panel with its first point ARMED. The user clicks
+  // a point on the part that moves, then where it goes (onJointPick), and the joint
+  // is made there and then: the panel carries straight on as that joint's editor.
   const handleAddJoint = (): void => {
     setMeasureActive(false) // picking + measuring both own clicks — don't double-fire
     jointPickApiRef.current?.clear()
-    setJointPick({ step: 'parent', parent: null, child: null })
-    // Snapshot the PRE-mate URDF so the live preview always mates from a clean base
-    // (the mate re-origins the child, so it's not idempotent) and Cancel reverts it.
+    // The snapshot is from BEFORE the join, so Cancel takes the joint away again.
     openContext({ kind: 'addjoint' }, contentRef.current)
+    setJointPick({ step: 'child', parent: null, child: null })
     if (!buildOpen) setBuildOpen(true)
-  }
-  // The live-preview mate is debounced so rapid typing in the dialog doesn't thrash the
-  // (mesh-reloading) scene rebuild.
-  const previewTimerRef = useRef<number | null>(null)
-  const clearPreviewTimer = (): void => {
-    if (previewTimerRef.current != null) {
-      clearTimeout(previewTimerRef.current)
-      previewTimerRef.current = null
-    }
   }
   // A 3-D pick landed (the effect resolved the click → link + local snap point + face normal).
   const onJointPick = (
@@ -1845,154 +2061,62 @@ export function RobotView({
     normal: [number, number, number],
     role: string
   ): void => {
-    setJointPick((jp) => {
-      if (!jp) return jp
-      const pt: JointPickPt = { link, local, normal, role }
-      if (jp.step === 'parent') return { ...jp, parent: pt, step: 'child' }
-      if (jp.parent && link === jp.parent.link) return jp // can't join a block to itself
-      return { ...jp, child: pt }
-    })
+    const jp = jointPick
+    if (!jp) return
+    const pt: JointPickPt = { link, local, normal, role }
+    if (jp.edit) {
+      const name = readJoint(content, jp.edit)?.name
+      const e = (jp.step === 'child' ? pickChildPoint : pickParentPoint)(
+        content,
+        jp.edit,
+        pt,
+        jointNormalRef.current
+      )
+      disarmPick()
+      if (!e || !name) return
+      setJointNote(null)
+      commitJointEdit(e, (n) => {
+        const m = { ...n.mate[name], [jp.step]: role }
+        if (jp.step === 'parent') delete m.gap // it now sits right on the new point
+        n.mate = { ...n.mate, [name]: m }
+        n.roll = { ...n.roll, [name]: 0 }
+      })
+      return
+    }
+    const picked = { ...jp, [jp.step]: pt }
+    if (!picked.child || !picked.parent) {
+      setJointPick({ ...picked, step: jp.step === 'child' ? 'parent' : 'child' })
+      return
+    }
+    // The robot's own structure is never hung from a part that isn't on it yet.
+    let { child: moves, parent: stays } = picked
+    const onBase = effectiveBaseLink ? subtreeOf(content, effectiveBaseLink) : new Set<string>()
+    if (onBase.has(moves.link) && !onBase.has(stays.link)) [moves, stays] = [stays, moves]
+    const e = joinAt(content, stays, moves, jointNormalRef.current)
+    const name = e && readJoint(e.urdf, e.child)?.name
+    disarmPick()
+    if (!e || !name) return
+    // A part hangs off ONE other part, so joining it again moves it: name the joint
+    // that replaced, or it just seems to have vanished.
+    const was = readJoint(content, e.child)
+    const now = readJoint(e.urdf, e.child)?.parent ?? ''
+    const swapped = was && !was.loose && was.parent !== now
+    const part = friendlyJointName(e.child)
+    const notes = [
+      e.child === picked.child.link
+        ? ''
+        : `${friendlyJointName(picked.child.link)} holds up the rest of the robot, so ${part} is the one that moves.`,
+      swapped ? `${part} is no longer joined to ${friendlyJointName(was.parent)}.` : ''
+    ].filter(Boolean)
+    setJointNote(notes.join(' ') || null)
+    commitJointEdit(e, (n) => {
+      const [c, p] = e.child === moves.link ? [moves, stays] : [stays, moves]
+      n.mate = { ...n.mate, [name]: { child: c.role, parent: p.role } }
+      n.roll = { ...n.roll, [name]: 0 }
+    }, `${plainName(e.child)} is joined to ${plainName(now)}` + (swapped ? `, and no longer to ${plainName(was.parent)}` : ''))
+    setDialogCtx({ kind: 'joint', child: e.child, joint: name })
   }
   onJointPickRef.current = onJointPick
-  // Re-arm picking for one component (its 3-D marker is replaced on the next click).
-  const handleRepick = (which: 'parent' | 'child'): void => {
-    clearPreviewTimer()
-    // Un-mate any live preview first, so the re-pick lands on the parts at their ORIGINAL
-    // positions (the preview moved + re-origined the child; picking it mated would capture
-    // points in the wrong frame).
-    const snap = editSnapshotRef.current
-    if (snap && snap !== contentRef.current) commitUrdf(snap)
-    setJointPick((jp) =>
-      jp
-        ? which === 'parent'
-          ? { ...jp, step: 'parent', parent: null }
-          : { ...jp, step: 'child', child: null }
-        : jp
-    )
-  }
-  // Swap which pick is the parent vs the child (the dialog's ⇅ button) — so you can
-  // flip the hierarchy without re-picking both points.
-  const handleSwapPicks = (): void => {
-    setJointPick((jp) => (jp && jp.parent && jp.child ? { ...jp, parent: jp.child, child: jp.parent } : jp))
-  }
-  // The mate math (#354), PURE: from a base URDF + the two picks + params, return the
-  // mated URDF (child's picked face flush against the parent's, re-parented, typed, pivot
-  // re-origined onto the mating point) + the child + the mating normal. No commit/persist.
-  // It re-origins the child so it is NOT idempotent — always compute from the pre-mate
-  // snapshot. Shared by the live preview and the final Add.
-  const computeMate = (
-    base: string,
-    jp: { parent: JointPickPt | null; child: JointPickPt | null },
-    type: JointType,
-    offsetMm: [number, number, number],
-    rotation: { minDeg: number; maxDeg: number; defaultDeg: number } | undefined,
-    angleDeg: number
-  ): { urdf: string; child: string; parentNormal: [number, number, number] } | null => {
-    if (!jp.parent || !jp.child) return null
-    // orientJoint honours pick order (Component 1 = parent); the base's connected structure
-    // is never re-homed onto a disconnected part (would float it off the base).
-    const baseTree = effectiveBaseLink ? subtreeOf(base, effectiveBaseLink) : new Set<string>()
-    let o = orientJoint(base, jp.parent.link, jp.child.link)
-    if (o.child !== o.parent && baseTree.has(o.child) && !baseTree.has(o.parent)) {
-      o = { parent: o.child, child: o.parent }
-    }
-    const [parent, child] = o.parent === jp.parent.link ? [jp.parent, jp.child] : [jp.child, jp.parent]
-    const { rpy } = jointFromPicks(parent.local, parent.normal, child.local, child.normal, offsetMm, angleDeg)
-    const xyz: [number, number, number] = [
-      parent.local[0] + offsetMm[0],
-      parent.local[1] + offsetMm[1],
-      parent.local[2] + offsetMm[2]
-    ]
-    let next = connectJoint(base, { parent: parent.link, child: child.link, xyz })
-    if (next === base) return null // cycle / invalid
-    const rad = (d: number): number => (d * Math.PI) / 180
-    // Fusion-style single axis (#399): a movable joint rotates/slides about the MATED
-    // NORMAL, so the user needn't guess. In the joint (child) frame that IS the child's
-    // picked face normal — the same axis the roll turns about. (Fixed joints have none.)
-    const cnv = new THREE.Vector3(child.normal[0], child.normal[1], child.normal[2])
-    if (cnv.lengthSq() > 1e-9) cnv.normalize()
-    else cnv.set(0, 0, 1)
-    const axis: [number, number, number] = [cnv.x, cnv.y, cnv.z]
-    next =
-      type === 'fixed'
-        ? setJoint(next, child.link, { type })
-        : rotation && type === 'revolute'
-          ? setJoint(next, child.link, { type, axis, lower: rad(rotation.minDeg), upper: rad(rotation.maxDeg) })
-          : setJoint(next, child.link, { type, axis })
-    next = setJointOrigin(next, child.link, xyz, rpy)
-    // Re-origin the child onto its picked point so the geometry stays put while the link
-    // origin (the pivot) lands on the mating point; shift its own sub-joints to match.
-    const cl = child.local
-    const shift = (v: readonly number[]): [number, number, number] => [v[0] - cl[0], v[1] - cl[1], v[2] - cl[2]]
-    const ov = readVisualOrigin(base, child.link) ?? { xyz: [0, 0, 0], rpy: [0, 0, 0] }
-    next = setVisualOrigin(next, child.link, shift(ov.xyz), ov.rpy as [number, number, number])
-    for (const j of readAllJoints(next)) {
-      if (j.parent === child.link) next = setJointOrigin(next, j.child, shift(j.xyz), j.rpy)
-    }
-    return { urdf: next, child: child.link, parentNormal: parent.normal as [number, number, number] }
-  }
-  // Live preview: as soon as both points are picked (and whenever type/offset/roll change),
-  // mate the child so the user SEES the result before pressing Add — and can tell whether
-  // they need to roll it. Debounced + always from the pre-mate snapshot (no commit spam,
-  // no double-apply). Cancel/Add revert or finalize via editSnapshotRef.
-  const handleMatePreview = (
-    type: JointType,
-    offsetMm: [number, number, number],
-    rotation: { minDeg: number; maxDeg: number; defaultDeg: number } | undefined,
-    angleDeg: number
-  ): void => {
-    clearPreviewTimer()
-    previewTimerRef.current = window.setTimeout(() => {
-      previewTimerRef.current = null
-      const snap = editSnapshotRef.current
-      const jp = jointPickStateRef.current
-      if (!snap || !jp?.parent || !jp?.child) return
-      const r = computeMate(snap, jp, type, offsetMm, rotation, angleDeg)
-      if (r) commitUrdf(r.urdf) // preview only — no persist, keep the snapshot
-    }, 150)
-  }
-  // Add: finalize the mate from the pre-mate snapshot (so a live preview isn't applied
-  // twice), then persist the roll / mating-normal / default angle. handlePropsOk closes +
-  // clears the snapshot, so Cancel afterwards can't revert it.
-  const handleConnectPicked = (
-    type: JointType,
-    offsetMm: [number, number, number],
-    rotation?: { minDeg: number; maxDeg: number; defaultDeg: number },
-    angleDeg = 0
-  ): boolean => {
-    clearPreviewTimer()
-    const jp = jointPick
-    if (!jp?.parent || !jp?.child) return false
-    const before = editSnapshotRef.current ?? contentRef.current
-    const r = computeMate(before, jp, type, offsetMm, rotation, angleDeg)
-    if (r === null) return false // cycle / invalid — keep the dialog open
-    commitUrdf(r.urdf)
-    // Say what was joined. A part hangs off ONE other part, so joining it again
-    // moves it: name the joint that replaced, or it just seems to have vanished.
-    const was = readJoint(before, r.child)
-    const now = readJoint(r.urdf, r.child)
-    const swapped = was && !was.loose && was.parent !== now?.parent
-    const said =
-      `${plainName(r.child)} is joined to ${plainName(now?.parent ?? '')}` +
-      (swapped ? `, and no longer to ${plainName(was.parent)}` : '')
-    setSelectedLink(r.child)
-    const jn = now?.name
-    if (jn) {
-      jointRollRef.current = { ...jointRollRef.current, [jn]: angleDeg }
-      jointNormalRef.current = { ...jointNormalRef.current, [jn]: r.parentNormal }
-      void persist((m) => {
-        m.jointRoll = { ...(m.jointRoll ?? {}), [jn]: angleDeg }
-        m.jointNormal = { ...(m.jointNormal ?? {}), [jn]: r.parentNormal }
-      }, said)
-    }
-    if (jn && rotation && type === 'revolute' && rotation.defaultDeg) {
-      const dd = rotation.defaultDeg
-      void persist((m) => {
-        m.defaultPose = { ...(m.defaultPose ?? {}), [jn]: dd }
-      }, said)
-    }
-    return true
-  }
   // Delete a joint (#354): detach the child from its parent, then RE-ATTACH it to the
   // base as a LOOSE fixed joint — NUDGED to a clear, staggered spot beside the base
   // (like a fresh import), not left on top of its old parent where it's hard to pick.
@@ -2006,7 +2130,7 @@ export function RobotView({
   explainHeldRef.current = (j) =>
     setNextStep({
       title: `${plainName(j.child)} is joined to ${plainName(j.parent)}`,
-      body: 'Joined parts stay together. Open the joint to change its offset, or delete the joint to move this part on its own.',
+      body: 'Joined parts stay together. Open the joint to pick a different point, or remove the joint to move this part on its own.',
       actions: [
         {
           label: 'Open the joint',
@@ -2045,50 +2169,46 @@ export function RobotView({
     // old joint's remembered roll + mating normal (its name is gone, and the loose fixed
     // joint has no mate) so the maps don't accrete cruft.
     const jn = readJoint(next, child)?.name
-    if (jn || oldJointName) {
-      const roll = { ...jointRollRef.current }
-      const norm = { ...jointNormalRef.current }
+    keepJointNotes((n) => {
+      n.roll = { ...n.roll }
+      n.normal = { ...n.normal }
+      n.mate = { ...n.mate }
+      n.fixings = { ...n.fixings }
       if (oldJointName) {
-        delete roll[oldJointName]
-        delete norm[oldJointName]
+        delete n.roll[oldJointName]
+        delete n.normal[oldJointName]
+        delete n.mate[oldJointName]
+        delete n.fixings[oldJointName]
       }
-      if (jn) {
-        roll[jn] = 0
-        delete norm[jn]
-      }
-      jointRollRef.current = roll
-      jointNormalRef.current = norm
-      void persist((m) => {
-        const mr = { ...(m.jointRoll ?? {}) }
-        const mn = { ...(m.jointNormal ?? {}) }
-        if (oldJointName) {
-          delete mr[oldJointName]
-          delete mn[oldJointName]
-        }
-        if (jn) {
-          mr[jn] = 0
-          delete mn[jn]
-        }
-        m.jointRoll = mr
-        m.jointNormal = mn
-      }, `${plainName(child)} is free. Press Join to join it to another part`)
-    }
+      if (jn) n.roll[jn] = 0
+    }, `${plainName(child)} is free. Press Join to join it to another part`)
     setDialogCtx(null)
     setSelectedLink(child)
   }
   const handlePropsOk = (): void => {
-    clearPreviewTimer()
+    tryRef.current?.stop()
     editSnapshotRef.current = null
+    notesSnapshotRef.current = null
     poseRevertRef.current = null
     setDialogCtx(null)
-    setJointPick(null)
-    jointPickApiRef.current?.clear()
+    disarmPick()
   }
   const handlePropsCancel = (): void => {
-    clearPreviewTimer()
+    tryRef.current?.stop()
     const snap = editSnapshotRef.current
     editSnapshotRef.current = null
     if (snap != null && snap !== contentRef.current) commitUrdf(snap) // discard edits
+    const kept = notesSnapshotRef.current
+    notesSnapshotRef.current = null
+    if (kept) {
+      saveJointNotes(kept.notes)
+      if (kept.bindings !== bindingsRef.current) {
+        setBindings(kept.bindings)
+        void persist((m) => {
+          m.servoJointMap = kept.bindings
+        })
+      }
+    }
     // Put the model back to the posture it had before the pose editor recalled a pose.
     const revert = poseRevertRef.current
     poseRevertRef.current = null
@@ -2097,21 +2217,27 @@ export function RobotView({
       setValues(revert)
     }
     setDialogCtx(null)
-    setJointPick(null)
-    jointPickApiRef.current?.clear()
+    disarmPick()
   }
-
-  // Re-apply the selection outline when the picked block changes (no re-parse).
+  // Undo and redo can hand the open joint to another part, or take it away.
   useEffect(() => {
-    highlightApiRef.current?.apply(selectedLink)
-  }, [selectedLink])
-
-  // Join tool (#354): fade the first-picked block while choosing the second, so
-  // it's obviously "taken" (Fusion-style). Cleared when both/neither are picked.
+    if (dialogCtx?.kind !== 'joint') return
+    const j = allJoints.find((x) => x.name === dialogCtx.joint)
+    if (!j) setDialogCtx(null)
+    else if (j.child !== dialogCtx.child) setDialogCtx({ ...dialogCtx, child: j.child })
+  }, [allJoints]) // eslint-disable-line react-hooks/exhaustive-deps
+  // While a point is being picked, fade the part it can't be on, so what's behind
+  // it can be seen and clicked.
   useEffect(() => {
-    const dim = jointPick?.parent && !jointPick?.child ? jointPick.parent.link : null
+    const dim = !jointPick
+      ? null
+      : jointPick.edit
+        ? jointPick.step === 'child'
+          ? (readJoint(contentRef.current, jointPick.edit)?.parent ?? null)
+          : jointPick.edit
+        : ((jointPick.step === 'child' ? jointPick.parent : jointPick.child)?.link ?? null)
     jointPickApiRef.current?.dim(dim)
-  }, [jointPick])
+  }, [jointPick, content])
 
   // Popping the robot out full-screen (the dock's Pop-out enters focus mode) should
   // open in the HOME view — but a RobotView already mounted for this file keeps its
@@ -5278,7 +5404,7 @@ export function RobotView({
 
           void (async () => {
             try {
-              const def = await window.api.robot.load(currentFolder || undefined)
+              const def = await loadSettled()
               if (disposed || !robotRef.current) return
               defRef.current = def
               const model = def.robot ?? {}
@@ -5301,6 +5427,9 @@ export function RobotView({
               defaultPoseRef.current = { ...nv } // "Reset" returns to the saved default
               jointRollRef.current = { ...(model.jointRoll ?? {}) } // remembered joint rolls
               jointNormalRef.current = { ...(model.jointNormal ?? {}) } // remembered mating normals
+              jointMateRef.current = { ...(model.jointMate ?? {}) }
+              jointFixingsRef.current = { ...(model.jointFixings ?? {}) }
+              startAtRef.current = { ...(model.defaultPose ?? {}) }
               setOverrides(ov)
               setPoses(Array.isArray(model.poses) ? model.poses : [])
               setValues(nv)
@@ -5935,8 +6064,8 @@ export function RobotView({
           // Committed pick markers: component 1 (parent) = GREEN, component 2 (child)
           // = BLUE — a filled translucent disc laid on the face + a bright ring, both
           // drawn on top of the geometry (depthTest off) so they're always visible.
-          const jointMatParent = new THREE.LineBasicMaterial({ color: 0x34ad4f, depthTest: false })
-          const jointMatChild = new THREE.LineBasicMaterial({ color: 0x4ea1ff, depthTest: false })
+          const jointMatParent = new THREE.LineBasicMaterial({ color: 0x2f6fd0, depthTest: false })
+          const jointMatChild = new THREE.LineBasicMaterial({ color: 0xd8602a, depthTest: false })
           const mkDisc = (color: number): THREE.MeshBasicMaterial =>
             new THREE.MeshBasicMaterial({
               color,
@@ -5946,8 +6075,8 @@ export function RobotView({
               depthTest: false,
               depthWrite: false
             })
-          const jointDiscParent = mkDisc(0x34ad4f)
-          const jointDiscChild = mkDisc(0x4ea1ff)
+          const jointDiscParent = mkDisc(0x2f6fd0)
+          const jointDiscChild = mkDisc(0xd8602a)
           const axisMatX = new THREE.LineBasicMaterial({ color: 0xff5566, depthTest: false })
           const axisMatY = new THREE.LineBasicMaterial({ color: 0x55dd66, depthTest: false })
           const axisMatZ = new THREE.LineBasicMaterial({ color: 0x5599ff, depthTest: false })
@@ -6014,7 +6143,46 @@ export function RobotView({
             hoverSnaps = null
             lockedIndex = null // a fresh Join session must not inherit a stale snap-lock
           }
-          jointPickApiRef.current = { clear: clearJointMarkers, dim: dimLink }
+          // Name tags over the open joint's two parts. A part's middle is measured once
+          // per scene, in its own frame, then only projected each frame.
+          const middles = new Map<string, THREE.Vector3>()
+          const middleOf = (link: string): THREE.Vector3 | null => {
+            const lo = robotRef.current?.links[link]
+            if (!lo) return null
+            let local = middles.get(link)
+            if (!local) {
+              const box = new THREE.Box3()
+              lo.traverse((o) => {
+                if ((o as THREE.Mesh).isMesh && ownerLinkName(o) === link) box.expandByObject(o)
+              })
+              if (box.isEmpty()) return null // its mesh is still loading
+              local = lo.worldToLocal(box.getCenter(new THREE.Vector3()))
+              middles.set(link, local)
+            }
+            return lo.localToWorld(local.clone())
+          }
+          const placeTags = (): void => {
+            const tags = jointTagsRef.current
+            const w = mount.clientWidth
+            const h = mount.clientHeight
+            let last: { x: number; y: number } | null = null
+            for (const [el, link] of [
+              [movesTagRef.current, tags.moves],
+              [staysTagRef.current, tags.stays]
+            ] as const) {
+              if (!el) continue
+              const at = link ? middleOf(link)?.project(camera) : null
+              el.style.visibility = at ? 'visible' : 'hidden'
+              if (!at) continue
+              const x = ((at.x + 1) / 2) * w
+              let y = ((1 - at.y) / 2) * h + mount.offsetTop
+              // Two parts in line with the eye: put the second tag under the first.
+              if (last && Math.abs(last.x - x) < 120 && Math.abs(last.y - y) < 28) y = last.y + 28
+              last = { x, y }
+              el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`
+            }
+          }
+          jointPickApiRef.current = { clear: clearJointMarkers, dim: dimLink, placeTags }
           const setJointMarker = (world: THREE.Vector3, normal: THREE.Vector3, isChild: boolean): void => {
             disposeMarker(isChild ? childMarker : parentMarker)
             const g = new THREE.Group()
@@ -6119,23 +6287,16 @@ export function RobotView({
           // the cursor OVER the hole and click it without the target following the cursor.
           let lockedIndex: number | null = null
 
-          // While picking the CHILD the chosen parent is fixed AND faded — its
-          // transparent geometry still hit-tests, so if it sits in front it would steal
-          // the ray and you could never click the second block. Exclude the already-
-          // picked block (parent during the child step, child during a parent re-pick)
-          // so you always select the OTHER one. (A joined child link is a scene-graph
-          // descendant, but ownerLinkName resolves each mesh to the link it belongs to.)
-          const otherPickedLink = (): string | null => {
-            const jr = jointPickRef.current
-            return jr.step === 'child' ? jr.parentLink : jr.childLink
-          }
+          // A faded part still hit-tests, so if it sits in front it would steal the ray:
+          // look through every part the point can't be on. (A joined child link is a
+          // scene-graph descendant, but ownerLinkName resolves each mesh to the link it
+          // belongs to.)
           const jointRayHit = (): THREE.Intersection | undefined => {
             const robot = robotRef.current
             if (!robot) return undefined
-            const ex = otherPickedLink()
             return buildRay
               .intersectObject(robot, true)
-              .find((h) => h.face && ownerLinkName(h.object) !== ex)
+              .find((h) => h.face && jointPickRef.current.allows(ownerLinkName(h.object)))
           }
 
           // The hover TARGET drawn on the surface (where the next click will land): a
@@ -6246,9 +6407,7 @@ export function RobotView({
               }
             }
             if (!link || !world || !worldNormal) return
-            // Reject a same-block pick (marker/state desync).
-            if (jr.step === 'child' && jr.parentLink === link) return
-            if (jr.step === 'parent' && jr.childLink === link) return
+            if (!jr.allows(link)) return // marker/state desync
             const linkObj = robot.links[link]
             const local = linkObj.worldToLocal(world.clone())
             const lq = new THREE.Quaternion()
@@ -6699,6 +6858,7 @@ export function RobotView({
       controls.update()
       boneModeApi.update() // live skeleton overlay (#536) — follows every joint drive
       ikGizmoApi.update() // interactive IK goal gizmo (#540) — composes with Bone Mode
+      jointPickApiRef.current?.placeTags()
       jointRingApi.update() // Animate's joint ring — follows the hovered part's joint
       const cs = comOverlayApi.update() // CoM + support polygon (#558)
       if (comModeRef.current) {
@@ -6767,7 +6927,79 @@ export function RobotView({
       renderer.dispose()
       if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement)
     }
-  }, [content, effectiveBase, isEmpty, poseUI, compact, currentFolder, activeFile?.id, projection])
+  }, [content, effectiveBase, isEmpty, poseUI, compact, currentFolder, activeFile?.id, projection]) // eslint-disable-line react-hooks/exhaustive-deps -- loadSettled only reads refs and currentFolder
+
+  // Not while a point is being picked: a tag would sit on what needs clicking.
+  jointTagsRef.current =
+    dialogCtx?.kind === 'joint' && !jointPick
+      ? { moves: dialogCtx.child, stays: editJoint?.parent ?? null }
+      : { moves: null, stays: null }
+  const jointEditor: JointEditorProps | null =
+    dialogCtx?.kind === 'joint' && editJoint
+      ? {
+          joint: editJoint,
+          child: dialogCtx.child,
+          links: assembly.map((i) => i.link),
+          below: subtreeOf(content, dialogCtx.child),
+          picking: jointPick && { step: jointPick.step, parent: null, child: null },
+          mate: jointMateRef.current[editJoint.name] ?? null,
+          turn: jointRollRef.current[editJoint.name] ?? 0,
+          startAt: startAtRef.current[editJoint.name] ?? 0,
+          fixing: jointFixingsRef.current[editJoint.name] ?? null,
+          otherJoints: allJoints.filter((j) => j.type !== 'fixed' && j.name !== editJoint.name).map((j) => j.name),
+          servos: servoList,
+          drivenBy: bindings.find((b) => b.joint === editJoint.name)?.pin ?? null,
+          note: jointNote,
+          onSetPart: handleSetJointPart,
+          onPickPoint: handlePickPoint,
+          onSwap: handleSwapJoint,
+          onSetJoint: (spec) => {
+            setJointNote(null)
+            handleSetJoint(dialogCtx.child, spec)
+          },
+          onTry: () => handleTryJoint(editJoint.name),
+          onDrivenBy: (pin) => handleDrivenBy(editJoint.name, pin),
+          onSetFixing: (f) => handleSetFixing(editJoint.name, f),
+          onSetTurn: (deg) => setJointRoll(dialogCtx.child, deg),
+          onSetGap: (mm) => handleSetGap(dialogCtx.child, mm),
+          onFlip: () => handleFlipJoint(dialogCtx.child),
+          onSetOrigin: (xyz) => handleSetJointOrigin(dialogCtx.child, xyz),
+          onSetStart: (v) => handleSetStart(editJoint.name, v)
+        }
+      : dialogCtx?.kind === 'addjoint'
+        ? {
+            joint: null,
+            child: '',
+            links: [],
+            below: new Set(),
+            picking: jointPick,
+            mate: null,
+            turn: 0,
+            startAt: 0,
+            fixing: null,
+            otherJoints: [],
+            servos: [],
+            drivenBy: null,
+            note: null,
+            onSetPart: () => {},
+            onPickPoint: handlePickPoint,
+            onSwap: () => {},
+            onSetJoint: () => {},
+            onTry: () => {},
+            onDrivenBy: () => {},
+            onSetFixing: () => {},
+            onSetTurn: () => {},
+            onSetGap: () => {},
+            onFlip: () => {},
+            onSetOrigin: () => {},
+            onSetStart: () => {}
+          }
+        : null
+
+  // Re-apply the selection outline when the picked block changes (no re-parse).
+  useEffect(() => {
+    highlightApiRef.current?.apply(selectedLink)
+  }, [selectedLink])
 
   const showPanel = poseUI && !error && !isEmpty
   // Motion tools belong to Animate: Assemble gets the whole stage for the model.
@@ -7323,8 +7555,8 @@ export function RobotView({
             }`}
             context={dialogCtx}
             geom={editGeom}
-            joint={editJoint}
-            jointNames={allJointNames}
+            joints={allJoints}
+            jointEditor={jointEditor}
             onSetSize={handleSetSize}
             massEditor={massEditor}
             contactsEditor={contactsEditor}
@@ -7332,15 +7564,11 @@ export function RobotView({
             colorable={editColorable}
             usedColors={usedLinkColors}
             onSetColor={handleSetColor}
-            onSetJoint={handleSetJoint}
             onRenameJoint={handleRenameJoint}
-            onSetJointOrigin={handleSetJointOrigin}
-            onRollJoint={setJointRoll}
-            jointRoll={editJoint ? jointRollRef.current[editJoint.name] ?? 0 : 0}
-            parentOptions={parentOptions}
-            currentParent={editJoint?.parent ?? null}
             isBase={editLink === effectiveBaseLink}
-            onSetParent={handleReparent}
+            onOpenJoint={handleOpenJoint}
+            onAddJoint={() => (canEdit ? handleAddJoint() : explainNeedsFile('join parts'))}
+            onDeleteLink={handleDeleteLink}
             onDeleteJoint={handleDeleteJoint}
             servo={dialogCtx.kind === 'servo' ? bindings.find((b) => b.pin === dialogCtx.pin) ?? null : null}
             movableJoints={movableNames}
@@ -7359,26 +7587,33 @@ export function RobotView({
             onJointChange={handleJointChange}
             onSavePose={handleSavePose}
             onResetPose={handleResetPose}
-            jointPick={
-              jointPick && {
-                step: jointPick.step,
-                parent: jointPick.parent && {
-                  link: jointPick.parent.link,
-                  role: jointPick.parent.role
-                },
-                child: jointPick.child && {
-                  link: jointPick.child.link,
-                  role: jointPick.child.role
-                }
-              }
-            }
-            onRepick={handleRepick}
-            onSwapPicks={handleSwapPicks}
-            onConnectPicked={handleConnectPicked}
-            onPreview={handleMatePreview}
             onOk={handlePropsOk}
             onCancel={handlePropsCancel}
           />
+        )}
+        {jointEditor && (
+          <>
+            <span ref={movesTagRef} className="robotview__tag robotview__tag--moves">
+              {friendlyJointName(jointTagsRef.current.moves ?? '')}
+            </span>
+            <span ref={staysTagRef} className="robotview__tag">
+              {friendlyJointName(jointTagsRef.current.stays ?? '')}
+            </span>
+          </>
+        )}
+        {jointPick && jointEditor && (
+          <div className="robotview__picktip" role="status">
+            <span>
+              {pickTitle(jointPick.step, jointPick.edit ?? jointPick.child?.link ?? null)}
+              <small>
+                Points snap to hole centres, corners and edges.
+                <span className="robotview__picktip-keys"> Hold Shift to keep one.</span>
+              </small>
+            </span>
+            <button type="button" className="robotprops__btn" onClick={jointPick.edit ? disarmPick : handlePropsCancel}>
+              {jointPick.edit ? 'Leave it where it is' : 'Cancel'}
+            </button>
+          </div>
         )}
         {buildDim && (
           <div className="robotbuild__dim" style={{ left: buildDim.x, top: buildDim.y }}>

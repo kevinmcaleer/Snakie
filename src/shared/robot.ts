@@ -110,6 +110,31 @@ export interface RobotConnection {
   waypoints?: RobotWaypoint[]
 }
 
+/** How a joint was lined up ({@link RobotModel.jointMate}). */
+export interface JointMate {
+  /** The kind of point picked on the part that stays put (`hole`, `corner`…). */
+  parent?: string
+  /** The kind of point picked on the part that moves. */
+  child?: string
+  /** Space left between the two faces, mm. */
+  gap?: number
+}
+
+/** Heads the Projects screw tool knows, by the ids it uses. */
+export const FIXING_HEADS = ['socket', 'button', 'countersunk', 'pan', 'insert'] as const
+export type FixingHead = (typeof FIXING_HEADS)[number]
+
+/** The screws holding one joint ({@link RobotModel.jointFixings}). `d`, `length`
+ *  and `head` match a screw in kevsrobots Projects, so it can read them as they are. */
+export interface JointFixing {
+  count: number
+  /** Thread size, mm: 2 for M2. */
+  d: number
+  /** Length, mm. */
+  length: number
+  head: FixingHead
+}
+
 /**
  * The robot-MODEL section of a KRF `robot.yml` (epic #309 / #310). All fields
  * are optional so a legacy wiring-only robot.yml still loads. Pure helpers to
@@ -147,6 +172,13 @@ export interface RobotModel {
    *  it can't be recovered from a finished joint's `rpy`, so it's stored here so the
    *  editor's Roll rotates the child about the same axis the Add-Joint mate used. */
   jointNormal?: Record<string, [number, number, number]>
+  /** What the joint editor shows about how each joint was lined up: the names of
+   *  the two points picked, and the gap left between the faces (mm). Neither can be
+   *  read back from a finished `<origin>`. */
+  jointMate?: Record<string, JointMate>
+  /** The screws (or inserts) that hold each joint together, keyed by joint name.
+   *  Build only records them; placing them is the job of kevsrobots Projects. */
+  jointFixings?: Record<string, JointFixing>
   /** The default pose applied on load: joint name → value (deg / mm). */
   defaultPose?: Record<string, number>
   /** Saved named poses (Phase 2). */

@@ -1084,7 +1084,7 @@ export function orientJoint(urdf: string, a: string, b: string): { parent: strin
 }
 
 /** A joint name derived from `base`, made unique within the URDF. */
-function uniqueJointName(urdf: string, base: string): string {
+export function uniqueJointName(urdf: string, base: string): string {
   const existing = new Set(jointNames(urdf))
   if (!existing.has(base)) return base
   let n = 2
@@ -1115,6 +1115,47 @@ function renderJointBlock(j: JointFull): string {
     inner += `    <mimic joint="${mi.joint}" multiplier="${fmtNum(mi.multiplier)}" offset="${fmtNum(mi.offset)}"/>\n`
   }
   return `  <joint name="${j.name}" type="${j.type}">\n${inner}  </joint>`
+}
+
+/** Write `j` as the joint that holds `j.child`: replaces the one that does now,
+ *  or adds it when the part is loose. */
+export function putJoint(urdf: string, j: JointFull): string {
+  const re = /<joint\b[^>]*>[\s\S]*?<\/joint>/gi
+  const childRe = new RegExp(`<child\\b[^>]*\\blink\\s*=\\s*"${escapeRe(j.child)}"`, 'i')
+  const block = renderJointBlock(j)
+  let m: RegExpExecArray | null
+  while ((m = re.exec(urdf))) {
+    if (childRe.test(m[0])) {
+      // Swallow the indent already in front of the old block; ours brings its own.
+      const start = urdf.slice(0, m.index).endsWith('  ') ? m.index - 2 : m.index
+      return urdf.slice(0, start) + block + urdf.slice(m.index + m[0].length)
+    }
+  }
+  const at = urdf.lastIndexOf('</robot>')
+  return at < 0 ? urdf : urdf.slice(0, at) + block + '\n' + urdf.slice(at)
+}
+
+/** Rewrite every `<origin>` INSIDE a link (its visuals, collisions and inertial),
+ *  adding one where the element has none. Used when the link's own frame moves. */
+export function mapLinkOrigins(
+  urdf: string,
+  link: string,
+  fn: (xyz: Vec3, rpy: Vec3) => { xyz: Vec3; rpy: Vec3 }
+): string {
+  const span = linkSpan(urdf, link)
+  if (!span) return urdf
+  const originRe = /<origin\b[^>]*\/>|<origin\b[^>]*>[\s\S]*?<\/origin>/i
+  const body = urdf
+    .slice(span.bodyStart, span.bodyEnd)
+    .replace(/<(visual|collision|inertial)\b(?:[^>]*[^/])?>[\s\S]*?<\/\1>/gi, (el) => {
+      const tag = originRe.exec(el)?.[0] ?? ''
+      const x = /\bxyz\s*=\s*"([^"]+)"/i.exec(tag)
+      const r = /\brpy\s*=\s*"([^"]+)"/i.exec(tag)
+      const o = fn(x ? parseVec3(x[1]) : [0, 0, 0], r ? parseVec3(r[1]) : [0, 0, 0])
+      const next = `<origin xyz="${fmtVec(o.xyz)}" rpy="${fmtVec(o.rpy)}"/>`
+      return tag ? el.replace(originRe, next) : el.replace(/^<[^>]*>/, (open) => `${open}\n      ${next}`)
+    })
+  return urdf.slice(0, span.bodyStart) + body + urdf.slice(span.bodyEnd)
 }
 
 /**

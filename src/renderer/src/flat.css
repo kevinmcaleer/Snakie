@@ -181,6 +181,11 @@
    warning under the amber rule. */
 :root {
   --focus-ring: var(--green);
+
+  /* The two parts of a joint in Build, the same in both skins: orange moves,
+   * blue stays put. Matches the markers drawn in the 3-D view. */
+  --rv-moves: #d8602a;
+  --rv-stays: #2f6fd0;
 }
 :root {
   --fs-xs: 11px; /* status bar, captions, badges */
