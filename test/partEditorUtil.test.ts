@@ -35,6 +35,7 @@ import {
   validatePart,
   withPinPositions,
   withShapesFromFeatures,
+  saveLibraryFor,
   saveTargets,
   uniquePinName,
   usedPinNames
@@ -1146,6 +1147,15 @@ describe('saveTargets (#633 — Standard is a developer target)', () => {
     // must never misreport where a save is about to go.
     const ids = saveTargets(libs, 'snakie-standard', false).map((l) => l.id)
     expect(ids).toContain('snakie-standard')
+  })
+
+  it('never offers the Community library, which every sync rewrites', () => {
+    const withCommunity = [...libs, { id: 'snakie-community', name: 'Community parts' }]
+    const ids = saveTargets(withCommunity, 'snakie-community', false).map((l) => l.id)
+    expect(ids).not.toContain('snakie-community')
+    expect(ids[0]).toBe('my-parts')
+    expect(saveLibraryFor('snakie-community')).toBe('my-parts')
+    expect(saveLibraryFor('my-robot-parts')).toBe('my-robot-parts')
   })
 
   it('offers My Parts before it exists on disk', () => {
