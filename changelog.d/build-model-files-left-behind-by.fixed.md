@@ -1,0 +1,1 @@
+- **Build: model files left behind by a part taken out of the project no longer show as printed parts on the shelf.** 

@@ -269,19 +269,6 @@
   min-height: var(--bm-tap);
   font-size: 0.85rem;
 }
-.shell[data-size='phone'] .robotdock--full .robotbuild__foot {
-  gap: 8px;
-}
-.shell[data-size='phone'] .robotdock--full .robotbuild__open,
-.shell[data-size='phone'] .robotdock--full .robotbuild__stl {
-  flex: 1 1 0;
-  min-height: var(--bm-tap);
-  font-size: 0.8rem;
-}
-.shell[data-size='phone'] .robotdock--full .robotbuild__send {
-  flex-basis: 100%;
-}
-
 /* ── The properties dialog: a sheet too ──────────────────────────────────── */
 .shell[data-size='phone'] .robotdock--full .robotprops {
   /* !important: dragging the desktop dialog writes left/top inline. A sheet
@@ -600,4 +587,35 @@
 }
 .shell[data-size='phone'] .robotdock--full .robottool--animate .robottool__btn {
   width: 32px;
+}
+
+/* ── The floating tools on a phone ───────────────────────────────────────
+   Two columns of 40px targets down the left edge, under the Build tab and
+   clear of Sync, Home and the cube on the right. Pictures only; a held finger
+   or the tooltip names each one. */
+.shell[data-size='phone'] .robotdock--full .robotfloat {
+  top: calc(var(--bm-row2) + var(--bm-tap) + 8px);
+  left: var(--bm-edge);
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 4px;
+  padding: 4px;
+  overflow: visible;
+}
+.shell[data-size='phone'] .robotdock--full .robotfloat .robottool__sep {
+  display: none;
+}
+.shell[data-size='phone'] .robotdock--full .robotfloat .robottool__btn,
+.shell[data-size='phone'] .robotdock--full .robotfloat .robottool__text {
+  min-width: var(--bm-tap);
+  width: auto;
+  height: var(--bm-tap);
+  padding: 0 8px;
+  justify-content: center;
+}
+/* With the Build sheet up there is no Build tab, so the tools start a row
+   higher and all eight stay above the sheet. */
+.shell[data-size='phone'] .robotdock--full .robotview__stage:has(> .robotbuild__dock) .robotfloat {
+  top: var(--bm-row2);
 }

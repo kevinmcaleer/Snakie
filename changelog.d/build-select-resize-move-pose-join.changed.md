@@ -1,0 +1,1 @@
+- **Build: Select, Resize, Move, Pose, Join, Measure, undo and redo move to a floating toolbar over the top left of the 3-D space (Animate's tools too); + Add part is the only place to add a printed part.** 

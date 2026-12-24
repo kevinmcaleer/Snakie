@@ -62,13 +62,21 @@ function modelStem(file: string): string {
   return file.toLowerCase().replace(/-\d+(\.[a-z0-9]+)$/, '$1')
 }
 
-/** The file names the project's parts keep their own 3-D models under. */
-function partModelNames(items: readonly ShelfItem[]): Set<string> {
+/**
+ * The file names library parts keep their own 3-D models under. Every installed
+ * part counts, not only the ones in the project: a part taken out of the
+ * project leaves its model copy behind in `meshes/`.
+ */
+function partModelNames(
+  items: readonly ShelfItem[],
+  libraries: readonly PartLibraryWithParts[]
+): Set<string> {
   const names = new Set<string>()
-  for (const item of items) {
-    const mesh = item.def?.mesh
+  const add = (mesh: string | undefined): void => {
     if (mesh) names.add(mesh.replace(/^.*[/\\]/, '').toLowerCase())
   }
+  for (const item of items) add(item.def?.mesh)
+  for (const lib of libraries) for (const part of lib.parts) add(part.mesh)
   return names
 }
 
@@ -120,7 +128,7 @@ export function shelfItems(
     })
   }
   const partLinks = new Set(Object.values(bodies))
-  const partModels = partModelNames(items)
+  const partModels = partModelNames(items, libraries)
   const assembly = parseAssembly(urdfText ?? '')
   for (const file of meshFiles) {
     if (!/\.(stl|dae)$/i.test(file)) continue
@@ -200,4 +208,32 @@ export function takeOffPlan(
     keptBase = base
   }
   return { links: [...doomed], keptBase }
+}
+
+/**
+ * THE SHELF AS A SHEET. Like the console sheet, the parts shelf is dragged by
+ * its bar and rests wherever it is let go, except that it is drawn onto its
+ * two natural stops: folded to its bar, and one row of cards. Heights are the
+ * card area's, in px. `tall` null means one row at its own height.
+ */
+export interface ShelfRest {
+  open: boolean
+  tall: number | null
+}
+
+/** How close (px) to the one-row height a released shelf is drawn onto it. */
+export const SHELF_PULL_PX = 28
+
+/** Where a shelf let go with `h` px of cards showing rests. Pure. */
+export function shelfRestAt(h: number, oneRow: number, max: number): ShelfRest {
+  if (h < oneRow / 2) return { open: false, tall: null }
+  if (Math.abs(h - oneRow) <= SHELF_PULL_PX || max <= oneRow) return { open: true, tall: null }
+  return { open: true, tall: Math.round(Math.min(max, Math.max(oneRow, h))) }
+}
+
+/** A tap on the grip: folded, then one row, then as tall as it goes, then folded. Pure. */
+export function nextShelfStop(now: ShelfRest, oneRow: number, max: number): ShelfRest {
+  if (!now.open) return { open: true, tall: null }
+  if (now.tall === null && max > oneRow + SHELF_PULL_PX) return { open: true, tall: Math.round(max) }
+  return { open: false, tall: null }
 }

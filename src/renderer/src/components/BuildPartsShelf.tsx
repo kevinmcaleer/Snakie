@@ -29,13 +29,36 @@ import { ContextMenu, type ContextMenuItem, type ContextMenuPosition } from './C
 import {
   SHELF_DRAG_TYPE,
   hornUnder,
+  nextShelfStop,
   printedLabel,
+  shelfRestAt,
   shelfItems,
   shelfSummary,
   takeOffPlan,
   type ShelfItem
 } from './build-shelf'
+import { SHEET_DRAG_SLOP } from './sheet-snap'
 import './BuildPartsShelf.css'
+
+/** Where the shelf's pulled-up height is remembered. */
+const TALL_KEY = 'snakie.build.shelfTall'
+/** One row of cards, until the real row has been measured. */
+const ONE_ROW_PX = 116
+const readStored = (key: string): string | null => {
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+const writeStored = (key: string, value: string): void => {
+  try {
+    if (value) window.localStorage.setItem(key, value)
+    else window.localStorage.removeItem(key)
+  } catch {
+    /* private mode: the height just isn't remembered */
+  }
+}
 
 /** A card's picture is the part's board drawing without its pin labels. */
 const THUMB_LAYERS = { ...DEFAULT_LAYERS, pins: false }
@@ -586,7 +609,7 @@ export function BuildPartsShelf({
   shelf: BuildShelf
   onOpenElectronics: () => void
 }): JSX.Element {
-  const { items, place, placing, addPrinted, meshBase, splitPrinted, remove } = shelf
+  const { items, place, placing, meshBase, splitPrinted, remove } = shelf
   // Cards picked out to act on together (Ctrl/Cmd-click, Shift-click, or the
   // card's menu), and the card a Shift-click reaches from.
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
@@ -684,6 +707,82 @@ export function BuildPartsShelf({
   // Folded once nothing is waiting; the user can open it again from its bar.
   const [open, setOpen] = useState<boolean | null>(null)
   const shown = open ?? waiting > 0
+  // A sheet, like the console: drag its bar to resize or fold it, tap the grip
+  // to step between folded, one row and tall. `tall` is the card area's height
+  // once it has been pulled past one row; it is remembered.
+  const [tall, setTallState] = useState<number | null>(() => {
+    const n = Number(readStored(TALL_KEY))
+    return Number.isFinite(n) && n > 0 ? n : null
+  })
+  const setTall = (n: number | null): void => {
+    setTallState(n)
+    writeStored(TALL_KEY, n === null ? '' : String(n))
+  }
+  const sheetRef = useRef<HTMLElement>(null)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const oneRowRef = useRef(ONE_ROW_PX)
+  useEffect(() => {
+    // One row's own height, measured whenever the shelf rests at it.
+    if (shown && tall === null && rowRef.current) {
+      const h = rowRef.current.offsetHeight
+      if (h > 0) oneRowRef.current = h
+    }
+  })
+  const sheetMax = (): number => {
+    const space = sheetRef.current?.parentElement?.getBoundingClientRect().height ?? 0
+    return Math.max(oneRowRef.current, Math.round(space * 0.5) - 48)
+  }
+  const drag = useRef<{ id: number; y0: number; from: number; moved: boolean; h: number } | null>(null)
+  const draggedAt = useRef(0)
+  const onSheetMove = (e: PointerEvent): void => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    if (!d.moved) {
+      if (Math.abs(e.clientY - d.y0) < SHEET_DRAG_SLOP) return
+      d.moved = true
+    }
+    e.preventDefault()
+    d.h = Math.max(0, Math.min(sheetMax(), d.from + (d.y0 - e.clientY)))
+    // Follows the hand freely; it only settles on a stop when let go.
+    const folded = d.h < oneRowRef.current / 2
+    setOpen(!folded)
+    if (!folded) setTallState(Math.max(d.h, 40))
+  }
+  const onSheetUp = (e: PointerEvent): void => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    window.removeEventListener('pointermove', onSheetMove)
+    window.removeEventListener('pointerup', onSheetUp)
+    window.removeEventListener('pointercancel', onSheetUp)
+    if (!d.moved) return
+    draggedAt.current = Date.now()
+    const rest = shelfRestAt(d.h, oneRowRef.current, sheetMax())
+    setOpen(rest.open)
+    setTall(rest.tall)
+  }
+  const onSheetDown = (e: React.PointerEvent<HTMLElement>): void => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    const t = e.target as HTMLElement
+    // Only the bar moves the sheet, and its own buttons stay buttons.
+    if (!t.closest('.partshelf__head, .partshelf__grip')) return
+    if (t.closest('button:not(.partshelf__grip), a, input')) return
+    drag.current = {
+      id: e.pointerId,
+      y0: e.clientY,
+      from: shown ? (rowRef.current?.offsetHeight ?? oneRowRef.current) : 0,
+      moved: false,
+      h: 0
+    }
+    window.addEventListener('pointermove', onSheetMove)
+    window.addEventListener('pointerup', onSheetUp)
+    window.addEventListener('pointercancel', onSheetUp)
+  }
+  const stepSheet = (): void => {
+    const next = nextShelfStop({ open: shown, tall }, oneRowRef.current, sheetMax())
+    setOpen(next.open)
+    setTall(next.tall)
+  }
   // The guide's "Show the parts shelf": open it and light it for a moment.
   const [lit, setLit] = useState(false)
   useEffect(() => {
@@ -703,9 +802,27 @@ export function BuildPartsShelf({
 
   return (
     <section
+      ref={sheetRef}
       className={`partshelf${shown ? '' : ' partshelf--folded'}${lit ? ' is-lit' : ''}`}
       aria-label="Parts shelf"
+      onPointerDown={onSheetDown}
+      onClickCapture={(e) => {
+        // A drag that ends over a button is not a press on it.
+        if (Date.now() - draggedAt.current < 400) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      }}
     >
+      <button
+        type="button"
+        className="partshelf__grip"
+        onClick={stepSheet}
+        title="Drag to resize, or click to step between folded, one row and tall"
+        aria-label="Resize the parts shelf"
+      >
+        <span aria-hidden="true" />
+      </button>
       <div className="partshelf__head">
         <button
           type="button"
@@ -729,22 +846,21 @@ export function BuildPartsShelf({
               : shelfSummary(items)}
         </span>
         <span className="partshelf__links">
-          <button type="button" className="partshelf__link" onClick={() => void addPrinted()}
-            title="Bring in an STL, 3MF or DAE file. It waits here until you place it."
-          >
-            + Printed part
-          </button>
           <button type="button" className="partshelf__link" onClick={onOpenElectronics}>
             Open Electronics →
           </button>
         </span>
       </div>
       {shown && (
-        <div className="partshelf__row">
+        <div
+          ref={rowRef}
+          className={`partshelf__row${tall !== null ? ' partshelf__row--tall' : ''}`}
+          style={tall !== null ? { height: tall } : undefined}
+        >
           {items.length === 0 ? (
             <p className="partshelf__empty">
-              Add a board and parts in Electronics and they wait here, ready to drag into the
-              space. A printed part can go straight in.
+              Parts wait here, ready to drag into the space. Press + Add part above to bring
+              in a board and parts from Electronics, or a printed part.
             </p>
           ) : (
             items.map((item) => (

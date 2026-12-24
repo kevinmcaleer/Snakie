@@ -22,7 +22,6 @@ import type { NamedPoseLike } from './robot-pose'
 import type { PropsContext } from './RobotPropertiesDialog'
 import { ContextMenu, type ContextMenuItem, type ContextMenuPosition } from './ContextMenu'
 import { usePrompt } from './PromptModal'
-import { FolderOpenIcon } from './ui-icons'
 import { CollapsiblePanel } from './CollapsiblePanel'
 import type { MenuAnchorEvent } from '../hooks/useLongPress'
 import './RobotBuildPanel.css'
@@ -105,21 +104,12 @@ export interface RobotBuildPanelProps {
   onDelete: (link: string) => void
   /** Delete several parts in one step (multi-select in the tree). */
   onDeleteMany?: (links: string[]) => void
-  onImportStl: () => void
-  canImport: boolean
-  onExportUrdf: () => void
-  /** Open Send to BetterCAD: each part there as its own component. */
-  onSendToBettercad: () => void
-  canExport: boolean
-  importing: boolean
   /** Editing needs a saved project file — add/edit says how to get one. */
   canEdit: boolean
   /** Start adding a joint (the build guide's "Add a joint"). */
   onAddJoint: () => void
   /** Write the poses into motion.py (the build guide's "Make the code"). */
   onMakeCode: () => void
-  /** Open a different robot `.urdf` via the native picker (works popped out). */
-  onOpenRobot: () => void
   /** Open a part's menu at a point: a right-click or a held finger on the part
    *  in the 3-D view. A new object each time is a new request. */
   menuRequest?: { x: number; y: number; link: string } | null
@@ -518,14 +508,7 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     onRename,
     onDelete,
     onDeleteMany,
-    onImportStl,
-    canImport,
-    onExportUrdf,
-    onSendToBettercad,
-    canExport,
-    importing,
     canEdit,
-    onOpenRobot,
     onAddJoint,
     onMakeCode,
     menuRequest
@@ -1008,46 +991,6 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
         </div>
       )}
 
-      <div className="robotbuild__foot">
-        <button
-          type="button"
-          className="robotbuild__open"
-          onClick={onOpenRobot}
-          title="Open a different robot (.urdf) — works when popped out full-screen"
-        >
-          <FolderOpenIcon size={13} /> Open…
-        </button>
-        <button
-          type="button"
-          className="robotbuild__stl"
-          onClick={() => {
-            if (!importing) onImportStl()
-          }}
-          title={canImport ? 'Bring in an STL, 3MF or DAE file' : 'Save the robot to a project folder to import meshes'}
-        >
-          {importing ? 'Importing…' : '+ Printed part'}
-        </button>
-        <button
-          type="button"
-          className="robotbuild__stl"
-          onClick={onExportUrdf}
-          title={
-            canExport
-              ? 'Write a clean, tidy copy of this URDF into the project’s urdf/ folder'
-              : 'Open the robot from a project folder to export it'
-          }
-        >
-          ⬇ Export URDF
-        </button>
-        <button
-          type="button"
-          className="robotbuild__stl robotbuild__send"
-          onClick={onSendToBettercad}
-          title="Open this robot in BetterCAD, each part as its own component, to design around it"
-        >
-          Send to BetterCAD ↗
-        </button>
-      </div>
       {/* The robot build checklist (#436) lives with the robot it guides
           (#1559): it used to open the Learn panel, where it isn't a course. */}
       <BuildChecklist

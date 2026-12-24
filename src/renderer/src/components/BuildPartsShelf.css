@@ -1,14 +1,18 @@
 /* Parts shelf (Build, Assemble) — Snakie Flat: solid fills, hairlines, 8px radii.
-   Sits under the 3-D space like the pose shelf does in Animate. */
+   A sheet under the 3-D space, like the console sheet: dark in both skins, with
+   a grip on its bar to resize or fold it. The cards keep the skin's surface. */
 .partshelf {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--shellbd);
-  background: var(--panel);
-  color: var(--head);
+  padding: 16px 12px 8px;
+  border: 1px solid var(--conbd);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--con);
+  color: var(--wsheet-ink-hi);
   font-family: var(--font-ui);
   font-size: var(--fs-sm);
 }
@@ -17,6 +21,53 @@
   align-items: center;
   gap: 8px;
   min-height: 24px;
+  cursor: grab;
+  touch-action: none;
+  /* Dragging the bar must not select its words (a second drag would then lift
+     the selection instead of the sheet). */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.partshelf__grip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72px;
+  height: 16px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.partshelf__grip span {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--wsheet-grip);
+}
+.partshelf__grip:hover span,
+.partshelf__grip:focus-visible span {
+  background: var(--wsheet-grip-hi);
+}
+.partshelf__grip:focus-visible {
+  outline: 2px solid var(--sel-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* Pulled up past one row: the cards wrap and the sheet scrolls down them. */
+.partshelf__row.partshelf__row--tall {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.partshelf__slot,
+.partshelf__card {
+  color: var(--head);
 }
 .partshelf__fold {
   display: inline-flex;
@@ -31,18 +82,18 @@
   cursor: pointer;
 }
 .partshelf__fold:hover {
-  background: var(--panel2);
+  background: var(--wsheet-hover);
 }
 .partshelf__chev {
   width: 0.8em;
-  color: var(--txt2);
+  color: var(--wsheet-ink);
 }
 .partshelf__title {
   font-size: var(--fs-md);
   font-weight: 600;
 }
 .partshelf__sub {
-  color: var(--txt2);
+  color: var(--wsheet-ink);
 }
 .partshelf__links {
   margin-left: auto;
@@ -54,7 +105,7 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--green);
+  color: var(--con-link);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -72,7 +123,7 @@
 }
 .partshelf__empty {
   margin: 4px;
-  color: var(--txt2);
+  color: var(--wsheet-ink);
 }
 .partshelf__card {
   position: relative;
