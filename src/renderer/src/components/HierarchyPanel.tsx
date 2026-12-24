@@ -183,6 +183,9 @@ export function formatGrams(g: number): string {
   return g < 10 ? `${Math.round(g * 10) / 10} g` : `${Math.round(g)} g`
 }
 
+/** How a row was clicked. */
+export type RowPick = 'only' | 'toggle' | 'range'
+
 export interface HierarchyPanelProps {
   /** Rows from {@link unifiedTree} — the same list in both workspaces. */
   nodes: HierarchyNode[]
@@ -190,8 +193,14 @@ export interface HierarchyPanelProps {
   workspace: HierarchyWorkspace
   /** The shared selection key (survives a workspace switch). */
   selectedKey: string | null
-  /** Click a row: select it + zoom-fit it in the CURRENT workspace. */
-  onSelect: (node: HierarchyNode) => void
+  /** Click a row: select it + zoom-fit it in the CURRENT workspace. `how` says
+   *  whether Ctrl/Cmd (toggle) or Shift (range) was held, for a view that lets
+   *  several rows be selected at once. */
+  onSelect: (node: HierarchyNode, how?: RowPick) => void
+  /** More selected rows, by key, beside `selectedKey` (Build's multi-select). */
+  alsoSelected?: ReadonlySet<string>
+  /** Delete or Backspace pressed on a row. */
+  onDeleteKey?: (node: HierarchyNode) => void
   /** Whether the Components branch is expanded. */
   open: boolean
   onToggleOpen: () => void
@@ -226,6 +235,8 @@ export function HierarchyPanel({
   workspace,
   selectedKey,
   onSelect,
+  alsoSelected,
+  onDeleteKey,
   open,
   onToggleOpen,
   activeKey,
@@ -260,6 +271,8 @@ export function HierarchyPanel({
             activeKey={activeKey}
             activeJoint={activeJoint}
             onSelect={onSelect}
+            alsoSelected={alsoSelected}
+            onDeleteKey={onDeleteKey}
             onEdit={onEdit}
             onEditJoint={onEditJoint}
             onContextMenu={onContextMenu}
@@ -289,7 +302,9 @@ interface RowContext {
   selectedKey: string | null
   activeKey?: string | null
   activeJoint?: string | null
-  onSelect: (node: HierarchyNode) => void
+  onSelect: (node: HierarchyNode, how?: RowPick) => void
+  alsoSelected?: ReadonlySet<string>
+  onDeleteKey?: (node: HierarchyNode) => void
   onEdit?: (node: HierarchyNode) => void
   onEditJoint?: (node: HierarchyNode, joint: HierarchyJoint) => void
   onContextMenu?: (e: MenuAnchorEvent, node: HierarchyNode) => void
@@ -353,6 +368,8 @@ function Row({
   activeKey,
   activeJoint,
   onSelect,
+  alsoSelected,
+  onDeleteKey,
   onEdit,
   onEditJoint,
   onContextMenu,
@@ -364,7 +381,7 @@ function Row({
   // present (so the tree reads identically) but not clickable there, because
   // there is nothing in the board view to select or zoom to.
   const inert = node.buildOnly && workspace === 'electronics'
-  const isSelected = selectedKey === node.key
+  const isSelected = selectedKey === node.key || !!alsoSelected?.has(node.key)
   const isActive = activeKey != null && activeKey === node.key
   const glyph = node.link === null ? GHOST_ICON : node.geometry === 'mesh' ? MESH_ICON : CUBE_ICON
   const glyphTitle =
@@ -452,7 +469,18 @@ function Row({
         className="uhier__name"
         disabled={inert}
         aria-disabled={inert || undefined}
-        onClick={() => onSelect(node)}
+        onClick={(e) =>
+          onSelect(node, e.shiftKey ? 'range' : e.metaKey || e.ctrlKey ? 'toggle' : 'only')
+        }
+        onKeyDown={
+          onDeleteKey
+            ? (e) => {
+                if (e.key !== 'Delete' && e.key !== 'Backspace') return
+                e.preventDefault()
+                onDeleteKey(node)
+              }
+            : undefined
+        }
         title={rowTitle(node, inert)}
       >
         <span className="uhier__label">{node.label}</span>

@@ -1,0 +1,1 @@
+- **Build: select several parts on the shelf or in the hierarchy and delete them together; right-click menu on shelf cards; Delete key.** 

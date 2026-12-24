@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PartLibraryWithParts } from '../src/shared/part'
 import type { RobotDefinition } from '../src/shared/robot'
-import { hornUnder, shelfItems, shelfSummary } from '../src/renderer/src/components/build-shelf'
+import { hornUnder, shelfItems, shelfSummary, takeOffPlan, type ShelfItem } from '../src/renderer/src/components/build-shelf'
 import { resolvePartLink } from '../src/renderer/src/components/sync-plan'
 import { addMeshLink, blankUrdf, setJoint } from '../src/renderer/src/components/robot-assembly'
 
@@ -105,6 +105,31 @@ describe('parts shelf', () => {
     expect(again.filter((i) => i.kind === 'printed').map((i) => [i.label, i.placed])).toEqual([
       ['model 1', true]
     ])
+  })
+
+  it('plans what comes off the robot: every body of a printed part, never the base alone', () => {
+    let urdf = blankUrdf('walker')
+    urdf = addMeshLink(urdf, { meshRel: 'meshes/pico.stl', linkBase: 'Pico 2 W', scale: 1 }).urdf
+    // The same printed part placed three times by mistake.
+    for (let i = 0; i < 3; i++) urdf = addMeshLink(urdf, { meshRel: 'meshes/leg.stl', linkBase: 'leg', scale: 1 }).urdf
+    urdf = addMeshLink(urdf, { meshRel: 'meshes/arm.stl', linkBase: 'arm', scale: 1 }).urdf
+    const printed = (file: string, link?: string): ShelfItem => ({
+      kind: 'printed', id: `mesh:meshes/${file}`, label: file, libraryId: '', def: undefined,
+      meshRel: `meshes/${file}`, link, placed: !!link
+    })
+    expect(takeOffPlan(urdf, [printed('leg.stl', 'leg')])).toEqual({
+      links: ['leg', 'leg_2', 'leg_3'],
+      keptBase: null
+    })
+    // The base stays while anything else would remain...
+    const base = printed('pico.stl', 'Pico_2_W')
+    expect(takeOffPlan(urdf, [base, printed('arm.stl', 'arm')])).toEqual({ links: ['arm'], keptBase: 'Pico_2_W' })
+    // ...and goes when everything goes.
+    const all = takeOffPlan(urdf, [base, printed('leg.stl', 'leg'), printed('arm.stl', 'arm')])
+    expect(all.keptBase).toBeNull()
+    expect(all.links).toContain('Pico_2_W')
+    // A part with no body has nothing to take off.
+    expect(takeOffPlan(urdf, [printed('spare.stl')])).toEqual({ links: [], keptBase: null })
   })
 
   it('offers a servo\'s shaft to a dropped part until something turns on it', () => {
