@@ -5,6 +5,8 @@
  * OPPOSITE face fixed (Fusion-style). Sizes are in METRES. `dims` is kind-shaped:
  * box `[x, y, z]`, cylinder `[radius, length]`, sphere `[radius]`.
  */
+import { boxRoleLabel } from './face-box'
+
 export type PrimitiveKind = 'box' | 'cylinder' | 'sphere'
 export type Vec3 = [number, number, number]
 
@@ -89,9 +91,9 @@ export interface SnapPoint {
  * click agree (WYSIWYG). `hole` is the generous magnetise radius; `primitive`/`mesh`
  * gate the click fallback by geometry kind; `keepAlive` holds the last surface's snaps
  * while a candidate is still near the cursor (e.g. moving onto a hole); `move` is the
- * Move-tool snap-to-neighbour radius.
+ * Move-tool snap-to-neighbour radius; `touch` is a fingertip.
  */
-export const SNAP_PX = { hole: 48, primitive: 24, mesh: 28, keepAlive: 90, move: 16 } as const
+export const SNAP_PX = { hole: 48, primitive: 24, mesh: 28, keepAlive: 90, move: 16, touch: 36 } as const
 
 /** The catch radius (px) for a snap candidate: a hole always uses the generous
  *  `SNAP_PX.hole`; otherwise it depends on whether the surface is a mesh or a
@@ -103,6 +105,8 @@ export function catchPx(role: string, isMesh: boolean): number {
 
 /** A short human label for a snap role, for the live "snap ✓ …" cursor tooltip (#411). */
 export function snapRoleLabel(role: string): string {
+  const spot = boxRoleLabel(role)
+  if (spot) return spot
   switch (role) {
     case 'hole':
       return 'hole centre'

@@ -314,12 +314,12 @@
   align-items: center;
   gap: 0.25rem;
   pointer-events: none;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  color: #191a1d;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  color: var(--sel-ink);
   background: var(--sel);
   border-radius: 4px;
-  padding: 0.1rem 0.35rem;
+  padding: 0.25rem 0.5rem;
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }

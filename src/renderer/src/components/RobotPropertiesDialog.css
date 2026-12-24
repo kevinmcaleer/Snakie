@@ -561,9 +561,15 @@
   font-weight: 500;
   color: var(--txt2);
 }
+.robotview__picktip-touch {
+  display: none;
+}
 @media (hover: none) {
   .robotview__picktip-keys {
     display: none;
+  }
+  .robotview__picktip-touch {
+    display: inline;
   }
 }
 /* A thin line from each name to its part, dashed when the part is out of sight. */
