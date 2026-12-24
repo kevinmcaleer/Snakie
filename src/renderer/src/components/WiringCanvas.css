@@ -256,6 +256,10 @@
   height: 100%;
   touch-action: none;
   cursor: default;
+  /* Labels on the mat are drawings, not text to select: a double-click near
+     them (or on a row in the Browser) must not highlight a word. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Floating controls (bottom-left of the mat). These sit ON the blueprint board
@@ -748,11 +752,21 @@
 }
 
 .wc__browser-head {
+  /* The panel scrolls when the tree is long; its title bar stays put. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0.35rem 0.5rem;
   border-bottom: 1px solid var(--bp-rule);
+  /* The panel's surface is see-through; three layers of it are near solid, so
+     rows scrolling underneath don't show through the title. */
+  background:
+    linear-gradient(var(--bpsurface), var(--bpsurface)),
+    linear-gradient(var(--bpsurface), var(--bpsurface)), var(--bpsurface);
 }
 
 .wc__browser-title {

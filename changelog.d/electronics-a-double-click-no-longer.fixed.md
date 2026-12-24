@@ -1,0 +1,1 @@
+- **Electronics: a double-click no longer selects label text on the mat, and the Browser's title bar stays in view when its list scrolls.** 
