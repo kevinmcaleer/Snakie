@@ -57,7 +57,7 @@ function emitJoint(j: JointFull): string {
 
 /** Replace the `<joint name="name">…</joint>` block in the text. */
 function replaceJointByName(urdf: string, name: string, block: string): string {
-  const re = new RegExp(`<joint\\b[^>]*\\bname\\s*=\\s*"${escapeRe(name)}"[^>]*>[\\s\\S]*?</joint>`, 'i')
+  const re = new RegExp(`<joint\\b[^>]*\\bname\\s*=\\s*"${escapeRe(name)}"[^>]*>[\\s\\S]*?</joint>`)
   return urdf.replace(re, block)
 }
 

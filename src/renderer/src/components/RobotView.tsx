@@ -86,6 +86,7 @@ import {
   renameJoint,
   setJoint,
   setJointOrigin,
+  dropDoubleJoints,
   subtreeOf,
   setPrimitiveSize,
   setLinkColor,
@@ -519,7 +520,9 @@ export function RobotView({
   // `urdfContent` — ours returning, or another window's write — retires it.
   const [localUrdf, setLocalUrdf] = useState<string | null>(null)
   useEffect(() => setLocalUrdf(null), [urdfContent])
-  const content = localUrdf ?? urdfContent ?? activeFile?.content ?? ''
+  const savedUrdf = localUrdf ?? urdfContent ?? activeFile?.content ?? ''
+  // A part saved with two joints is drawn at the wrong one; the next edit saves the repair.
+  const content = useMemo(() => dropDoubleJoints(savedUrdf), [savedUrdf])
   /**
    * WHERE AN EDIT TO THIS DOCUMENT IS WRITTEN (#782) — decided from data, not
    * from whatever tab is focused. `urdfContent` means the document came from a
