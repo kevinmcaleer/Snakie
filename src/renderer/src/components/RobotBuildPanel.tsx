@@ -15,7 +15,7 @@ import { useWorkspaceLayout } from '../store/layout'
 import { toDisplay, toNative, unitLabel, normPin, type MovableType } from './robot-pose'
 import { boundJoint, servoPinLabel, type BindableServo } from './servo-bind'
 import { shouldAutoHide } from './pin-overlay'
-import { HierarchyPanel } from './HierarchyPanel'
+import { HierarchyPanel, type RowPick } from './HierarchyPanel'
 import { flattenHierarchy, type HierarchyNode, type MassCoverage } from './hierarchy-tree'
 import type { ServoJointBinding } from '../../../shared/robot'
 import type { NamedPoseLike } from './robot-pose'
@@ -103,6 +103,8 @@ export interface RobotBuildPanelProps {
   onMakeBase: (link: string) => void
   onRename: (link: string, to: string) => void
   onDelete: (link: string) => void
+  /** Delete several parts in one step (multi-select in the tree). */
+  onDeleteMany?: (links: string[]) => void
   onImportStl: () => void
   canImport: boolean
   onExportUrdf: () => void
@@ -515,6 +517,7 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     onMakeBase,
     onRename,
     onDelete,
+    onDeleteMany,
     onImportStl,
     canImport,
     onExportUrdf,
@@ -562,8 +565,65 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     // Only a new request opens it; the tree changing under an open menu must not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menuRequest])
+  // Several rows selected at once (Ctrl/Cmd-click, Shift-click), to delete
+  // together. Holds row keys; empty means the one shared selection applies.
+  const [multi, setMulti] = useState<ReadonlySet<string>>(new Set())
+  const flat = flattenHierarchy(hierarchy)
+  useEffect(() => {
+    // A row that has gone can't stay selected.
+    setMulti((was) => {
+      if (was.size === 0) return was
+      const here = new Set(flattenHierarchy(hierarchy).map((n) => n.key))
+      const next = [...was].filter((k) => here.has(k))
+      return next.length === was.size ? was : new Set(next)
+    })
+  }, [hierarchy])
+  const selectRow = (node: HierarchyNode, how: RowPick = 'only'): void => {
+    if (how === 'only' || !canEdit) {
+      if (multi.size > 0) setMulti(new Set())
+      onSelectNode(node)
+      return
+    }
+    const next = new Set(multi)
+    // The row already selected the ordinary way joins the group.
+    if (next.size === 0 && selectedKey) next.add(selectedKey)
+    if (how === 'range') {
+      const a = flat.findIndex((n) => n.key === selectedKey)
+      const b = flat.findIndex((n) => n.key === node.key)
+      if (a >= 0 && b >= 0) {
+        for (let i = Math.min(a, b); i <= Math.max(a, b); i++) next.add(flat[i].key)
+      } else next.add(node.key)
+    } else if (next.has(node.key)) next.delete(node.key)
+    else next.add(node.key)
+    setMulti(next)
+  }
+  /** The bodies of the rows a delete applies to: the group when `node` is in
+   *  it, else just `node`. */
+  const linksFor = (node: HierarchyNode): string[] => {
+    const rows = multi.size > 1 && multi.has(node.key) ? flat.filter((n) => multi.has(n.key)) : [node]
+    return rows.map((n) => n.link).filter((l): l is string => !!l)
+  }
+  const deleteRows = (node: HierarchyNode): void => {
+    const links = linksFor(node)
+    if (links.length === 0) return
+    if (links.length === 1 || !onDeleteMany) onDelete(links[0])
+    else onDeleteMany(links)
+    setMulti(new Set())
+  }
   const menuItems = (node: HierarchyNode): ContextMenuItem[] => {
     const link = node.link
+    const group = linksFor(node)
+    if (group.length > 1) {
+      return [
+        {
+          key: 'delete-many',
+          label: `Delete ${group.length} parts`,
+          danger: true,
+          onSelect: () => deleteRows(node)
+        },
+        { key: 'unselect', label: 'Unselect all', onSelect: () => setMulti(new Set()) }
+      ]
+    }
     const isBase = link === rootLink
     const items: ContextMenuItem[] = []
     if (link) {
@@ -738,8 +798,10 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
         <HierarchyPanel
           nodes={hierarchy}
           workspace="build"
-          selectedKey={selectedKey}
-          onSelect={onSelectNode}
+          selectedKey={multi.size > 0 ? null : selectedKey}
+          alsoSelected={multi}
+          onSelect={selectRow}
+          onDeleteKey={canEdit ? deleteRows : undefined}
           open={!collapsed.chain}
           onToggleOpen={() => toggle('chain')}
           activeKey={activeKey}

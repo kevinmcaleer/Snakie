@@ -8,6 +8,7 @@ import {
   addMeshLink,
   blankUrdf,
   meshImportScale,
+  parseAssembly,
   removeLink,
   setJoint,
   setJointOrigin,
@@ -24,12 +25,14 @@ import { findPart } from '../../../shared/part'
 import { errorMessage, reportError } from '../lib/report-error'
 import { showStatus } from '../lib/status-bar'
 import { DEFAULT_LAYERS, PartCanvas } from './PartCanvas'
+import { ContextMenu, type ContextMenuItem, type ContextMenuPosition } from './ContextMenu'
 import {
   SHELF_DRAG_TYPE,
   hornUnder,
   printedLabel,
   shelfItems,
   shelfSummary,
+  takeOffPlan,
   type ShelfItem
 } from './build-shelf'
 import './BuildPartsShelf.css'
@@ -62,6 +65,9 @@ export interface BuildShelf {
   /** Turn a printed part whose file holds several separate parts into one
    *  card per part. One already on the robot is taken off first. */
   splitPrinted: (id: string) => Promise<void>
+  /** Take parts off the robot. With `files`, a printed part's file goes from
+   *  the project too, so its card goes with it. */
+  remove: (ids: readonly string[], files: boolean) => Promise<void>
   /** The folder a printed part's `meshRel` is relative to (ends in a slash),
    *  for its card's picture. Null while no project is open. */
   meshBase: string | null
@@ -83,6 +89,9 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
   const [placing, setPlacing] = useState<string | null>(null)
   const [meshFiles, setMeshFiles] = useState<string[]>([])
   const loadSeqRef = useRef(0)
+  // Parts being placed right now. A second press (a double-click) before the
+  // first has landed must not put the same part on the robot twice.
+  const busyRef = useRef(new Set<string>())
 
   useEffect(() => window.api.robot.onChanged(() => setNonce((n) => n + 1)), [])
   useEffect(() => window.api.robot.onUrdfChanged(() => setNonce((n) => n + 1)), [])
@@ -130,7 +139,26 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
       rpy?: [number, number, number] | null
     ): Promise<PlacedPart | null> => {
       const item = items.find((i) => i.id === id)
-      if (!folder || !item || item.placed) return null
+      if (!folder || !item || item.placed || busyRef.current.has(id)) return null
+      busyRef.current.add(id)
+      try {
+        return await placeOne(item, at, onto, rpy)
+      } finally {
+        busyRef.current.delete(id)
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [folder, items, urdfName, urdfText, robot, libraries]
+  )
+  const placeOne = useCallback(
+    async (
+      item: ShelfItem,
+      at?: [number, number, number] | null,
+      onto?: string | null,
+      rpy?: [number, number, number] | null
+    ): Promise<PlacedPart | null> => {
+      const id = item.id
+      if (!folder) return null
       // Dropped on a servo with a free shaft: it goes ON the shaft, as a hinge.
       const servo = hornUnder(items, urdfText, onto)
       const horn = servo?.def?.horn
@@ -210,6 +238,8 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
           geo?.dispose()
           let made: string | null = null
           await queueUrdfEdit(folder, urdfName, (urdf) => {
+            // Already on the robot as the file stands now: leave it be.
+            if (parseAssembly(urdf).some((i) => i.mesh === meshRel)) return urdf
             const next = addMeshLink(urdf, {
               meshRel,
               linkBase: item.label,
@@ -285,10 +315,17 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
     let parts = 0
     // A 3MF names its parts itself: each one becomes a file Build can show.
     if (/\.3mf$/i.test(rel)) {
+      let seen = false
       const made = await importThreeMf(urdfDir, rel).catch((err: unknown) => {
-        reportError('build: read 3MF', err)
+        if (err instanceof AlreadyHere) seen = true
+        else reportError('build: read 3MF', err)
         return [] as string[]
       })
+      if (seen) {
+        showStatus(`Everything in ${name} is already on the shelf.`, { priority: 4, clearAfterMs: 6000 })
+        setNonce((n) => n + 1)
+        return
+      }
       if (made.length === 0) {
         showStatus(`Snakie couldn't find any shapes in ${name}. Try saving it as an STL.`, {
           priority: 5,
@@ -302,10 +339,28 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
     }
     // A print plate saved as one shape: give every part on it its own card.
     if (parts <= 1) {
+      let seen = false
       parts = await splitBodies(urdfDir, rel).catch((err: unknown) => {
-        reportError('build: split printed parts', err)
+        if (err instanceof AlreadyHere) seen = true
+        else reportError('build: split printed parts', err)
         return 0
       })
+      // One shape, and the project already has this exact file: keep one card.
+      if (!seen && parts === 1 && /\.stl$/i.test(rel)) {
+        const path = `${urdfDir}${rel}`
+        const dir = path.replace(/[^/\\]*$/, '')
+        const bytes = await window.api.fs.readFileBytes(path).catch(() => null)
+        const others = await filesIn(dir, path.slice(dir.length))
+        if (bytes && (await alreadyThere(dir, others, bytes))) {
+          await window.api.fs.remove(path).catch(() => undefined)
+          seen = true
+        }
+      }
+      if (seen) {
+        showStatus(`${name} is already on the shelf.`, { priority: 4, clearAfterMs: 6000 })
+        setNonce((n) => n + 1)
+        return
+      }
     }
     showStatus(
       parts > 1
@@ -349,13 +404,92 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
           { priority: 4, clearAfterMs: 8000 }
         )
       } catch (err) {
-        reportError('build: split printed part', err, { notify: errorMessage(err) })
+        if (err instanceof AlreadyHere) {
+          showStatus(`The parts in ${item.label} are already on the shelf.`, { priority: 4, clearAfterMs: 6000 })
+        } else reportError('build: split printed part', err, { notify: errorMessage(err) })
       }
       setNonce((n) => n + 1)
     },
     [folder, items, urdfName]
   )
-  return { items, place, placing, addPrinted, dropHint, meshBase, splitPrinted }
+  const remove = useCallback(
+    async (ids: readonly string[], files: boolean): Promise<void> => {
+      const chosen = items.filter((i) => ids.includes(i.id))
+      if (!folder || chosen.length === 0) return
+      const urdfDir = `${folder.replace(/[/\\]$/, '')}/${urdfName}`.replace(/[^/\\]*$/, '')
+      const found: { kept: string | null } = { kept: null }
+      try {
+        await queueUrdfEdit(folder, urdfName, (urdf) => {
+          const plan = takeOffPlan(urdf, chosen)
+          found.kept = plan.keptBase
+          let out = urdf
+          for (const link of plan.links) out = removeLink(out, link)
+          return out
+        })
+        const kept = found.kept
+        if (files) {
+          for (const item of chosen) {
+            if (item.kind !== 'printed' || !item.meshRel) continue
+            // The base stays, so its file must too.
+            if (kept && item.link === kept) continue
+            await window.api.fs.remove(`${urdfDir}${item.meshRel}`).catch(() => undefined)
+            forgetPrintedThumb(`${urdfDir}${item.meshRel}`)
+          }
+        }
+        if (kept) {
+          showStatus(
+            `${kept.replace(/_/g, ' ')} is the base, so it stays. Make another part the base first, then take this one off.`,
+            { priority: 5, clearAfterMs: 8000 }
+          )
+        }
+      } catch (err) {
+        reportError('build: remove parts', err, { notify: errorMessage(err) })
+      }
+      setNonce((n) => n + 1)
+    },
+    [folder, items, urdfName]
+  )
+  return { items, place, placing, addPrinted, dropHint, meshBase, splitPrinted, remove }
+}
+
+/** Thrown when everything in a file brought in is already in the project. */
+class AlreadyHere extends Error {}
+
+/** The STL files already in `dir` and their sizes, minus `except`. Sizes are
+ *  read once, so checking many new parts against them stays quick. */
+async function filesIn(dir: string, except?: string): Promise<Map<string, number>> {
+  const list = await window.api.fs.readDir(dir.replace(/[/\\]$/, '')).catch(() => [])
+  const sizes = new Map<string, number>()
+  await Promise.all(
+    list
+      .filter((e) => e.name !== except && /\.stl$/i.test(e.name))
+      .map(async (e) => {
+        const size = await window.api.fs
+          .stat(`${dir}${e.name}`)
+          .then((st) => st.size)
+          .catch(() => -1)
+        if (size >= 0) sizes.set(e.name, size)
+      })
+  )
+  return sizes
+}
+
+/** Whether `dir` already holds a file with exactly these bytes: the same part,
+ *  brought in before. */
+async function alreadyThere(
+  dir: string,
+  files: ReadonlyMap<string, number>,
+  bytes: Uint8Array
+): Promise<boolean> {
+  for (const [name, size] of files) {
+    if (size !== bytes.length) continue
+    const have = await window.api.fs.readFileBytes(`${dir}${name}`).catch(() => null)
+    if (!have || have.length !== bytes.length) continue
+    let same = true
+    for (let i = 0; i < have.length && same; i++) same = have[i] === bytes[i]
+    if (same) return true
+  }
+  return false
 }
 
 /**
@@ -375,14 +509,21 @@ async function importThreeMf(urdfDir: string, rel: string): Promise<string[]> {
       .catch(() => [] as string[])
   )
   const names = threeMfFileNames(path.slice(dir.length), parts, taken)
+  const before = await filesIn(dir, path.slice(dir.length))
+  const made: string[] = []
   for (let i = 0; i < parts.length; i++) {
     const soup = parts[i].positions
     const tris = Array.from({ length: soup.length / 9 }, (_, t) => t)
-    await window.api.fs.writeFileBytes(`${dir}${names[i]}`, bodyToStl(soup, null, tris))
+    const stl = bodyToStl(soup, null, tris)
+    // The same part brought in before keeps its one card.
+    if (await alreadyThere(dir, before, stl)) continue
+    await window.api.fs.writeFileBytes(`${dir}${names[i]}`, stl)
+    made.push(`${relDir}${names[i]}`)
   }
   // Only the copy in the project goes; the file it came from is untouched.
   await window.api.fs.remove(path)
-  return names.map((n) => `${relDir}${n}`)
+  if (parts.length > 0 && made.length === 0) throw new AlreadyHere()
+  return made
 }
 
 /**
@@ -410,10 +551,21 @@ async function splitBodies(urdfDir: string, rel: string): Promise<number> {
       .catch(() => [] as string[])
   )
   const names = bodyFileNames(file, bodies.length, taken)
+  const before = await filesIn(dir, file)
+  let made = 0
   for (let i = 0; i < bodies.length; i++) {
-    await window.api.fs.writeFileBytes(`${dir}${names[i]}`, bodyToStl(positions, index, bodies[i].tris))
+    const stl = bodyToStl(positions, index, bodies[i].tris)
+    // The same part brought in before keeps its one card.
+    if (await alreadyThere(dir, before, stl)) continue
+    await window.api.fs.writeFileBytes(`${dir}${names[i]}`, stl)
+    made++
   }
   geo.dispose()
+  if (made === 0) {
+    await window.api.fs.remove(path)
+    forgetPrintedThumb(path)
+    throw new AlreadyHere()
+  }
   // Only the copy in the project goes; the file it came from is untouched.
   await window.api.fs.remove(path)
   forgetPrintedThumb(path)
@@ -434,7 +586,98 @@ export function BuildPartsShelf({
   shelf: BuildShelf
   onOpenElectronics: () => void
 }): JSX.Element {
-  const { items, place, placing, addPrinted, meshBase, splitPrinted } = shelf
+  const { items, place, placing, addPrinted, meshBase, splitPrinted, remove } = shelf
+  // Cards picked out to act on together (Ctrl/Cmd-click, Shift-click, or the
+  // card's menu), and the card a Shift-click reaches from.
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
+  const anchorRef = useRef<string | null>(null)
+  const [menu, setMenu] = useState<{ pos: ContextMenuPosition; id: string } | null>(null)
+  // A card that has gone (deleted, split) can't stay picked.
+  useEffect(() => {
+    setPicked((was) => {
+      const here = new Set(items.map((i) => i.id))
+      const next = [...was].filter((id) => here.has(id))
+      return next.length === was.size ? was : new Set(next)
+    })
+  }, [items])
+  const pick = (id: string, how: 'toggle' | 'range' | 'only'): void => {
+    setPicked((was) => {
+      if (how === 'only') return new Set([id])
+      const next = new Set(was)
+      if (how === 'range' && anchorRef.current) {
+        const a = items.findIndex((i) => i.id === anchorRef.current)
+        const b = items.findIndex((i) => i.id === id)
+        if (a >= 0 && b >= 0) {
+          for (let i = Math.min(a, b); i <= Math.max(a, b); i++) next.add(items[i].id)
+          return next
+        }
+      }
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+    if (how !== 'range') anchorRef.current = id
+  }
+  /** Delete printed parts (their files too) and take other parts off the robot. */
+  const clear = (ids: readonly string[]): void => {
+    const chosen = items.filter((i) => ids.includes(i.id))
+    const printed = chosen.filter((i) => i.kind === 'printed')
+    const others = chosen.filter((i) => i.kind !== 'printed' && i.placed)
+    if (printed.length === 0 && others.length === 0) {
+      showStatus('Parts from Electronics stay on the shelf. Remove them in Electronics.', {
+        priority: 4,
+        clearAfterMs: 6000
+      })
+      return
+    }
+    if (printed.length > 0) {
+      const what =
+        printed.length === 1 ? printed[0].label : `${printed.length} printed parts`
+      const also = others.length > 0 ? ` ${others.length === 1 ? others[0].label : `${others.length} other parts`} will come off the robot and stay on the shelf.` : ''
+      if (!window.confirm(`Delete ${what} from this project? The file${printed.length === 1 ? '' : 's'} in its meshes folder will be removed.${also}`)) return
+    }
+    void remove([...printed, ...others].map((i) => i.id), true)
+  }
+  const menuItems = (id: string): ContextMenuItem[] => {
+    const ids = picked.has(id) && picked.size > 1 ? [...picked] : [id]
+    const chosen = items.filter((i) => ids.includes(i.id))
+    const one = chosen.length === 1 ? chosen[0] : null
+    const placed = chosen.filter((i) => i.placed)
+    const printed = chosen.filter((i) => i.kind === 'printed')
+    const out: ContextMenuItem[] = []
+    if (one && !one.placed) {
+      out.push({ key: 'place', label: 'Place on the robot', onSelect: () => void place(one.id) })
+    }
+    if (placed.length > 0) {
+      out.push({
+        key: 'off',
+        label: placed.length === 1 ? 'Take off the robot' : `Take ${placed.length} off the robot`,
+        onSelect: () => void remove(placed.map((i) => i.id), false)
+      })
+    }
+    out.push(
+      {
+        key: 'pick',
+        label: one && picked.has(one.id) ? 'Unselect' : one ? 'Select' : 'Unselect all',
+        onSelect: () => (one ? pick(one.id, 'toggle') : setPicked(new Set()))
+      },
+      {
+        key: 'pick-printed',
+        label: 'Select all printed parts',
+        onSelect: () => setPicked(new Set(items.filter((i) => i.kind === 'printed').map((i) => i.id)))
+      },
+      { key: 'pick-all', label: 'Select all', onSelect: () => setPicked(new Set(items.map((i) => i.id))) }
+    )
+    if (printed.length > 0) {
+      out.push({
+        key: 'delete',
+        label: printed.length === 1 ? 'Delete' : `Delete ${printed.length} printed parts`,
+        danger: true,
+        onSelect: () => clear(ids)
+      })
+    }
+    return out
+  }
   // How many separate parts each printed file holds, once its picture is drawn.
   const [bodies, setBodies] = useState<Record<string, number>>({})
   const waiting = items.filter((i) => !i.placed).length
@@ -477,7 +720,9 @@ export function BuildPartsShelf({
           <span className="partshelf__title">Parts shelf</span>
         </button>
         <span className="partshelf__sub">
-          {items.length === 0
+          {picked.size > 1
+            ? `${picked.size} selected. Right-click one, or press Delete`
+            : items.length === 0
             ? 'No parts in this project yet'
             : waiting === 0
               ? 'Every part is on the robot'
@@ -508,19 +753,36 @@ export function BuildPartsShelf({
                 type="button"
                 className={`partshelf__card${item.placed ? ' is-placed' : ''}${
                   placing === item.id ? ' is-placing' : ''
-                }`}
+                }${picked.has(item.id) ? ' is-picked' : ''}`}
+                aria-pressed={picked.has(item.id) || undefined}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  if (!picked.has(item.id)) pick(item.id, 'only')
+                  setMenu({ pos: { x: e.clientX, y: e.clientY }, id: item.id })
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Delete' && e.key !== 'Backspace') return
+                  e.preventDefault()
+                  clear(picked.size > 0 ? [...picked] : [item.id])
+                }}
                 draggable={!item.placed}
                 title={
                   item.placed
-                    ? `${item.label} is on the robot`
-                    : `Drag ${item.label} into the space, or press to place it`
+                    ? `${item.label} is on the robot. Right-click for more`
+                    : `Drag ${item.label} into the space, or press to place it. Right-click for more`
                 }
                 onDragStart={(e) => {
                   e.dataTransfer.setData(SHELF_DRAG_TYPE, item.id)
                   e.dataTransfer.setData('text/plain', item.label)
                   e.dataTransfer.effectAllowed = 'copy'
                 }}
-                onClick={() => {
+                onClick={(e) => {
+                  // With Ctrl/Cmd or Shift a press picks cards out instead.
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) {
+                    pick(item.id, e.shiftKey ? 'range' : 'toggle')
+                    return
+                  }
+                  if (picked.size > 0) setPicked(new Set())
                   if (item.placed) {
                     showStatus(`${item.label} is already on the robot.`, {
                       priority: 3,
@@ -573,6 +835,9 @@ export function BuildPartsShelf({
             ))
           )}
         </div>
+      )}
+      {menu && (
+        <ContextMenu position={menu.pos} items={menuItems(menu.id)} onClose={() => setMenu(null)} />
       )}
     </section>
   )

@@ -1,0 +1,1 @@
+- **Build: pressing a shelf card twice no longer places the part twice, and a file brought in again adds nothing new.** 

@@ -16,7 +16,7 @@
 import type { PartDefinition, PartLibraryWithParts } from '../../../shared/part'
 import type { RobotDefinition } from '../../../shared/robot'
 import { computeSyncPlan, partBodyLinks } from './sync-plan'
-import { parseAssembly, readAllJoints } from './robot-assembly'
+import { parseAssembly, readAllJoints, rootLink } from './robot-assembly'
 import { isServoPart } from './servo-bind'
 
 /** The drag payload type a shelf card carries onto the 3-D space. */
@@ -171,4 +171,33 @@ export function hornUnder(
 export function shelfSummary(items: readonly ShelfItem[]): string {
   const placed = items.filter((i) => i.placed).length
   return `${placed} of ${items.length} on the robot`
+}
+
+/**
+ * The bodies to take off the robot for these shelf items: a part's own body,
+ * and for a printed part every body showing its file (a part placed twice by
+ * mistake goes in one go). The base is left alone while anything else would
+ * remain, since removing it would take the whole robot with it.
+ */
+export function takeOffPlan(
+  urdf: string,
+  chosen: readonly ShelfItem[]
+): { links: string[]; keptBase: string | null } {
+  const assembly = parseAssembly(urdf)
+  const doomed = new Set<string>()
+  for (const item of chosen) {
+    if (item.kind === 'printed' && item.meshRel) {
+      const rel = item.meshRel
+      for (const i of assembly) {
+        if (i.kind === 'mesh' && !!i.mesh && (i.mesh === rel || i.mesh.endsWith(`/${rel}`))) doomed.add(i.link)
+      }
+    } else if (item.link) doomed.add(item.link)
+  }
+  const base = rootLink(urdf)
+  let keptBase: string | null = null
+  if (base && doomed.has(base) && assembly.some((i) => !doomed.has(i.link))) {
+    doomed.delete(base)
+    keptBase = base
+  }
+  return { links: [...doomed], keptBase }
 }

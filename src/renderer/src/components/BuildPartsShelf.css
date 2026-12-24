@@ -221,3 +221,13 @@
 .partshelf__splitbtn:hover {
   border-color: var(--green);
 }
+
+/* Picked out to act on with others: the calm selection chip. */
+.partshelf__card.is-picked,
+.partshelf__card.is-picked:hover {
+  border-style: solid;
+  border-color: var(--sel-ring);
+  box-shadow: 0 0 0 2px var(--sel-ring);
+  background: var(--sel);
+  color: var(--sel-ink);
+}

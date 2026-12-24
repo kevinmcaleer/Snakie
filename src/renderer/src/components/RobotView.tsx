@@ -1637,6 +1637,27 @@ export function RobotView({
     setSelectedLink(null)
     setDialogCtx(null)
   }
+  /** Delete several parts in one undoable step. The base stays while anything
+   *  else would remain, because deleting it takes the whole robot with it. */
+  const handleDeleteLinks = (links: string[]): void => {
+    const doomed = links.filter((l) => l !== effectiveBaseLink)
+    const keptBase = doomed.length !== links.length
+    if (doomed.length === 0) {
+      handleDeleteLink(links[0])
+      return
+    }
+    if (doomed.length > 1 && !window.confirm(`Delete ${doomed.length} parts from the robot?`)) return
+    let next = content
+    for (const link of doomed) next = removeLink(next, link)
+    commitUrdf(next)
+    setSelectedLink(null)
+    setDialogCtx(null)
+    setSavingLabel(
+      keptBase
+        ? `deleted ${doomed.length} parts. The base stays: make another part the base first to delete it`
+        : `deleted ${doomed.length} parts. Undo brings them back`
+    )
+  }
   const handleMakeBase = (link: string): void => {
     // A link can become the base only if it's already a root (a loose part) or it can
     // be re-rooted up to the current root. A link stuck in a SEPARATE, still-detached
@@ -7214,6 +7235,7 @@ export function RobotView({
             onMakeBase={handleMakeBase}
             onRename={handleRenameLink}
             onDelete={handleDeleteLink}
+            onDeleteMany={handleDeleteLinks}
             onImportStl={
               onAddPrinted ??
               (() => (canImport ? void handleImportStl() : explainNeedsFile('import a 3-D shape')))
