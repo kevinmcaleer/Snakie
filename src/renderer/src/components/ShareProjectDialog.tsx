@@ -9,7 +9,14 @@ import { IS_WEB } from '../lib/env'
 import { joinPath } from '../lib/demo-project'
 import { displayPath, type ProjectSummary } from '../lib/project-model'
 import { hasShareCapture, shareCapture, waitForShareCapture, type ShareCaptureKind } from '../lib/share-captures'
-import { dataUrlBytes, modelFiles, pageTitle, rememberProject, rememberedProject } from '../lib/share-project'
+import {
+  dataUrlBytes,
+  modelFiles,
+  pageTitle,
+  rememberProject,
+  rememberedProject,
+  urdfWithStl
+} from '../lib/share-project'
 import { dirname } from './robot-mesh'
 import { bettercadNewRobotUrl } from '../../../shared/links'
 import { githubWebUrl, type KrFile, type KrProject, type KrStatus } from '../../../shared/kevsrobots-account'
@@ -226,13 +233,24 @@ export function ShareProjectDialog({
         const plan = modelFiles(dir, model, urdf)
         const files: KrFile[] = []
         const missing: string[] = []
+        const converted = new Set<string>()
         for (const f of plan.files) {
           try {
-            files.push({ name: f.name, bytes: await window.api.fs.readFileBytes(f.path) })
+            if (f.convert) {
+              // The project page reads STL only, so a DAE goes as one. three.js
+              // is loaded here rather than with the dialog.
+              const { loadMeshObject, objectToStl } = await import('./robot-mesh-load')
+              const obj = await loadMeshObject(f.path)
+              if (!obj) throw new Error('unreadable')
+              files.push({ name: f.name, bytes: objectToStl(obj) })
+              converted.add(f.name)
+            } else files.push({ name: f.name, bytes: await window.api.fs.readFileBytes(f.path) })
           } catch {
             missing.push(f.name)
           }
         }
+        if (converted.size && files[0]?.name === plan.files[0].name)
+          files[0].bytes = new TextEncoder().encode(urdfWithStl(urdf, converted))
         setStep('Taking a cover picture of the robot…')
         const cover = dataUrlBytes(await capture('cover', moved))
         setStep('Sending the robot model…')
@@ -249,7 +267,7 @@ export function ShareProjectDialog({
         lines.push(`Robot model: ${model.split('/').pop()}${meshes > 0 ? ` and ${meshes} mesh${meshes === 1 ? '' : 'es'}` : ''}`)
         if (res.value.cover) lines.push('A cover picture of the robot')
         if (missing.length) lines.push(`Not found, so not sent: ${missing.join(', ')}`)
-        if (plan.skipped.length) lines.push(`Left out (only STL meshes are sent): ${plan.skipped.length}`)
+        if (plan.skipped.length) lines.push(`Left out (only STL and DAE meshes are sent): ${plan.skipped.length}`)
       }
       if (!lines.length && link) lines.push('The link to your code on GitHub')
 

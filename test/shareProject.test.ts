@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dataUrlBytes, modelFiles, pageTitle, urdfMeshRefs } from '../src/renderer/src/lib/share-project'
+import { dataUrlBytes, modelFiles, pageTitle, urdfMeshRefs, urdfWithStl } from '../src/renderer/src/lib/share-project'
 
 const URDF = `<robot name="openduck">
   <link name="body"><visual><geometry><mesh filename="package://openduck/meshes/body.stl" scale="0.001 0.001 0.001"/></geometry></visual></link>
@@ -24,9 +24,15 @@ describe('share project', () => {
     expect(files).toEqual([
       { path: '/home/kev/openduck/urdf/openduck.urdf', name: 'openduck.urdf' },
       { path: '/home/kev/openduck/urdf/meshes/body.stl', name: 'body.stl' },
-      { path: '/home/kev/openduck/stl/leg.STL', name: 'leg.STL' }
+      { path: '/home/kev/openduck/stl/leg.STL', name: 'leg.STL' },
+      { path: '/home/kev/openduck/urdf/meshes/eye.dae', name: 'eye.stl', convert: true }
     ])
-    expect(skipped).toEqual(['meshes/eye.dae'])
+    expect(skipped).toEqual([])
+  })
+
+  it('points the URDF at the STL copy of a DAE, and only one that was made', () => {
+    expect(urdfWithStl(URDF, new Set(['eye.stl']))).toBe(URDF.replace('eye.dae', 'eye.stl'))
+    expect(urdfWithStl(URDF, new Set())).toBe(URDF)
   })
 
   it('handles Windows folders', () => {

@@ -22,6 +22,7 @@
 import * as THREE from 'three'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js'
+import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js'
 import { dirname, meshKind } from './robot-mesh'
 
 /** The default surface for a mesh whose URDF declares no material (#319). */
@@ -71,6 +72,34 @@ export function maxSpan(geo: THREE.BufferGeometry): number {
   return Number.isFinite(span) ? span : 0
 }
 
+/**
+ * The loading manager for a DAE's pictures. A board Snakie made carries its
+ * photo INSIDE the file as a `data:` URL, and ColladaLoader puts the model's
+ * folder in front of every picture it names, so that has to come off again.
+ */
+function pictureManager(): THREE.LoadingManager {
+  const m = new THREE.LoadingManager()
+  m.setURLModifier((url) => {
+    const at = url.indexOf('data:')
+    return at > 0 ? url.slice(at) : url
+  })
+  return m
+}
+
+/**
+ * A loaded model as a binary STL, for somewhere that only takes STL (sharing to
+ * kevsrobots). Kept in the frame and size the URDF gives the original, so the
+ * same `<mesh>` line works for either: a DAE's own unit scale is baked in, and
+ * its loader's Y-up turn is taken back out.
+ */
+export function objectToStl(obj: THREE.Object3D): Uint8Array {
+  obj.position.set(0, 0, 0)
+  obj.quaternion.identity()
+  obj.updateMatrixWorld(true)
+  const view = new STLExporter().parse(obj, { binary: true }) as unknown as DataView
+  return new Uint8Array(view.buffer, view.byteOffset, view.byteLength)
+}
+
 /** Read + parse an STL into geometry. Rejects if the file can't be read/parsed. */
 export async function loadStlGeometry(
   path: string,
@@ -91,7 +120,7 @@ export function meshObjectFromBytes(name: string, bytes: ArrayBuffer): THREE.Obj
     const kind = meshKind(name)
     if (kind === 'stl') return new THREE.Mesh(new STLLoader().parse(bytes), neutralMaterial())
     if (kind === 'dae')
-      return new ColladaLoader().parse(new TextDecoder().decode(bytes), '')?.scene ?? null
+      return new ColladaLoader(pictureManager()).parse(new TextDecoder().decode(bytes), '')?.scene ?? null
     return null
   } catch {
     return null
@@ -132,7 +161,7 @@ export async function loadMeshObject(
     }
     if (kind === 'dae') {
       const text = await window.api.fs.readFile(path)
-      const dae = new ColladaLoader(opts.manager).parse(text, dirname(path) + '/')
+      const dae = new ColladaLoader(pictureManager()).parse(text, dirname(path) + '/')
       return dae?.scene ?? null
     }
     return null // unsupported kind

@@ -1,8 +1,9 @@
 import { baseLinkUrdf } from './helpers/base-link-urdf'
 import { describe, expect, it } from 'vitest'
 import { computeSyncPlan, resolveBoardLink } from '../src/renderer/src/components/sync-plan'
-import { addBoxLink, parseAssembly } from '../src/renderer/src/components/robot-assembly'
+import { addMeshLink, parseAssembly } from '../src/renderer/src/components/robot-assembly'
 import { flattenHierarchy, unifiedTree } from '../src/renderer/src/components/hierarchy-tree'
+import { basicBoardFile } from '../src/shared/basic-model'
 import type { RobotDefinition } from '../src/shared/robot'
 import type { PartDefinition, PartLibraryWithParts } from '../src/shared/part'
 
@@ -60,7 +61,7 @@ interface Project {
 
 /**
  * One reconcile pass: mint a body for every `missing-body` item exactly as
- * `SyncControl.addBody` does (footprint box at the mirrored position), and
+ * `SyncControl.addBody` does (a basic board at the mirrored position), and
  * record the link back onto robot.yml.
  *
  * `keepRecords: false` models the record being lost before the next pass — a
@@ -80,12 +81,8 @@ function syncPass(project: Project, keepRecords: boolean): Project {
             return libs[0].parts?.find((p) => p.id === row?.part)
           })()
     if (!def) continue
-    const size: [number, number, number] = [
-      (def.dimensions?.width ?? 20) / 1000,
-      (def.dimensions?.height ?? 20) / 1000,
-      0.012
-    ]
-    const made = addBoxLink(urdf, { linkBase: def.name, size, at: AT })
+    const meshRel = `meshes/${basicBoardFile('std', def.id)}`
+    const made = addMeshLink(urdf, { linkBase: def.name, meshRel, at: AT })
     urdf = made.urdf
     if (!keepRecords) continue
     robot =

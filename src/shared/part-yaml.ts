@@ -19,6 +19,7 @@
 import { parse, stringify } from 'yaml'
 import { coerceMeshRotation } from './mesh-rotation'
 import { coerceMeshOffset } from './mesh-offset'
+import { coerceBasicModel } from './basic-model'
 import {
   coerceConnectorKind,
   coerceConnectorVariant,
@@ -590,6 +591,8 @@ export function partToYaml(part: PartDefinition): string {
     // zero or garbage offset never reaches the file. Millimetres, part frame,
     // applied AFTER the rotation.
     meshOffset: coerceMeshOffset(part.meshOffset),
+    // The basic 3-D model's settings; defaults are never written.
+    basicModel: coerceBasicModel(part.basicModel),
     // Mass in grams + optional CoM in mm (#554).
     mass_g: part.mass_g,
     com_xyz: part.com_xyz,
@@ -957,6 +960,7 @@ export function partFromYaml(text: string): PartDefinition {
   // The position correction (#788). Same rule: a malformed OR zero offset reads
   // back as "no translation", so `[0, 0, 0]` on disk means absence.
   assign('meshOffset', coerceMeshOffset(raw.meshOffset))
+  assign('basicModel', coerceBasicModel(raw.basicModel))
   // Mass in grams (#554); ignore non-positive/garbage so a bad file doesn't
   // poison the CoM maths downstream.
   const massG = num(raw.mass_g)

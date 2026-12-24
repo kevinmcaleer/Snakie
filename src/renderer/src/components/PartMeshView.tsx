@@ -170,7 +170,8 @@ export function PartMeshView({
         //      then offset, which is what a group's `T · R · S` composition
         //      gives when both ride on the same object;
         //   3. the whole stage laid down −90° for three's Y-up world.
-        obj.rotation.x = meshUpAxisFix(path)
+        // Added to, not set: a Z-up DAE arrives already turned by its loader.
+        obj.rotation.x += meshUpAxisFix(path)
         const oriented = new THREE.Group()
         // 'ZYX' is three's spelling of URDF's rpy product, Rz·Ry·Rx.
         oriented.rotation.set(rx, ry, rz, 'ZYX')

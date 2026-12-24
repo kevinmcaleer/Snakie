@@ -4,7 +4,14 @@ import type { RobotDefinition } from '../../../shared/robot'
 import { blankRobot } from '../../../shared/robot'
 import { readRobotModel } from '../../../shared/krf'
 import { computeSyncPlan, reAddedPartRow, type SyncItem } from './sync-plan'
-import { attachPartBody, mirroredOrigin, partBodyPlan, queueUrdfEdit } from './robot-part-mesh'
+import {
+  attachPartBody,
+  mirroredOrigin,
+  partBodyPlan,
+  queueUrdfEdit,
+  writeBasicBoard
+} from './robot-part-mesh'
+import { hasBasicBoard } from '../../../shared/basic-model'
 import { errorMessage, reportError } from '../lib/report-error'
 import { canvasPxPerMm } from './project-parts'
 import {
@@ -137,11 +144,25 @@ export function SyncControl({ folder }: { folder: string | null | undefined }): 
   const upgradeToMesh = useCallback(
     async (item: Extract<SyncItem, { kind: 'placeholder-upgradable' }>): Promise<void> => {
       if (!folder) return
-      const row = robot.parts.find((p) => p.id === item.partId)
+      // The board isn't a placed part: it is found in whichever library has it.
+      const row =
+        item.partId === 'board'
+          ? libraries.flatMap((l) =>
+              (l.parts ?? []).filter((p) => p.id === robot.board).map((p) => ({ lib: l.id, part: p.id }))
+            )[0]
+          : robot.parts.find((p) => p.id === item.partId)
       const def = row && resolveDef(row.lib, row.part)
       // Every "nothing to do" below THROWS: a silent return here is the bug
       // report this dialog exists to prevent (a button that does nothing).
       if (!row) throw new Error(`${item.label} is no longer in the Electronics workspace.`)
+      if (def && hasBasicBoard(def)) {
+        const board = await writeBasicBoard(folder, urdfName, row.lib, def)
+        const swapped = await queueUrdfEdit(folder, urdfName, (urdf) =>
+          swapLinkVisualToMesh(urdf, item.link, board)
+        )
+        if (!swapped) throw new Error(`The 3-D body "${item.link}" could not be changed in ${urdfName}.`)
+        return
+      }
       if (!def?.mesh) throw new Error(`${item.label}'s library part no longer declares a 3-D model.`)
       const res = await window.api.robot
         .importPartMesh(`${folder.replace(/[/\\]$/, '')}/${urdfName}`, row.lib, def.id, def.mesh)
@@ -169,7 +190,7 @@ export function SyncControl({ folder }: { folder: string | null | undefined }): 
         )
       }
     },
-    [folder, robot, urdfName, resolveDef]
+    [folder, robot, libraries, urdfName, resolveDef]
   )
 
   /** Write the library mass into the link's inertial, PRESERVING its CoM (an
@@ -315,8 +336,8 @@ export function SyncControl({ folder }: { folder: string | null | undefined }): 
                       {item.kind === 'placeholder-upgradable' && (
                         <>
                           <span className="esync__desc">
-                            <strong>{item.label}</strong> is a stand-in box, but its library part now
-                            ships a real mesh
+                            <strong>{item.label}</strong> is a stand-in, and a better 3-D shape is
+                            ready for it
                           </span>
                           <span className="esync__acts">
                             <button type="button" disabled={running} onClick={() => run(id, () => upgradeToMesh(item))}>

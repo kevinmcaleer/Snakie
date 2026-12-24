@@ -68,6 +68,7 @@ import type { RobotPart } from '../../../shared/robot'
 import { coerceDisplay, coerceElectrical, coerceSockets3d } from '../../../shared/part-yaml'
 import { coerceMeshRotation } from '../../../shared/mesh-rotation'
 import { coerceMeshOffset } from '../../../shared/mesh-offset'
+import { coerceBasicModel } from '../../../shared/basic-model'
 import { flattenPartPins } from '../../../shared/netlist'
 
 
@@ -2239,6 +2240,8 @@ export function normalisePart(part: PartDefinition): PartDefinition {
   // a zero one is dropped in both).
   const meshOffset = coerceMeshOffset(part.meshOffset)
   if (meshOffset) out.meshOffset = meshOffset
+  const basicModel = coerceBasicModel(part.basicModel)
+  if (basicModel) out.basicModel = basicModel
   // Mass (grams) + optional CoM (mm) (#554). A non-positive mass is dropped, so
   // "unset" and "zero" both mean fall back to a volume estimate downstream.
   if (typeof part.mass_g === 'number' && Number.isFinite(part.mass_g) && part.mass_g > 0) {
