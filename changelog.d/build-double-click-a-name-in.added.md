@@ -1,0 +1,1 @@
+- **Build: double-click a name in the Components list to rename it in place (a printed part's body name, or an Electronics part's label); the row menu's Rename opens the same box.** 

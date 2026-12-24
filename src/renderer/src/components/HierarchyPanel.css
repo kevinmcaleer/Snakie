@@ -398,3 +398,20 @@ button.uhier__joint.is-on {
   color: var(--uhier-warn);
   opacity: 1;
 }
+
+/* Renaming a row where it sits: the name becomes a text box. */
+.uhier__rename {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 4px;
+  font: inherit;
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--sel-ring);
+  border-radius: 4px;
+  outline: none;
+}
+.uhier__rename:focus-visible {
+  box-shadow: 0 0 0 2px var(--sel-ring);
+}

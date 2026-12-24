@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { CollapsiblePanel } from './CollapsiblePanel'
 import {
   countComponents,
@@ -218,6 +219,17 @@ export interface HierarchyPanelProps {
   alsoSelected?: ReadonlySet<string>
   /** Delete or Backspace pressed on a row. */
   onDeleteKey?: (node: HierarchyNode) => void
+  /**
+   * Rename a row in place: double-click its name and it becomes a text box
+   * (Enter or clicking away keeps the name, Escape puts the old one back).
+   * `renameText` is what the box starts with; a row it returns null for has no
+   * name of its own to change. Omit both and names are not editable.
+   */
+  onRename?: (node: HierarchyNode, to: string) => void
+  renameText?: (node: HierarchyNode) => string | null
+  /** Start renaming this row, as a double-click would (the row menu's Rename).
+   *  A new object each time is a new request. */
+  renameRequest?: { key: string } | null
   /** Whether the Components branch is expanded. */
   open: boolean
   onToggleOpen: () => void
@@ -254,6 +266,9 @@ export function HierarchyPanel({
   onSelect,
   alsoSelected,
   onDeleteKey,
+  onRename,
+  renameText,
+  renameRequest,
   open,
   onToggleOpen,
   activeKey,
@@ -267,6 +282,11 @@ export function HierarchyPanel({
   warnings
 }: HierarchyPanelProps): JSX.Element {
   const label = coverage ? coverageLabel(coverage) : null
+  // The row being renamed in place, by key.
+  const [renaming, setRenaming] = useState<string | null>(null)
+  useEffect(() => {
+    if (renameRequest) setRenaming(renameRequest.key)
+  }, [renameRequest])
   return (
     <div className={`uhier uhier--${workspace}`}>
       <CollapsiblePanel
@@ -290,6 +310,10 @@ export function HierarchyPanel({
             onSelect={onSelect}
             alsoSelected={alsoSelected}
             onDeleteKey={onDeleteKey}
+            onRename={onRename}
+            renameText={renameText}
+            renaming={renaming}
+            setRenaming={setRenaming}
             onEdit={onEdit}
             onEditJoint={onEditJoint}
             onContextMenu={onContextMenu}
@@ -322,11 +346,57 @@ interface RowContext {
   onSelect: (node: HierarchyNode, how?: RowPick) => void
   alsoSelected?: ReadonlySet<string>
   onDeleteKey?: (node: HierarchyNode) => void
+  onRename?: (node: HierarchyNode, to: string) => void
+  renameText?: (node: HierarchyNode) => string | null
+  renaming?: string | null
+  setRenaming?: (key: string | null) => void
   onEdit?: (node: HierarchyNode) => void
   onEditJoint?: (node: HierarchyNode, joint: HierarchyJoint) => void
   onContextMenu?: (e: MenuAnchorEvent, node: HierarchyNode) => void
   onRemove?: (node: HierarchyNode) => void
   warnings?: Record<string, RowWarning[]>
+}
+
+/** A row's name as a text box, for renaming it where it sits. Enter or leaving
+ *  the box keeps the new name; Escape puts the old one back. */
+function RenameBox({
+  label,
+  start,
+  onDone
+}: {
+  label: string
+  start: string
+  onDone: (to: string | null) => void
+}): JSX.Element {
+  const ref = useRef<HTMLInputElement>(null)
+  const done = useRef(false)
+  useEffect(() => {
+    ref.current?.focus()
+    ref.current?.select()
+  }, [])
+  const finish = (to: string | null): void => {
+    if (done.current) return
+    done.current = true
+    onDone(to)
+  }
+  return (
+    <input
+      ref={ref}
+      type="text"
+      className="uhier__rename"
+      defaultValue={start}
+      aria-label={`Rename ${label}`}
+      spellCheck={false}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        // Keys typed here are the name, not shortcuts for the row or the view.
+        e.stopPropagation()
+        if (e.key === 'Enter') finish(e.currentTarget.value)
+        else if (e.key === 'Escape') finish(null)
+      }}
+      onBlur={(e) => finish(e.currentTarget.value)}
+    />
+  )
 }
 
 /** One level of the tree — recursive, so a docked part / a jointed child renders
@@ -392,6 +462,10 @@ function Row({
   onSelect,
   alsoSelected,
   onDeleteKey,
+  onRename,
+  renameText,
+  renaming,
+  setRenaming,
   onEdit,
   onEditJoint,
   onContextMenu,
@@ -427,6 +501,9 @@ function Row({
   const menuPress = useLongPress(
     inert || noBody || !onContextMenu ? undefined : (e) => onContextMenu(e, node)
   )
+  // The name this row can be given in place, or null when it has none of its own.
+  const renameStart = onRename && !inert ? (renameText ? renameText(node) : node.label) : null
+  const isRenaming = renaming === node.key && renameStart !== null
 
   return (
     <div
@@ -486,6 +563,17 @@ function Row({
           {PENCIL}
         </button>
       )}
+      {isRenaming ? (
+        <RenameBox
+          label={node.label}
+          start={renameStart ?? node.label}
+          onDone={(to) => {
+            setRenaming?.(null)
+            const name = to?.trim()
+            if (name && name !== renameStart) onRename?.(node, name)
+          }}
+        />
+      ) : (
       <button
         type="button"
         className="uhier__name"
@@ -503,10 +591,19 @@ function Row({
               }
             : undefined
         }
-        title={rowTitle(node, inert)}
+        onDoubleClick={
+          renameStart !== null
+            ? (e) => {
+                e.preventDefault()
+                setRenaming?.(node.key)
+              }
+            : undefined
+        }
+        title={renameStart !== null ? `${rowTitle(node, inert)}, double-click to rename` : rowTitle(node, inert)}
       >
         <span className="uhier__label">{node.label}</span>
       </button>
+      )}
       {node.loose && (
         <span className="uhier__loose" title="Not connected to the base — open it and pick a parent">
           ⚠

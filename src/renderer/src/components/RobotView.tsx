@@ -1,5 +1,19 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import {
+  anchorCell,
+  coverMask,
+  EMPTY,
+  labelEnd,
+  MOVES,
+  OTHER,
+  overlaps,
+  placeLabel,
+  STAYS,
+  type PartMask,
+  type Pt,
+  type Rect
+} from './joint-callouts'
 import { SHELF_DRAG_TYPE } from './build-shelf'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -1070,6 +1084,7 @@ export function RobotView({
   const jointTagsRef = useRef<{ moves: string | null; stays: string | null }>({ moves: null, stays: null })
   const movesTagRef = useRef<HTMLSpanElement>(null)
   const staysTagRef = useRef<HTMLSpanElement>(null)
+  const calloutLinesRef = useRef<SVGSVGElement>(null)
   // The build TOOLS act on the viewport and their toolbar stays up while the
   // hierarchy panel is hidden, so they must keep working then too — on a phone
   // the panel is a sheet that is closed most of the time.
@@ -1942,6 +1957,32 @@ export function RobotView({
       if (c?.kind === 'joint' && c.child === link) return { ...c, child: name }
       return c
     })
+  }
+  // Rename a PART from Electronics: its label in robot.yml, the name its row
+  // shows in both workspaces. The 3-D body keeps its own name.
+  const handleRenamePart = async (partId: string, label: string): Promise<void> => {
+    let def = defRef.current
+    if (!def) {
+      try {
+        def = await window.api.robot.load(currentFolder || undefined)
+      } catch {
+        return
+      }
+    }
+    const name = label.trim()
+    if (!def.parts.some((p) => p.id === partId)) return
+    def = { ...def, parts: def.parts.map((p) => (p.id === partId ? { ...p, label: name || undefined } : p)) }
+    defRef.current = def
+    setSavingLabel('saving…')
+    try {
+      persistSeq.current++
+      const saving = window.api.robot.save(currentFolder || undefined, def)
+      savingRef.current = saving.catch(() => {})
+      const res = await saving
+      setSavingLabel(res.ok ? 'renamed ✓' : 'save failed')
+    } catch {
+      setSavingLabel('save failed')
+    }
   }
   // Rename a JOINT (#): rewrite the URDF, then cascade every store that keys by joint
   // NAME (servo map, poses, timeline tracks, mirror pairs, per-joint config/roll/
@@ -6178,44 +6219,209 @@ export function RobotView({
             hoverSnaps = null
             lockedIndex = null // a fresh Join session must not inherit a stale snap-lock
           }
-          // Name tags over the open joint's two parts. A part's middle is measured once
-          // per scene, in its own frame, then only projected each frame.
-          const middles = new Map<string, THREE.Vector3>()
+          // Callouts for the open joint's two parts: each name clear of the robot, with a
+          // thin line to its part. A few times a second (and only when the view changed)
+          // the robot is drawn small, one flat colour per part, to see where each part
+          // shows and where there is free space; in between, the callouts follow the camera.
+          const MASK_CELL = 8
+          const maskScene = new THREE.Scene()
+          maskScene.background = new THREE.Color(0x000000)
+          maskScene.matrixWorldAutoUpdate = false
+          const maskMats = [0x0000ff, 0xff0000, 0x00ff00].map(
+            (color) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, toneMapped: false })
+          )
+          const maskTarget = new THREE.WebGLRenderTarget(1, 1)
+          let maskPixels = new Uint8Array(4)
+          const drawMask = (moves: string | null, stays: string | null, w: number, h: number): PartMask => {
+            const mw = Math.max(1, Math.ceil(w / MASK_CELL))
+            const mh = Math.max(1, Math.ceil(h / MASK_CELL))
+            if (maskTarget.width !== mw || maskTarget.height !== mh) {
+              maskTarget.setSize(mw, mh)
+              maskPixels = new Uint8Array(mw * mh * 4)
+            }
+            // Stand-ins that share each mesh's shape: the robot's own materials (tints,
+            // fades) are never touched.
+            maskScene.clear()
+            robotRef.current?.traverseVisible((o) => {
+              const mesh = o as THREE.Mesh
+              if (!mesh.isMesh) return
+              const link = ownerLinkName(mesh)
+              const stand = new THREE.Mesh(mesh.geometry, maskMats[link === moves ? 1 : link === stays ? 2 : 0])
+              stand.matrixWorld.copy(mesh.matrixWorld)
+              stand.matrixAutoUpdate = false
+              maskScene.add(stand)
+            })
+            const was = renderer.getRenderTarget()
+            renderer.setRenderTarget(maskTarget)
+            renderer.clear()
+            renderer.render(maskScene, camera)
+            renderer.readRenderTargetPixels(maskTarget, 0, 0, mw, mh, maskPixels)
+            renderer.setRenderTarget(was)
+            maskScene.clear()
+            const cells = new Uint8Array(mw * mh)
+            for (let y = 0; y < mh; y++) {
+              for (let x = 0; x < mw; x++) {
+                const i = ((mh - 1 - y) * mw + x) * 4 // GL rows run bottom to top
+                cells[y * mw + x] =
+                  maskPixels[i] > 127 ? MOVES : maskPixels[i + 1] > 127 ? STAYS : maskPixels[i + 2] > 127 ? OTHER : EMPTY
+              }
+            }
+            return { w: mw, h: mh, cell: MASK_CELL, cells }
+          }
+          // Where a part's line ends when none of the part can be seen: its middle.
           const middleOf = (link: string): THREE.Vector3 | null => {
             const lo = robotRef.current?.links[link]
             if (!lo) return null
-            let local = middles.get(link)
-            if (!local) {
-              const box = new THREE.Box3()
-              lo.traverse((o) => {
-                if ((o as THREE.Mesh).isMesh && ownerLinkName(o) === link) box.expandByObject(o)
-              })
-              if (box.isEmpty()) return null // its mesh is still loading
-              local = lo.worldToLocal(box.getCenter(new THREE.Vector3()))
-              middles.set(link, local)
+            const box = new THREE.Box3()
+            lo.traverse((o) => {
+              if ((o as THREE.Mesh).isMesh && ownerLinkName(o) === link) box.expandByObject(o)
+            })
+            return box.isEmpty() ? null : lo.worldToLocal(box.getCenter(new THREE.Vector3()))
+          }
+          /** A callout on screen. `local` is its line's end, in the part's own frame. */
+          interface CalloutState {
+            link: string | null
+            local: THREE.Vector3 | null
+            seen: boolean
+            size: { w: number; h: number }
+            /** Label centre from the anchor: where it is going, and where it is now. */
+            goal: Pt | null
+            now: Pt | null
+          }
+          const fresh = (link: string | null): CalloutState => ({
+            link,
+            local: null,
+            seen: false,
+            size: { w: 0, h: 0 },
+            goal: null,
+            now: null
+          })
+          const callouts: [CalloutState, CalloutState] = [fresh(null), fresh(null)]
+          const calloutRay = new THREE.Raycaster()
+          const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+          let laidOutFor = ''
+          let laidOutAt = 0
+          const anchorOnScreen = (c: CalloutState, w: number, h: number): Pt | null => {
+            const lo = c.link ? robotRef.current?.links[c.link] : null
+            if (!lo || !c.local) return null
+            const v = lo.localToWorld(c.local.clone()).project(camera)
+            if (v.z > 1) return null // behind the camera
+            return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h }
+          }
+          const layOut = (els: readonly (HTMLElement | null)[], w: number, h: number): void => {
+            const mask = drawMask(callouts[0].link, callouts[1].link, w, h)
+            const from = mount.getBoundingClientRect()
+            // The panels and tool rows lying over the view.
+            const blocked: Rect[] = []
+            // Buttons in the dock around it too: Sync floats over the view on a phone.
+            const over = [
+              ...(mount.parentElement?.children ?? []),
+              ...(mount.closest('.robotdock')?.querySelectorAll('button') ?? [])
+            ]
+            for (const el of over) {
+              if (el === mount || el === calloutLinesRef.current || els.includes(el as HTMLElement)) continue
+              const r = el.getBoundingClientRect()
+              const rect = { x: r.left - from.left, y: r.top - from.top, w: r.width, h: r.height }
+              if (!r.width || !r.height || r.width * r.height > w * h * 0.8) continue
+              if (overlaps(rect, { x: 0, y: 0, w, h })) blocked.push(rect)
             }
-            return lo.localToWorld(local.clone())
+            coverMask(mask, blocked)
+            let other: { anchor: Pt; label: Rect } | null = null
+            callouts.forEach((c, i) => {
+              const el = els[i]
+              const lo = c.link ? robotRef.current?.links[c.link] : null
+              if (!el || !c.link || !lo) return
+              const last = c.seen ? anchorOnScreen(c, w, h) : null
+              const keep = last && { x: Math.floor(last.x / MASK_CELL), y: Math.floor(last.y / MASK_CELL) }
+              const cell = anchorCell(mask, i === 0 ? MOVES : STAYS, keep)
+              if (!cell) {
+                c.local = middleOf(c.link)
+                c.seen = false
+              } else if (cell !== keep) {
+                calloutRay.setFromCamera(
+                  new THREE.Vector2(((cell.x + 0.5) / mask.w) * 2 - 1, 1 - ((cell.y + 0.5) / mask.h) * 2),
+                  camera
+                )
+                const own: THREE.Mesh[] = []
+                lo.traverseVisible((o) => {
+                  if ((o as THREE.Mesh).isMesh && ownerLinkName(o) === c.link) own.push(o as THREE.Mesh)
+                })
+                const hit = calloutRay.intersectObjects(own, false)[0]
+                c.local = hit ? lo.worldToLocal(hit.point.clone()) : middleOf(c.link)
+                c.seen = !!hit
+              }
+              const anchor = anchorOnScreen(c, w, h)
+              if (!anchor) return
+              c.size = { w: el.offsetWidth, h: el.offsetHeight }
+              const label = placeLabel({ anchor, size: c.size, mask, blocked, other, prev: c.goal })
+              c.goal = { x: label.x + label.w / 2 - anchor.x, y: label.y + label.h / 2 - anchor.y }
+              other = { anchor, label }
+            })
           }
           const placeTags = (): void => {
+            const els = [movesTagRef.current, staysTagRef.current] as const
+            const lines = calloutLinesRef.current
+            if (!lines || !els[0] || !els[1]) return
             const tags = jointTagsRef.current
             const w = mount.clientWidth
             const h = mount.clientHeight
-            let last: { x: number; y: number } | null = null
-            for (const [el, link] of [
-              [movesTagRef.current, tags.moves],
-              [staysTagRef.current, tags.stays]
-            ] as const) {
-              if (!el) continue
-              const at = link ? middleOf(link)?.project(camera) : null
-              el.style.visibility = at ? 'visible' : 'hidden'
-              if (!at) continue
-              const x = ((at.x + 1) / 2) * w
-              let y = ((1 - at.y) / 2) * h + mount.offsetTop
-              // Two parts in line with the eye: put the second tag under the first.
-              if (last && Math.abs(last.x - x) < 120 && Math.abs(last.y - y) < 28) y = last.y + 28
-              last = { x, y }
-              el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`
+            ;[tags.moves, tags.stays].forEach((link, i) => {
+              if (callouts[i].link !== link) {
+                callouts[i] = fresh(link)
+                laidOutFor = ''
+              }
+            })
+            if ((tags.moves || tags.stays) && w && h) {
+              // Lay out again when the camera, a part or the space has changed. The last
+              // look comes after things settle, because each one compares with the one before.
+              const t = performance.now()
+              if (!laidOutFor || t - laidOutAt > 150) {
+                const poses = [camera, ...Object.values(robotRef.current?.links ?? {})].map((o) =>
+                  o.matrixWorld.elements.map((n) => n.toFixed(4)).join()
+                )
+                let meshes = 0
+                robotRef.current?.traverseVisible((o) => {
+                  if ((o as THREE.Mesh).isMesh) meshes++
+                })
+                const panels = [...(mount.parentElement?.children ?? [])]
+                  .filter((el) => el !== lines && !els.includes(el as HTMLSpanElement))
+                  .map((el) => `${(el as HTMLElement).offsetWidth}x${(el as HTMLElement).offsetHeight}`)
+                const key = [w, h, meshes, camera.projectionMatrix.elements.join(), panels.join(), ...poses].join('|')
+                laidOutAt = t
+                if (key !== laidOutFor) {
+                  laidOutFor = key
+                  layOut(els, w, h)
+                }
+              }
             }
+            callouts.forEach((c, i) => {
+              const el = els[i]!
+              const line = lines.children[i] as SVGGElement
+              const at = c.goal ? anchorOnScreen(c, w, h) : null
+              const show = !!at && at.x >= 0 && at.y >= 0 && at.x <= w && at.y <= h
+              el.style.visibility = show ? 'visible' : 'hidden'
+              line.style.visibility = show ? 'visible' : 'hidden'
+              if (!at || !show || !c.goal) return
+              // Glide to a new place rather than jump there.
+              const ease = !c.now || calm.matches ? 1 : 0.2
+              const was = c.now ?? c.goal
+              c.now = { x: was.x + (c.goal.x - was.x) * ease, y: was.y + (c.goal.y - was.y) * ease }
+              const label = { x: at.x + c.now.x - c.size.w / 2, y: at.y + c.now.y - c.size.h / 2, ...c.size }
+              const end = labelEnd(at, label)
+              const ox = mount.offsetLeft
+              const oy = mount.offsetTop
+              el.style.transform = `translate(${Math.round(label.x + ox)}px, ${Math.round(label.y + oy)}px)`
+              line.classList.toggle('is-behind', !c.seen)
+              for (const l of line.querySelectorAll('line')) {
+                l.setAttribute('x1', String(at.x + ox))
+                l.setAttribute('y1', String(at.y + oy))
+                l.setAttribute('x2', String(end.x + ox))
+                l.setAttribute('y2', String(end.y + oy))
+              }
+              const dot = line.querySelector('circle')
+              dot?.setAttribute('cx', String(at.x + ox))
+              dot?.setAttribute('cy', String(at.y + oy))
+            })
           }
           jointPickApiRef.current = { clear: clearJointMarkers, dim: dimLink, placeTags }
           const setJointMarker = (world: THREE.Vector3, normal: THREE.Vector3, isChild: boolean): void => {
@@ -6845,6 +7051,8 @@ export function RobotView({
             clearMeasure()
             clearHighlight()
             clearJointMarkers() // disposes the pick + hover markers
+            maskTarget.dispose()
+            maskMats.forEach((m) => m.dispose())
             scene.remove(snapGroup)
             discGeo.dispose()
             squareGeo.dispose()
@@ -7575,6 +7783,7 @@ export function RobotView({
             rootLink={effectiveBaseLink}
             onMakeBase={handleMakeBase}
             onRename={handleRenameLink}
+            onRenamePart={(id, label) => void handleRenamePart(id, label)}
             onDelete={handleDeleteLink}
             onDeleteMany={handleDeleteLinks}
             onAddJoint={handleAddJoint}
@@ -7636,6 +7845,15 @@ export function RobotView({
         )}
         {jointEditor && (
           <>
+            <svg ref={calloutLinesRef} className="robotview__callouts" aria-hidden="true">
+              {(['moves', 'stays'] as const).map((end) => (
+                <g key={end} className={`robotview__callout robotview__callout--${end}`}>
+                  <line className="robotview__callout-halo" />
+                  <line />
+                  <circle r="4" />
+                </g>
+              ))}
+            </svg>
             <span ref={movesTagRef} className="robotview__tag robotview__tag--moves">
               {friendlyJointName(jointTagsRef.current.moves ?? '')}
             </span>
