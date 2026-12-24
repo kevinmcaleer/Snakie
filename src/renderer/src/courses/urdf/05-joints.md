@@ -4,20 +4,21 @@ You've built two parts. Now let's link them with a **joint** so one can move aga
 
 A joint always connects a **parent** part (stays put) to a **child** part (the one that moves). Picking the right joint type decides *how* it moves.
 
-- **Revolute** = spins around a hinge (a wheel, a wrist, a door).
-- **Prismatic** = glides in a straight line (a lift, a drawer, a piston).
-- **Fixed** = glued solid, no movement — handy for decoration.
+- **Hinge** turns between two angles, like an elbow or a door. (URDF calls it *revolute*.)
+- **Wheel** turns all the way round. (*Continuous*.)
+- **Slider** glides in a straight line, like a lift or a drawer. (*Prismatic*.)
+- **Fixed** is held solid, with no movement. Handy for a cover or a camera mount.
 
 ### Try it
 
 1. Open the **Robot View** and find the **build panel** on the left.
-2. Click the **Join tool**, then click your parent part, then the child part.
-3. In the joint settings, choose **Revolute** for a spin (or **Prismatic** for a slide).
-4. Use the Join tool to **mate the faces** so the parts snap together neatly.
-5. Drag the **posing slider** and watch your child part move!
+2. Click **Join**, then click a point on the part that moves, then the point it is joined to. The faces snap together.
+3. The joint opens on the right. Under **How it moves**, choose **Hinge** (or **Slider** for a slide).
+4. Press **Try it** and watch your part move!
+5. Press **Done** to keep the joint.
 
 ### Now you
 
-Set **joint limits** so it can't go too far. Try a min of `-45` and a max of `45` degrees, then drag the slider again — feel it stop at the edges.
+Set **joint limits** so it can't go too far. Put `-45` in **From** and `45` in **To**, then press **Try it** again and watch it stop at the edges.
 
-> The parent holds still, the child does the moving — pick your parent first!
+> The parent holds still, the child does the moving. Got them the wrong way round? Press **Swap round**.
