@@ -216,3 +216,9 @@
     min-height: 40px;
   }
 }
+
+/* The part editor fills the window with its own Next button bottom right, so the
+   card waits until the editor is closed. */
+body:has(.pe[role='dialog']) .whatsnew-card {
+  display: none;
+}
