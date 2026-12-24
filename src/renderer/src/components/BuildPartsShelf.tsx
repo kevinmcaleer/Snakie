@@ -18,6 +18,7 @@ import { meshKind } from './robot-mesh'
 import { shaftHole, shaftVisualOrigin } from './build-snap'
 import { bodyFileNames, bodyToStl, findBodies, restingOrigin } from './stl-bodies'
 import { forgetPrintedThumb, printedThumb } from './printed-thumb'
+import { readThreeMf, threeMfFileNames } from './threemf'
 import { servoPinFor } from './servo-bind'
 import { findPart } from '../../../shared/part'
 import { errorMessage, reportError } from '../lib/report-error'
@@ -278,12 +279,34 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
       return
     }
     if (res.cancelled || !res.rel) return
-    // A print plate saved as one file: give every part on it its own card.
-    const parts = await splitBodies(urdfPath.replace(/[^/\\]*$/, ''), res.rel).catch((err: unknown) => {
-      reportError('build: split printed parts', err)
-      return 0
-    })
+    const urdfDir = urdfPath.replace(/[^/\\]*$/, '')
     const name = printedLabel(res.name ?? res.rel.replace(/^.*\//, ''))
+    let rel = res.rel
+    let parts = 0
+    // A 3MF names its parts itself: each one becomes a file Build can show.
+    if (/\.3mf$/i.test(rel)) {
+      const made = await importThreeMf(urdfDir, rel).catch((err: unknown) => {
+        reportError('build: read 3MF', err)
+        return [] as string[]
+      })
+      if (made.length === 0) {
+        showStatus(`Snakie couldn't find any shapes in ${name}. Try saving it as an STL.`, {
+          priority: 5,
+          clearAfterMs: 8000
+        })
+        setNonce((n) => n + 1)
+        return
+      }
+      parts = made.length
+      rel = made[0]
+    }
+    // A print plate saved as one shape: give every part on it its own card.
+    if (parts <= 1) {
+      parts = await splitBodies(urdfDir, rel).catch((err: unknown) => {
+        reportError('build: split printed parts', err)
+        return 0
+      })
+    }
     showStatus(
       parts > 1
         ? `${name} holds ${parts} separate parts. Each one is on the shelf, ready to drag in.`
@@ -333,6 +356,33 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
     [folder, items, urdfName]
   )
   return { items, place, placing, addPrinted, dropHint, meshBase, splitPrinted }
+}
+
+/**
+ * Turn the 3MF at `rel` into one STL per part, beside it, named for the part,
+ * and take the 3MF copy away. Returns the new files (relative, like `rel`).
+ */
+async function importThreeMf(urdfDir: string, rel: string): Promise<string[]> {
+  const path = `${urdfDir}${rel}`
+  const dir = path.replace(/[^/\\]*$/, '')
+  const relDir = rel.replace(/[^/\\]*$/, '')
+  const bytes = await window.api.fs.readFileBytes(path)
+  const parts = readThreeMf(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength))
+  const taken = new Set(
+    await window.api.fs
+      .readDir(dir.replace(/[/\\]$/, ''))
+      .then((list) => list.map((e) => e.name.toLowerCase()))
+      .catch(() => [] as string[])
+  )
+  const names = threeMfFileNames(path.slice(dir.length), parts, taken)
+  for (let i = 0; i < parts.length; i++) {
+    const soup = parts[i].positions
+    const tris = Array.from({ length: soup.length / 9 }, (_, t) => t)
+    await window.api.fs.writeFileBytes(`${dir}${names[i]}`, bodyToStl(soup, null, tris))
+  }
+  // Only the copy in the project goes; the file it came from is untouched.
+  await window.api.fs.remove(path)
+  return names.map((n) => `${relDir}${n}`)
 }
 
 /**
@@ -435,7 +485,7 @@ export function BuildPartsShelf({
         </span>
         <span className="partshelf__links">
           <button type="button" className="partshelf__link" onClick={() => void addPrinted()}
-            title="Bring in an STL or DAE file. It waits here until you place it."
+            title="Bring in an STL, 3MF or DAE file. It waits here until you place it."
           >
             + Printed part
           </button>

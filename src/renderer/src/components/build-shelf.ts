@@ -74,7 +74,7 @@ function partModelNames(items: readonly ShelfItem[]): Set<string> {
 
 /** A file name as a part name: `left_leg-v2.stl` reads "left leg v2". */
 export function printedLabel(file: string): string {
-  return file.replace(/\.(stl|dae)$/i, '').replace(/[_-]+/g, ' ').trim() || file
+  return file.replace(/\.(stl|dae|3mf)$/i, '').replace(/[_-]+/g, ' ').trim() || file
 }
 
 /**
