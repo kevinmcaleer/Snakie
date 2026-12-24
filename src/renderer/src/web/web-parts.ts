@@ -19,6 +19,7 @@ import standardLibraries, {
   meshUrls
 } from 'virtual:snakie-standard-parts'
 import type { PartDefinition, PartLibraryWithParts } from '../../../shared/part'
+import { driverFileFallbacks, missingDriverFileMessage } from '../../../shared/part-driver-file'
 import { fetchProductPage } from '../../../shared/product-page-fetch'
 import {
   COMMUNITY_LIBRARY,
@@ -42,6 +43,32 @@ function base64Bytes(b64: string): Uint8Array {
   const out = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
   return out
+}
+
+/**
+ * One part's driver file: the copy this build carries, or else the parts
+ * catalogue's. A Community part, and one the catalogue made Verified after this
+ * build, exist only there; without that their driver could never be installed
+ * from the browser.
+ */
+async function driverBytes(
+  libraryId: string,
+  partId: string,
+  source: string
+): Promise<{ ok: boolean; bytes?: Uint8Array; error?: string }> {
+  const file = String(source ?? '').trim()
+  const { bundled, catalogueUrl } = driverFileFallbacks(libraryId, partId, file)
+  const b64 = bundled ? (driverSources as Record<string, string>)[`${partId}/${file}`] : undefined
+  if (b64 != null) return { ok: true, bytes: base64Bytes(b64) }
+  if (catalogueUrl) {
+    try {
+      const res = await fetch(catalogueUrl, { signal: AbortSignal.timeout(15_000) })
+      if (res.ok) return { ok: true, bytes: new Uint8Array(await res.arrayBuffer()) }
+    } catch {
+      // offline or blocked: say so below
+    }
+  }
+  return { ok: false, error: missingDriverFileMessage(file, { triedCatalogue: !!catalogueUrl }) }
 }
 
 /**
@@ -184,28 +211,16 @@ export function createWebPartsApi(): Record<string, unknown> {
     // "install driver" banner works on the web (#475/#476 follow-up). The
     // desktop reads it off disk past the CSP; here it's inlined at build time.
     readDriverSource: async (
-      _libraryId: string,
+      libraryId: string,
       partId: string,
       source: string
     ): Promise<DriverSourceResult> => {
-      // Base64 since #959, so a binary driver survives bundling. Decoded to text
-      // here because that is what this channel promises; the byte channel below
-      // is what the installer actually copies with.
-      const b64 = (driverSources as Record<string, string>)[`${partId}/${source}`]
-      return b64 != null
-        ? { ok: true, contents: new TextDecoder().decode(base64Bytes(b64)) }
-        : { ok: false, error: `No bundled driver "${source}" for ${partId}.` }
+      const res = await driverBytes(libraryId, partId, source)
+      return res.ok
+        ? { ok: true, contents: new TextDecoder().decode(res.bytes) }
+        : { ok: false, error: res.error }
     },
-    readDriverSourceBytes: async (
-      _libraryId: string,
-      partId: string,
-      source: string
-    ): Promise<{ ok: boolean; bytes?: Uint8Array; error?: string }> => {
-      const b64 = (driverSources as Record<string, string>)[`${partId}/${source}`]
-      return b64 != null
-        ? { ok: true, bytes: base64Bytes(b64) }
-        : { ok: false, error: `No bundled driver "${source}" for ${partId}.` }
-    },
+    readDriverSourceBytes: driverBytes,
     // #655: the files "beside the part" on the web are whatever the build
     // inlined into driverSources for that part id.
     listPartFiles: async (_libraryId: string, partId: string): Promise<string[]> =>
