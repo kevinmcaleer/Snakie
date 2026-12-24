@@ -80,6 +80,33 @@ describe('parts shelf', () => {
     expect(printed[0].link).toBe(leg.link)
   })
 
+  it('leaves spare copies of a part\'s own model off the shelf', () => {
+    // The project's parts keep their models as model.stl; copies no body uses
+    // (model-1.stl, MODEL-2.STL) are not printed parts. A file of the user's is.
+    const withModels = libs.map((l) => ({
+      ...l,
+      parts: l.parts!.map((p) => ({ ...p, mesh: p.id === 'sg90' ? 'model.stl' : '3d/pico.stl' }))
+    }))
+    const items = shelfItems(robot, blankUrdf('walker'), withModels, [
+      'model.stl',
+      'model-1.stl',
+      'MODEL-2.STL',
+      'pico.stl',
+      'pico-duck.stl',
+      'model-leg.stl'
+    ])
+    expect(items.filter((i) => i.kind === 'printed').map((i) => i.label)).toEqual([
+      'pico duck',
+      'model leg'
+    ])
+    // One the user placed themselves stays, whatever it is called.
+    const placed = addMeshLink(blankUrdf('walker'), { meshRel: 'meshes/model-1.stl', linkBase: 'my model', scale: 1 })
+    const again = shelfItems(robot, placed.urdf, withModels, ['model.stl', 'model-1.stl'])
+    expect(again.filter((i) => i.kind === 'printed').map((i) => [i.label, i.placed])).toEqual([
+      ['model 1', true]
+    ])
+  })
+
   it('offers a servo\'s shaft to a dropped part until something turns on it', () => {
     let urdf = blankUrdf('walker')
     urdf = addMeshLink(urdf, { meshRel: 'meshes/pico.stl', linkBase: 'Pico 2 W', scale: 1 }).urdf

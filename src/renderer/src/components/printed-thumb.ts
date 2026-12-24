@@ -6,11 +6,18 @@
  */
 import * as THREE from 'three'
 import { loadStlGeometry } from './robot-mesh-load'
+import { findBodies } from './stl-bodies'
+
+/** A printed part's picture, and how many separate parts its file holds. */
+export interface PrintedLook {
+  url: string | null
+  bodies: number
+}
 
 const SIZE = 144
 let renderer: THREE.WebGLRenderer | null = null
 let failed = false
-const done = new Map<string, Promise<string | null>>()
+const done = new Map<string, Promise<PrintedLook>>()
 let queue: Promise<unknown> = Promise.resolve()
 
 function draw(geo: THREE.BufferGeometry): string | null {
@@ -53,21 +60,25 @@ function draw(geo: THREE.BufferGeometry): string | null {
   return url
 }
 
-/** A picture (data URL) of the STL at `path`, or null when it can't be drawn.
- *  Drawn one at a time, and once per file. */
-export function printedThumb(path: string): Promise<string | null> {
+/** A picture (data URL) of the STL at `path` (null when it can't be drawn) and
+ *  its count of separate parts. Worked out one file at a time, once per file. */
+export function printedThumb(path: string): Promise<PrintedLook> {
   let hit = done.get(path)
   if (!hit) {
     hit = (queue = queue.then(async () => {
       try {
         const geo = await loadStlGeometry(path)
         const url = draw(geo)
+        const positions = geo.attributes.position?.array as ArrayLike<number> | undefined
+        const bodies = positions
+          ? findBodies(positions, geo.index ? (geo.index.array as ArrayLike<number>) : null).length
+          : 1
         geo.dispose()
-        return url
+        return { url, bodies: Math.max(1, bodies) }
       } catch {
-        return null
+        return { url: null, bodies: 1 }
       }
-    })) as Promise<string | null>
+    })) as Promise<PrintedLook>
     done.set(path, hit)
   }
   return hit

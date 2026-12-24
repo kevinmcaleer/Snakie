@@ -57,6 +57,21 @@ function findPart(
   return { libraryId: lib ?? '', def: undefined }
 }
 
+/** `Model-2.STL` → `model.stl`: the name a part's model was copied in under. */
+function modelStem(file: string): string {
+  return file.toLowerCase().replace(/-\d+(\.[a-z0-9]+)$/, '$1')
+}
+
+/** The file names the project's parts keep their own 3-D models under. */
+function partModelNames(items: readonly ShelfItem[]): Set<string> {
+  const names = new Set<string>()
+  for (const item of items) {
+    const mesh = item.def?.mesh
+    if (mesh) names.add(mesh.replace(/^.*[/\\]/, '').toLowerCase())
+  }
+  return names
+}
+
 /** A file name as a part name: `left_leg-v2.stl` reads "left leg v2". */
 export function printedLabel(file: string): string {
   return file.replace(/\.(stl|dae)$/i, '').replace(/[_-]+/g, ' ').trim() || file
@@ -105,6 +120,7 @@ export function shelfItems(
     })
   }
   const partLinks = new Set(Object.values(bodies))
+  const partModels = partModelNames(items)
   const assembly = parseAssembly(urdfText ?? '')
   for (const file of meshFiles) {
     if (!/\.(stl|dae)$/i.test(file)) continue
@@ -114,6 +130,11 @@ export function shelfItems(
     )
     // A library part's own model is that part's card, not a printed part.
     if (shownBy.some((i) => partLinks.has(i.link))) continue
+    // Nor is a spare copy of one: Snakie copies a part's model in under the
+    // model's own name (`model.stl`, then `model-1.stl` for the next part), and
+    // a project can be left holding copies no body uses any more. Only a file
+    // the user has put on the robot themselves is theirs for certain.
+    if (shownBy.length === 0 && partModels.has(modelStem(file))) continue
     items.push({
       kind: 'printed',
       id: `mesh:${rel}`,

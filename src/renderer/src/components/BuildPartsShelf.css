@@ -196,3 +196,28 @@
   max-height: 100%;
   object-fit: contain;
 }
+
+/* A card and, for a file of several parts, its split control. */
+.partshelf__slot {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+}
+.partshelf__split {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--green);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+.partshelf__split:hover {
+  border-color: var(--green);
+}
