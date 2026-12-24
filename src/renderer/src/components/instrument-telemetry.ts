@@ -271,6 +271,18 @@ export type Telemetry =
   | TurtleTelemetry
 
 /**
+ * `line` without leading whitespace or a REPL prompt (`>>> `, `... `).
+ *
+ * A prompt has no newline after it, so the first thing a program prints lands
+ * on the prompt's line: `>>> SNK SERVO 0 90`. Read as it stands, that first
+ * reading is not telemetry, which is why the first run after connecting moved
+ * nothing while every later run (whose output follows a finished line) did.
+ */
+export function afterReplPrompt(line: string): string {
+  return line.replace(/^(?:\s*(?:>>>|\.\.\.)(?: |$))*\s*/, '')
+}
+
+/**
  * Is `line` an instruments-telemetry line? True when its first whitespace token
  * is the sentinel, so the Terminal can cheaply hide these and the Plotter can
  * skip its generic parse for them. Tolerates leading whitespace; an embedded
@@ -278,7 +290,7 @@ export type Telemetry =
  */
 export function isTelemetry(line: string): boolean {
   if (!line) return false
-  const trimmed = line.trimStart()
+  const trimmed = afterReplPrompt(line)
   return trimmed === TELEMETRY_SENTINEL || trimmed.startsWith(`${TELEMETRY_SENTINEL} `)
 }
 
@@ -304,7 +316,7 @@ export function isTelemetry(line: string): boolean {
 export function parseTelemetry(line: string): Telemetry | null {
   if (!isTelemetry(line)) return null
   // Split on runs of whitespace; the first token is the sentinel.
-  const parts = line.trim().split(/\s+/)
+  const parts = afterReplPrompt(line).trim().split(/\s+/)
   // parts[0] === SENTINEL (guaranteed by isTelemetry); parts[1] is the kind.
   const kind = parts[1]
 

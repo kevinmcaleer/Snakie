@@ -1,0 +1,1 @@
+- **The first run after connecting now moves servos and instruments.** 
