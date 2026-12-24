@@ -79,7 +79,7 @@ export const SCREENS = [
       await p.waitForTimeout(800)
     }
   ],
-  ['device-memory', click('.conn-control__cog')],
+  ['virtual-board', click('.conn-control > .vbadge')],
   ['add-instrument', click('.instr-dock__add')],
   ['flash-firmware', click('.statusbar__flash', 2500)],
   ['project', click('.projsw__chip')]

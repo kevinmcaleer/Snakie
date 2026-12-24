@@ -1,7 +1,7 @@
 /*
  * Function settings dialog (FunctionSettingsDialog.tsx, #1218).
  *
- * The PromptModal / SimMemoryDialog overlay pattern — a centred card over a
+ * The PromptModal overlay pattern — a centred card over a
  * dimmed backdrop — in Soft Shell tokens, so it reads on both the parchment
  * and the dark skin. No rule here paints a generic `.btn` from an ancestor
  * (see modalStyleBleed.test.ts); the buttons keep the app's own treatment.

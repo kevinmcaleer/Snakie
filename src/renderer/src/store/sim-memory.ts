@@ -9,7 +9,7 @@
  * auto-connects.
  *
  * Deliberately plain functions rather than a context: there is one number, it is
- * read at boot time, and the dialog that edits it is the only writer.
+ * read at boot time, and the virtual board's pop-up is the only writer.
  */
 import { clampSimHeapBytes, SIM_HEAP_DEFAULT_BYTES } from '../../../shared/sim-memory'
 

@@ -10,12 +10,11 @@ import { join } from 'node:path'
  *     .region--shell .conn-control .btn--ghost       color: #eafff2
  *     .region--shell .conn-control .btn--ghost:hover color: #fff
  *
- * But `ConnectionControl` renders the Simulated-device memory dialog INLINE —
- * `{memOpen && <SimMemoryDialog …/>}` is a sibling of the header controls, not a
- * portal — so the dialog is a DOM descendant of `.conn-control`. Its Cancel
- * button is a plain `.btn--ghost` too, so a *descendant* combinator reached it
- * and painted white text on the dialog's parchment card. Invisible; worse on
- * hover, which is where the user first noticed it.
+ * `ConnectionControl` used to render the simulated device memory dialog INLINE,
+ * a DOM descendant of `.conn-control`, so a *descendant* combinator reached its
+ * plain `.btn--ghost` Cancel button and painted white text on a parchment card.
+ * Its settings now live in the Virtual badge's pop-up, portalled to <body>, so
+ * the bleed can't happen there; the child combinator keeps the next one out.
  *
  * Every real header control is a direct child of `.conn-control`, so the child
  * combinator keeps the header identical and stops the bleed.
@@ -80,7 +79,7 @@ describe('the shell header does not paint the dialog inside it (#969)', () => {
     const leaks = descendant.filter((r) => r.selector.includes('.conn-control'))
     expect(
       leaks.map((r) => `${r.file}:${r.line}  ${r.selector}`),
-      'a descendant combinator here reaches into SimMemoryDialog — use `>`'
+      'a descendant combinator here would reach into anything opened inside it — use `>`'
     ).toEqual([])
   })
 
@@ -97,13 +96,9 @@ describe('the shell header does not paint the dialog inside it (#969)', () => {
     }
   })
 
-  it('is guarding a dialog that really is nested inside .conn-control', () => {
-    // If SimMemoryDialog is ever moved to a portal the bleed goes away on its
-    // own — but until then this is why the child combinator above matters.
-    const tsx = readFileSync('src/renderer/src/components/ConnectionControl.tsx', 'utf8')
-    const open = tsx.indexOf('<div className="conn-control"')
-    expect(open, 'ConnectionControl should still render a .conn-control container').toBeGreaterThan(-1)
-    expect(tsx.indexOf('<SimMemoryDialog'), 'dialog is rendered inline, inside that container').toBeGreaterThan(open)
+  it('opens the virtual board pop-up outside the header', () => {
+    const tsx = readFileSync('src/renderer/src/components/VirtualBadge.tsx', 'utf8')
+    expect(tsx).toMatch(/createPortal\(\s*<VirtualPopover[\s\S]*?\/>,\s*document\.body/)
   })
 })
 

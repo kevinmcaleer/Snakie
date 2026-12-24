@@ -67,7 +67,10 @@
 .vpop {
   position: fixed;
   z-index: 1150;
-  width: 320px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   max-width: calc(100vw - 24px);
   background: var(--card);
   color: var(--head);
@@ -76,6 +79,11 @@
   box-shadow: var(--fl-float-shadow);
   padding: 14px 16px;
   font-family: var(--font-ui);
+}
+/* The words and settings scroll; the buttons always stay in view. */
+.vpop__body {
+  min-height: 0;
+  overflow-y: auto;
 }
 .vpop__title {
   margin: 0 0 6px;
@@ -108,7 +116,9 @@
 .vpop__more:hover {
   text-decoration: underline;
 }
+
 .vpop__row {
+  flex: none;
   display: flex;
   gap: 8px;
   flex-wrap: wrap;

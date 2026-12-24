@@ -23,7 +23,7 @@
  *  - **It is not what `gc.mem_free()` reports.** The WASM port reports the
  *    linear memory's headroom (~128 MB) regardless of `heapsize`, so
  *    `gc.mem_free()` on the simulator answers a different question than it does
- *    on a board. Naming the configured heap in the dialog is what makes that
+ *    on a board. Saying so beside the setting is what makes that
  *    number explicable.
  *
  * Everything here is pure so the decisions are unit-tested without Electron, a
@@ -77,7 +77,7 @@ export const SIM_HEAP_PRESETS: readonly SimHeapPreset[] = [
     id: 'default',
     label: 'Default — 1 MB',
     bytes: SIM_HEAP_DEFAULT_BYTES,
-    hint: "The MicroPython WASM port's own default. Nothing fails for size."
+    hint: 'Plenty for most programs. Nothing fails for size.'
   },
   {
     id: 'psram',
