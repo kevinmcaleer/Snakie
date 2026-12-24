@@ -23,9 +23,7 @@ import { useWorkspace } from '../store/workspace'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { isVirtualPort } from '../../../shared/virtual-device'
 import { useWorkspaceLayout } from '../store/layout'
-import { setVirtualChosen } from '../lib/board-choice'
 import { registerPaletteSource } from '../lib/command-palette'
-import { dispatchDeviceAction } from './device-bus'
 import {
   checklistProgress,
   detectSteps,
@@ -55,7 +53,6 @@ export interface StepOverride {
 
 export interface BuildChecklistProps {
   /** The Build-panel steps: the panel does them in place. */
-  onImportShape: () => void
   onAddJoint: () => void
   onConnectServos: () => void
   onSavePose: () => void
@@ -66,7 +63,6 @@ export interface BuildChecklistProps {
 }
 
 export function BuildChecklist({
-  onImportShape,
   onAddJoint,
   onConnectServos,
   onSavePose,
@@ -233,8 +229,9 @@ export function BuildChecklist({
       case 'servos':
         switchWorkspace('board')
         return
-      case 'meshes':
-        onImportShape()
+      case 'place':
+        // The shelf may be folded away: open it and draw the eye to it.
+        window.dispatchEvent(new CustomEvent('snakie:build-show-shelf'))
         return
       case 'joints':
         onAddJoint()
@@ -248,13 +245,6 @@ export function BuildChecklist({
       case 'code':
         onMakeCode()
         switchWorkspace('code')
-        return
-      case 'simulate':
-        // The guide says "no hardware needed", so pressing it is that choice;
-        // a real board that is plugged in still comes first (as on Welcome).
-        switchWorkspace('code')
-        setVirtualChosen(true)
-        requestAnimationFrame(() => window.setTimeout(() => dispatchDeviceAction('run'), 0))
         return
     }
   }

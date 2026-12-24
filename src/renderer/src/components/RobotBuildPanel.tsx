@@ -955,7 +955,6 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
       {/* The robot build checklist (#436) lives with the robot it guides
           (#1559): it used to open the Learn panel, where it isn't a course. */}
       <BuildChecklist
-        onImportShape={onImportStl}
         onAddJoint={onAddJoint}
         onConnectServos={connectServos}
         onSavePose={() => {

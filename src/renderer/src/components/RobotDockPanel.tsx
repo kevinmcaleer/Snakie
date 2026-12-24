@@ -293,6 +293,8 @@ export function RobotDockPanel({
           }
           onDropPart={full ? (id, at, onto) => shelf.place(id, at, onto) : undefined}
           dropHint={full ? shelf.dropHint : undefined}
+          onAddPrinted={full && currentFolder ? () => void shelf.addPrinted() : undefined}
+          onOpenElectronics={full ? () => switchWorkspace('board') : undefined}
         />
       )}
       {/* No project robot yet in the Build workspace: the space is empty and full

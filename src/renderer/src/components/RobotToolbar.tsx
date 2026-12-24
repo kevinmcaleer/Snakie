@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BuildTool, PrimitiveKind } from './robot-build'
 import { CylinderIcon } from './ui-icons'
 import type { BuildMode } from './robot-animate'
@@ -13,8 +13,19 @@ import './RobotToolbar.css'
 export interface RobotToolbarProps {
   tool: BuildTool
   onSetTool: (t: BuildTool) => void
-  /** Editing needs a saved project file — tools disable without one. */
+  /** Editing needs a saved project file. Without one the tools stay live and
+   *  say what is needed ({@link onNeedsFile}) instead of going grey. */
   canEdit: boolean
+  /** A tool was pressed that needs the robot saved in a project: say so. */
+  onNeedsFile?: (what: string) => void
+  /** The pose tool was pressed on a robot with nothing that moves yet. */
+  onNeedsJoints?: () => void
+  /** Undo or redo was pressed with nothing to step to. */
+  onNothingToUndo?: (which: 'undo' | 'redo') => void
+  /** Add part ▸ Printed part: bring in an STL / DAE. */
+  onAddPrinted?: () => void
+  /** Add part ▸ From Electronics. */
+  onOpenElectronics?: () => void
   /** Posing (the Grab/IK tool) only needs a loaded robot with movable joints —
    *  NOT a saved file — so it gates separately from the editing tools. */
   canPose: boolean
@@ -68,9 +79,9 @@ const MEASURE_ICON = (
 // ▦ and ● are in DejaVu Sans so they survive a Linux box with no emoji font;
 // the tube glyph (U+2B2D) is not, so it uses an SVG icon instead (#549).
 const ADD: Array<{ kind: PrimitiveKind; glyph: ReactNode; label: string }> = [
-  { kind: 'box', glyph: '▦', label: 'Add a box' },
-  { kind: 'cylinder', glyph: <CylinderIcon size={15} />, label: 'Add a tube' },
-  { kind: 'sphere', glyph: '●', label: 'Add a ball' }
+  { kind: 'box', glyph: '▦', label: 'Box' },
+  { kind: 'cylinder', glyph: <CylinderIcon size={15} />, label: 'Tube' },
+  { kind: 'sphere', glyph: '●', label: 'Ball' }
 ]
 
 const ICONS: Record<BuildTool, JSX.Element> = {
@@ -113,11 +124,11 @@ const ICONS: Record<BuildTool, JSX.Element> = {
   )
 }
 
-const TOOLS: Array<{ id: BuildTool; label: string; soon?: boolean; pose?: boolean }> = [
-  { id: 'select', label: 'Pick a block' },
-  { id: 'pushpull', label: 'Push & pull to resize' },
-  { id: 'move', label: 'Move a block' },
-  { id: 'ik', label: 'Grab & pose — drag a part and the chain follows', pose: true }
+const TOOLS: Array<{ id: BuildTool; name: string; label: string; pose?: boolean }> = [
+  { id: 'select', name: 'Select', label: 'Select a part' },
+  { id: 'pushpull', name: 'Resize', label: 'Resize a simple shape by pulling a face' },
+  { id: 'move', name: 'Move', label: 'Move a part' },
+  { id: 'ik', name: 'Pose', label: 'Drag a part and the joints behind it follow', pose: true }
 ]
 
 const UNDO_ICON = (
@@ -146,8 +157,47 @@ export function RobotToolbar({
   onAddJoint,
   mode = 'assemble',
   onSetMode,
-  animate
+  animate,
+  onNeedsFile,
+  onNeedsJoints,
+  onNothingToUndo,
+  onAddPrinted,
+  onOpenElectronics
 }: RobotToolbarProps): JSX.Element {
+  // The Add part menu. Fixed-positioned from its button, because on a phone the
+  // tool row scrolls sideways and would clip a menu laid out inside it.
+  const [menu, setMenu] = useState<{ left: number; top: number } | null>(null)
+  const addBtnRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!menu) return
+    const close = (e: Event): void => {
+      if (e instanceof KeyboardEvent && e.key !== 'Escape') return
+      if (e.target instanceof Node && addBtnRef.current?.parentElement?.contains(e.target)) return
+      setMenu(null)
+    }
+    window.addEventListener('pointerdown', close)
+    window.addEventListener('keydown', close)
+    window.addEventListener('resize', close)
+    return () => {
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('keydown', close)
+      window.removeEventListener('resize', close)
+    }
+  }, [menu])
+  const toggleMenu = (): void => {
+    if (menu) return setMenu(null)
+    const r = addBtnRef.current?.getBoundingClientRect()
+    if (r) setMenu({ left: r.left, top: r.bottom + 4 })
+  }
+  const pick = (run: () => void): void => {
+    setMenu(null)
+    run()
+  }
+  /** Editing tools stay pressable without a saved robot: they say what's needed. */
+  const edit = (what: string, run: () => void): void => {
+    if (canEdit) run()
+    else onNeedsFile?.(what)
+  }
   const modeSwitch = onSetMode && (
     <>
       <div className="robottool__modes" role="group" aria-label="Build mode">
@@ -227,21 +277,19 @@ export function RobotToolbar({
         <span className="robottool__sep" aria-hidden="true" />
         <button
           type="button"
-          className="robottool__btn"
-          disabled={!canUndo}
+          className={`robottool__btn${canUndo ? '' : ' is-idle'}`}
           title={withKeys('Undo the last pose change', modKeys('Z'))}
           aria-label="Undo pose change"
-          onClick={onUndo}
+          onClick={() => (canUndo ? onUndo() : onNothingToUndo?.('undo'))}
         >
           {UNDO_ICON}
         </button>
         <button
           type="button"
-          className="robottool__btn"
-          disabled={!canRedo}
+          className={`robottool__btn${canRedo ? '' : ' is-idle'}`}
           title={withKeys('Redo the pose change', redoKeys())}
           aria-label="Redo pose change"
-          onClick={onRedo}
+          onClick={() => (canRedo ? onRedo() : onNothingToUndo?.('redo'))}
         >
           {REDO_ICON}
         </button>
@@ -251,81 +299,107 @@ export function RobotToolbar({
   return (
     <div className="robottool" role="toolbar" aria-label="Build tools">
       {modeSwitch}
-      {ADD.map((a) => (
+      <span className="robottool__addwrap">
         <button
-          key={a.kind}
+          ref={addBtnRef}
           type="button"
-          className="robottool__btn robottool__btn--add"
-          disabled={!canEdit}
-          title={canEdit ? a.label : 'Save the robot to a folder first'}
-          aria-label={a.label}
-          onClick={() => onAdd(a.kind)}
+          className={`robottool__text robottool__text--icon${menu ? ' is-on' : ''}`}
+          aria-haspopup="menu"
+          aria-expanded={!!menu}
+          title="Add a part to the robot"
+          onClick={toggleMenu}
         >
-          {a.glyph}
+          <span aria-hidden="true">+</span> Add part <span aria-hidden="true">▾</span>
+        </button>
+        {menu && (
+          <div className="robottool__menu" role="menu" style={{ left: menu.left, top: menu.top }}>
+            {onOpenElectronics && (
+              <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onOpenElectronics)}>
+                <span className="robottool__item-name">From Electronics</span>
+                <span className="robottool__item-hint">Boards, servos and sensors. They wait on the shelf.</span>
+              </button>
+            )}
+            {onAddPrinted && (
+              <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onAddPrinted)}>
+                <span className="robottool__item-name">Printed part</span>
+                <span className="robottool__item-hint">An STL or DAE file you designed or downloaded.</span>
+              </button>
+            )}
+            <div className="robottool__group" role="group" aria-label="Simple shape">
+              <span className="robottool__item-name">Simple shape</span>
+              <span className="robottool__item-hint">A stand-in for a part you haven&apos;t drawn yet.</span>
+              <span className="robottool__shapes">
+                {ADD.map((a) => (
+                  <button
+                    key={a.kind}
+                    type="button"
+                    role="menuitem"
+                    className="robottool__shape"
+                    onClick={() => pick(() => edit('add a shape', () => onAdd(a.kind)))}
+                  >
+                    <span aria-hidden="true">{a.glyph}</span> {a.label}
+                  </button>
+                ))}
+              </span>
+            </div>
+          </div>
+        )}
+      </span>
+      <span className="robottool__sep" aria-hidden="true" />
+      {TOOLS.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className={`robottool__text robottool__text--icon${tool === t.id ? ' is-on' : ''}`}
+          aria-pressed={tool === t.id}
+          title={t.label}
+          onClick={() => {
+            if (t.pose) {
+              if (canPose) onSetTool(t.id)
+              else onNeedsJoints?.()
+            } else if (t.id === 'select') onSetTool(t.id)
+            else edit(t.name.toLowerCase() + ' a part', () => onSetTool(t.id))
+          }}
+        >
+          {ICONS[t.id]}
+          <span className="robottool__name">{t.name}</span>
         </button>
       ))}
-      <span className="robottool__sep" aria-hidden="true" />
-      {TOOLS.map((t) => {
-        const gated = t.pose ? !canPose : !canEdit
-        const disabled = t.soon || gated
-        const title = gated && !t.soon
-          ? t.pose
-            ? 'Add movable joints to pose the robot'
-            : 'Save the robot to a folder first'
-          : t.label
-        return (
-          <button
-            key={t.id}
-            type="button"
-            className={`robottool__btn${tool === t.id ? ' is-active' : ''}`}
-            aria-pressed={tool === t.id}
-            disabled={disabled}
-            title={title}
-            aria-label={t.label}
-            onClick={() => onSetTool(t.id)}
-          >
-            {ICONS[t.id]}
-          </button>
-        )
-      })}
       <button
         type="button"
-        className="robottool__btn"
-        disabled={!canEdit}
-        title={canEdit ? 'Add a joint — connect two blocks' : 'Save the robot to a folder first'}
-        aria-label="Add a joint"
-        onClick={onAddJoint}
+        className="robottool__text robottool__text--icon"
+        title="Join two parts: pick a point on each, then say how it moves"
+        onClick={() => edit('join parts', onAddJoint)}
       >
         {ICONS.joint}
+        <span className="robottool__name">Join</span>
       </button>
       <button
         type="button"
-        className={`robottool__btn${measureActive ? ' is-active' : ''}`}
+        className={`robottool__text robottool__text--icon${measureActive ? ' is-on' : ''}`}
         aria-pressed={measureActive}
-        title="Measure distance (click two points)"
-        aria-label="Measure distance"
+        title="Measure the distance between two points"
         onClick={onToggleMeasure}
       >
         {MEASURE_ICON}
+        <span className="robottool__name">Measure</span>
       </button>
       <span className="robottool__sep" aria-hidden="true" />
       <button
         type="button"
-        className="robottool__btn"
-        disabled={!canUndo}
+        className={`robottool__btn${canUndo ? '' : ' is-idle'}`}
         title={withKeys('Undo', modKeys('Z'))}
         aria-label="Undo"
-        onClick={onUndo}
+        onClick={() => (canUndo ? onUndo() : onNothingToUndo?.('undo'))}
       >
         {UNDO_ICON}
       </button>
       <button
         type="button"
-        className="robottool__btn"
-        disabled={!canRedo}
+        className={`robottool__btn${canRedo ? '' : ' is-idle'}`}
         title={withKeys('Redo', redoKeys())}
         aria-label="Redo"
-        onClick={onRedo}
+        onClick={() => (canRedo ? onRedo() : onNothingToUndo?.('redo'))}
       >
         {REDO_ICON}
       </button>
