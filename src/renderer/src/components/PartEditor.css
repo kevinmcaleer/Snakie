@@ -2586,3 +2586,19 @@
     justify-content: center;
   }
 }
+
+/* Fingers need bigger targets than a mouse: the small eye, lock, add and remove
+   buttons in the Shape and layers lists grow on touch screens. */
+@media (pointer: coarse) {
+  .pe__panels--right .pe__flatrow,
+  .pe__panels--right .pe__layer {
+    min-height: 44px;
+  }
+  .pe__panels--right .pe__flatrow button,
+  .pe__panels--right .pe__layer button {
+    min-height: 36px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+  }
+}

@@ -3337,7 +3337,7 @@ export function PartEditor({
               <div className="pg-panel__back">
                 <strong>Shape and layers</strong>
                 <button type="button" className="pg-btn" onClick={() => setPanelMode('guide')}>
-                  ← Checklist
+                  ← Back to steps
                 </button>
               </div>
               <DetailsSection
