@@ -961,9 +961,9 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
           onClick={() => {
             if (!importing) onImportStl()
           }}
-          title={canImport ? 'Import an STL / DAE mesh' : 'Save the robot to a project folder to import meshes'}
+          title={canImport ? 'Bring in an STL, 3MF or DAE file' : 'Save the robot to a project folder to import meshes'}
         >
-          {importing ? 'Importing…' : '+ STL / DAE'}
+          {importing ? 'Importing…' : '+ Printed part'}
         </button>
         <button
           type="button"

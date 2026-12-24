@@ -343,7 +343,7 @@ export function registerRobotIpc(): void {
           title: 'Import mesh',
           properties: ['openFile' as const],
           filters: [
-            { name: '3D mesh', extensions: ['stl', 'dae'] },
+            { name: '3D mesh', extensions: ['stl', '3mf', 'dae'] },
             { name: 'All files', extensions: ['*'] }
           ]
         }

@@ -319,7 +319,7 @@ export function createWebRobotApi(
       let picked: PickedFile
       try {
         const [fh] = await picker({
-          types: [{ description: 'Mesh', accept: { 'application/octet-stream': ['.stl', '.dae'] } }]
+          types: [{ description: 'Mesh', accept: { 'application/octet-stream': ['.stl', '.3mf', '.dae'] } }]
         })
         picked = fh
       } catch {

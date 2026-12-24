@@ -3492,6 +3492,13 @@ export function RobotView({
         if (res.error) setSavingLabel(`import failed: ${res.error}`)
         return
       }
+      // A 3MF is unpacked by the parts shelf, which a robot file opened on its
+      // own does not have.
+      if (/\.3mf$/i.test(res.rel)) {
+        await window.api.fs.remove(`${dirname(docPath)}/${res.rel}`).catch(() => undefined)
+        setSavingLabel('Open this robot in its project to bring in a 3MF, or save the part as an STL')
+        return
+      }
       // Normalise scale: the URDF world is metres, but STLs are commonly authored
       // in millimetres (they'd load 1000× too big). Measure the mesh and, if its
       // largest dimension is implausibly large for a metre-scale part, scale mm→m.
