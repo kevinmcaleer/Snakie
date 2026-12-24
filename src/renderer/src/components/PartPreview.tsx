@@ -2,8 +2,10 @@ import { Suspense, lazy, useEffect, useMemo, useState, type JSX } from 'react'
 import { PartCanvas } from './PartCanvas'
 import { PartSchematicView } from './PartSchematicView'
 import { partHasRear, type PartDefinition } from '../../../shared/part'
+import { hasBasicBoard } from '../../../shared/basic-model'
 import { resolvedPins } from './part-editor.util'
 import { useCoinFlip } from '../hooks/useCoinFlip'
+import { useBasicBoard } from '../hooks/useBasicBoard'
 import { partMeshRef, partPreviewModes, pinoutReading, type PartPreviewMode } from './part-details'
 import './catalogue-tokens.css'
 import './PartPreview.css'
@@ -83,6 +85,38 @@ function RemoteModel({
     <Suspense fallback={<div className="ppv__stage-note">Loading the 3-D model…</div>}>
       <PartMeshView path={path} label={label} rotation={rotation} offset={offset} bytes={got.bytes} />
     </Suspense>
+  )
+}
+
+/** The board Snakie makes from the drawing, for a part with no model of its own. */
+function BasicBoard({
+  part,
+  onAddModel
+}: {
+  part: PartDefinition
+  onAddModel?: () => void
+}): JSX.Element {
+  const bytes = useBasicBoard(part)
+  return (
+    <>
+      {bytes && (
+        <Suspense fallback={<div className="ppv__stage-note">Loading the 3-D model…</div>}>
+          <PartMeshView path="board.dae" label={part.name} bytes={bytes} />
+        </Suspense>
+      )}
+      {bytes === undefined && <div className="ppv__stage-note">Making the 3-D board…</div>}
+      {bytes === null && (
+        <div className="ppv__stage-note">The 3-D board couldn&apos;t be made from this drawing.</div>
+      )}
+      <div className="ppv__basic">
+        <span>Basic board, made from its drawing</span>
+        {onAddModel && (
+          <button type="button" className="ppv__gap-btn" onClick={onAddModel}>
+            Add a 3-D model
+          </button>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -185,11 +219,16 @@ export function PartPreview({
     }
   }, [mesh, meshRef, webKey, libraryId, part.id])
   const remoteUrl = !mesh && webUrl?.key === webKey ? webUrl.url : null
-  const modes = useMemo(() => partPreviewModes(!!mesh || !!remoteUrl), [mesh, remoteUrl])
+  // A board with no model still has a shape: one made from its drawing.
+  const basic = hasBasicBoard(part)
+  const modes = useMemo(
+    () => partPreviewModes(!!mesh || !!remoteUrl || basic),
+    [mesh, remoteUrl, basic]
+  )
   const [mode, setMode] = useState<PartPreviewMode | 'add-model'>('board')
   // Only a part that declares NO model is missing one: on the web build a
   // declared model can't resolve (no parts folder), and that isn't a gap.
-  const inviteModel = !!onAddModel && !part.mesh
+  const inviteModel = !!onAddModel && !part.mesh && !basic
   // A different part starts face-up on the board tab…
   useEffect(() => setMode('board'), [part.id])
   // …and a mode that is no longer on offer can never be left showing an empty
@@ -290,6 +329,7 @@ export function PartPreview({
             </button>
           </div>
         )}
+        {mode === 'model' && basic && <BasicBoard part={part} onAddModel={onAddModel} />}
         {mode === 'model' && !mesh && remoteUrl && (
           <RemoteModel
             url={remoteUrl}

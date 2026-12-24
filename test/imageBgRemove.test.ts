@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  eraseStroke,
   floodFillTransparent,
   removeBackgroundFromEdges,
   type RGBAImage
@@ -67,5 +68,30 @@ describe('image background removal (#132)', () => {
   it('an already-transparent seed is a no-op', () => {
     const img = makeImage(2, 1, () => [255, 255, 255, 0])
     expect(floodFillTransparent(img, [[0, 0]], 32)).toBe(0)
+  })
+
+  it('eraseStroke rubs out a round brush whatever the colour', () => {
+    const w = 21
+    const data = new Uint8ClampedArray(w * w * 4)
+    for (let i = 0; i < w * w; i++) data.set([i % 255, (i * 7) % 255, 40, 255], i * 4)
+    const img = { data, width: w, height: w }
+    const cleared = eraseStroke(img, [[10, 10]], 4)
+    const alpha = (x: number, y: number): number => data[(y * w + x) * 4 + 3]
+    expect(alpha(10, 10)).toBe(0)
+    expect(alpha(14, 10)).toBe(0)
+    expect(alpha(13, 13)).toBe(255) // outside the circle, inside its square
+    expect(alpha(15, 10)).toBe(255)
+    expect(cleared).toBe(49) // pixels within 4 of the centre
+    expect(eraseStroke(img, [[10, 10]], 4)).toBe(0) // nothing left to clear
+  })
+
+  it('eraseStroke fills the gap between two points of a fast drag', () => {
+    const w = 40
+    const data = new Uint8ClampedArray(w * 10 * 4).fill(255)
+    const img = { data, width: w, height: 10 }
+    eraseStroke(img, [[3, 5], [36, 5]], 2)
+    for (let x = 3; x <= 36; x++) expect(data[(5 * w + x) * 4 + 3]).toBe(0)
+    expect(data[(5 * w + 39) * 4 + 3]).toBe(255)
+    expect(data[(0 * w + 20) * 4 + 3]).toBe(255)
   })
 })

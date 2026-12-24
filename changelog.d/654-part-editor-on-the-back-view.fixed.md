@@ -1,0 +1,1 @@
+- **Part editor: on the back view a mounting hole (and a through pin) is placed where it is tapped and drags the way the pointer moves (#654).** 

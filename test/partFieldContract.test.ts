@@ -181,6 +181,7 @@ const EVERY_FIELD: Required<PartDefinition> = {
   meshOffset: [-13.25, 24.5, 0],
   // The output shaft: where a part dropped on this servo goes, and how it turns.
   horn: { xyz: [6.1, 3.5, 6.1], axis: [0, 1, 0], range: [-90, 90] },
+  basicModel: { kind: 'board', thicknessMm: 1.2, heightMm: 9, photo: false },
 
   // --- Mass / centre of mass / contacts ------------------------------------
   mass_g: 9,

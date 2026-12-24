@@ -250,3 +250,9 @@
 .pw-aicheck { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--shellbd); border-radius: 10px; background: var(--card); }
 .pw-aicheck__chip { flex: none; padding: 0 8px; border-radius: 999px; background: var(--sel); box-shadow: 0 0 0 1px var(--sel-ring); color: var(--sel-ink); font: 700 var(--d-btn-sm-font) var(--font-ui); line-height: 20px; }
 .pw-aicheck__text { flex: 1 1 160px; min-width: 0; color: var(--txt2); font-size: var(--d-btn-sm-font); }
+
+/* The eraser's size, under the Tidy the photo actions while the eraser is on. */
+.pw-erase__row { display: flex; align-items: center; gap: 8px; }
+.pw-erase__row input[type='range'] { flex: 1; min-width: 0; min-height: var(--d-control-h); accent-color: var(--green); }
+.pw-erase__value { min-width: 72px; text-align: right; font-weight: 600; color: var(--head); }
+.pw-erase__hint { font-weight: 400; color: var(--txt2); }

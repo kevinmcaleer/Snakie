@@ -19,6 +19,7 @@
 import { parse, stringify } from 'yaml'
 import { coerceMeshRotation } from './mesh-rotation'
 import { coerceMeshOffset } from './mesh-offset'
+import { coerceBasicModel } from './basic-model'
 import {
   coerceConnectorKind,
   coerceConnectorVariant,
@@ -593,6 +594,8 @@ export function partToYaml(part: PartDefinition): string {
     meshOffset: coerceMeshOffset(part.meshOffset),
     // The output shaft (servo horn), dropped when malformed.
     horn: coerceHorn(part.horn),
+    // The basic 3-D model's settings; defaults are never written.
+    basicModel: coerceBasicModel(part.basicModel),
     // Mass in grams + optional CoM in mm (#554).
     mass_g: part.mass_g,
     com_xyz: part.com_xyz,
@@ -962,6 +965,7 @@ export function partFromYaml(text: string): PartDefinition {
   assign('meshOffset', coerceMeshOffset(raw.meshOffset))
   // The output shaft (servo horn). A malformed one reads back as absent.
   assign('horn', coerceHorn(raw.horn))
+  assign('basicModel', coerceBasicModel(raw.basicModel))
   // Mass in grams (#554); ignore non-positive/garbage so a bad file doesn't
   // poison the CoM maths downstream.
   const massG = num(raw.mass_g)
