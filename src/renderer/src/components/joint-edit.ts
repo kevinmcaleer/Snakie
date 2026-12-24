@@ -207,7 +207,10 @@ export function changeParent(
 ): JointEdit | null {
   if (child === parent) return null
   const cur = jointOf(urdf, child)
-  if (cur?.parent === parent) return { urdf, normals, reframed: [], child }
+  if (cur?.parent === parent) {
+    // A parked part already hangs from the base, so joining it there only drops the note.
+    return { urdf: cur.loose ? putJoint(urdf, { ...cur, loose: false }) : urdf, normals, reframed: [], child }
+  }
   if (subtreeOf(urdf, child).has(parent)) {
     const r = raiseAbove(urdf, parent, child, normals)
     return { ...r, child }

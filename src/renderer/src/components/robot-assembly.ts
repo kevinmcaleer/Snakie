@@ -367,6 +367,11 @@ function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+/** Matches the `<child>` tag of the joint that holds `link`. Exact, capitals and
+ *  all: `Right_Foot` and `right_foot` can be two parts of the same robot. */
+const childRef = (link: string): RegExp =>
+  new RegExp(`<child\\b[^>]*\\blink\\s*=\\s*"${escapeRe(link)}"`)
+
 /** The `<link name="X"> … </link>` span in the text (byte offsets), or null. */
 function linkSpan(
   urdf: string,
@@ -807,7 +812,7 @@ function parseJoint(attrs: string, body: string): JointFull {
 /** The full definition of the joint whose CHILD is `childLink`, or null (root). */
 export function readJoint(urdf: string, childLink: string): JointDef | null {
   const re = /<joint\b([^>]*)>([\s\S]*?)<\/joint>/gi
-  const childRe = new RegExp(`<child\\b[^>]*\\blink\\s*=\\s*"${escapeRe(childLink)}"`, 'i')
+  const childRe = childRef(childLink)
   let m: RegExpExecArray | null
   while ((m = re.exec(urdf))) {
     if (childRe.test(m[2])) return parseJoint(m[1], m[2])
@@ -1056,7 +1061,7 @@ export interface JointSpec {
  */
 export function setJoint(urdf: string, childLink: string, spec: JointSpec): string {
   const re = /<joint\b[^>]*>[\s\S]*?<\/joint>/gi
-  const childRe = new RegExp(`<child\\b[^>]*\\blink\\s*=\\s*"${escapeRe(childLink)}"`, 'i')
+  const childRe = childRef(childLink)
   let m: RegExpExecArray | null
   while ((m = re.exec(urdf))) {
     if (!childRe.test(m[0])) continue
@@ -1174,7 +1179,7 @@ function renderJointBlock(j: JointFull): string {
  *  or adds it when the part is loose. */
 export function putJoint(urdf: string, j: JointFull): string {
   const re = /<joint\b[^>]*>[\s\S]*?<\/joint>/gi
-  const childRe = new RegExp(`<child\\b[^>]*\\blink\\s*=\\s*"${escapeRe(j.child)}"`, 'i')
+  const childRe = childRef(j.child)
   const block = renderJointBlock(j)
   let m: RegExpExecArray | null
   while ((m = re.exec(urdf))) {
@@ -1186,6 +1191,45 @@ export function putJoint(urdf: string, j: JointFull): string {
   }
   const at = urdf.lastIndexOf('</robot>')
   return at < 0 ? urdf : urdf.slice(0, at) + block + '\n' + urdf.slice(at)
+}
+
+/**
+ * Leave each part with ONE joint. Joining a part used to overwrite the joint of
+ * another whose name differed only in capitals and leave its own old joint behind,
+ * so a saved robot can hold a part twice (and draw it at the wrong one) while its
+ * namesake has no joint at all. The joint somebody made wins over one that only
+ * parks the part, and the namesake is parked beside the robot, where it can be
+ * picked and joined again: where it used to be is not in the document any more.
+ * Returns the same text when there is nothing to repair.
+ */
+export function dropDoubleJoints(urdf: string): string {
+  const all = readAllJoints(urdf)
+  const keep = new Map<string, number>()
+  const doubled = new Set<string>()
+  all.forEach((j, i) => {
+    const held = keep.get(j.child)
+    if (held !== undefined) doubled.add(j.child)
+    if (held === undefined || !j.loose || all[held].loose) keep.set(j.child, i)
+  })
+  if (!doubled.size) return urdf
+  let i = -1
+  let next = urdf.replace(/\s*<joint\b[^>]*>[\s\S]*?<\/joint>/gi, (block) => {
+    const child = readAllJoints(block)[0]?.child
+    if (!child) return block // not counted in `all`
+    i++
+    return keep.get(child) === i ? block : ''
+  })
+  for (const part of doubled) {
+    const base = looseLinks(next).find((root) => subtreeOf(next, root).has(part))
+    const twin = looseLinks(next, base).find((l) => l.toLowerCase() === part.toLowerCase())
+    if (!base || !twin) continue
+    const beside = readAllJoints(next)
+      .filter((j) => j.parent === base)
+      .map((j) => j.xyz[0])
+    next = connectJoint(next, { parent: base, child: twin, xyz: [Math.max(0, ...beside) + 0.08, 0, 0] })
+    next = markLoose(next, twin)
+  }
+  return next
 }
 
 /** Rewrite every `<origin>` INSIDE a link (its visuals, collisions and inertial),
@@ -1272,7 +1316,7 @@ export function connectJoint(
   // Re-parent the child's existing joint by regenerating its block wholesale
   // (accepts any tag form; preserves type/axis/limit/mimic + rpy).
   const re = /<joint\b([^>]*)>([\s\S]*?)<\/joint>/gi
-  const childRe = new RegExp(`<child\\b[^>]*\\blink\\s*=\\s*"${escapeRe(child)}"`, 'i')
+  const childRe = childRef(child)
   let m: RegExpExecArray | null
   while ((m = re.exec(urdf))) {
     if (!childRe.test(m[2])) continue
@@ -1303,7 +1347,7 @@ export function markLoose(urdf: string, childLink: string): string {
   const j = readAllJoints(urdf).find((x) => x.child === childLink)
   if (!j || j.loose) return urdf
   return urdf.replace(/<joint\b[^>]*>[\s\S]*?<\/joint>/gi, (block) =>
-    new RegExp(`<child\\b[^>]*\\blink\\s*=\\s*"${escapeRe(childLink)}"`, 'i').test(block)
+    childRef(childLink).test(block)
       ? block.replace(/^(<joint\b[^>]*>)\n?/i, (_m, open: string) => `${open}\n${LOOSE_NOTE}`)
       : block
   )
@@ -1343,7 +1387,7 @@ export function setJointOrigin(
   rpy: readonly [number, number, number] = [0, 0, 0]
 ): string {
   const re = /<joint\b[^>]*>[\s\S]*?<\/joint>/gi
-  const childRe = new RegExp(`<child\\b[^>]*\\blink\\s*=\\s*"${escapeRe(childLink)}"`, 'i')
+  const childRe = childRef(childLink)
   const originRe = /<origin\b[^>]*\/>|<origin\b[^>]*>[\s\S]*?<\/origin>/i
   let m: RegExpExecArray | null
   while ((m = re.exec(urdf))) {
@@ -1408,7 +1452,7 @@ export function addPrimitive(
  */
 export function removeJoint(urdf: string, childLink: string): string {
   const re = /\s*<joint\b[^>]*>[\s\S]*?<\/joint>/gi
-  const childRe = new RegExp(`<child\\b[^>]*\\blink\\s*=\\s*"${escapeRe(childLink)}"`, 'i')
+  const childRe = childRef(childLink)
   let removedName: string | undefined
   let out = urdf.replace(re, (block) => {
     if (!childRe.test(block)) return block
