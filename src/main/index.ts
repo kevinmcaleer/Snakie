@@ -22,6 +22,7 @@ import { registerPartsIpc } from './parts/ipc'
 import { registerRobotIpc } from './robot/ipc'
 import { registerFeedbackIpc } from './feedback/ipc'
 import { registerKevsrobotsIpc } from './kevsrobots/ipc'
+import { registerBettercadIpc } from './bettercad'
 import { registerGithubIpc } from './github/ipc'
 import { registerGithubCloneIpc } from './github/clone'
 import { setupAppMenu, disposeAppMenu } from './menu'
@@ -275,6 +276,8 @@ app.whenReady().then(() => {
   registerFeedbackIpc()
   // Optional Sign in with kevsrobots + Send to kevsrobots (#1310).
   registerKevsrobotsIpc()
+  // Send the Build robot to BetterCAD through the system browser.
+  registerBettercadIpc()
   // Optional Sign in with GitHub, to send part fixes to the parts catalogue (#1441).
   registerGithubIpc()
   registerGithubCloneIpc()

@@ -113,6 +113,7 @@ import type {
   KrSignInOptions,
   KrSendWiring
 } from '../shared/kevsrobots-account'
+import type { BettercadApi } from '../shared/bettercad-send'
 import type { GhCourseShare, GhNewPart, GhPartFix, GithubApi } from '../shared/github-account'
 import type { GithubOrigin, LocalChanges, SendChangesRequest } from '../shared/github-repo'
 
@@ -1577,6 +1578,11 @@ const kevsrobots: KevsrobotsApi = {
   sendRobot: (payload: KrSendRobot) => ipcRenderer.invoke('kevsrobots:sendRobot', payload)
 }
 
+/** Send to BetterCAD through the system browser. The web app does it itself. */
+const bettercad: BettercadApi = {
+  send: (payload) => ipcRenderer.invoke('bettercad:send', payload)
+}
+
 /** In-app bug reporting (#206): submit the Report Bug form to the feedback API. */
 const feedback = {
   submitBugReport: (payload: BugReportPayload): Promise<BugReportResult> =>
@@ -1666,6 +1672,8 @@ const api = {
   feedback,
   /** Optional Sign in with kevsrobots + Send to kevsrobots (#1310). */
   kevsrobots,
+  /** Send the Build robot to BetterCAD. */
+  bettercad,
   /** Optional Sign in with GitHub + send part fixes (#1441). */
   github,
   /** Desktop only: Open from GitHub as a real git clone (absent on the web). */

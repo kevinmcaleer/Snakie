@@ -104,6 +104,8 @@ export interface RobotBuildPanelProps {
   onImportStl: () => void
   canImport: boolean
   onExportUrdf: () => void
+  /** Open Send to BetterCAD: each part there as its own component. */
+  onSendToBettercad: () => void
   canExport: boolean
   importing: boolean
   /** Editing needs a saved project file — add/edit says how to get one. */
@@ -513,6 +515,7 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     onImportStl,
     canImport,
     onExportUrdf,
+    onSendToBettercad,
     canExport,
     importing,
     canEdit,
@@ -950,6 +953,14 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
           }
         >
           ⬇ Export URDF
+        </button>
+        <button
+          type="button"
+          className="robotbuild__stl robotbuild__send"
+          onClick={onSendToBettercad}
+          title="Open this robot in BetterCAD, each part as its own component, to design around it"
+        >
+          Send to BetterCAD ↗
         </button>
       </div>
       {/* The robot build checklist (#436) lives with the robot it guides

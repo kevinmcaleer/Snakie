@@ -392,6 +392,7 @@
   border-top: 1px solid var(--shellbd);
   padding-top: 8px;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   flex: 0 0 auto; /* fixed footer — the tree scrolls above it (see .robotbuild__head) */
 }
@@ -413,6 +414,10 @@
   border-radius: 6px;
   padding: 0 8px;
   cursor: pointer;
+}
+/* Its own row: the hand-off for the whole robot, not another file button. */
+.robotbuild__send {
+  flex-basis: 100%;
 }
 .robotbuild__open:hover,
 .robotbuild__stl:hover {

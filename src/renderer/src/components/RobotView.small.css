@@ -278,6 +278,9 @@
   min-height: var(--bm-tap);
   font-size: 0.8rem;
 }
+.shell[data-size='phone'] .robotdock--full .robotbuild__send {
+  flex-basis: 100%;
+}
 
 /* ── The properties dialog: a sheet too ──────────────────────────────────── */
 .shell[data-size='phone'] .robotdock--full .robotprops {
