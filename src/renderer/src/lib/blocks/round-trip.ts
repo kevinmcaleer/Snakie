@@ -355,7 +355,82 @@ export function sameProgram(before: string, after: string): boolean {
   // appear twice on both sides, or something was dropped.
   const a = conversionShape(before).sort()
   const b = conversionShape(after).sort()
-  return a.length === b.length && a.every((line, i) => line === b[i])
+  if (a.length !== b.length || !a.every((line, i) => line === b[i])) return false
+  return inventedNames(before, after).length === 0
+}
+
+/**
+ * Names the generated program USES, that the original never mentioned and that
+ * nothing in the generated program defines.
+ *
+ * The signatures cannot see a rename, on purpose: `id` becoming `id_` is the
+ * generator protecting a builtin, and it is harmless because every use moves
+ * together. A rename that reaches the use and not the definition is a different
+ * thing. `handler=on_press` came back `handler=on_press_`, the same shape and a
+ * `NameError`, and the gate passed it.
+ *
+ * So a new name has to be accounted for: assigned, imported, defined, looped
+ * over or taken as a parameter somewhere in the program that came out. Only NEW
+ * names are asked about. A lesson snippet that uses a `sensor` it never made is
+ * the learner's own program, and comes back exactly as incomplete as it was.
+ */
+export function inventedNames(before: string, after: string): string[] {
+  const known = new Set<string>()
+  for (const line of logicalLines(before)) {
+    for (const token of codeTokens(line.text)) if (token.kind === 'name') known.add(token.text)
+  }
+  const used = new Set<string>()
+  for (const line of logicalLines(after)) {
+    const tokens = codeTokens(line.text)
+    // Everything on an import line, or in a `def` header, is being defined.
+    const defines = IMPORT_LINE.test(line.text) || /^(async\s+)?(def|class)\s/.test(line.text)
+    const assigned = lastAssignment(tokens)
+    tokens.forEach((token, i) => {
+      if (token.kind !== 'name' || known.has(token.text)) return
+      const previous = tokens[i - 1]?.text
+      if (previous === '.') return // an attribute belongs to its object
+      if (
+        defines ||
+        i < assigned ||
+        tokens[i + 1]?.text === '=' ||
+        previous === 'as' ||
+        isLoopTarget(tokens, i)
+      ) {
+        known.add(token.text)
+        used.delete(token.text)
+      } else {
+        used.add(token.text)
+      }
+    })
+  }
+  return [...used]
+}
+
+/** A line's tokens with any comment taken off, or none if it will not lex. */
+function codeTokens(text: string): readonly Token[] {
+  const at = trailingCommentAt(text)
+  return tokenize(at >= 0 ? text.slice(0, at) : text) ?? []
+}
+
+/** Where the last `=` outside brackets is, so `a, b = …` defines both. */
+function lastAssignment(tokens: readonly Token[]): number {
+  let depth = 0
+  let at = -1
+  tokens.forEach((token, i) => {
+    if (token.kind === 'open') depth++
+    else if (token.kind === 'close') depth--
+    else if (depth === 0 && token.text === '=') at = i
+  })
+  return at
+}
+
+/** Is this name between a `for` and its `in`? */
+function isLoopTarget(tokens: readonly Token[], at: number): boolean {
+  for (let i = at - 1; i >= 0; i--) {
+    if (tokens[i].text === 'for') return true
+    if (tokens[i].text === 'in') return false
+  }
+  return false
 }
 
 /**

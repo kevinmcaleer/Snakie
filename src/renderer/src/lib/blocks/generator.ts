@@ -337,12 +337,65 @@ export class MicroPythonGenerator extends Blockly.CodeGenerator {
     if (known) return known
     const model = this.workspaceRef?.getVariableMap().getVariableById(id) ?? null
     const raw = model?.getName?.() ?? fallbackName ?? id
+    // Not remembered in `variableNames`: `functionName` already keeps its own,
+    // and an import may only be declared later in the survey pass.
+    const existing = this.referredTo(id, raw)
+    if (existing) return existing
     // A variable named after a pin this program declares IS that pin — see
     // {@link boundName}.
     const name = this.boundName(raw)
     this.taken.add(name)
     this.variableNames.set(id, name)
     return name
+  }
+
+  /**
+   * A VARIABLE NOTHING EVER SETS IS NOT A NEW NAME: IT IS A USE OF AN OLD ONE.
+   *
+   * `button.irq(handler=on_press)` holds `on_press` in a variable block, and
+   * the function of that name has already taken the identifier. Dodging that
+   * "collision" wrote `handler=on_press_`, a name the program never defines, so
+   * every interrupt and timer callback read from a file came back broken. The
+   * same goes for `time.time()` in a program whose `import time` the blocks
+   * supply: it became `time_.time()`.
+   *
+   * The dodge is right when a learner MAKES a variable called `jump` beside a
+   * function called `jump`, so this only applies when every block using the
+   * variable merely reads it. One that sets it, loops over it or takes it as a
+   * parameter is creating something, and keeps a name of its own.
+   */
+  private referredTo(id: string, raw: string): string | null {
+    const workspace = this.workspaceRef
+    if (!workspace) return null
+    const isFunction = PROCEDURE_DEFS.some((type) =>
+      workspace.getBlocksByType(type, false).some((def) => def.getFieldValue('NAME') === raw)
+    )
+    const isImported = this.reservedModules.has(raw) || this.imports.boundNames().has(raw)
+    if (!isFunction && !isImported) return null
+    const uses = Blockly.Variables.getVariableUsesById(workspace, id)
+    // No uses at all is an emitter asking by name, so there is nothing to go on.
+    if (uses.length === 0 || uses.some((block) => block.type !== 'variables_get')) return null
+    return isFunction ? this.functionName(raw) : raw
+  }
+
+  /**
+   * Indent a suite, WITHOUT indenting the inside of a multi-line string.
+   *
+   * Those lines are the string's contents, so four spaces in front of each one
+   * changes what the program says: a page of HTML returned from a function came
+   * back with every line pushed right. A string standing alone as a statement
+   * is a docstring and is the exception. The reader takes its indent off on
+   * the way in, so it has to go back on here.
+   */
+  override prefixLines(text: string, prefix: string): string {
+    const verbatim = linesInsideStrings(text)
+    if (verbatim.size === 0) return super.prefixLines(text, prefix)
+    const lines = text.split('\n')
+    return lines
+      .map((line, i) =>
+        verbatim.has(i) || (i === lines.length - 1 && line === '') ? line : prefix + line
+      )
+      .join('\n')
   }
 
   /**
@@ -456,6 +509,33 @@ export class MicroPythonGenerator extends Blockly.CodeGenerator {
   setupLines(): readonly SetupBinding[] {
     return [...this.setupBindings.values()]
   }
+}
+
+/** The two blocks that define a function. */
+const PROCEDURE_DEFS = ['procedures_defnoreturn', 'procedures_defreturn'] as const
+
+/**
+ * The indices of the lines that START inside a triple-quoted string, docstrings
+ * excepted. See {@link MicroPythonGenerator.prefixLines}.
+ */
+function linesInsideStrings(text: string): ReadonlySet<number> {
+  const inside = new Set<number>()
+  if (!text.includes('"""') && !text.includes("'''")) return inside
+  // Comments and one-line strings are matched so that quotes in them are
+  // stepped over rather than read as the start of something.
+  const literal =
+    /#[^\n]*|("""|''')(?:\\[\s\S]|(?!\1)[\s\S])*\1|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g
+  const marks = new RegExp(`${MARK}[^${MARK}]*${MARK}`, 'g')
+  for (const match of text.matchAll(literal)) {
+    if (!match[1]) continue
+    const before = text.slice(0, match.index)
+    const lead = before.slice(before.lastIndexOf('\n') + 1).replace(marks, '')
+    if (/^\s*[A-Za-z]{0,2}$/.test(lead)) continue // a docstring
+    const first = before.split('\n').length
+    const extra = match[0].split('\n').length - 1
+    for (let i = 0; i < extra; i++) inside.add(first + i)
+  }
+  return inside
 }
 
 /**

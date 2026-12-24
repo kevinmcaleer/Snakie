@@ -1,5 +1,7 @@
 import { Order } from '../generator'
 import type { BlockDefinition } from '../registry'
+import type { MicroPythonGenerator } from '../generator'
+import type * as Blockly from 'blockly/core'
 
 /**
  * WAIT (#1011, epic #1007).
@@ -59,9 +61,10 @@ export const WAIT_BLOCKS: BlockDefinition[] = [
       tooltip:
         'Pause the program for a number of seconds. Fractions are fine: 0.5 is half a second.'
     },
+    read: { module: 'time', fn: 'sleep', args: ['SECS'] },
     toolbox: { inputs: { SECS: { shadow: { type: 'math_number', fields: { NUM: 1 } } } } },
-    imports: [{ module: 'time' }],
-    code: (block, gen) => `time.sleep(${gen.valueToCode(block, 'SECS', Order.NONE) || '0'})\n`
+    code: (block, gen) =>
+      `${waitCall(block, gen, 'sleep')}(${gen.valueToCode(block, 'SECS', Order.NONE) || '0'})\n`
   },
   {
     type: 'snakie_wait_ms',
@@ -76,9 +79,10 @@ export const WAIT_BLOCKS: BlockDefinition[] = [
       tooltip:
         'Pause for a number of milliseconds. 1000 milliseconds is one second — use this for short, exact waits.'
     },
+    read: { module: 'time', fn: 'sleep_ms', args: ['MS'] },
     toolbox: { inputs: { MS: { shadow: { type: 'math_number', fields: { NUM: 500 } } } } },
-    imports: [{ module: 'time' }],
-    code: (block, gen) => `time.sleep_ms(${gen.valueToCode(block, 'MS', Order.NONE) || '0'})\n`,
+    code: (block, gen) =>
+      `${waitCall(block, gen, 'sleep_ms')}(${gen.valueToCode(block, 'MS', Order.NONE) || '0'})\n`,
     /**
      * CIRCUITPYTHON HAS NO `sleep_ms` (#1041, epic #209).
      *
@@ -113,9 +117,10 @@ export const WAIT_BLOCKS: BlockDefinition[] = [
     },
     // 10, because the commonest microsecond wait in this whole app is the
     // HC-SR04 trigger pulse and it is exactly that long.
+    read: { module: 'time', fn: 'sleep_us', args: ['US'] },
     toolbox: { inputs: { US: { shadow: { type: 'math_number', fields: { NUM: 10 } } } } },
-    imports: [{ module: 'time' }],
-    code: (block, gen) => `time.sleep_us(${gen.valueToCode(block, 'US', Order.NONE) || '0'})\n`,
+    code: (block, gen) =>
+      `${waitCall(block, gen, 'sleep_us')}(${gen.valueToCode(block, 'US', Order.NONE) || '0'})\n`,
     /**
      * CIRCUITPYTHON HAS NO `sleep_us` EITHER (epic #209).
      *
@@ -228,6 +233,31 @@ export const WAIT_BLOCKS: BlockDefinition[] = [
     }
   }
 ]
+
+/**
+ * `time.sleep`, or a bare `sleep` when that is how the learner wrote it.
+ *
+ * `from time import sleep` followed by `sleep(1)` is how half the tutorials do
+ * it, and rewriting their line as `time.sleep(1)` would be changing their
+ * program. So the reader leaves the module on the block's `data`, which Blockly
+ * saves with it, and the block writes the call back the same way. A block from
+ * the drawer has none and writes `time.sleep`.
+ */
+function waitCall(
+  block: Blockly.Block,
+  gen: MicroPythonGenerator,
+  fn: 'sleep' | 'sleep_ms' | 'sleep_us'
+): string {
+  if (block.data !== FROM_TIME) {
+    gen.need({ module: 'time' })
+    return `time.${fn}`
+  }
+  gen.need({ module: 'time', name: fn })
+  return fn
+}
+
+/** What a wait block's `data` says when its function was imported by name. */
+export const FROM_TIME = 'from time'
 
 /** Milliseconds → the seconds `time.sleep()` wants. */
 function seconds(ms: string): string {
