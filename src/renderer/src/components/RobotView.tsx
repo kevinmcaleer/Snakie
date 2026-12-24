@@ -212,7 +212,7 @@ import {
 import { jointToServo } from '../../../shared/krf'
 import { findPart } from '../../../shared/part'
 import { prettyUrdf, robotNameOf, urdfExportPath } from '../../../shared/urdf-export'
-import { explodeDirections, explodeProgress, easeInOutCubic, orbitPosition, compensateAncestors, hierarchyDepths, resolveOverlaps, probeRecorderMime, extForMime, videoBytesLookValid, type PartBox } from './robot-explode'
+import { explodeDirection, explodeLayout, explodedReach, explodeProgress, easeInOutCubic, orbitPosition, probeRecorderMime, extForMime, videoBytesLookValid, type Box, type ExplodePart, type Vec3 as Xyz } from './robot-explode'
 import { recordCanvasMp4, createGifSink } from './robot-video'
 import { buildServosPayload } from '../../../shared/control'
 import {
@@ -5053,162 +5053,118 @@ export function RobotView({
       flyTo(centre.clone().addScaledVector(dir, dist), centre, 1, radius * 1.6, wholeRadius * 2)
     }
     // ── Exploded view (#499) ──────────────────────────────────────────────
-    // Each link is translated outward from the assembly centre along its own
-    // world-space direction (converted into its parent's local space so joint
-    // hierarchies don't skew it). f=0 restores the assembled pose exactly.
-    type ExplodeEntry = { obj: THREE.Object3D; base: THREE.Vector3; dir: THREE.Vector3 }
+    // Each part backs off the part it is joined to along the joint's normal, and
+    // carries whatever is joined to it (the URDF tree nests, so moving a link moves
+    // everything below it). f=0 restores the assembled pose exactly.
+    type ExplodeEntry = { obj: THREE.Object3D; base: THREE.Vector3; by: THREE.Vector3 }
     let explodeEntries: ExplodeEntry[] | null = null
-    let explodeScale = 0.5
-    let explodeFitRadius = 0 // world radius of the FULLY exploded bounds (for framing)
+    let explodeOf: THREE.Object3D | null = null // the robot the entries belong to
+    // Every part's box at rest + how far it ends up from there (for framing).
+    let explodeReach: { box: Box; offset: Xyz }[] = []
     let explodeRaf = 0
+    // Slider position at which every part is just clear of the rest: where the
+    // slider starts, so the first look is a clean one. Past it, gaps keep growing.
+    const EXPLODE_CLEAR = 0.6
     const buildExplode = (): ExplodeEntry[] => {
       const r = robotRef.current
       const entries: ExplodeEntry[] = []
+      explodeReach = []
+      explodeOf = r
       if (!r) return entries
       r.updateMatrixWorld(true)
-      const whole = new THREE.Box3().setFromObject(r)
-      if (whole.isEmpty() || !Number.isFinite(whole.min.x)) return entries
-      const centre = whole.getCenter(new THREE.Vector3())
-      const size = whole.getSize(new THREE.Vector3())
-      explodeScale = Math.max(size.x, size.y, size.z, 0.1) * 0.55
+      const xyz = (v: THREE.Vector3): Xyz => ({ x: v.x, y: v.y, z: v.z })
       const links = (r as unknown as { links?: Record<string, THREE.Object3D> }).links ?? {}
-      const centroids = new Map<string, { x: number; y: number; z: number }>()
-      const objs = new Map<string, THREE.Object3D>()
+      const nameByObj = new Map(Object.entries(links).map(([name, obj]) => [obj, name]))
+      // Each link's OWN shape: the parts hung from it are nested inside it.
+      const whole = new THREE.Box3()
+      const boxes = new Map<string, Box>()
       for (const [name, link] of Object.entries(links)) {
-        const box = new THREE.Box3().setFromObject(link)
-        if (box.isEmpty() || !Number.isFinite(box.min.x)) continue
-        const c = box.getCenter(new THREE.Vector3())
-        centroids.set(name, { x: c.x, y: c.y, z: c.z })
-        objs.set(name, link)
-      }
-      const fallback = explodeDirections(centroids, { x: centre.x, y: centre.y, z: centre.z })
-      // Reverse map + nearest exploded ANCESTOR per link (for the straight-line
-      // compensation — see compensateAncestors in robot-explode.ts).
-      const nameByObj = new Map<THREE.Object3D, string>()
-      for (const [name, obj] of objs) nameByObj.set(obj, name)
-      const parentOf = new Map<string, string | null>()
-      for (const [name, obj] of objs) {
-        let p = obj.parent
-        let found: string | null = null
-        while (p && p !== (r as unknown as THREE.Object3D)) {
-          const pn = nameByObj.get(p)
-          if (pn) {
-            found = pn
-            break
+        const own = new THREE.Box3()
+        const add = (o: THREE.Object3D): void => {
+          if (o !== link && nameByObj.has(o)) return
+          if ((o as { isURDFCollider?: boolean }).isURDFCollider) return
+          const mesh = o as THREE.Mesh
+          const at = mesh.isMesh ? mesh.geometry.getAttribute('position') : undefined
+          if (at) {
+            const v = new THREE.Vector3()
+            for (let i = 0; i < at.count; i++) own.expandByPoint(v.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld))
           }
-          p = p.parent
+          o.children.forEach(add)
+        }
+        add(link)
+        if (own.isEmpty() || !Number.isFinite(own.min.x)) continue // a bare frame: its parts hang from the next part up
+        whole.union(own)
+        boxes.set(name, {
+          centre: xyz(own.getCenter(new THREE.Vector3())),
+          half: xyz(own.getSize(new THREE.Vector3()).multiplyScalar(0.5))
+        })
+      }
+      if (!boxes.size) return entries
+      const centre = xyz(whole.getCenter(new THREE.Vector3()))
+      const size = whole.getSize(new THREE.Vector3())
+      const parentOf = new Map<string, string | null>()
+      for (const name of boxes.keys()) {
+        let found: string | null = null
+        for (let p = links[name].parent; p && !found; p = p.parent) {
+          const pn = nameByObj.get(p)
+          if (pn && boxes.has(pn)) found = pn
         }
         parentOf.set(name, found)
       }
-      // Depth-scaled magnitudes: parts nearest the root move least, leaves move
-      // most — so a chain sharing one direction still separates part-from-part.
-      const depths = hierarchyDepths(parentOf)
-      let maxDepth = 0
-      for (const dv of depths.values()) maxDepth = Math.max(maxDepth, dv)
-      // DESIRED world direction per link, frozen at build time: the KRF joint
-      // normal (the face the part was joined on) → the joint's origin offset →
-      // centroid-from-centre fallback. The base link stays anchored so parts
-      // read as coming OFF the chassis in straight lines.
-      const desired = new Map<string, { x: number; y: number; z: number }>()
-      for (const [name, obj] of objs) {
-        if (parentOf.get(name) === null && obj.parent === (r as unknown as THREE.Object3D)) {
-          desired.set(name, { x: 0, y: 0, z: 0 })
-          continue
-        }
-        let dir: THREE.Vector3 | null = null
-        const joint = obj.parent as (THREE.Object3D & { isURDFJoint?: boolean }) | null
-        if (joint?.isURDFJoint) {
-          const parentLink = joint.parent
+      // The base stays put. When it is a bare frame, its biggest part does.
+      const bulk = (n: string): number => {
+        const h = boxes.get(n)!.half
+        return h.x * h.y * h.z
+      }
+      const anchor = [...boxes.keys()].filter((n) => !parentOf.get(n)).reduce((a, b) => (bulk(b) > bulk(a) ? b : a))
+      // A part that is only parked has no joint to speak of, whatever is on record.
+      const parked = new Set(readAllJoints(contentRef.current).filter((j) => j.loose).map((j) => j.child))
+      const parts: ExplodePart[] = []
+      for (const [name, box] of boxes) {
+        const parent = name === anchor ? null : (parentOf.get(name) ?? anchor)
+        let dir: Xyz = { x: 0, y: 0, z: 0 }
+        if (parent) {
+          const joint = links[name].parent as
+            | (THREE.Object3D & { isURDFJoint?: boolean; jointType?: string; axis?: THREE.Vector3 })
+            | null
+          const real = joint?.isURDFJoint && !parked.has(name) ? joint : null
+          const n = real && jointNormalRef.current[real.name]
+          const turns = real?.axis && real.jointType !== 'fixed' && real.jointType !== 'floating'
+          // Recorded in the parent's frame; the axis is in the joint's own.
           const q = new THREE.Quaternion()
-          parentLink?.getWorldQuaternion(q)
-          const n = jointNormalRef.current[joint.name]
-          if (n) dir = new THREE.Vector3(n[0], n[1], n[2]).applyQuaternion(q)
-          else if (joint.position.lengthSq() > 1e-10) dir = joint.position.clone().applyQuaternion(q)
-          // A normal/origin can point either way — flip toward "away from the
-          // parent part" so exploding always separates.
-          if (dir && dir.lengthSq() > 1e-10) {
-            const pName = parentOf.get(name)
-            const c = centroids.get(name)
-            const pc = pName ? centroids.get(pName) : undefined
-            if (c && pc) {
-              const away = new THREE.Vector3(c.x - pc.x, c.y - pc.y, c.z - pc.z)
-              if (away.lengthSq() > 1e-10 && dir.dot(away) < 0) dir.negate()
-            }
-          }
+          dir = explodeDirection({
+            box,
+            parent: boxes.get(parent)!,
+            centre,
+            normal: n && real.parent ? xyz(new THREE.Vector3(...n).applyQuaternion(real.parent.getWorldQuaternion(q))) : null,
+            point: real ? xyz(real.getWorldPosition(new THREE.Vector3())) : null,
+            axis: turns ? xyz(real.axis!.clone().applyQuaternion(real.getWorldQuaternion(q))) : null
+          })
         }
-        if (!dir || dir.lengthSq() < 1e-10) {
-          const f = fallback.get(name)
-          dir = f ? new THREE.Vector3(f.x, f.y, f.z) : new THREE.Vector3(0, 1, 0)
+        parts.push({ name, parent, box, dir })
+      }
+      const moves = explodeLayout(parts, Math.max(size.x, size.y, size.z) * 0.12)
+      const byName = new Map(parts.map((p) => [p.name, p]))
+      for (const p of parts) {
+        const total = new THREE.Vector3()
+        for (let up: ExplodePart | undefined = p; up; up = up.parent ? byName.get(up.parent) : undefined) {
+          const m = moves.get(up.name)!
+          total.add(new THREE.Vector3(m.x, m.y, m.z))
         }
-        dir.normalize()
-        const w = maxDepth > 0 ? Math.max(0.3, (depths.get(name) ?? 1) / maxDepth) : 1
-        desired.set(name, { x: dir.x * w, y: dir.y * w, z: dir.z * w })
-      }
-      // Overlap solve (#499): at the FINAL exploded position no two parts may
-      // intersect — any clashing pair pushes the deeper part further along its
-      // own line until clear. Solved on rest-pose world AABBs (translate-only).
-      const partBoxes: PartBox[] = []
-      for (const [name, obj] of objs) {
-        const c = centroids.get(name)
-        const d = desired.get(name)
-        if (!c || !d) continue
-        const box = new THREE.Box3().setFromObject(obj)
-        const half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5)
-        const len = Math.hypot(d.x, d.y, d.z)
-        partBoxes.push({
-          name,
-          centre: c,
-          half: { x: half.x, y: half.y, z: half.z },
-          dir: len > 1e-9 ? { x: d.x / len, y: d.y / len, z: d.z / len } : { x: 0, y: 0, z: 0 },
-          travel: len * explodeScale,
-          depth: depths.get(name) ?? 0
-        })
-      }
-      const solvedTravel = resolveOverlaps(partBoxes, Math.max(size.x, size.y, size.z) * 0.015)
-      for (const pb of partBoxes) {
-        const t = solvedTravel.get(pb.name)
-        if (t === undefined) continue
-        desired.set(pb.name, {
-          x: (pb.dir.x * t) / explodeScale,
-          y: (pb.dir.y * t) / explodeScale,
-          z: (pb.dir.z * t) / explodeScale
-        })
-      }
-      // Exact FINAL bounds (post-solve): union of each part's AABB translated to
-      // its full-explode position — drives the camera fit so nothing leaves shot.
-      const fitBox = new THREE.Box3()
-      for (const pb of partBoxes) {
-        const t = solvedTravel.get(pb.name) ?? 0
-        const cx = pb.centre.x + pb.dir.x * t
-        const cy = pb.centre.y + pb.dir.y * t
-        const cz = pb.centre.z + pb.dir.z * t
-        fitBox.expandByPoint(new THREE.Vector3(cx - pb.half.x, cy - pb.half.y, cz - pb.half.z))
-        fitBox.expandByPoint(new THREE.Vector3(cx + pb.half.x, cy + pb.half.y, cz + pb.half.z))
-      }
-      if (!fitBox.isEmpty()) {
-        const fs = fitBox.getSize(new THREE.Vector3())
-        explodeFitRadius = Math.max(fs.x, fs.y, fs.z, 0.1) * 0.5
-      }
-      // Straight world-space paths: subtract each link's nearest exploded
-      // ancestor's direction so nested links don't diagonally track a moving parent.
-      const net = compensateAncestors(desired, parentOf)
-      for (const [name, obj] of objs) {
-        const d = net.get(name)
-        if (!d) continue
-        if (Math.hypot(d.x, d.y, d.z) < 1e-9 && parentOf.get(name) === null) continue // anchored base
-        const q = new THREE.Quaternion()
-        obj.parent?.getWorldQuaternion(q)
-        const localDir = new THREE.Vector3(d.x, d.y, d.z).applyQuaternion(q.invert())
-        entries.push({ obj, base: obj.position.clone(), dir: localDir })
+        explodeReach.push({ box: p.box, offset: xyz(total.divideScalar(EXPLODE_CLEAR)) })
+        const own = moves.get(p.name)!
+        const obj = links[p.name]
+        const q = obj.parent!.getWorldQuaternion(new THREE.Quaternion()).invert()
+        const by = new THREE.Vector3(own.x, own.y, own.z).divideScalar(EXPLODE_CLEAR).applyQuaternion(q)
+        if (p.parent) entries.push({ obj, base: obj.position.clone(), by })
       }
       return entries
     }
     const applyExplode = (f: number): void => {
+      if (explodeOf !== robotRef.current) explodeEntries = null // the robot was rebuilt by an edit
       if (f > 0 && !explodeEntries) explodeEntries = buildExplode()
       if (!explodeEntries) return
-      for (const e of explodeEntries) {
-        e.obj.position.copy(e.base).addScaledVector(e.dir, f * explodeScale)
-      }
+      for (const e of explodeEntries) e.obj.position.copy(e.base).addScaledVector(e.by, f)
       if (f === 0) explodeEntries = null // re-measure next time (pose may change)
     }
     const stopExplodeAnim = (): void => {
@@ -5254,11 +5210,10 @@ export function RobotView({
     const explodeCamCtx = (target: number): ExplodeCamCtx => {
       const startPos = camera.position.clone()
       const startTarget = controls.target.clone()
-      const r0 = robotRef.current ? new THREE.Box3().setFromObject(robotRef.current).getSize(new THREE.Vector3()) : null
-      const baseR = r0 ? Math.max(r0.x, r0.y, r0.z, 0.1) * 0.5 : 1
-      if (!explodeEntries) explodeEntries = buildExplode()
-      const fullR = explodeFitRadius > 0 ? explodeFitRadius : baseR + explodeScale
-      const k = Math.max(1, ((baseR + (fullR - baseR) * target) / baseR) * 1.12)
+      if (!explodeEntries || explodeOf !== robotRef.current) explodeEntries = buildExplode()
+      // Zoom out by how much further from the look-at point the parts will reach.
+      const rest = explodedReach(explodeReach, 0, startTarget)
+      const k = rest > 0 ? Math.max(1, (explodedReach(explodeReach, target, startTarget) / rest) * 1.12) : 1
       return { startPos, startTarget, startZoom: camera.zoom, k }
     }
     // DETERMINISTIC GIF render (#499): step the animation math at perfectly

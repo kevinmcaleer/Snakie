@@ -1,10 +1,11 @@
 /**
  * Exploded-view helpers (#499) — pure math, unit-tested.
  * =============================================================================
- * The Robot View's exploded view translates each link outward from the
- * assembly's centre (à la Fusion 360). These helpers compute the per-link
- * directions, the animation easing, and the optional orbiting camera path;
- * the three.js wiring lives in RobotView.
+ * The Robot View's exploded view takes the robot apart the way it goes together:
+ * each part backs straight off the part it is joined to, along the joint's
+ * normal, carrying everything joined to it. These helpers work out each part's
+ * direction and distance, the animation easing, and the optional orbiting camera
+ * path; the three.js wiring lives in RobotView.
  */
 
 export interface Vec3 {
@@ -30,25 +31,6 @@ export function explodeProgress(t: number, hold = 0.14): number {
   if (c < leg) return easeInOutCubic(c / leg)
   if (c > 1 - leg) return easeInOutCubic((1 - c) / leg)
   return 1
-}
-
-/**
- * Per-link unit explosion directions: from the assembly centre through each
- * link's centroid. A link sitting AT the centre (degenerate) explodes upward.
- */
-export function explodeDirections(
-  centroids: Map<string, Vec3>,
-  centre: Vec3
-): Map<string, Vec3> {
-  const out = new Map<string, Vec3>()
-  for (const [name, c] of centroids) {
-    const dx = c.x - centre.x
-    const dy = c.y - centre.y
-    const dz = c.z - centre.z
-    const len = Math.hypot(dx, dy, dz)
-    out.set(name, len < 1e-9 ? { x: 0, y: 1, z: 0 } : { x: dx / len, y: dy / len, z: dz / len })
-  }
-  return out
 }
 
 /**
@@ -90,99 +72,179 @@ export function pickVideoMime(
   return null
 }
 
-/**
- * Make every part travel a STRAIGHT world-space line along its own direction.
- * Links are nested in the URDF tree, so a child's local offset rides on top of
- * its (moving) ancestors — uncompensated, its world path bends diagonally as it
- * tracks the exploding parent. Subtracting the nearest exploded ancestor's
- * desired direction from each link's own yields the local direction whose
- * accumulated world displacement is exactly `desired · f` for every link.
- */
-export function compensateAncestors(
-  desired: Map<string, Vec3>,
-  parentOf: Map<string, string | null>
-): Map<string, Vec3> {
-  const out = new Map<string, Vec3>()
-  for (const [name, d] of desired) {
-    const p = parentOf.get(name) ?? null
-    const pd = p != null ? desired.get(p) : undefined
-    out.set(name, pd ? { x: d.x - pd.x, y: d.y - pd.y, z: d.z - pd.z } : { ...d })
-  }
-  return out
-}
-
-/**
- * Tree depth per link (root = 0). Explode magnitudes scale with depth so parts
- * nearest the root move least and leaves move most — which also guarantees that
- * a chain sharing one direction still SEPARATES (the child always travels
- * further than its parent along the same line).
- */
-export function hierarchyDepths(parentOf: Map<string, string | null>): Map<string, number> {
-  const out = new Map<string, number>()
-  const depth = (n: string, seen: Set<string>): number => {
-    const memo = out.get(n)
-    if (memo !== undefined) return memo
-    if (seen.has(n)) return 0 // cycle guard — malformed trees stay finite
-    seen.add(n)
-    const p = parentOf.get(n) ?? null
-    const d = p == null ? 0 : depth(p, seen) + 1
-    out.set(n, d)
-    return d
-  }
-  for (const n of parentOf.keys()) depth(n, new Set())
-  return out
-}
-
-/** A part's rest-pose world AABB + its straight explode line. */
-export interface PartBox {
-  name: string
+/** A part's own shape (not the parts hung from it) as a world-aligned box. */
+export interface Box {
   centre: Vec3
   half: Vec3
-  dir: Vec3 // unit direction (zero for anchored parts)
-  travel: number // world-units travel at full explode
-  depth: number
+}
+
+const AXES = ['x', 'y', 'z'] as const
+const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z
+const minus = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z })
+const times = (a: Vec3, k: number): Vec3 => ({ x: a.x * k, y: a.y * k, z: a.z * k })
+const plus = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z })
+const unit = (v: Vec3): Vec3 | null => {
+  const len = Math.hypot(v.x, v.y, v.z)
+  return len > 1e-9 ? times(v, 1 / len) : null
+}
+
+/** The stretch of a slide along `dir` over which `a` overlaps `b`, or null when it
+ *  never does. Overlaps shallower than `slack` don't count. */
+function overlapSpan(a: Box, b: Box, dir: Vec3, slack = 0): [number, number] | null {
+  let enter = -Infinity
+  let leave = Infinity
+  for (const k of AXES) {
+    const reach = a.half[k] + b.half[k] - slack
+    const gap = a.centre[k] - b.centre[k]
+    if (Math.abs(dir[k]) < 1e-9) {
+      if (Math.abs(gap) >= reach) return null // never level with each other on this axis
+      continue
+    }
+    const t1 = (-reach - gap) / dir[k]
+    const t2 = (reach - gap) / dir[k]
+    enter = Math.max(enter, Math.min(t1, t2))
+    leave = Math.min(leave, Math.max(t1, t2))
+  }
+  return enter < leave ? [enter, leave] : null
 }
 
 /**
- * Nudge travels so no two parts overlap at the FINAL exploded position: for
- * each intersecting pair, the deeper part is pushed further along its own
- * (fixed) line. AABBs are world-aligned at rest and only translate, so the
- * test is exact; iteration is bounded.
+ * How far `a` must slide along `dir`, starting from `from`, to be clear of `b`;
+ * `from` itself when it is clear there. Boxes that overlap by less than `slack`
+ * count as clear, so parts that merely touch side by side can travel together.
  */
-export function resolveOverlaps(parts: PartBox[], margin: number, maxIter = 80): Map<string, number> {
-  const travel = new Map(parts.map((p) => [p.name, p.travel]))
-  const pos = (p: PartBox): Vec3 => {
-    const t = travel.get(p.name) ?? 0
-    return { x: p.centre.x + p.dir.x * t, y: p.centre.y + p.dir.y * t, z: p.centre.z + p.dir.z * t }
+export function clearDistance(a: Box, b: Box, dir: Vec3, from = 0, slack = 0): number {
+  const span = overlapSpan(a, b, dir, slack)
+  return span && from > span[0] && from < span[1] ? span[1] : from
+}
+
+/** How far `a` slides along `dir` before `b` is behind it for good. */
+const wayPast = (a: Box, b: Box, dir: Vec3): number => Math.max(0, overlapSpan(a, b, dir)?.[1] ?? 0)
+
+export interface DirectionInput {
+  /** The part, and the part it is joined to. */
+  box: Box
+  parent: Box
+  /** Middle of the whole robot: settles which way a part centred on its joint goes. */
+  centre: Vec3
+  /** The way the parent's picked face looks (world), for a joint made with Join. */
+  normal?: Vec3 | null
+  /** Where the joint is (world). Needed to notice a part that was flipped over. */
+  point?: Vec3 | null
+  /** What the joint turns about or slides along (world), when it moves. */
+  axis?: Vec3 | null
+}
+
+/**
+ * Which way a part comes off the part it is joined to. Best first: the joint's
+ * recorded normal; else the line a hinge, wheel or slider moves about; else (a
+ * fixed joint in an imported robot, or a part not joined yet) straight out of
+ * the side of the parent the part sits on.
+ */
+export function explodeDirection(d: DirectionInput): Vec3 {
+  const { box, parent, centre } = d
+  const n = d.normal && unit(d.normal)
+  if (n) {
+    // The normal already looks out of the parent, so it is right even for a servo
+    // sunk into a pocket. The exception is a part flipped over to BEHIND the face:
+    // it leaves by the back, unless that is no shorter a way out.
+    const back = times(n, -1)
+    const behind = !!d.point && dot(minus(box.centre, d.point), n) < 0
+    if (behind && wayPast(box, parent, back) < wayPast(box, parent, n) * 0.5) return back
+    return n
   }
-  const overlaps = (a: PartBox, b: PartBox): boolean => {
-    const pa = pos(a)
-    const pb = pos(b)
-    return (
-      Math.abs(pa.x - pb.x) < a.half.x + b.half.x + margin &&
-      Math.abs(pa.y - pb.y) < a.half.y + b.half.y + margin &&
-      Math.abs(pa.z - pb.z) < a.half.z + b.half.z + margin
-    )
+  const away = minus(box.centre, parent.centre)
+  const outward = minus(box.centre, centre)
+  const size = Math.max(...AXES.map((k) => parent.half[k] + box.half[k]))
+  /** A line has no way round of its own: take the end that leads off the parent. */
+  const pointed = (line: Vec3): Vec3 => {
+    const side = Math.abs(dot(line, away)) > size * 0.02 ? dot(line, away) : dot(line, outward)
+    return side < 0 ? times(line, -1) : line
   }
-  const movable = (p: PartBox): boolean => Math.hypot(p.dir.x, p.dir.y, p.dir.z) > 1e-9
-  const step = Math.max(margin, 1e-6) * 2
-  for (let it = 0; it < maxIter; it++) {
-    let bumped = false
-    for (let i = 0; i < parts.length; i++) {
-      for (let j = i + 1; j < parts.length; j++) {
-        const a = parts[i]
-        const b = parts[j]
-        if (!overlaps(a, b)) continue
-        // Push the deeper movable part further out (tie → the second one).
-        const cand = [a, b].filter(movable).sort((x, y) => y.depth - x.depth)[0]
-        if (!cand) continue // both anchored — nothing to do
-        travel.set(cand.name, (travel.get(cand.name) ?? 0) + step)
-        bumped = true
-      }
+  const a = d.axis && unit(d.axis)
+  if (a) return pointed(a)
+  let best: (typeof AXES)[number] = 'y'
+  let most = -Infinity
+  for (const k of ['y', 'x', 'z'] as const) {
+    const apart = Math.abs(away[k]) - box.half[k] - parent.half[k]
+    if (apart > most + 1e-9) {
+      most = apart
+      best = k
     }
-    if (!bumped) break
   }
-  return travel
+  return pointed({ x: 0, y: 0, z: 0, [best]: 1 })
+}
+
+export interface ExplodePart {
+  name: string
+  /** The part it is joined to; null for the one that stays put. */
+  parent: string | null
+  box: Box
+  /** Unit direction it leaves its parent in. */
+  dir: Vec3
+}
+
+/**
+ * How far each part moves RELATIVE TO ITS PARENT when the robot is fully apart.
+ * Parts carry what is joined to them, so these add up along a chain and every
+ * joint opens along its own normal.
+ *
+ * Worked from the tips inwards: a part and everything on it are spread out first,
+ * then slid off the parent as one group until nothing in it overlaps the parent or
+ * a group already placed there, plus `gap`. Two parts leaving the same way are
+ * placed nearest first, so they end up in a line and never pass through each other.
+ */
+export function explodeLayout(parts: ExplodePart[], gap: number): Map<string, Vec3> {
+  const out = new Map<string, Vec3>()
+  const byName = new Map(parts.map((p) => [p.name, p]))
+  const kids = new Map<string, ExplodePart[]>()
+  for (const p of parts) {
+    if (p.parent === null || !byName.has(p.parent)) continue
+    kids.set(p.parent, [...(kids.get(p.parent) ?? []), p])
+  }
+  const slack = gap * 0.1
+  /** The boxes of `p` and all it carries, spread out around `p` where it stands. */
+  const spread = (p: ExplodePart): Box[] => {
+    const placed = [p.box]
+    const along = (k: ExplodePart): number => dot(minus(k.box.centre, p.box.centre), k.dir)
+    for (const k of [...(kids.get(p.name) ?? [])].sort((a, b) => along(a) - along(b))) {
+      const group = spread(k)
+      let t = gap
+      // `t` only grows, and a box once passed stays passed, so this settles.
+      for (let moved = true; moved; ) {
+        moved = false
+        for (const a of group) {
+          for (const b of placed) {
+            if (clearDistance(a, b, k.dir, t, slack) > t) {
+              t = clearDistance(a, b, k.dir, t) + gap
+              moved = true
+            }
+          }
+        }
+      }
+      const by = times(k.dir, t)
+      out.set(k.name, by)
+      placed.push(...group.map((g) => ({ centre: plus(g.centre, by), half: g.half })))
+    }
+    return placed
+  }
+  for (const p of parts) {
+    if (p.parent !== null && byName.has(p.parent)) continue
+    out.set(p.name, { x: 0, y: 0, z: 0 })
+    spread(p)
+  }
+  return out
+}
+
+/** How far the furthest corner of any part is from `from`, with the parts moved
+ *  `f` of the way to their exploded places: what the camera has to take in. */
+export function explodedReach(parts: { box: Box; offset: Vec3 }[], f: number, from: Vec3): number {
+  let far = 0
+  for (const { box, offset } of parts) {
+    const c = minus(plus(box.centre, times(offset, f)), from)
+    far = Math.max(far, Math.hypot(...AXES.map((k) => Math.abs(c[k]) + box.half[k])))
+  }
+  return far
 }
 
 /** Candidate recording mimes, best first. Bare `video/mp4` is deliberately

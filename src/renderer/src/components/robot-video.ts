@@ -104,7 +104,11 @@ export async function recordCanvasMp4(
       }
       sctx.drawImage(value, 0, 0, width, height)
       drawWatermark(sctx, width, height)
-      const stamped = new VideoFrame(scratch, { timestamp: value.timestamp ?? 0 })
+      // Without a duration the muxer rejects every frame and the video is lost.
+      const stamped = new VideoFrame(scratch, {
+        timestamp: value.timestamp ?? 0,
+        duration: Math.round(1_000_000 / fps)
+      })
       value.close()
       encoder.encode(stamped, { keyFrame: frameIndex % (fps * 2) === 0 })
       frameIndex++
