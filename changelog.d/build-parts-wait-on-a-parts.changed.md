@@ -1,0 +1,1 @@
+- **Build: parts wait on a parts shelf and are dragged into the model, instead of appearing on their own at their breadboard positions. Sync no longer lists parts that have no 3-D body yet.** 

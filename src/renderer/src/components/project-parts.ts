@@ -9,15 +9,10 @@
  * Sequence per add:
  *  1. Assign unique instance ids across the whole batch ('board' reserved — the
  *     MCU's canvas key must never be shadowed).
- *  2. Save robot.yml with the new parts SYNCHRONOUSLY, linking `robot.urdf` if
- *     the project has none — so a rapid second drop or cross-window reload can't
- *     clobber the manifest.
- *  3. Give each part its URDF body via {@link attachPartBody} (mesh or footprint
- *     box, mirrored position, inertial), serialised on the bridge's chain.
- *  4. Record the created link names as `urdfLink` (#626 Part 1) via the MAIN
- *     process's targeted `robot:patchPartLinks` merge — never by saving this
- *     renderer's whole (by then stale) document back, which would silently
- *     revert anything another window saved while the meshes were copying.
+ *  2. Save robot.yml with the new parts.
+ *
+ * The part gets NO Build body here: it waits on Build's parts shelf
+ * (`BuildPartsShelf`) until the user drags it into the model.
  */
 import type { PartDefinition, PartLibraryWithParts } from '../../../shared/part'
 import type { RobotDefinition, RobotPart, RobotPartPin } from '../../../shared/robot'
@@ -25,8 +20,6 @@ import { catalogueStamp } from '../../../shared/part-pins'
 import { libraryTier } from '../../../shared/part-tier'
 import { cachedCatalogueIndex, entryFor } from '../lib/catalogue-index'
 import { readRobotModel } from '../../../shared/krf'
-import { attachPartBody, mirroredOrigin } from './robot-part-mesh'
-import { errorMessage, reportError } from '../lib/report-error'
 import { PX_PER_MM } from './WiringCanvas'
 
 /** What a board host lends the shared add sequence. `libraries` feeds part
@@ -93,11 +86,10 @@ export function planPartAdditions(
 
 /**
  * Add `items` to the project through `host`. Fire-and-forget: the manifest save
- * is synchronous (optimistic), the Build bodies land asynchronously behind it.
+ * is synchronous (optimistic).
  */
 export function addPartsToProject(host: PartsProjectHost, items: AddPartItem[]): void {
   if (items.length === 0) return
-  const folder = host.folder ?? ''
   // Pin catalogue parts to the copy they come from (#1448).
   const index = cachedCatalogueIndex()
   const pinned = items.map((it) => {
@@ -107,32 +99,12 @@ export function addPartsToProject(host: PartsProjectHost, items: AddPartItem[]):
     const pin = catalogueStamp(entryFor(index, it.part.id))
     return pin ? { ...it, pin } : it
   })
-  const { placed, next, urdfName } = planPartAdditions(host.robot, pinned, Boolean(folder))
+  // No Build body is written here any more: a new part waits on Build's parts
+  // shelf and the user drags it into the model (the first one placed becomes
+  // the base). Auto-placing every part at its mirrored breadboard position is
+  // what scattered a project's parts across the 3-D space.
+  const { next } = planPartAdditions(host.robot, pinned, false)
   host.saveRobot(next)
-  if (!folder) return
-  const pxPerMm = canvasPxPerMm()
-  void (async (): Promise<void> => {
-    // Sequential on purpose: attachPartBody serialises on its own chain anyway,
-    // and doing it here keeps link creation in placement order.
-    const links: { partId: string; link: string }[] = []
-    for (let i = 0; i < placed.length; i++) {
-      const at = mirroredOrigin(placed[i], items[i].part, pxPerMm)
-      const body = await attachPartBody(folder, urdfName, items[i].libraryId, items[i].part, at).catch(
-        (err: unknown) => ({ link: null, problem: errorMessage(err) })
-      )
-      // A part that declares a mesh and didn't get one still gets a box — but
-      // the user is told, in the status bar, rather than left with a mystery
-      // block that reads as a rendering bug (#787 fault 3).
-      if (body.problem) {
-        reportError('build: part mesh', body.problem, { notify: body.problem })
-      }
-      if (body.link) links.push({ partId: placed[i].id, link: body.link })
-    }
-    if (links.length === 0) return
-    // Targeted merge in MAIN against the file's current state — a part deleted
-    // while its body was being written is skipped there (#717 reconciles it).
-    await window.api.robot.patchPartLinks(folder || undefined, links).catch(() => undefined)
-  })()
 }
 
 /**

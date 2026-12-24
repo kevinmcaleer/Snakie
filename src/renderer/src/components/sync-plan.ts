@@ -101,7 +101,11 @@ export function resolvePartLink(
   row: RobotPart
 ): { link: string | null; dangling: boolean } {
   if (row.urdfLink && links.has(row.urdfLink)) return { link: row.urdfLink, dangling: false }
-  const matched = nameMatch(links, claimed, linkBaseName(part?.name || row.part))
+  // The parts shelf names a body for the part's own label ("Left hip"), so a
+  // lost record is re-found by that name as well as by the library part's.
+  const matched =
+    nameMatch(links, claimed, linkBaseName(part?.name || row.part)) ??
+    (row.label ? nameMatch(links, claimed, linkBaseName(row.label)) : null)
   return { link: matched, dangling: Boolean(row.urdfLink) }
 }
 

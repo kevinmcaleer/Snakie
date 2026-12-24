@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { SHELF_DRAG_TYPE } from './build-shelf'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { AnaglyphEffect } from 'three/examples/jsm/effects/AnaglyphEffect.js'
@@ -292,6 +293,11 @@ export interface RobotViewProps {
    *  preserved camera. Set for the Build workspace so switching to it always
    *  frames the model fresh rather than keeping a stale camera (#615). */
   homeOnMount?: boolean
+  /** The parts shelf (Build workspace): shown under the space while assembling. */
+  shelf?: ReactNode
+  /** A shelf part was dropped on the space, at this point on the ground in the
+   *  robot's own frame (metres). */
+  onDropPart?: (partId: string, at: [number, number, number]) => void
 }
 
 /** A neutral material for a mesh (e.g. STL) that carries no URDF `<material>`. */
@@ -432,8 +438,12 @@ export function RobotView({
   urdfPath,
   basePath,
   compact = false,
-  homeOnMount = false
+  homeOnMount = false,
+  shelf,
+  onDropPart
 }: RobotViewProps = {}): JSX.Element {
+  const onDropPartRef = useRef(onDropPart)
+  onDropPartRef.current = onDropPart
   // Read inside the once-per-mount 3-D effect without adding it to the deps.
   const homeOnMountRef = useRef(homeOnMount)
   homeOnMountRef.current = homeOnMount
@@ -996,6 +1006,13 @@ export function RobotView({
     saveBuildMode(window.localStorage, m)
     if (m === 'animate') setMeasureActive(false)
   }
+  // The parts shelf's "+ Printed part" asks for the same import the tool row has.
+  const importFromShelfRef = useRef<() => void>(() => undefined)
+  useEffect(() => {
+    const onAsk = (): void => importFromShelfRef.current()
+    window.addEventListener('snakie:build-import-mesh', onAsk)
+    return () => window.removeEventListener('snakie:build-import-mesh', onAsk)
+  }, [])
   // Import and export write beside the robot's .urdf, so they need one in a
   // project. Pressed without it, say so and offer the way there.
   const explainNeedsFile = (what: string): void =>
@@ -3385,6 +3402,11 @@ export function RobotView({
     }
   }
 
+  importFromShelfRef.current = (): void => {
+    if (!poseUI) return
+    if (canImport) void handleImportStl()
+    else explainNeedsFile('import a 3-D shape')
+  }
   const handleImportStl = async (): Promise<void> => {
     if (!docPath) return
     setImporting(true)
@@ -3592,6 +3614,70 @@ export function RobotView({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.outputColorSpace = THREE.SRGBColorSpace
     mount.appendChild(renderer.domElement)
+
+    // PARTS SHELF: a card dragged from the shelf lands where it is let go. A
+    // ring on the ground follows the pointer so the landing spot is never a
+    // guess; the drop reports that spot in the robot's own frame.
+    const dropRay = new THREE.Raycaster()
+    const dropNdc = new THREE.Vector2()
+    const dropHit = new THREE.Vector3()
+    const dropRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.008, 0.011, 40),
+      new THREE.MeshBasicMaterial({ color: 0x1f8a55, side: THREE.DoubleSide, depthTest: false })
+    )
+    dropRing.rotation.x = -Math.PI / 2
+    dropRing.renderOrder = 5
+    dropRing.visible = false
+    scene.add(dropRing)
+    const isShelfDrag = (e: DragEvent): boolean =>
+      !!e.dataTransfer && Array.from(e.dataTransfer.types).includes(SHELF_DRAG_TYPE)
+    const groundPoint = (e: DragEvent): THREE.Vector3 | null => {
+      const rect = renderer.domElement.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) return null
+      dropNdc.set(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      )
+      dropRay.setFromCamera(dropNdc, camera)
+      const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(gridParams?.minY ?? 0))
+      return dropRay.ray.intersectPlane(ground, dropHit)
+    }
+    const onShelfDragOver = (e: DragEvent): void => {
+      if (!isShelfDrag(e)) return
+      e.preventDefault()
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+      mount.classList.add('is-shelf-drop')
+      const hit = groundPoint(e)
+      dropRing.visible = !!hit
+      if (hit) {
+        dropRing.position.copy(hit)
+        // Keep the ring a steady size on screen whatever the zoom.
+        const span =
+          camera instanceof THREE.OrthographicCamera
+            ? (camera.top - camera.bottom) / camera.zoom
+            : camera.position.distanceTo(hit)
+        dropRing.scale.setScalar(Math.max(0.2, span * 3))
+      }
+    }
+    const endShelfDrag = (): void => {
+      mount.classList.remove('is-shelf-drop')
+      dropRing.visible = false
+    }
+    const onShelfDrop = (e: DragEvent): void => {
+      if (!isShelfDrag(e)) return
+      e.preventDefault()
+      const partId = e.dataTransfer?.getData(SHELF_DRAG_TYPE)
+      const hit = groundPoint(e)
+      endShelfDrag()
+      if (!partId) return
+      // Scene → robot frame: the robot is turned so URDF z points up the screen.
+      const round = (m: number): number => Math.round(m * 1000) / 1000
+      const at: [number, number, number] = hit ? [round(hit.x), round(-hit.z), 0] : [0, 0, 0]
+      onDropPartRef.current?.(partId, at)
+    }
+    mount.addEventListener('dragover', onShelfDragOver)
+    mount.addEventListener('dragleave', endShelfDrag)
+    mount.addEventListener('drop', onShelfDrop)
 
     // Stereoscopic 3-D (#521): an anaglyph effect (red/cyan #622 or red/green #624)
     // and a side-by-side effect, wrapping the plain render. Sized in resize(); every
@@ -6361,6 +6447,10 @@ export function RobotView({
 
     return () => {
       disposed = true
+      mount.removeEventListener('dragover', onShelfDragOver)
+      mount.removeEventListener('dragleave', endShelfDrag)
+      mount.removeEventListener('drop', onShelfDrop)
+      mount.classList.remove('is-shelf-drop')
       unregisterCover()
       // Snapshot the camera so the next rebuild (after a build edit) restores it
       // instead of re-framing (#315a). Cleared by a NEW file via framedKeyRef.
@@ -6430,10 +6520,10 @@ export function RobotView({
              workspace's own "Start your robot" card says what to do. */
           !compact && docPath ? (
             <div className="robotview__overlay">
-              <p className="robotview__overlay-title">Add your first part</p>
+              <p className="robotview__overlay-title">Drag your first part here</p>
               <p className="robotview__overlay-msg">
-                It becomes the base, and every other part joins on to it. Bring your parts in
-                from Electronics with Sync, or add a printed part with + STL / DAE.
+                It becomes the base, the part everything else joins on to. The board is a good
+                one to start with, and you can make another part the base at any time.
               </p>
             </div>
           ) : null
@@ -7048,6 +7138,7 @@ export function RobotView({
         />
       )}
       </div>
+      {shelf && !animating && !error && shelf}
       {showTimeline && (
         <RobotPoseShelf
           poses={poses}
