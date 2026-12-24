@@ -47,6 +47,8 @@ import {
 } from './part-editor.util'
 import {
   cornerRadiusFraction,
+  holeDiameterMm,
+  holeOfDiameter,
   itemHidden,
   itemLocked,
   itemSide,
@@ -95,6 +97,8 @@ import './PartCanvas.css'
 
 const VIEW_W = 460
 const VIEW_H = 460
+/** A new mounting hole: 2.5 mm across (M2.5). */
+const NEW_HOLE = holeOfDiameter(2.5)
 /** How far the board view zooms out / in (1 = the whole board fits). */
 const clampZoom = (scale: number): number => Math.min(8, Math.max(0.4, scale))
 const MAX_W = 300
@@ -765,7 +769,7 @@ export function PartCanvas({
     const sx = presnapped ? nx : snapX(nx)
     const sy = presnapped ? ny : snapY(ny)
     // The reverse invariant: a hole can't be dragged onto a pin.
-    if (onPin(sx, sy, holeR(holes[index]?.diameter ?? 2.5))) return
+    if (onPin(sx, sy, holeR(holes[index]?.diameter ?? NEW_HOLE.diameter))) return
     commit({ ...part, mountingHoles: holes.map((h, i) => (i === index ? { ...h, x: sx, y: sy } : h)) })
   }
   /** A mount's footprint-block box in NORMALISED coords — the bounding box of its
@@ -2187,11 +2191,11 @@ export function PartCanvas({
     // was tapped rather than at the mirror image of it.
     const sx = side === 'rear' ? mirrorX(snapX(nx)) : snapX(nx)
     const sy = snapY(ny)
-    if (onPin(sx, sy, holeR(2.5))) {
+    if (onPin(sx, sy, holeR(NEW_HOLE.diameter))) {
       onNotify?.("Can't place a mounting hole on a pin.")
       return
     }
-    const next = [...holes, { x: sx, y: sy, diameter: 2.5 }]
+    const next = [...holes, { x: sx, y: sy, ...NEW_HOLE }]
     commit({ ...part, mountingHoles: next })
     onSelect?.({ type: 'hole', index: next.length - 1 })
   }
@@ -4920,8 +4924,8 @@ export function PartCanvas({
                         min={0.5}
                         max={10}
                         step={0.1}
-                        value={hole.diameter}
-                        onChange={(e) => updateHole(sel.index, { diameter: Number(e.target.value) })}
+                        value={holeDiameterMm(hole)}
+                        onChange={(e) => updateHole(sel.index, holeOfDiameter(Number(e.target.value)))}
                         aria-label="Hole diameter"
                       />
                       <input
@@ -4930,8 +4934,8 @@ export function PartCanvas({
                         max={10}
                         step={0.1}
                         className="pcv__ctb-num"
-                        value={hole.diameter}
-                        onChange={(e) => updateHole(sel.index, { diameter: Math.max(0.1, Number(e.target.value) || 0) })}
+                        value={holeDiameterMm(hole)}
+                        onChange={(e) => updateHole(sel.index, holeOfDiameter(Math.max(0.1, Number(e.target.value) || 0)))}
                         aria-label="Hole diameter value"
                       />
                     </div>

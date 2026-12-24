@@ -179,6 +179,7 @@ const EVERY_FIELD: Required<PartDefinition> = {
   // Same rule for the position correction (#788), and deliberately unlike
   // `com_xyz` below so a writer that confused the two would be caught.
   meshOffset: [-13.25, 24.5, 0],
+  basicModel: { kind: 'board', thicknessMm: 1.2, heightMm: 9, photo: false },
 
   // --- Mass / centre of mass / contacts ------------------------------------
   mass_g: 9,

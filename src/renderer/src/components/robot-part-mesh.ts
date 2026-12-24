@@ -4,7 +4,9 @@
  *
  *  - a part with a `mesh` drops its bundled STL into the project's `meshes/`
  *    and links it (the original #406 path);
- *  - a part WITHOUT a mesh — still most of the standard library (#715) — gets a
+ *  - a circuit board WITHOUT a mesh gets a **basic board** made from its 2-D
+ *    drawing (`board-model.ts`), written into `meshes/` like any other model;
+ *  - anything else without a mesh (a battery, a part with no size) gets a
  *    **footprint box**: its real 2-D dimensions extruded to a family-tuned
  *    height, so the 3-D scene resembles the robot and CoM/support-polygon
  *    geometry stays meaningful (decided under epic #720).
@@ -16,6 +18,7 @@
  */
 import type { PartDefinition } from '../../../shared/part'
 import type { RobotPart } from '../../../shared/robot'
+import { basicBoardFile, boardThicknessMm, hasBasicBoard } from '../../../shared/basic-model'
 import {
   addBoxLink,
   addMeshLink,
@@ -81,7 +84,7 @@ export function placeholderBoxSpec(part: PartDefinition): {
   const dims = part.dimensions
   const wMm = dims && dims.width > 0 ? dims.width : 20
   const dMm = dims && dims.height > 0 ? dims.height : 20
-  const hMm = FAMILY_HEIGHT_MM[part.family ?? ''] ?? 12
+  const hMm = part.basicModel?.heightMm ?? FAMILY_HEIGHT_MM[part.family ?? ''] ?? 12
   // PCB colour → rgb, pulled 40% toward mid-grey (the "stand-in" finish).
   const hex = /^#?([0-9a-f]{6})$/i.exec((part.pcbColor ?? '').trim())
   let rgb: [number, number, number] = [0.55, 0.55, 0.55]
@@ -186,6 +189,29 @@ export function partBodyPlan(
       `${who} links the 3-D model “${mesh}”, but it could not be read from the part's folder` +
       `${why ? ` — ${why}` : ''}. Showing a plain block instead; re-link the model in the Part Editor's 3-D tab.`
   }
+}
+
+/**
+ * Make the part's basic board and keep it in the project's `meshes/`, next to
+ * the URDF. Returns the path the URDF names it by.
+ *
+ * Always written fresh under the same name: two of the same board share one
+ * file, and adding one after changing the drawing brings the file up to date.
+ */
+export async function writeBasicBoard(
+  folder: string,
+  urdfName: string,
+  libraryId: string,
+  part: PartDefinition
+): Promise<string> {
+  const { basicBoardDae } = await import('./board-photo')
+  const dae = await basicBoardDae(part)
+  const sub = urdfName.includes('/') ? `/${urdfName.slice(0, urdfName.lastIndexOf('/'))}` : ''
+  const meshes = `${folder.replace(/[/\\]$/, '')}${sub}/meshes`
+  await window.api.fs.mkdir(meshes)
+  const file = basicBoardFile(libraryId, part.id)
+  await window.api.fs.writeFile(`${meshes}/${file}`, dae)
+  return `meshes/${file}`
 }
 
 /**
@@ -366,8 +392,28 @@ export async function attachPartBody(
     }
     const at = atOrigin ?? undefined
     const plan = partBodyPlan(part, res)
+    // No model of its own, but it is a board: make one from the drawing. If that
+    // fails the part still gets its box, and the caller hears why.
+    let boardRel: string | null = null
+    if (plan.body === 'box' && hasBasicBoard(part)) {
+      try {
+        boardRel = await writeBasicBoard(folder, urdfName, libraryId, part)
+      } catch (err) {
+        problem = `Couldn't make a 3-D board for ${part.name || part.id} (${errorMessage(err)}), so it's a plain block for now.`
+      }
+    }
     let link: string
-    if (plan.body === 'mesh') {
+    if (boardRel) {
+      ;({ urdf, link } = addMeshLink(urdf, {
+        meshRel: boardRel,
+        linkBase: part.name || part.id,
+        parent: rootLink(urdf),
+        at,
+        rgb: placeholderBoxSpec(part).rgb
+      }))
+      const inertial = partInertial(part, boardThicknessMm(part) / 1000)
+      if (inertial) urdf = setInertial(urdf, link, inertial)
+    } else if (plan.body === 'mesh') {
       const scale = meshImportScale(part, res?.maxDim)
       ;({ urdf, link } = addMeshLink(urdf, {
         meshRel: plan.meshRel,
@@ -386,7 +432,7 @@ export async function attachPartBody(
       const inertial = partInertial(part)
       if (inertial) urdf = setInertial(urdf, link, inertial)
     } else {
-      problem = plan.problem
+      problem = plan.problem ?? problem
       const box = placeholderBoxSpec(part)
       ;({ urdf, link } = addBoxLink(urdf, {
         linkBase: part.name || part.id,

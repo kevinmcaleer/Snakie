@@ -82,11 +82,16 @@ describe('PartDetailsView (#748)', () => {
     expect(on).toMatch(/pdt__select[^>]*is-on|is-on[^>]*aria-pressed="true"/)
   })
 
-  it('offers no 3-D tab for a part with no model — no empty frame', () => {
+  it('offers a 3-D tab for a board with no model: it is made from the drawing', () => {
     const out = view()
     expect(out).toContain('>Board<')
     expect(out).toContain('>Schematic<')
-    expect(out).not.toContain('>3-D<')
+    expect(out).toContain('>3-D<')
+  })
+
+  it('offers no 3-D tab when there is nothing to show in it — no empty frame', () => {
+    const block = { ...BME280, basicModel: { kind: 'block' as const } }
+    expect(view({ part: block })).not.toContain('>3-D<')
   })
 
   it('omits every panel a part has nothing to put in', () => {
