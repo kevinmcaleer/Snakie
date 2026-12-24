@@ -15,7 +15,7 @@
  * effort — correct for the common all-fixed structural path).
  */
 import * as THREE from 'three'
-import { readAllJoints, rootLink, type JointFull } from './robot-assembly'
+import { markLoose, readAllJoints, rootLink, type JointFull } from './robot-assembly'
 import type { Vec3 } from './robot-build'
 
 const fmtNum = (n: number): string => (Math.round(n * 1e4) / 1e4).toString()
@@ -51,7 +51,8 @@ function emitJoint(j: JointFull): string {
   else if (j.type === 'continuous') inner += `    <limit effort="1" velocity="1"/>\n`
   if (j.mimic)
     inner += `    <mimic joint="${j.mimic.joint}" multiplier="${fmtNum(j.mimic.multiplier)}" offset="${fmtNum(j.mimic.offset)}"/>\n`
-  return `  <joint name="${j.name}" type="${j.type}">\n${inner}  </joint>`
+  const block = `  <joint name="${j.name}" type="${j.type}">\n${inner}  </joint>`
+  return j.loose ? markLoose(block, j.child) : block
 }
 
 /** Replace the `<joint name="name">…</joint>` block in the text. */

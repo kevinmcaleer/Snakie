@@ -635,7 +635,9 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     // The joint that attaches this row. Its editor (opened here or by the row's
     // joint icon) is where its type, axis, limits and DELETE live.
     const j = node.joint
-    if (j) {
+    if (j?.loose) {
+      items.push({ key: 'join', label: 'Join to another part…', onSelect: onAddJoint })
+    } else if (j) {
       items.push(
         {
           key: 'joint-edit',
@@ -793,8 +795,9 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
             if (node.link) onEdit(node.link === activeLink ? null : node.link)
           }}
           // The joint icon opens the joint editor — the one thing the deleted
-          // joint row's own pencil did (#720).
-          onEditJoint={(_node, joint) => onOpenJoint(joint.child, joint.name)}
+          // joint row's own pencil did (#720). A part that isn't joined to
+          // anything has no joint worth editing: it starts the Join tool.
+          onEditJoint={(_node, joint) => (joint.loose ? onAddJoint() : onOpenJoint(joint.child, joint.name))}
           onContextMenu={(e, node) => {
             if (node.link) openMenu(e, node)
           }}

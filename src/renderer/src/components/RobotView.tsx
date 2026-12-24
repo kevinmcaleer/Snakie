@@ -79,6 +79,9 @@ import {
   setInertial,
   removeInertial,
   removeJoint,
+  markLoose,
+  moveTarget,
+  type JointFull,
   removeLink,
   renameLink,
   renameJoint,
@@ -326,6 +329,9 @@ export interface RobotViewProps {
 
 /** A neutral material for a mesh (e.g. STL) that carries no URDF `<material>`. */
 
+
+/** A link name as people read it (`left_foot` → `left foot`). */
+const plainName = (link: string): string => link.replace(/_/g, ' ')
 
 /** The `urdfName` of the URDFLink an object belongs to, or null (#555). */
 function ownerLink(obj: THREE.Object3D | null): string | null {
@@ -674,7 +680,7 @@ export function RobotView({
 
   // Merge a patch into robot.yml's `robot:` section and persist (preserving the
   // wiring). Writes to the project folder's robot.yml, else userData.
-  const persist = async (mutate: (m: RobotModel) => void): Promise<void> => {
+  const persist = async (mutate: (m: RobotModel) => void, done = 'saved ✓'): Promise<void> => {
     // Never overwrite an existing robot.yml with a blank: load it first if we
     // haven't captured the full definition yet (preserves wiring + urdf ref).
     let def = defRef.current
@@ -691,7 +697,7 @@ export function RobotView({
     setSavingLabel('saving…')
     try {
       const res = await window.api.robot.save(currentFolder || undefined, def)
-      setSavingLabel(res.ok ? 'saved ✓' : 'save failed')
+      setSavingLabel(res.ok ? done : 'save failed')
     } catch {
       setSavingLabel('save failed')
     }
@@ -1147,6 +1153,9 @@ export function RobotView({
       .map((i) => i.link)
       .filter((l) => !banned.has(l))
   }, [content, editLink])
+  // Parts that are only parked on the base, so the count under the view goes up
+  // when one is joined.
+  const parkedCount = useMemo(() => readAllJoints(content).filter((j) => j.loose).length, [content])
   // The effective base for the hierarchy's anchor marker. The rule moved into
   // `robot-assembly` with #718 so the Electronics hierarchy resolves the SAME
   // base — two trees that disagreed about the root would not be one hierarchy.
@@ -1306,7 +1315,7 @@ export function RobotView({
     // auto-stuck onto the selected part — that placement can't be guessed). The
     // user then moves/joins it. Reframe so it's actually in view.
     refitNextRef.current = true
-    const { urdf, link } = addPrimitive(content, { kind, jointXyz: [0, 0, 0] })
+    const { urdf, link } = addPrimitive(content, { kind, jointXyz: [0, 0, 0], loose: true })
     commitUrdf(urdf)
     setSelectedLink(link)
     setDialogCtx({ kind: 'link', link })
@@ -1954,24 +1963,33 @@ export function RobotView({
     clearPreviewTimer()
     const jp = jointPick
     if (!jp?.parent || !jp?.child) return false
-    const r = computeMate(editSnapshotRef.current ?? contentRef.current, jp, type, offsetMm, rotation, angleDeg)
+    const before = editSnapshotRef.current ?? contentRef.current
+    const r = computeMate(before, jp, type, offsetMm, rotation, angleDeg)
     if (r === null) return false // cycle / invalid — keep the dialog open
     commitUrdf(r.urdf)
+    // Say what was joined. A part hangs off ONE other part, so joining it again
+    // moves it: name the joint that replaced, or it just seems to have vanished.
+    const was = readJoint(before, r.child)
+    const now = readJoint(r.urdf, r.child)
+    const swapped = was && !was.loose && was.parent !== now?.parent
+    const said =
+      `${plainName(r.child)} is joined to ${plainName(now?.parent ?? '')}` +
+      (swapped ? `, and no longer to ${plainName(was.parent)}` : '')
     setSelectedLink(r.child)
-    const jn = readJoint(r.urdf, r.child)?.name
+    const jn = now?.name
     if (jn) {
       jointRollRef.current = { ...jointRollRef.current, [jn]: angleDeg }
       jointNormalRef.current = { ...jointNormalRef.current, [jn]: r.parentNormal }
       void persist((m) => {
         m.jointRoll = { ...(m.jointRoll ?? {}), [jn]: angleDeg }
         m.jointNormal = { ...(m.jointNormal ?? {}), [jn]: r.parentNormal }
-      })
+      }, said)
     }
     if (jn && rotation && type === 'revolute' && rotation.defaultDeg) {
       const dd = rotation.defaultDeg
       void persist((m) => {
         m.defaultPose = { ...(m.defaultPose ?? {}), [jn]: dd }
-      })
+      }, said)
     }
     return true
   }
@@ -1982,6 +2000,24 @@ export function RobotView({
   // base's single scene node, so freed parts would co-highlight and you couldn't pick
   // one to re-join it. Its whole sub-assembly comes with it (descendant joints are
   // relative to the child link, so the freed part relocates as a unit).
+  // The Move tool was dragged on a part whose joints lead to the base: say why it
+  // stayed put and offer the joint, where Delete frees it and Offset nudges it.
+  const explainHeldRef = useRef<(joint: JointFull) => void>(() => {})
+  explainHeldRef.current = (j) =>
+    setNextStep({
+      title: `${plainName(j.child)} is joined to ${plainName(j.parent)}`,
+      body: 'Joined parts stay together. Open the joint to change its offset, or delete the joint to move this part on its own.',
+      actions: [
+        {
+          label: 'Open the joint',
+          primary: true,
+          onPress: () => {
+            setNextStep(null)
+            handleOpenJoint(j.child, j.name)
+          }
+        }
+      ]
+    })
   const handleDeleteJoint = (child: string): void => {
     const before = content
     const base = effectiveBaseLink
@@ -2003,7 +2039,7 @@ export function RobotView({
       .map((j) => j.xyz[0])
     const looseXyz: [number, number, number] = [Math.max(0, ...baseChildX) + 0.08, 0, 0]
     next = connectJoint(next, { parent: base, child, xyz: looseXyz })
-    next = setJointOrigin(next, child, looseXyz, [0, 0, 0])
+    next = markLoose(setJointOrigin(next, child, looseXyz, [0, 0, 0]), child)
     commitUrdf(next)
     // Fresh loose attachment → its orientation is the new zero-roll baseline. Drop the
     // old joint's remembered roll + mating normal (its name is gone, and the loose fixed
@@ -2035,7 +2071,7 @@ export function RobotView({
         }
         m.jointRoll = mr
         m.jointNormal = mn
-      })
+      }, `${plainName(child)} is free. Press Join to join it to another part`)
     }
     setDialogCtx(null)
     setSelectedLink(child)
@@ -3534,7 +3570,8 @@ export function RobotView({
         meshRel: res.rel,
         linkBase,
         scale,
-        parent: effectiveBaseLink ?? undefined
+        parent: effectiveBaseLink ?? undefined,
+        loose: true
       })
       refitNextRef.current = true
       // Route through the choke point so the import is ONE undoable step and the
@@ -5715,6 +5752,7 @@ export function RobotView({
           // ── Move tool ──
           type Move = {
             link: string
+            group: Set<string> // the link and everything it carries
             jointObj: THREE.Object3D
             oldXyz: THREE.Vector3
             parentBasis: number[]
@@ -5724,6 +5762,9 @@ export function RobotView({
             newXyz: THREE.Vector3
           }
           let move: Move | null = null
+          // A press on a part that can't move because it is joined to the base:
+          // explained once it turns into a drag (a plain press only selects).
+          let held: JointFull | null = null
           const startMove = (e: PointerEvent): void => {
             const robot = robotRef.current
             if (!robot) return
@@ -5731,13 +5772,25 @@ export function RobotView({
             buildRay.setFromCamera(buildNdc, camera)
             const hit = buildRay.intersectObject(robot, true).find((h) => h.face)
             if (!hit || !hit.face) return
-            const link = ownerLinkName(hit.object)
-            if (!link) return
-            setSelectedLink(link)
-            const joint = readJoint(contentRef.current, link) // null for the root
+            const pressed = ownerLinkName(hit.object)
+            if (!pressed) return
+            setSelectedLink(pressed)
+            // Parts joined with the Join tool move as one: find the part of the
+            // group whose own joint is free to slide (jointNormal marks a joint
+            // the Join tool made).
+            const target = moveTarget(contentRef.current, pressed, (j) => !!jointNormalRef.current[j.name])
+            if (!target) return // the base: everything else moves around it
+            if ('heldBy' in target) {
+              held = target.heldBy
+              controls.enabled = false
+              ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
+              return
+            }
+            const { link } = target
+            const joint = readJoint(contentRef.current, link)
             const linkObj = robot.links[link]
             const jointObj = linkObj?.parent
-            const geom = readPrimitive(contentRef.current, link) // null for mesh links
+            const geom = readPrimitive(contentRef.current, pressed) // null for mesh links
             const parentLink = jointObj?.parent
             // A mesh has no primitive geometry → no face snap points, but it can
             // still be moved (grab the hit point). Only the ROOT (no joint) is barred.
@@ -5746,13 +5799,14 @@ export function RobotView({
             const parentBasis = [...new THREE.Matrix3().setFromMatrix4(parentLink.matrixWorld).elements]
             let grab = hit.point.clone()
             if (geom) {
-              const { pts } = hitToHandles(hit, link, geom)
+              const { pts } = hitToHandles(hit, pressed, geom)
               const near = nearestScreen(pts, e)
               if (near.index >= 0) grab = pts[near.index].clone()
             }
             camera.getWorldDirection(camDir)
             move = {
               link,
+              group: subtreeOf(contentRef.current, link),
               jointObj,
               oldXyz: jointObj.position.clone(),
               parentBasis,
@@ -6233,6 +6287,12 @@ export function RobotView({
           }
 
           const onBuildMove = (e: PointerEvent): void => {
+            if (held) {
+              if (Math.hypot(e.clientX - bDownX, e.clientY - bDownY) <= 4) return
+              explainHeldRef.current(held)
+              held = null
+              return
+            }
             if (grab) {
               dragGrab(e)
               return
@@ -6268,7 +6328,7 @@ export function RobotView({
             let activeIdx = -1
             const tHit = buildRay
               .intersectObject(robotRef.current, true)
-              .filter((h) => h.face && ownerLinkName(h.object) !== move!.link)
+              .filter((h) => h.face && !move!.group.has(ownerLinkName(h.object) ?? ''))
               .find((h) => h.face)
             if (tHit) {
               handleNormal = tHit
@@ -6322,6 +6382,8 @@ export function RobotView({
               }
               return
             }
+            held = null
+            if (!grab && !drag && !move) controls.enabled = true
             if (grab) {
               finishGrab() // write the posed joint angles into `values`; restore controls
               return
@@ -6474,6 +6536,7 @@ export function RobotView({
           // A cancelled/interrupted drag must never strand OrbitControls disabled
           // or leave a half-applied preview.
           const onBuildCancel = (): void => {
+            held = null
             controls.enabled = true
             setBuildDim(null)
             clearHandles()
@@ -6745,7 +6808,8 @@ export function RobotView({
         ) : (
           info && (
             <div className="robotview__hud" aria-hidden="true">
-              <strong>{info.name}</strong> · {info.joints} joints · {info.links} links
+              <strong>{info.name}</strong> · {info.joints - parkedCount} joints ·{' '}
+              {info.links} links{parkedCount > 0 ? ` · ${parkedCount} not joined` : ''}
               {/* How to move the camera, for a first session only: after that it is noise. */}
               {!compact && SESSION.firstSession && (
                 <span className="robotview__hud-hint">Drag to orbit, scroll to zoom</span>

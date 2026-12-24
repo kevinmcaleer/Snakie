@@ -192,6 +192,8 @@ export function addMeshLink(
     /** A colour for viewers that can't read the model's own (0..1 rgb). A DAE
      *  carries its colours, so Build ignores this for one. */
     rgb?: [number, number, number]
+    /** Only parked, not joined to anything yet ({@link LOOSE_NOTE}). */
+    loose?: boolean
   }
 ): { urdf: string; link: string } {
   // Attach under the UI's chosen base if given (it can differ from the doc-first
@@ -204,7 +206,8 @@ export function addMeshLink(
   // the base rather than co-located at (0,0,0) where they'd look fused.
   const origin = opts.at ?? [0.08 * parseAssembly(urdf).length, 0, 0]
   const joint = parent
-    ? `  <joint name="${name}_joint" type="fixed">\n` +
+    ? `  <joint name="${uniqueJointName(urdf, `${name}_joint`)}" type="fixed">\n` +
+      (opts.loose ? LOOSE_NOTE : '') +
       `    <parent link="${parent}"/>\n` +
       `    <child link="${name}"/>\n` +
       `    <origin xyz="${fmtVec(origin)}" rpy="0 0 0"/>\n` +
@@ -250,6 +253,8 @@ export function addBoxLink(
     parent?: string
     /** Joint origin in metres; absent ⇒ the legacy X-stagger. */
     at?: [number, number, number]
+    /** Only parked, not joined to anything yet ({@link LOOSE_NOTE}). */
+    loose?: boolean
   }
 ): { urdf: string; link: string } {
   const parent = opts.parent ?? rootLink(urdf)
@@ -257,7 +262,8 @@ export function addBoxLink(
   const [r, g, b] = opts.rgb ?? [0.55, 0.55, 0.55]
   const origin = opts.at ?? [0.08 * parseAssembly(urdf).length, 0, 0]
   const joint = parent
-    ? `  <joint name="${name}_joint" type="fixed">\n` +
+    ? `  <joint name="${uniqueJointName(urdf, `${name}_joint`)}" type="fixed">\n` +
+      (opts.loose ? LOOSE_NOTE : '') +
       `    <parent link="${parent}"/>\n` +
       `    <child link="${name}"/>\n` +
       `    <origin xyz="${fmtVec(origin)}" rpy="0 0 0"/>\n` +
@@ -695,7 +701,20 @@ export interface JointDef {
   limit: { lower: number; upper: number } | null
   /** A `<mimic>` coupling (`value = multiplier·master + offset`), or null. */
   mimic: { joint: string; multiplier: number; offset: number } | null
+  /** True when the joint only parks the part ({@link LOOSE_NOTE}). */
+  loose?: boolean
 }
+
+/**
+ * The note inside a `<joint>` that says it only PARKS a part: the part was placed,
+ * or freed by deleting its joint, and nobody has joined it to anything. It still
+ * needs a joint (the loader fuses rootless links), so without the note a parked
+ * part and a joined one look the same. A comment, so other URDF readers skip it,
+ * and it lives in the document so undo brings it back with the joint. Joining the
+ * part or choosing how it moves rewrites the joint and drops the note.
+ */
+const LOOSE_NOTE = '    <!-- snakie: not joined -->\n'
+const LOOSE_RE = /<!--\s*snakie: not joined\s*-->/i
 
 /** A joint definition that also carries its child link (from `readAllJoints`). */
 export interface JointFull extends JointDef {
@@ -727,7 +746,8 @@ function parseJoint(attrs: string, body: string): JointFull {
           multiplier: Number(/\bmultiplier\s*=\s*"([^"]+)"/.exec(mimM[1])?.[1] ?? '1'),
           offset: Number(/\boffset\s*=\s*"([^"]+)"/.exec(mimM[1])?.[1] ?? '0')
         }
-      : null
+      : null,
+    ...(LOOSE_RE.test(body) ? { loose: true } : {})
   }
 }
 
@@ -1079,6 +1099,7 @@ function uniqueJointName(urdf: string, base: string): string {
 function renderJointBlock(j: JointFull): string {
   const movable = j.type !== 'fixed'
   let inner =
+    (j.loose ? LOOSE_NOTE : '') +
     `    <parent link="${j.parent}"/>\n` +
     `    <child link="${j.child}"/>\n` +
     `    <origin xyz="${fmtVec(j.xyz)}" rpy="${fmtVec(j.rpy)}"/>\n`
@@ -1162,7 +1183,7 @@ export function connectJoint(
   while ((m = re.exec(urdf))) {
     if (!childRe.test(m[2])) continue
     const j = parseJoint(m[1], m[2])
-    const block = renderJointBlock({ ...j, parent, child, xyz })
+    const block = renderJointBlock({ ...j, parent, child, xyz, loose: false })
     return urdf.slice(0, m.index) + block + urdf.slice(m.index + m[0].length)
   }
   // No existing joint (child is the root / an orphan) → create a fixed one.
@@ -1181,6 +1202,42 @@ export function connectJoint(
     }) + '\n'
   const idx = urdf.lastIndexOf('</robot>')
   return idx < 0 ? `${urdf.trimEnd()}\n${block}` : urdf.slice(0, idx) + block + urdf.slice(idx)
+}
+
+/** Note that `childLink`'s joint only parks it: the part is not joined to anything. */
+export function markLoose(urdf: string, childLink: string): string {
+  const j = readAllJoints(urdf).find((x) => x.child === childLink)
+  if (!j || j.loose) return urdf
+  return urdf.replace(/<joint\b[^>]*>[\s\S]*?<\/joint>/gi, (block) =>
+    new RegExp(`<child\\b[^>]*\\blink\\s*=\\s*"${escapeRe(childLink)}"`, 'i').test(block)
+      ? block.replace(/^(<joint\b[^>]*>)\n?/i, (_m, open: string) => `${open}\n${LOOSE_NOTE}`)
+      : block
+  )
+}
+
+/**
+ * Which part a drag on `link` should move, so joined parts stay together: up
+ * through every joint `isJoined` says the user made, to the part whose own joint
+ * is free to slide. `heldBy` is set instead when that climb reaches the base: the
+ * part is joined to the part that stays put, so it can't move without its joint
+ * being changed. The base itself gives neither.
+ */
+export function moveTarget(
+  urdf: string,
+  link: string,
+  isJoined: (joint: JointFull) => boolean
+): { link: string } | { heldBy: JointFull } | null {
+  const byChild = new Map(readAllJoints(urdf).map((j) => [j.child, j]))
+  const own = byChild.get(link)
+  if (!own) return null
+  const seen = new Set<string>()
+  let j: JointFull | undefined = own
+  while (j && !seen.has(j.child)) {
+    if (j.loose || !isJoined(j)) return { link: j.child }
+    seen.add(j.child)
+    j = byChild.get(j.parent)
+  }
+  return { heldBy: own }
 }
 
 /** Set the joint origin whose child is `childLink` (moves/orients the whole part).
@@ -1219,6 +1276,8 @@ export function addPrimitive(
     dims?: number[]
     origin?: [number, number, number]
     jointXyz?: [number, number, number]
+    /** Only parked, not joined to anything yet ({@link LOOSE_NOTE}). */
+    loose?: boolean
   }
 ): { urdf: string; link: string } {
   const parent = opts.parent ?? rootLink(urdf)
@@ -1235,7 +1294,8 @@ export function addPrimitive(
     `    </visual>\n` +
     `  </link>\n`
   const jointBlock = parent
-    ? `  <joint name="${name}_joint" type="fixed">\n` +
+    ? `  <joint name="${uniqueJointName(urdf, `${name}_joint`)}" type="fixed">\n` +
+      (opts.loose ? LOOSE_NOTE : '') +
       `    <parent link="${parent}"/>\n` +
       `    <child link="${name}"/>\n` +
       `    <origin xyz="${fmtVec(jointXyz)}" rpy="0 0 0"/>\n` +

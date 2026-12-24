@@ -395,10 +395,11 @@ export async function attachPartBody(
       urdf = blankUrdf('my_robot')
     }
     const at = atOrigin ?? undefined
+    // Dropped on a part ⇒ joined to it; anywhere else it is only parked.
+    const joined = (text: string): boolean =>
+      !!parentLink && parseAssembly(text).some((i) => i.link === parentLink)
     const joinTo = (text: string): string | undefined =>
-      parentLink && parseAssembly(text).some((i) => i.link === parentLink)
-        ? parentLink
-        : (rootLink(text) ?? undefined)
+      joined(text) ? (parentLink ?? undefined) : (rootLink(text) ?? undefined)
     const plan = partBodyPlan(part, res)
     // No model of its own, but it is a board: make one from the drawing. If that
     // fails the part still gets its box, and the caller hears why.
@@ -416,6 +417,7 @@ export async function attachPartBody(
         meshRel: boardRel,
         linkBase: part.name || part.id,
         parent: rootLink(urdf),
+        loose: true,
         at,
         rgb: placeholderBoxSpec(part).rgb
       }))
@@ -428,6 +430,7 @@ export async function attachPartBody(
         linkBase: part.name || part.id,
         scale,
         parent: joinTo(urdf),
+        loose: !joined(urdf),
         at,
         // The part's stored corrections ride in as the VISUAL's origin: the
         // rotation as `rpy` (#741) so a mesh authored on its side lands standing
@@ -447,6 +450,7 @@ export async function attachPartBody(
         size: box.size,
         rgb: box.rgb,
         parent: joinTo(urdf),
+        loose: !joined(urdf),
         at
       }))
       const inertial = partInertial(part, box.size[2])

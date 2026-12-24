@@ -78,6 +78,8 @@ export interface HierarchyJoint {
   type: JointType
   parent: string
   child: string
+  /** The joint only parks the part: nobody has joined it to anything yet. */
+  loose?: boolean
 }
 
 /** One row of the unified hierarchy. */
@@ -188,7 +190,13 @@ export function unifiedTree(input: UnifiedTreeInput): HierarchyNode[] {
       childrenOfLink.set(j.parent, (childrenOfLink.get(j.parent) ?? 0) + 1)
     }
     if (jointOfChild.has(j.child)) continue // a body has ONE parent joint: the first wins
-    jointOfChild.set(j.child, { name: j.name, type: j.type, parent: j.parent, child: j.child })
+    jointOfChild.set(j.child, {
+      name: j.name,
+      type: j.type,
+      parent: j.parent,
+      child: j.child,
+      ...(j.loose ? { loose: true } : {})
+    })
   }
   /** A body's joints, as the rows carry them (#720) — no joint has its own row. */
   const jointsOf = (link: string | null): { joint: HierarchyJoint | null; jointedChildren: number } => ({

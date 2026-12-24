@@ -132,6 +132,23 @@ const JOINT_ICONS: Record<JointType, JSX.Element> = {
   )
 }
 
+/** Two link halves with a gap: a part nobody has joined to anything yet. */
+const NOT_JOINED_ICON = (
+  <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
+    <path
+      d="M6.2 5H4.8a3 3 0 0 0 0 6h1.4M9.8 5h1.4a3 3 0 0 1 0 6H9.8"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    />
+  </svg>
+)
+
+/** The glyph for a row's joint. */
+const jointIcon = (joint: HierarchyJoint): JSX.Element =>
+  joint.loose ? NOT_JOINED_ICON : (JOINT_ICONS[joint.type] ?? JOINT_ICONS.fixed)
+
 /** A warning triangle: a row's wiring warnings (the embed's pin checks). */
 export const WARN_ICON = (
   <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -357,6 +374,11 @@ function rowTitle(node: HierarchyNode, inert: boolean): string {
 /** The joint icon's own tooltip — everything the deleted joint ROW said, plus
  *  what the icon does when it is a control rather than a marker. */
 function jointTitle(joint: HierarchyJoint, editable: boolean): string {
+  if (joint.loose) {
+    return editable
+      ? 'Not joined to anything yet. Click to join it to another part'
+      : 'Not joined to anything yet. Join it in the Build workspace'
+  }
   const what = `Joint “${joint.name}” · ${jointTypeLabel(joint.type)} · ${joint.parent} → ${joint.child}`
   return editable ? `${what} — click to edit, right-click to rename` : `${what} — edit it in the Build workspace`
 }
@@ -437,13 +459,13 @@ function Row({
           className={`uhier__joint${jointOn ? ' is-on' : ''}`}
           onClick={() => onEditJoint?.(node, joint)}
           title={jointTitle(joint, true)}
-          aria-label={`Edit joint ${joint.name}`}
+          aria-label={joint.loose ? `Join ${node.label} to another part` : `Edit joint ${joint.name}`}
         >
-          {JOINT_ICONS[joint.type] ?? JOINT_ICONS.fixed}
+          {jointIcon(joint)}
         </button>
       ) : (
         <span className="uhier__joint" title={jointTitle(joint, false)}>
-          {JOINT_ICONS[joint.type] ?? JOINT_ICONS.fixed}
+          {jointIcon(joint)}
         </span>
       )}
       {onEdit && (
