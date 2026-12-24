@@ -1,0 +1,1 @@
+- **Build: shelf parts snap to holes and sit flat on faces.** 
