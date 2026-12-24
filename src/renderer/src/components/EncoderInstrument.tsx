@@ -11,6 +11,7 @@ import {
   type EncoderDirection,
   type EncoderSnapshot
 } from './encoder-logic'
+import { afterReplPrompt } from './instrument-telemetry'
 import './EncoderInstrument.css'
 
 /**
@@ -103,7 +104,7 @@ const TELEMETRY_SENTINEL = 'SNK'
  */
 export function parseEncoderTelemetry(line: string): EncoderTelemetry | null {
   if (!line) return null
-  const trimmed = line.trimStart()
+  const trimmed = afterReplPrompt(line)
   if (trimmed !== TELEMETRY_SENTINEL && !trimmed.startsWith(`${TELEMETRY_SENTINEL} `)) return null
   const parts = trimmed.trim().split(/\s+/)
   if (parts[1] !== 'ENC') return null

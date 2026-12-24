@@ -1,0 +1,1 @@
+- **Part editor: the background eraser has an adjustable round brush for mounting holes and rounded corners (#654).** 
