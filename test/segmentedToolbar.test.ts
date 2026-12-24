@@ -145,29 +145,18 @@ describe('both file panels use it', () => {
   }
 })
 
-
-describe('the full-width variant (#868)', () => {
-  it('spans the panel and centres its buttons', () => {
-    const rule = block(INDEX, '\n.btn-seg--full {')
-    expect(rule).toContain('width: 100%')
-    expect(rule).toContain('justify-content: center')
-    // `display: flex` has to beat `.btn-seg`'s `inline-flex` at equal
-    // specificity, which only works if this rule comes after it.
-    expect(rule).toContain('display: flex')
-    expect(INDEX.indexOf('.btn-seg--full {')).toBeGreaterThan(INDEX.indexOf('\n.btn-seg {'))
-  })
-
-  it('is used by BOTH panels, so neither toolbar hugs one end', () => {
-    expect(LOCAL_TSX).toContain('btn-seg btn-seg--full')
-    expect(DEVICE_TSX).toContain('btn-seg btn-seg--full')
-  })
-
-  it('gives the device header a row of its own for the toolbar', () => {
-    // It used to share the title's row, where the base rule's `space-between`
-    // pushed it to one end — the asymmetry reported in #868.
-    const rule = block(readFileSync('src/renderer/src/components/DeviceFileTree.css', 'utf8'), '.devicetree__header {')
-    expect(rule).toContain('flex-direction: column')
-    expect(rule).not.toContain('space-between')
+describe('the icons share the title line', () => {
+  it('in BOTH panels, neither on a row of its own', () => {
+    for (const [tsx, header, css] of [
+      [LOCAL_TSX, 'localtree__header', 'LocalFileTree'],
+      [DEVICE_TSX, 'devicetree__header', 'DeviceFileTree']
+    ]) {
+      expect(tsx).not.toContain('btn-seg--full')
+      expect(tsx).not.toContain('header-top')
+      const own = readFileSync(`src/renderer/src/components/${css}.css`, 'utf8')
+      expect(block(own, `.${header} {`)).not.toContain('column')
+      expect(block(INDEX, `\n.${header} {`)).toContain('align-items: center')
+    }
   })
 
   it('leaves nothing competing to re-pad the device icon buttons', () => {

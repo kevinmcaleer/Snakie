@@ -2,6 +2,8 @@ import type { JSX, ReactNode } from 'react'
 import { isElectron } from '../lib/platform'
 import { openBoardMenu, updateReady, useStatusRelay } from '../lib/status-relay'
 import { KrAppSwitcher } from './KrAppSwitcher'
+import { changeCount } from '../lib/github-project'
+import { useGithubCopyStatus } from '../lib/github-copy-status'
 import { commandTitle } from '../lib/command-title'
 
 /**
@@ -135,20 +137,20 @@ interface ActivityItem {
 
 const TOP_ITEMS: ActivityItem[] = [
   { id: 'files', label: 'Files' },
-  { id: 'source-control', label: 'Source' },
+  { id: 'source-control', label: 'Source control' },
   { id: 'packages', label: 'Libraries' },
   { id: 'plugins', label: 'Plugins' },
   { id: 'inspect', label: 'Inspect' }
 ]
 
 /**
- * Views that need a real filesystem + spawned processes (`simple-git`, the
- * Python plugin host) that a browser tab can't provide — hidden outside
+ * Views that need spawned processes (the Python plugin host) that a browser
+ * tab can't provide — hidden outside
  * Electron (Web W3, issue #284). Exported so `AppShell`'s `LeftView` can guard
  * the panel body too (in case a persisted `activityView` from a previous
  * Electron session points at one of these in a browser).
  */
-export const DESKTOP_ONLY_VIEWS: ReadonlySet<ActivityView> = new Set(['source-control', 'plugins'])
+export const DESKTOP_ONLY_VIEWS: ReadonlySet<ActivityView> = new Set(['plugins'])
 
 // Report Bug sits ABOVE Help (issue #206). It's a normal VIEW now — a non-modal
 // left panel — so the editor + console stay usable while a report is open.
@@ -169,34 +171,48 @@ interface ActivityBarProps {
 function renderItem(
   item: ActivityItem,
   active: ActivityView,
-  onSelect: (view: ActivityView) => void
+  onSelect: (view: ActivityView) => void,
+  /** Files changed since GitHub, shown on the icon. */
+  changes = 0
 ): JSX.Element {
   const selected = item.id === active
+  const title = changes
+    ? `${item.label}: ${changes} file${changes === 1 ? '' : 's'} changed since GitHub`
+    : item.label
   return (
     <button
       key={item.id}
       type="button"
       className={`activitybar__item${selected ? ' is-active' : ''}`}
       aria-pressed={selected}
-      title={item.label}
+      title={title}
+      aria-label={changes ? title : undefined}
       onClick={() => onSelect(item.id)}
     >
       <span className="activitybar__item-icon">{ICONS[item.id]}</span>
       <span className="activitybar__item-label">{item.label}</span>
+      {changes > 0 && (
+        <span className="activitybar__count" aria-hidden="true">
+          {changes > 99 ? '99+' : changes}
+        </span>
+      )}
     </button>
   )
 }
 
 export function ActivityBar({ active, onSelect, onOpenSettings }: ActivityBarProps): JSX.Element {
-  // Hide desktop-only views (Source Control, Plugins) outside Electron — a
-  // browser tab has no filesystem/process access for git or the plugin host
-  // (Web W3, issue #284).
+  // Hide desktop-only views (Plugins) outside Electron: a browser tab can't run
+  // the plugin host (Web W3, issue #284).
   const relay = useStatusRelay()
+  const { copy } = useGithubCopyStatus()
+  const unsent = copy ? changeCount(copy.changes) : 0
   const topItems = isElectron() ? TOP_ITEMS : TOP_ITEMS.filter((item) => !DESKTOP_ONLY_VIEWS.has(item.id))
   return (
     <nav className="activitybar" aria-label="Activity bar">
       <div className="activitybar__group">
-        {topItems.map((item) => renderItem(item, active, onSelect))}
+        {topItems.map((item) =>
+          renderItem(item, active, onSelect, item.id === 'source-control' ? unsent : 0)
+        )}
       </div>
       <div className="activitybar__group activitybar__group--bottom">
         {/* Phones: the kevsrobots apps switcher moves here from the top bar, so

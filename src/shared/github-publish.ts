@@ -45,6 +45,9 @@ const JUNK_DIRS = new Set([
 ])
 const JUNK_FILES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini'])
 
+/** Files the computer leaves in folders (`.DS_Store`): not the person's, so never listed. */
+export const isSystemFile = (name: string): boolean => JUNK_FILES.has(name)
+
 export function isJunkPath(path: string): boolean {
   const segs = path.split('/')
   const base = segs[segs.length - 1]

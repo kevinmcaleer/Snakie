@@ -935,16 +935,6 @@ body {
   overflow: hidden;
 }
 
-/* Full-width variant: the group spans its container and centres its buttons, so
- * a panel's file operations read as one toolbar strip across the panel rather
- * than a cluster floating at one end (#868). Declared AFTER `.btn-seg` — equal
- * specificity, so order is what makes `display: flex` win over `inline-flex`. */
-.btn-seg--full {
-  display: flex;
-  width: 100%;
-  justify-content: center;
-}
-
 .btn-seg .btn {
   border: none;
   border-radius: 0;

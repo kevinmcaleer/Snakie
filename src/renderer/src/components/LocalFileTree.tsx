@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { GithubCopyCard, GithubMark } from './GithubProject'
-import { requestOpenFromGithub } from '../lib/github-project'
+import { GithubMark } from './GithubProject'
+import { copyChanged, requestOpenFromGithub } from '../lib/github-project'
 import { ORIGIN_DIR } from '../../../shared/github-repo'
+import { isSystemFile } from '../../../shared/github-publish'
 import type { FsEntry } from '../../../main/fs/types'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { useWorkspace, FILE_SAVED_EVENT, type FileSavedDetail } from '../store/workspace'
@@ -48,6 +49,10 @@ const OpenFolderIcon = (): JSX.Element => (
     <path d="M1 3h5l2 2h7v8H1z" fill="currentColor" />
   </svg>
 )
+
+/** Snakie's own notes and the computer's leftovers (`.DS_Store`) stay out of the tree. */
+const isShown = (e: FsEntry): boolean =>
+  e.name !== ORIGIN_DIR && (e.isDir || !isSystemFile(e.name))
 
 interface TreeNodeProps {
   entry: FsEntry
@@ -173,7 +178,7 @@ function TreeNode({
       )}
       {entry.isDir &&
         expanded &&
-        children?.map((child) => (
+        children?.filter(isShown).map((child) => (
           <TreeNode
             key={child.path}
             entry={child}
@@ -367,6 +372,7 @@ export function LocalFileTree(): JSX.Element {
       try {
         await op()
         setError(null)
+        copyChanged()
         await refresh()
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err))
@@ -595,42 +601,20 @@ export function LocalFileTree(): JSX.Element {
   return (
     <div className="localtree">
       <div className="localtree__header">
-        <div className="localtree__header-top">
-          <span className="localtree__title">
-            <span aria-hidden>{'▣'}</span> Local files
-          </span>
-          {/* Collapse the whole Files panel from its own header (#…, #592 pattern),
-              top-right. The shell owns the RRP panel, so we signal it by event. */}
-          <button
-            type="button"
-            className="localtree__collapse"
-            onClick={() => window.dispatchEvent(new CustomEvent('snakie:toggle-files'))}
-            title="Collapse the Files panel"
-            aria-label="Collapse the Files panel"
-          >
-            <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-              <path
-                d="M10 4L6 8l4 4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        </div>
+        <span className="localtree__title">
+          <span aria-hidden>{'▣'}</span> Local files
+        </span>
         <div
-          className="localtree__header-actions btn-seg btn-seg--full"
+          className="localtree__header-actions btn-seg"
           role="toolbar"
           aria-label="File actions"
         >
           <button
             className="btn btn--ghost btn--icon"
-            onClick={() => void refresh()}
-            title="Refresh"
+            // Nothing to refresh or add to without a folder: open one instead.
+            onClick={() => void (root ? refresh() : handleOpenFolder())}
+            title={root ? 'Refresh' : 'Refresh (open a folder first)'}
             aria-label="Refresh"
-            disabled={!root}
           >
             <RefreshIcon />
           </button>
@@ -647,10 +631,9 @@ export function LocalFileTree(): JSX.Element {
           </button>
           <button
             className="btn btn--ghost btn--icon"
-            onClick={() => newFolderIn(null)}
-            title="New folder"
+            onClick={() => (root ? newFolderIn(null) : void handleOpenFolder())}
+            title={root ? 'New folder' : 'New folder (open a folder first)'}
             aria-label="New folder"
-            disabled={!root}
           >
             <NewFolderIcon />
           </button>
@@ -663,6 +646,26 @@ export function LocalFileTree(): JSX.Element {
             <OpenFolderIcon />
           </button>
         </div>
+        {/* Collapse the whole Files panel from its own header (#…, #592 pattern),
+            top-right. The shell owns the RRP panel, so we signal it by event. */}
+        <button
+          type="button"
+          className="localtree__collapse"
+          onClick={() => window.dispatchEvent(new CustomEvent('snakie:toggle-files'))}
+          title="Collapse the Files panel"
+          aria-label="Collapse the Files panel"
+        >
+          <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path
+              d="M10 4L6 8l4 4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
       </div>
 
       {root ? (
@@ -671,7 +674,6 @@ export function LocalFileTree(): JSX.Element {
               re-roots to the parent + the current folder name, truncated with an
               ellipsis to fit instead of wrapping the full ancestor path over lines.
               The full path is on the row's hover title. */}
-          <GithubCopyCard />
           <nav
             className="localtree__breadcrumb"
             aria-label="Working folder path"
@@ -706,7 +708,7 @@ export function LocalFileTree(): JSX.Element {
             onContextMenu={(e) => handleContextMenu(e, null)}
           >
             {entries
-              .filter((entry) => entry.name !== ORIGIN_DIR)
+              .filter(isShown)
               .map((entry) => (
                 <TreeNode
                   key={entry.path}

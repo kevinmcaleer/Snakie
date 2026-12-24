@@ -51,7 +51,8 @@ import { ActivityBar, ActivityView, DESKTOP_ONLY_VIEWS } from './ActivityBar'
 import { BugReportPanel } from './BugReportPanel'
 import { PanelHeader } from './PanelHeader'
 import { FilePanel } from './FilePanel'
-import { GitPanel } from './GitPanel'
+import { SourcePanel } from './SourcePanel'
+import { GithubCopyWatcher } from '../lib/github-copy-status'
 import { LibrariesPanel } from './libraries/LibrariesPanel'
 import { LibrariesProvider } from './libraries/LibrariesProvider'
 import { PluginsPanel } from './PluginsPanel'
@@ -266,12 +267,11 @@ function LeftView({
   // ActivityBar already hides these, but a stale localStorage value could
   // still select one directly (Web W3, issue #284).
   if (DESKTOP_ONLY_VIEWS.has(view) && !isElectron()) {
-    const title = view === 'source-control' ? 'Source Control' : 'Plugins'
     return (
-      <LeftRegion title={title}>
+      <LeftRegion title="Plugins">
         <p className="region__empty">
-          {title} needs a real filesystem and local processes (git / the Python plugin host), so
-          it&apos;s only available in the Snakie desktop app.
+          Plugins need programs on your computer, so they&apos;re only available in the Snakie
+          desktop app.
         </p>
       </LeftRegion>
     )
@@ -280,7 +280,7 @@ function LeftView({
     case 'source-control':
       return (
         <LeftRegion title="Source Control" showHeader={false}>
-          <GitPanel />
+          <SourcePanel />
         </LeftRegion>
       )
     case 'packages':
@@ -2565,6 +2565,7 @@ export function AppShell(): JSX.Element {
     >
       {/* Previewing a course as a pupil (#1424): a calm row above the toolbar. */}
       <CoursePreviewBanner />
+      <GithubCopyWatcher />
       {/* The board-library offers (#108, #1003) are a chip in the toolbar, not
           rows above it: as full-width notices they pushed the code down. */}
       <Toolbar

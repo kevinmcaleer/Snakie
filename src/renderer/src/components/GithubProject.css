@@ -1,5 +1,5 @@
 /*
- * Open from GitHub: the dialog, the card at the top of the Files panel, Send
+ * Open from GitHub: the dialog, the card in the Source control panel, Send
  * changes and Share a link. Snakie Flat: hairlines, green for what you press,
  * the calm --sel chip for the chosen option, a shadow only on what floats.
  */
@@ -280,7 +280,7 @@
   color: var(--card);
 }
 
-/* The card at the top of the Files panel */
+/* The card in the Source control panel */
 .ghp-card {
   display: flex;
   flex-direction: column;

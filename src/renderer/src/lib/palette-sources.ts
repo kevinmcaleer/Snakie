@@ -23,7 +23,7 @@ import type { InstrumentDef } from '../components/instruments-registry'
 export interface PalettePanel {
   id: string
   label: string
-  /** Needs the desktop app (Git, plugins): explained on the web, not hidden. */
+  /** Needs the desktop app (plugins): explained on the web, not hidden. */
   desktopOnly?: boolean
   keywords?: string[]
 }
@@ -32,7 +32,7 @@ export interface PalettePanel {
  *  a test checks this list against its `ActivityView` union. */
 export const PALETTE_PANELS: readonly PalettePanel[] = [
   { id: 'files', label: 'Files', keywords: ['folder', 'tree', 'explorer', 'board files'] },
-  { id: 'source-control', label: 'Source control', desktopOnly: true, keywords: ['git', 'commit'] },
+  { id: 'source-control', label: 'Source control', keywords: ['git', 'github', 'commit', 'send changes', 'get latest'] },
   {
     id: 'packages',
     label: 'Libraries',
@@ -48,7 +48,7 @@ export const PALETTE_PANELS: readonly PalettePanel[] = [
 export interface ShellPaletteDeps {
   /** Show a side panel. */
   openView: (id: string) => void
-  /** Whether this is the desktop app (Git and plugins need it). */
+  /** Whether this is the desktop app (plugins need it). */
   isDesktop: boolean
   /** The current skin, so the other one reads as the obvious choice. */
   theme: 'dark' | 'skeuomorph'

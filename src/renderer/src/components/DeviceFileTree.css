@@ -7,30 +7,11 @@
  * file trees feel consistent.
  */
 
-/*
- * The header is a COLUMN: title, then the file-operations toolbar on its own
- * full-width row (#868) — the same shape as the Local panel, whose actions have
- * always sat that way. Before this the device actions were pushed to one end of
- * the title row by the base rule's `space-between`, so the two panels' toolbars
- * disagreed about where a file operation lives. Overrides the base
- * `.devicetree__header` in index.css, which is a centred row.
- *
- * This also retires the wrap that #85 added: the buttons had been clipped off
- * the right edge at narrow panel widths, which cannot happen once they have a
- * row to themselves.
- */
-.devicetree__header {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 0.35rem;
-}
-
+/* One line, like Local files: title, then the icons at the right. The base
+   `.devicetree__header` in index.css lays it out; the title gives way first. */
 .devicetree__title {
   min-width: 0;
-  /* `0 0 auto`, not `1 1 auto`: the header is a column now, so a growing title
-     would take the space the toolbar sits in. */
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -42,10 +23,7 @@
  * (issue #104). The shared `.btn.btn--icon` square-button rule lives in
  * `LocalFileTree.css`.
  *
- * Full-width segmented group (`.btn-seg btn-seg--full` in index.css, #865/#868)
- * — it draws the seams between the buttons and centres them itself, so a `gap`
- * here would open the group's own background up through the middle of the
- * control, and a `justify-content` would fight the centring.
+ * Segmented group (`.btn-seg` in index.css, #865), so no `gap` here.
  */
 .devicetree__header-actions {
   display: flex;

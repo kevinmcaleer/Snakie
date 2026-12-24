@@ -1,18 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react'
 import { useWorkspace, FILE_SAVED_EVENT } from '../store/workspace'
 import { useWorkspaceLayout } from '../store/layout'
 import { showStatus } from '../lib/status-bar'
 import { reporter } from '../lib/report-error'
 import { IS_WEB } from '../lib/env'
 import {
-  GITHUB_COPY_CHANGED_EVENT,
   OPEN_GITHUB_EVENT,
   changeCount,
   copyChanged,
   getLatest,
   inFolder,
   openCopy,
-  readCopy,
   repoInfo,
   sendChanges,
   takePendingOpenGithub,
@@ -34,6 +32,7 @@ import {
 import { isSecretFile } from '../../../shared/github-publish'
 import type { GhDeviceCode, GhStatus } from '../../../shared/github-account'
 import { githubStep, signInToGithub, type GithubStep } from '../lib/github-sign-in'
+import { useGithubCopyStatus } from '../lib/github-copy-status'
 import { GithubSaveOffer } from './GithubSaveOffer'
 import { announceAccountChange } from './SuiteBar'
 import './GithubProject.css'
@@ -45,7 +44,7 @@ import './GithubProject.css'
  *  - {@link OpenFromGithubHost}: the "Open from GitHub" dialog, mounted once in
  *    the top bar and opened by the project menu, the palette or a shared
  *    `?repo=owner/name` link.
- *  - {@link GithubCopyCard}: at the top of the Files panel when the open project
+ *  - {@link GithubCopyCard}: in the Source control panel when the open project
  *    is a copy of a GitHub repo: where it came from, Get latest, View on
  *    GitHub, Share a link, and a green Send changes once something changed.
  *  - Send changes: straight onto the branch when it's yours, otherwise a pull
@@ -233,7 +232,7 @@ function OpenFromGithubDialog({
       const skipped = opened.snapshot?.skipped.length ?? 0
       showStatus(
         opened.reopened
-          ? `Opened your copy of ${info.owner}/${info.name}. Get latest brings in anything new.`
+          ? `Opened your copy of ${info.owner}/${info.name}. Get latest, in Source control, brings in anything new.`
           : `Opened ${info.owner}/${info.name}${opened.snapshot ? ` (${opened.snapshot.files.length} files, ${formatBytes(opened.snapshot.totalBytes)})` : ''}. It's your copy: change anything.${skipped ? ` ${skipped} file${skipped === 1 ? ' was' : 's were'} left out.` : ''}`
       )
       onClose()
@@ -321,46 +320,16 @@ function OpenFromGithubDialog({
   )
 }
 
-// --- The card at the top of the Files panel --------------------------------------------
+// --- The card in the Source control panel --------------------------------------------
 
 export function GithubCopyCard(): JSX.Element | null {
-  const { currentFolder } = useWorkspace()
-  const [copy, setCopy] = useState<GithubCopy | null>(null)
+  const { folder, copy } = useGithubCopyStatus()
   const [busy, setBusy] = useState<'latest' | null>(null)
   const [menu, setMenu] = useState(false)
   const [sending, setSending] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [note, setNote] = useState<string | null>(null)
-  const seq = useRef(0)
-
-  const reread = useCallback(async (): Promise<void> => {
-    const n = ++seq.current
-    if (!currentFolder) {
-      setCopy(null)
-      return
-    }
-    const c = await readCopy(currentFolder).catch(() => null)
-    if (n === seq.current) setCopy(c)
-  }, [currentFolder])
-
-  useEffect(() => {
-    setNote(null)
-    void reread()
-  }, [reread])
-  useEffect(() => {
-    let t: ReturnType<typeof setTimeout> | undefined
-    const soon = (): void => {
-      clearTimeout(t)
-      t = setTimeout(() => void reread(), 600)
-    }
-    window.addEventListener(FILE_SAVED_EVENT, soon)
-    window.addEventListener(GITHUB_COPY_CHANGED_EVENT, soon)
-    return () => {
-      clearTimeout(t)
-      window.removeEventListener(FILE_SAVED_EVENT, soon)
-      window.removeEventListener(GITHUB_COPY_CHANGED_EVENT, soon)
-    }
-  }, [reread])
+  useEffect(() => setNote(null), [folder])
 
   if (!copy) return null
   const { origin } = copy

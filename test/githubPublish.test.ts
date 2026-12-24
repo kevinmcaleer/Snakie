@@ -1,3 +1,4 @@
+import { withoutJunk } from '../src/renderer/src/lib/github-project'
 import { describe, expect, it } from 'vitest'
 import {
   addToGitignore,
@@ -161,5 +162,17 @@ describe('publishRepo', () => {
       await expect(publishRepo(gh.fetchFn, 't', req)).rejects.toThrow(/already have a repository called PicoDuck/)
       expect(gh.writes.map((w) => w.path)).toEqual(['/user/repos'])
     }
+  })
+})
+
+describe('system files are never changes to send', () => {
+  it('drops them from edits and new files, but lets a deleted one leave GitHub', () => {
+    expect(
+      withoutJunk({
+        changed: ['main.py', '.DS_Store'],
+        added: ['meshes/.DS_Store', 'meshes/leg.stl', 'lib/__pycache__/a.pyc'],
+        removed: ['old/.DS_Store']
+      })
+    ).toEqual({ changed: ['main.py'], added: ['meshes/leg.stl'], removed: ['old/.DS_Store'] })
   })
 })

@@ -3,7 +3,7 @@
  * =============================================================================
  * Reads the project folder, hands it to `window.api.github.publishRepo`, then
  * leaves the same `.snakie/github.json` note a project opened from GitHub has,
- * so the Files panel's card offers Send changes and Get latest from then on.
+ * so the Source control panel offers Send changes and Get latest from then on.
  */
 import {
   addToGitignore,

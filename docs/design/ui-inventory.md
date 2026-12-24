@@ -29,7 +29,7 @@ are the ones `npm run design:rendered` visits.
 | | Report bug | `BugReportPanel.css` | `report-bug` |
 | | Learn | `BuildChecklist.css`, learn views | `learn` |
 | | Help | `HelpPanel.css` | `help` |
-| | Source control *(desktop only)* | `GitPanel.css`, `.git` rules in `index.css` | not in web build |
+| | Source control | `SourcePanel.css`, `GithubProject.css` (web and desktop); `GitPanel.css`, `.git` rules in `index.css` (desktop only) | not yet |
 | | Plugins *(desktop only)* | `PluginsPanel.css` | not in web build |
 | | Chat | `ChatPanel.css`, `ChatSettings.css` | not yet |
 | Floating | Settings dialog (Appearance, Editor, Chat) | settings sheet | `settings`, `settings-editor` |

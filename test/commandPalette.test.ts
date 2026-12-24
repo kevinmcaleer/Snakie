@@ -186,7 +186,8 @@ describe('commands with no menu item', () => {
   })
 
   it('explains desktop-only panels on the web instead of hiding them', () => {
-    expect(shell.find((c) => c.id === 'panel.source-control')?.guidance?.reason).toMatch(/desktop/)
+    expect(shell.find((c) => c.id === 'panel.plugins')?.guidance?.reason).toMatch(/desktop/)
+    expect(shell.find((c) => c.id === 'panel.source-control')?.guidance).toBeNull()
     expect(shell.find((c) => c.id === 'panel.files')?.guidance).toBeNull()
   })
 
