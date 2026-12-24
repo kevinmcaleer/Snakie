@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import {
   easeInOutCubic,
   explodeProgress,
-  explodeDirections,
   orbitPosition,
   pickVideoMime
 } from '../src/renderer/src/components/robot-explode'
@@ -30,20 +29,6 @@ describe('robot-explode', () => {
     expect(explodeProgress(0.1)).toBeCloseTo(explodeProgress(0.9), 6)
   })
 
-  it('directions radiate from the centre; degenerate links go up', () => {
-    const dirs = explodeDirections(
-      new Map([
-        ['left', { x: -2, y: 0, z: 0 }],
-        ['up', { x: 0, y: 3, z: 0 }],
-        ['centre', { x: 0, y: 0, z: 0 }]
-      ]),
-      { x: 0, y: 0, z: 0 }
-    )
-    expect(dirs.get('left')).toEqual({ x: -1, y: 0, z: 0 })
-    expect(dirs.get('up')).toEqual({ x: 0, y: 1, z: 0 })
-    expect(dirs.get('centre')).toEqual({ x: 0, y: 1, z: 0 })
-  })
-
   it('orbit keeps radius + height and ends where it started', () => {
     const start = { x: 3, y: 2, z: 0 }
     const target = { x: 1, y: 0, z: 0 }
@@ -65,82 +50,140 @@ describe('robot-explode', () => {
   })
 })
 
-import { compensateAncestors } from '../src/renderer/src/components/robot-explode'
+import {
+  clearDistance,
+  explodeDirection,
+  explodedReach,
+  explodeLayout,
+  type Box,
+  type ExplodePart,
+  type Vec3
+} from '../src/renderer/src/components/robot-explode'
 
-describe('compensateAncestors', () => {
-  it('children subtract their nearest exploded ancestor so world paths stay straight', () => {
-    const desired = new Map([
-      ['base', { x: 0, y: 0, z: 0 }],
-      ['arm', { x: 1, y: 0, z: 0 }],
-      ['hand', { x: 1, y: 1, z: 0 }]
-    ])
-    const parentOf = new Map<string, string | null>([
-      ['base', null],
-      ['arm', 'base'],
-      ['hand', 'arm']
-    ])
-    const net = compensateAncestors(desired, parentOf)
-    expect(net.get('base')).toEqual({ x: 0, y: 0, z: 0 })
-    expect(net.get('arm')).toEqual({ x: 1, y: 0, z: 0 })
-    // hand's own world displacement = arm(1,0,0) + net(0,1,0) = desired (1,1,0) ✓
-    expect(net.get('hand')).toEqual({ x: 0, y: 1, z: 0 })
+const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z })
+const box = (c: Vec3, h: Vec3 = v(1, 1, 1)): Box => ({ centre: c, half: h })
+const O = v(0, 0, 0)
+
+describe('clearDistance', () => {
+  it('is how far a box slides to come off another', () => {
+    expect(clearDistance(box(v(0, 0.5, 0)), box(O), v(0, 1, 0))).toBeCloseTo(1.5)
+    expect(clearDistance(box(v(0, 2, 0)), box(O), v(0, 1, 0))).toBe(0) // only touching
+    expect(clearDistance(box(v(5, 0, 0)), box(O), v(0, 1, 0))).toBe(0) // never level
   })
 })
 
-import { hierarchyDepths } from '../src/renderer/src/components/robot-explode'
+describe('explodeDirection', () => {
+  const base = box(O, v(5, 5, 5))
 
-describe('hierarchyDepths', () => {
-  it('roots are 0, each level deeper +1', () => {
-    const d = hierarchyDepths(
-      new Map([
-        ['base', null],
-        ['arm', 'base'],
-        ['hand', 'arm'],
-        ['leg', 'base']
-      ])
+  it("follows the joint's normal, even when the part's centre is off to one side", () => {
+    const d = explodeDirection({ box: box(v(4, 6, 0)), parent: base, centre: O, normal: v(0, 2, 0), point: v(4, 5, 0) })
+    expect(d).toEqual(v(0, 1, 0))
+  })
+
+  it('lifts a part sunk into a pocket back out through the face it was joined on', () => {
+    const servo = box(v(0, 3, 0), v(1, 3, 1))
+    expect(explodeDirection({ box: servo, parent: base, centre: O, normal: v(0, 1, 0), point: v(0, 5, 0) }).y).toBe(1)
+    // A flat battery on the floor of a deep tray: the floor is nearer, but it is not the way out.
+    const battery = box(v(0, -4, 0), v(2, 0.5, 2))
+    expect(explodeDirection({ box: battery, parent: base, centre: O, normal: v(0, 1, 0), point: v(0, -4.5, 0) }).y).toBe(1)
+  })
+
+  it('takes a part flipped to behind a plate off the back', () => {
+    const plate = box(O, v(5, 0.2, 5))
+    const d = explodeDirection({ box: box(v(0, -1.2, 0)), parent: plate, centre: O, normal: v(0, 1, 0), point: v(0, 0.2, 0) })
+    expect(d.y).toBe(-1)
+  })
+
+  it('with no normal, slides wheels off along their axle, one each side', () => {
+    const at = (x: number): Vec3 => explodeDirection({ box: box(v(x, -4, 2)), parent: base, centre: O, axis: v(1, 0, 0) })
+    expect(at(6).x).toBe(1)
+    expect(at(-6).x).toBe(-1)
+  })
+
+  it('with nothing to go on, leaves by the side of the parent it sits on', () => {
+    // Off-centre on top: further along x than y, but it is the top it rests on.
+    const wide = box(O, v(10, 1, 10))
+    expect(explodeDirection({ box: box(v(8, 2, 0)), parent: wide, centre: O })).toEqual(v(0, 1, 0))
+    expect(explodeDirection({ box: box(O), parent: box(O), centre: O })).toEqual(v(0, 1, 0))
+  })
+})
+
+describe('explodeLayout', () => {
+  const part = (name: string, parent: string | null, b: Box, dir: Vec3 = O): ExplodePart => ({ name, parent, box: b, dir })
+  const final = (parts: ExplodePart[], gap: number): Map<string, Box> => {
+    const moves = explodeLayout(parts, gap)
+    const by = new Map(parts.map((p) => [p.name, p]))
+    const total = (n: string | null): Vec3 => {
+      if (!n) return O
+      const up = total(by.get(n)!.parent)
+      const m = moves.get(n)!
+      return v(up.x + m.x, up.y + m.y, up.z + m.z)
+    }
+    return new Map(parts.map((p) => {
+      const t = total(p.name)
+      return [p.name, box(v(p.box.centre.x + t.x, p.box.centre.y + t.y, p.box.centre.z + t.z), p.box.half)]
+    }))
+  }
+
+  it('opens every joint along its own normal, relative to its parent', () => {
+    const moves = explodeLayout(
+      [
+        part('base', null, box(O)),
+        part('arm', 'base', box(v(0, 2, 0)), v(0, 1, 0)),
+        part('hand', 'arm', box(v(2, 2, 0)), v(1, 0, 0))
+      ],
+      0.5
     )
-    expect(d.get('base')).toBe(0)
-    expect(d.get('arm')).toBe(1)
-    expect(d.get('hand')).toBe(2)
-    expect(d.get('leg')).toBe(1)
+    expect(moves.get('base')).toEqual(O)
+    expect(moves.get('arm')).toEqual(v(0, 0.5, 0))
+    expect(moves.get('hand')).toEqual(v(0.5, 0, 0)) // sideways only: the arm brings it up
   })
-  it('depth-weighted same-direction chains still separate after compensation', () => {
-    // arm + hand explode along the SAME direction; weights 0.5 / 1.0.
-    const desired = new Map([
-      ['arm', { x: 0.5, y: 0, z: 0 }],
-      ['hand', { x: 1, y: 0, z: 0 }]
-    ])
-    const net = compensateAncestors(desired, new Map([['arm', null], ['hand', 'arm']]))
-    expect(net.get('hand')!.x).toBeCloseTo(0.5, 6) // > 0 → hand pulls AWAY from arm
+
+  it('lines up parts that leave the same way, nearest first', () => {
+    const at = final(
+      [
+        part('base', null, box(O)),
+        part('lid', 'base', box(v(0, 1.5, 0)), v(0, 1, 0)),
+        part('board', 'base', box(v(0, 0.5, 0)), v(0, 1, 0))
+      ],
+      0.5
+    )
+    expect(at.get('board')!.centre.y).toBeCloseTo(2.5)
+    expect(at.get('lid')!.centre.y).toBeCloseTo(5)
+  })
+
+  it('lets side-by-side parts leave together', () => {
+    const moves = explodeLayout(
+      [
+        part('base', null, box(O, v(4, 1, 1))),
+        part('a', 'base', box(v(-1, 2, 0)), v(0, 1, 0)),
+        part('b', 'base', box(v(1, 2, 0)), v(0, 1, 0))
+      ],
+      0.5
+    )
+    expect(moves.get('a')).toEqual(moves.get('b'))
+  })
+
+  it('leaves nothing overlapping, even when a part comes off back towards the base', () => {
+    const parts = [
+      part('base', null, box(O, v(3, 1, 3))),
+      part('body', 'base', box(v(0, 2, 0)), v(0, 1, 0)),
+      part('belly', 'body', box(v(0, 1.8, 0)), v(0, -1, 0)),
+      part('head', 'body', box(v(0, 3, 0)), v(0, 1, 0)),
+      part('ear', 'head', box(v(1, 3, 0)), v(1, 0, 0))
+    ]
+    const at = [...final(parts, 0.3).values()]
+    for (let i = 0; i < at.length; i++)
+      for (let j = i + 1; j < at.length; j++) expect(clearDistance(at[i], at[j], v(0, 1, 0))).toBe(0)
   })
 })
 
-import { resolveOverlaps, type PartBox } from '../src/renderer/src/components/robot-explode'
-
-describe('resolveOverlaps', () => {
-  const box = (name: string, cx: number, dirx: number, travel: number, depth: number): PartBox => ({
-    name,
-    centre: { x: cx, y: 0, z: 0 },
-    half: { x: 1, y: 1, z: 1 },
-    dir: { x: dirx, y: 0, z: 0 },
-    travel,
-    depth
-  })
-  it('pushes the deeper part further until clear; leaves clear pairs alone', () => {
-    // Both travel +x the same amount → they'd land overlapping; hand (deeper) must go further.
-    const parts = [box('arm', 0, 1, 2, 1), box('hand', 1, 1, 2, 2)]
-    const t = resolveOverlaps(parts, 0.1)
-    expect(t.get('arm')).toBe(2) // untouched
-    expect(t.get('hand')! - t.get('arm')!).toBeGreaterThanOrEqual(1) // separated by ≥ half sums
-    // final gap check
-    const gap = Math.abs(1 + t.get('hand')! - (0 + t.get('arm')!))
-    expect(gap).toBeGreaterThanOrEqual(2) // half.x + half.x
-  })
-  it('never moves anchored parts', () => {
-    const parts = [box('base', 0, 0, 0, 0), box('arm', 0.5, 1, 0, 1)]
-    const t = resolveOverlaps(parts, 0.1)
-    expect(t.get('base')).toBe(0)
-    expect(t.get('arm')).toBeGreaterThan(0)
+describe('explodedReach', () => {
+  it('is the furthest corner from the point looked at', () => {
+    const parts = [{ box: box(O, v(1, 0, 0)), offset: v(10, 0, 0) }]
+    expect(explodedReach(parts, 0, O)).toBe(1)
+    expect(explodedReach(parts, 0.5, O)).toBe(6)
+    expect(explodedReach(parts, 1, v(10, 0, 0))).toBe(1)
   })
 })
 
