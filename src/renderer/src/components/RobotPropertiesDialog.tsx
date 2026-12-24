@@ -108,6 +108,8 @@ export interface RobotPropertiesDialogProps {
   usedColors: string[]
   /** Set a link's colour (#rrggbb) — recolours only that link, live + persisted. */
   onSetColor: (link: string, hex: string) => void
+  /** Show a colour on the model while it is still being chosen, without saving it. */
+  onPreviewColor: (link: string, hex: string) => void
   /** Rename the open joint: cascades to the servo map and poses. */
   onRenameJoint: (oldName: string, newName: string) => void
   /** True when the open part is the base. */
@@ -506,7 +508,8 @@ function LinkBody({
   linkColor,
   colorable,
   usedColors,
-  onSetColor
+  onSetColor,
+  onPreviewColor
 }: RobotPropertiesDialogProps & { link: string }): JSX.Element {
   const mine = joints.filter((j) => !j.loose && (j.child === link || j.parent === link))
   return (
@@ -561,6 +564,7 @@ function LinkBody({
             value={linkColor}
             fallback="#9ea6b0"
             used={usedColors}
+            onPreview={(c) => onPreviewColor(link, c)}
             onChange={(c) => onSetColor(link, c)}
             ariaLabel={`Colour of ${friendlyJointName(link)}`}
           />

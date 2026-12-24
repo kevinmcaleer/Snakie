@@ -19,6 +19,8 @@ import {
   setLinkColor,
   readLinkColor,
   collectLinkColors,
+  linkPaints,
+  withoutLinkColors,
   subtreeOf,
   readAllJoints,
   removeJoint,
@@ -746,5 +748,48 @@ describe('jointDisplayLimits (#)', () => {
   })
   it('skips joints without a <limit> (a fixed joint has no travel)', () => {
     expect(jointDisplayLimits(urdf).weld).toBeUndefined()
+  })
+})
+
+describe('repainting instead of reloading — linkPaints / withoutLinkColors', () => {
+  const doc = (visualA: string): string => `<?xml version="1.0"?>
+<robot name="r">
+  <material name="steel"><color rgba="0.62 0.65 0.69 1"/></material>
+  <material name="glass"><color rgba="0.5 0.5 1 0.3"/></material>
+  <link name="a">
+    <visual>
+      <geometry><box size="0.1 0.1 0.1"/></geometry>${visualA}
+    </visual>
+  </link>
+  <link name="empty"/>
+  <link name="b"><visual><geometry><mesh filename="meshes/b.stl"/></geometry><material name="steel"/></visual></link>
+  <link name="c"><visual><geometry><mesh filename="meshes/c.dae"/></geometry><material name="steel"/></visual></link>
+</robot>`
+
+  it.each([
+    ['a part with no colour yet', ''],
+    ['a part using a shared material', '\n      <material name="steel"/>'],
+    ['a part with its own colour', '\n      <material name="a__col"><color rgba="1 0 0 1"/></material>']
+  ])('gives the same scene before and after colouring %s', (_name, mat) => {
+    const before = doc(mat)
+    const after = setLinkColor(before, 'a', '#00ff00')
+    expect(after).not.toBe(before)
+    expect(withoutLinkColors(after)).toBe(withoutLinkColors(before))
+  })
+  it('still sees changes that are not colours', () => {
+    const before = doc('')
+    expect(withoutLinkColors(before.replace('0.1 0.1 0.1', '0.2 0.1 0.1'))).not.toBe(withoutLinkColors(before))
+    expect(withoutLinkColors(before.replace('b.stl', 'd.stl'))).not.toBe(withoutLinkColors(before))
+  })
+  it('reloads for a see-through material, which a repaint would not reproduce', () => {
+    const glass = doc('\n      <material name="glass"/>')
+    expect(withoutLinkColors(setLinkColor(glass, 'a', '#00ff00'))).not.toBe(withoutLinkColors(glass))
+  })
+  it('lists the colour of each part that takes one, leaving Collada parts alone', () => {
+    expect(linkPaints(doc(''))).toEqual([
+      { link: 'a', hex: null },
+      { link: 'b', hex: '#9ea6b0' }
+    ])
+    expect(linkPaints(setLinkColor(doc(''), 'a', '#00ff00'))[0]).toEqual({ link: 'a', hex: '#00ff00' })
   })
 })
