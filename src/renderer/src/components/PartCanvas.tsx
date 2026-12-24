@@ -191,6 +191,16 @@ export type CanvasSelection =
 
 export interface PartCanvasProps {
   part: PartDefinition
+  /**
+   * The guided editor is waiting for a point on the board (where a socket is,
+   * the ends of a row of pins). When set, a press hands over the board
+   * position (0..1 each way) instead of using the current tool. Return false
+   * to let the tool have it after all.
+   */
+  onPickPoint?: (nx: number, ny: number) => boolean
+  /** The guided steps: no keyboard hint bar, and a socket's contact names stay in
+   *  the side list instead of piling up beside a 1mm-pitch socket. */
+  guided?: boolean
   /** Per-layer visibility. Defaults to all visible. */
   visible?: LayerVisibility
   /** Per-layer edit lock. A locked layer can't be selected/moved/edited. */
@@ -452,6 +462,8 @@ export function PartCanvas({
   onSelect,
   onNotify,
   onEraseImageAt,
+  onPickPoint,
+  guided,
   onCropImage,
   onToggleGrid,
   onToggleSnap,
@@ -2412,6 +2424,7 @@ export function PartCanvas({
       setCropBox({ x0: nx, y0: ny, x1: nx, y1: ny })
       return
     }
+    if (onPickPoint && onPickPoint(clamp01(nx), clamp01(ny))) return
     // Creation tools no-op on a locked layer.
     if (tool === 'pin') return locked.pins ? undefined : addPin(nx, ny)
     if (tool === 'servo-header') {
@@ -4021,7 +4034,7 @@ export function PartCanvas({
                   {/* Only the HOUSING turns. Contact labels are rendered outside
                       this transform, through the shared pin-label path, at
                       positions that already account for the rotation (#672). */}
-                  {connectorContactLabels(part, conn, box, `c${i}`)}
+                  {!guided && connectorContactLabels(part, conn, box, `c${i}`)}
                   <g transform={conn.rotation ? `rotate(${conn.rotation} ${cx} ${cy})` : undefined}>
                   {connectorGlyph(cx, cy, conn, sel, connPxPerMm)}
                   <g
@@ -4760,7 +4773,7 @@ export function PartCanvas({
       {/* Contextual hint: tell the user Ctrl unlocks the alignment grid. Shown
           only while a single pin is selected (the gesture it describes). It
           highlights while Ctrl/Cmd is actually held (grid mode live). */}
-      {interactive && selPin && (
+      {interactive && selPin && !guided && (
         <div className={`pcv__hint${gridKey ? ' is-active' : ''}`} role="status">
           {gridKey ? (
             <>

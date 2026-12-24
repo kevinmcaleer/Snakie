@@ -6,7 +6,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type JSX
+  type JSX,
+  type ReactNode
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useHistory } from './use-history'
@@ -188,7 +189,6 @@ import { Markdown } from './Markdown'
 import { LockIcon, UnlockIcon, TrashIcon } from './ui-icons'
 import {
   CoachHint,
-  GuidePanel,
   PartStartSheet,
   PinCard,
   PinNamesPanel,
@@ -203,12 +203,30 @@ import {
   applyPinRole,
   boardSizeForPins,
   headersFromPins,
+  parsePinNames,
   renamePinWithGuess,
   type PinRowPlacement
 } from '../../../shared/pin-guess'
 import type { ProductPageResult } from '../../../shared/product-page-fetch'
 import { registerPaletteSource } from '../lib/command-palette'
 import { PartShare } from './PartShare'
+import {
+  PinList,
+  PinLookPicker,
+  SocketPicker,
+  StepAction,
+  StepHead,
+  WIZARD_STEPS,
+  WIZARD_STEP_LABEL,
+  WizardPanel,
+  firstOpenStep,
+  guessRowCount,
+  rowOfPins,
+  sharedPinLook,
+  socketName,
+  type RowPoint,
+  type WizardStep
+} from './PartWizard'
 import './PartEditor.css'
 
 /** The 3-D view (#741) — lazy, so three.js and the STL/DAE parsers only load for
@@ -429,7 +447,30 @@ interface Status {
 }
 
 /** Inline pixel-ish toolbar icons (currentColor, crisp). */
+/** "Tap" on a touch screen, "Click" with a mouse. */
+const tapWord =
+  typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches ? 'Tap' : 'Click'
+
 const ICON: Record<string, JSX.Element> = {
+  pin: (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="8" cy="8" r="2" fill="currentColor" />
+    </svg>
+  ),
+  row: (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <circle cx="2.5" cy="8" r="1.8" fill="currentColor" />
+      <circle cx="8" cy="8" r="1.8" fill="currentColor" />
+      <circle cx="13.5" cy="8" r="1.8" fill="currentColor" />
+    </svg>
+  ),
+  socket: (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <rect x="1.5" y="4" width="13" height="8" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M5 7v3M8 7v3M11 7v3" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  ),
   select: (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
       <path d="M3 2l9 4.5-3.6 1.1L7 12z" fill="currentColor" />
@@ -667,7 +708,11 @@ export function PartEditor({
   // `features` doesn't spuriously bump its version (#172).
   const initialSeedRef = useRef<PartDefinition | null>(null)
   if (!initialSeedRef.current) {
-    initialSeedRef.current = withShapesFromFeatures(withPinPositions(initial ?? blankPart()))
+    // A brand-new part starts EMPTY behind the start sheet: no made-up name or
+    // pins, so the steps never show progress nobody made.
+    initialSeedRef.current = withShapesFromFeatures(
+      withPinPositions(initial ?? { ...blankPart(), name: '', headers: [] })
+    )
   }
   // The editable part lives in an undo/redo history (#187). EVERY edit routes
   // through `setPart` (incl. `patch` and the canvas's drag commits), so wrapping
@@ -1490,20 +1535,6 @@ export function PartEditor({
   })
 
   // --- persistence ----------------------------------------------------------
-  const newPart = (): void => {
-    const seed = withShapesFromFeatures(withPinPositions(blankPart()))
-    setRoleChosen(new Set())
-    resetHistory(seed) // a new part starts a fresh undo history
-    setPropRows([])
-    setOpenedId(null)
-    setSelection(null)
-    // Reset the version baseline so the fresh part's first save keeps its version (#172).
-    lastSavedRef.current = { content: partContentKey(seed), version: seed.version }
-    // A blank part came from no file, so it has no stamp to present (#750).
-    sourceHashRef.current = undefined
-    setStatus({ kind: 'info', text: 'Started a new blank part.' })
-  }
-
   /**
    * Re-read the opened part from disk and make it the editor's part (#750). The
    * way out of a refused save: the file changed under us, so the only safe next
@@ -1733,7 +1764,7 @@ export function PartEditor({
     setPhotoPins(true)
     setCoach({
       step: '1',
-      text: 'Click each pin on the photo, then type its name.',
+      text: `${tapWord} each pin on the photo, then type its name.`,
       action: { label: 'That’s all the pins', run: finishPhotoPins }
     })
   }
@@ -1854,7 +1885,7 @@ export function PartEditor({
       setTool('pin')
       setCoach({
         step: String(pinOrder.length + 1),
-        text: 'Click the next pin on the photo.',
+        text: `${tapWord} the next pin on the photo.`,
         action: { label: 'That’s all the pins', run: finishPhotoPins }
       })
       return
@@ -2065,6 +2096,210 @@ export function PartEditor({
     }
   ]
 
+  // --- The five guided steps (Photo, Pins, Sockets, Details, Share) -----------
+  const [wizStep, setWizStep] = useState<WizardStep>(() =>
+    isNew || !initial ? 'photo' : 'pins'
+  )
+  // The author said "no sockets" (or walked past the step), so it reads as done.
+  const [socketsSeen, setSocketsSeen] = useState(false)
+  // A socket kind waiting for a tap on the board.
+  const [pendingSocket, setPendingSocket] = useState<PartConnectorKind | null>(null)
+  // A row of pins being laid out: its two ends, then how many and their names.
+  const [row, setRow] = useState<{
+    a?: RowPoint
+    b?: RowPoint
+    count: number
+    names: string
+    /** Where the row's pins start in the first header. */
+    start: number
+  } | null>(null)
+  // The look picked for all pins: pins added later get it too.
+  const [pinLook, setPinLook] = useState<PartPinShape | null>(null)
+  const allPins = pinOrder.map(({ hi, pi }) => part.headers[hi].pins[pi])
+  const sockets = part.connectors ?? []
+  const wizDone: Record<WizardStep, boolean> = {
+    photo: has('photo-front'),
+    pins: pinCount > 0 && named === pinCount,
+    sockets: sockets.length > 0 || socketsSeen,
+    details:
+      !!part.name.trim() &&
+      has('description') &&
+      has('manufacturer') &&
+      has('dimensions') &&
+      (!applies('driver') || has('driver')),
+    share: false
+  }
+  // An existing part opens on the first step with something left to do.
+  const openedStepRef = useRef(false)
+  useEffect(() => {
+    if (openedStepRef.current || isNew || !initial) return
+    openedStepRef.current = true
+    setSocketsSeen(true)
+    setWizStep(firstOpenStep({ ...wizDone, sockets: true }))
+    // Once, on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const stopPlacing = (): void => {
+    setPhotoPins(false)
+    setRow(null)
+    setPendingSocket(null)
+    setCoach(null)
+    setTool('select')
+  }
+  const goStep = (next: WizardStep): void => {
+    if (next === wizStep) return
+    if (wizStep === 'sockets') setSocketsSeen(true)
+    stopPlacing()
+    setSelection(null)
+    setPanelMode('guide')
+    setView('breadboard')
+    setWizStep(next)
+  }
+  // Selecting a pin or a socket on the photo brings up the step that edits it.
+  useEffect(() => {
+    if (panelMode !== 'guide') return
+    if (selection?.type === 'pin' && wizStep !== 'pins') setWizStep('pins')
+    if (selection?.type === 'connector' && wizStep !== 'sockets') setWizStep('sockets')
+    // Only when the selection changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection])
+  const lookPatch = (shape: PartPinShape): Pick<PartPin, 'shape' | 'castellated'> => ({
+    shape,
+    castellated: shape === 'castellated' ? true : undefined
+  })
+  const setAllPinLooks = (shape: PartPinShape): void => {
+    setPinLook(shape)
+    setPart((d) => ({
+      ...d,
+      headers: d.headers.map((h) => ({ ...h, pins: h.pins.map((p) => ({ ...p, ...lookPatch(shape) })) }))
+    }))
+  }
+  // A pin tapped onto the photo after a look was picked for all gets that look.
+  useEffect(() => {
+    if (!pinLook) return
+    if (!allPins.some((p) => p.shape === undefined)) return
+    setPart((d) => ({
+      ...d,
+      headers: d.headers.map((h) => ({
+        ...h,
+        pins: h.pins.map((p) => (p.shape === undefined ? { ...p, ...lookPatch(pinLook) } : p))
+      }))
+    }))
+    // Runs when a pin is added.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinCount, pinLook])
+
+  /** The row's pins, named and given a job from their names. */
+  const rowPins = (r: { a: RowPoint; b: RowPoint; count: number; names: string; start: number }): PartPin[] => {
+    const typed = parsePinNames(r.names)
+    return rowOfPins(r.a, r.b, r.count).map((pt, i) => {
+      const number = r.start + i + 1
+      const base: PartPin = {
+        name: `P${number}`,
+        type: 'io',
+        capabilities: ['digital'],
+        number,
+        x: pt.x,
+        y: pt.y,
+        ...(pinLook ? lookPatch(pinLook) : {}),
+        ...(side === 'rear' ? { side: 'rear' as const } : {})
+      }
+      return typed[i] ? renamePinWithGuess(base, typed[i], false) : base
+    })
+  }
+  /** Put the row on the board, replacing the pins its last version made. */
+  const writeRow = (
+    next: { a: RowPoint; b: RowPoint; count: number; names: string; start: number },
+    hadCount: number
+  ): void => {
+    const pins = rowPins(next)
+    setPart((d) => {
+      const headers = d.headers.length ? d.headers : [{ edge: 'left' as const, pins: [] }]
+      return {
+        ...d,
+        headers: headers.map((h, i) =>
+          i !== 0
+            ? h
+            : { ...h, pins: [...h.pins.slice(0, next.start), ...pins, ...h.pins.slice(next.start + hadCount)] }
+        )
+      }
+    })
+    setRow(next)
+  }
+  const startRow = (): void => {
+    stopPlacing()
+    setSelection(null)
+    setWizStep('pins')
+    setRow({ count: 0, names: '', start: part.headers[0]?.pins.length ?? 0 })
+    setCoach({ step: '1', text: 'Tap the first pin of the row on the board.' })
+  }
+  const changeRow = (change: { count?: number; names?: string }): void => {
+    if (!row?.a || !row.b) return
+    const names = change.names ?? row.names
+    const typed = parsePinNames(names).length
+    // Typing more names than there are pins grows the row to fit them.
+    const count = Math.max(1, Math.min(60, change.count ?? Math.max(row.count, typed)))
+    writeRow({ a: row.a, b: row.b, count, names, start: row.start }, row.count)
+  }
+  const addSocketAt = (kind: PartConnectorKind, x: number, y: number): void => {
+    const variant = kind === 'grove' ? ('i2c' as const) : undefined
+    const next = [
+      ...sockets,
+      {
+        kind,
+        variant,
+        x,
+        y,
+        pins: standardConnPins(kind, variant),
+        z: nextItemZ(part),
+        ...(side === 'rear' ? { side: 'rear' as const } : {})
+      }
+    ]
+    patch({ connectors: next })
+    setSelection({ type: 'connector', index: next.length - 1 })
+    setPendingSocket(null)
+    setTool('select')
+    setCoach({ text: 'Drag it to line it up with the photo. Pick a kind to add another.' })
+  }
+  /** A tap on the board while a step is waiting for a point. */
+  const onWizardPoint = (x: number, y: number): boolean => {
+    if (panelMode !== 'guide') return false
+    if (pendingSocket) {
+      addSocketAt(pendingSocket, x, y)
+      return true
+    }
+    if (row && !row.a) {
+      setRow({ ...row, a: { x, y } })
+      setCoach({ step: '2', text: 'Now tap the last pin of the row.' })
+      return true
+    }
+    if (row?.a && !row.b) {
+      const b = { x, y }
+      const count = guessRowCount(row.a, b, {
+        width: part.dimensions?.width ?? 0,
+        height: part.dimensions?.height ?? 0
+      })
+      writeRow({ a: row.a, b, count, names: row.names, start: row.start }, 0)
+      setCoach(null)
+      return true
+    }
+    return false
+  }
+  const expandOf = (id: string): ReactNode => guideItems.find((i) => i.id === id)?.expand
+  const stepOfItem = (id: string): WizardStep =>
+    id === 'photo-front' || id === 'photo-back'
+      ? 'photo'
+      : id === 'pins' || id === 'pin-names'
+        ? 'pins'
+        : 'details'
+  const missing = guideItems.filter((i) => !i.done && !i.optional)
+  const unsaved =
+    openedId === null || partContentKey(normalisePart(part)) !== lastSavedRef.current.content
+  const wizIndex = WIZARD_STEPS.indexOf(wizStep)
+  const prevStep = wizIndex > 0 ? WIZARD_STEPS[wizIndex - 1] : null
+  const nextStep = wizIndex < WIZARD_STEPS.length - 1 ? WIZARD_STEPS[wizIndex + 1] : null
+  const wizard = panelMode === 'guide' && view === 'breadboard'
+
   // "Shape and layers" is also in the command palette while the editor is open.
   useEffect(
     () =>
@@ -2151,7 +2386,7 @@ export function PartEditor({
             </button>
           )}
         </div>
-        <div className="pe__viewtabs" role="tablist" aria-label="Editor view">
+        <div className="pe__viewtabs" role="tablist" aria-label="Editor view" hidden={wizard}>
           <button
             type="button"
             role="tab"
@@ -2191,9 +2426,32 @@ export function PartEditor({
           >
             New
           </button>
+          {wizard && (
+            <>
+              <button
+                type="button"
+                className="pe__btn pe__btn--undo"
+                onClick={undo}
+                aria-disabled={!canUndo}
+                title="Undo"
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                className="pe__btn pe__btn--undo"
+                onClick={redo}
+                aria-disabled={!canRedo}
+                title="Redo"
+              >
+                Redo
+              </button>
+            </>
+          )}
+          {/* In the steps the green button is the step's own Next, so Save is plain. */}
           <button
             type="button"
-            className="pe__btn pe__btn--primary"
+            className={`pe__btn${wizard ? ' pe__btn--save' : ' pe__btn--primary'}`}
             onClick={save}
             title="Save this part"
           >
@@ -2218,7 +2476,7 @@ export function PartEditor({
           <>
             {/* Canvas takes the lion's share on the LEFT */}
             <div className="pe__canvaspane">
-              <div className="pe__toolbar">
+              <div className="pe__toolbar" hidden={wizard}>
                 <button
                   type="button"
                   className={`pe__iconbtn${tool === 'select' ? ' is-active' : ''}`}
@@ -2338,6 +2596,8 @@ export function PartEditor({
                   }}
                   onNotify={(msg) => setStatus({ kind: 'info', text: msg })}
                   onEraseImageAt={eraseBgAt}
+                  onPickPoint={onWizardPoint}
+                  guided={wizard}
                   onCropImage={(sel) => void cropImageTo(sel)}
                   onToggleGrid={() => setShowGrid((g) => !g)}
                   onToggleSnap={() => setSnap((s) => !s)}
@@ -2406,6 +2666,54 @@ export function PartEditor({
                     <span>{side === 'front' ? 'Flip to back' : 'Flip to front'}</span>
                   </button>
                 }
+                {wizard && (
+                  <div className="pw-tools" role="toolbar" aria-label="Tools">
+                    {(
+                      [
+                        ['select', 'Select', ICON.select],
+                        ['move', 'Move', ICON.pan],
+                        ['pin', 'Pin', ICON.pin],
+                        ['hole', 'Hole', ICON.hole],
+                        ['text', 'Label', ICON.text]
+                      ] as [CanvasTool, string, JSX.Element][]
+                    ).map(([t, label, icon]) => (
+                      <button
+                        key={t}
+                        type="button"
+                        className={`pw-tool${tool === t && !row && !pendingSocket ? ' is-on' : ''}`}
+                        aria-pressed={tool === t}
+                        onClick={() => {
+                          setRow(null)
+                          setPendingSocket(null)
+                          if (t !== 'pin') {
+                            setPhotoPins(false)
+                            setCoach(null)
+                          }
+                          setTool(t)
+                        }}
+                      >
+                        {icon}
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                    <button type="button" className={`pw-tool${row ? ' is-on' : ''}`} onClick={startRow}>
+                      {ICON.row}
+                      <span>Row of pins</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`pw-tool${wizStep === 'sockets' ? ' is-on' : ''}`}
+                      onClick={() => goStep('sockets')}
+                    >
+                      {ICON.socket}
+                      <span>Socket</span>
+                    </button>
+                    <button type="button" className="pw-tool" onClick={() => setFitSignal((n) => n + 1)}>
+                      {ICON.fit}
+                      <span>Fit</span>
+                    </button>
+                  </div>
+                )}
                 {coach && (
                   <CoachHint
                     step={coach.step}
@@ -2414,7 +2722,7 @@ export function PartEditor({
                     action={coach.action}
                   />
                 )}
-                {selPin && selection?.type === 'pin' && panelMode !== 'advanced' && (
+                {selPin && selection?.type === 'pin' && panelMode === 'pins' && (
                   <PinCard
                     pin={selPin}
                     index={selPinIndex}
@@ -2459,22 +2767,36 @@ export function PartEditor({
             {/* The right panel: Make it better (default), Type the pin names, or the
                 full Shape and layers stack. */}
             {panelMode === 'guide' && (
-              <GuidePanel
-                items={guideItems}
-                onShapeAndLayers={() => setPanelMode('advanced')}
+              <WizardPanel
+                step={wizStep}
+                done={wizDone}
+                onStep={goStep}
                 footer={
-                  <PartShare
-                    part={part}
-                    libraryId={openedLibId || libId}
-                    unsaved={
-                      openedId === null ||
-                      partContentKey(normalisePart(part)) !== lastSavedRef.current.content
-                    }
-                    onSave={save}
-                  />
+                  <>
+                    {prevStep && (
+                      <button type="button" className="pg-btn" onClick={() => goStep(prevStep)}>
+                        ← Back
+                      </button>
+                    )}
+                    {wizStep === 'sockets' && sockets.length === 0 && (
+                      <button type="button" className="pg-link" onClick={() => goStep('details')}>
+                        No sockets
+                      </button>
+                    )}
+                    <span className="pw-nav__grow" />
+                    {nextStep ? (
+                      <button type="button" className="pg-btn pg-btn--go" onClick={() => goStep(nextStep)}>
+                        Next: {WIZARD_STEP_LABEL[nextStep]} →
+                      </button>
+                    ) : (
+                      <button type="button" className="pg-btn pg-btn--go" onClick={() => void save()}>
+                        {unsaved ? 'Save' : 'Saved'}
+                      </button>
+                    )}
+                  </>
                 }
               >
-                {selection && selection.type !== 'pin' && (
+                {selection && selection.type !== 'pin' && !(selection.type === 'connector' && wizStep === 'sockets') && (
                   <div className="pg-selected">
                     <div className="pg-panel__back">
                       <strong>Selected</strong>
@@ -2510,7 +2832,380 @@ export function PartEditor({
                     </div>
                   </div>
                 )}
-              </GuidePanel>
+                {wizStep === 'photo' && (
+                  <>
+                    <StepHead
+                      title={has('photo-front') ? 'The photo' : 'Add a photo'}
+                      lead="A photo taken straight on, filling the frame, works best. No photo? Skip this and draw the pins on a plain board."
+                    />
+                    <div className="pw-actions">
+                      <StepAction
+                        label={has('photo-front') ? 'Replace the photo' : 'Choose a photo'}
+                        sub="The front of the board"
+                        onClick={() => pickFacePhoto('front')}
+                      />
+                      <StepAction
+                        label={has('photo-back') ? 'Replace the back' : 'Add the back'}
+                        sub="Optional"
+                        onClick={() => pickFacePhoto('rear')}
+                      />
+                      <StepAction label="Turn left" sub="A quarter turn" onClick={() => void rotateBoard('ccw')} />
+                      <StepAction label="Turn right" sub="A quarter turn" onClick={() => void rotateBoard('cw')} />
+                    </div>
+                    <div className="pw-label">
+                      Size in millimetres
+                      {expandOf('dimensions')}
+                    </div>
+                    <p className="pw-note">
+                      Pins are easiest to read with the main rows down the left and right sides.
+                    </p>
+                  </>
+                )}
+                {wizStep === 'pins' && row && (
+                  <>
+                    <StepHead
+                      title="A row of pins"
+                      lead={
+                        row.b
+                          ? 'Set how many there are and type their names in order.'
+                          : 'Tap the first pin and the last pin on the board. Snakie spaces the rest evenly.'
+                      }
+                    />
+                    {row.b && (
+                      <>
+                        <div className="pw-label">
+                          How many pins
+                          <div className="pw-count">
+                            <button
+                              type="button"
+                              className="pg-btn"
+                              aria-label="One fewer"
+                              onClick={() => changeRow({ count: row.count - 1 })}
+                            >
+                              −
+                            </button>
+                            <input
+                              className="pg-input"
+                              type="number"
+                              min={1}
+                              max={60}
+                              value={row.count}
+                              aria-label="How many pins"
+                              onChange={(e) => changeRow({ count: Number(e.target.value) || 1 })}
+                            />
+                            <button
+                              type="button"
+                              className="pg-btn"
+                              aria-label="One more"
+                              onClick={() => changeRow({ count: row.count + 1 })}
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                        <label className="pw-label">
+                          Names, in order
+                          <input
+                            className="pg-input"
+                            value={row.names}
+                            placeholder="VIN GND SCL SDA"
+                            spellCheck={false}
+                            autoCapitalize="characters"
+                            onChange={(e) => changeRow({ names: e.target.value })}
+                          />
+                        </label>
+                        <PinList
+                          pins={(part.headers[0]?.pins ?? []).slice(row.start, row.start + row.count)}
+                          selected={-1}
+                          onPick={(i) => {
+                            setRow(null)
+                            setSelection({ type: 'pin', hi: 0, pi: row.start + i })
+                          }}
+                        />
+                      </>
+                    )}
+                    <div className="pw-row">
+                      <button
+                        type="button"
+                        className="pg-btn pg-btn--next"
+                        onClick={() => {
+                          setRow(null)
+                          setCoach(null)
+                        }}
+                      >
+                        {row.b ? 'Done with this row' : 'Cancel'}
+                      </button>
+                      {row.b && (
+                        <button type="button" className="pg-btn" onClick={startRow}>
+                          Add another row
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+                {wizStep === 'pins' && !row && selPin && selection?.type === 'pin' && (
+                  <>
+                    <PinCard
+                      pin={selPin}
+                      index={selPinIndex}
+                      total={pinOrder.length}
+                      roleChosen={roleChosen.has(pinKey(selection.hi, selection.pi))}
+                      onRename={(name) =>
+                        updatePin(selection.hi, selection.pi, (p) => {
+                          const next = renamePinWithGuess(
+                            p,
+                            name,
+                            roleChosen.has(pinKey(selection.hi, selection.pi))
+                          )
+                          if (!photoPins) return next
+                          // A pin clicked onto a photo is numbered by click order, not
+                          // given a made-up GPIO (a sensor's VIN is not GPIO 0).
+                          const { gpio: _gpio, ...rest } = next
+                          void _gpio
+                          return { ...rest, number: selPinIndex + 1 }
+                        })
+                      }
+                      onRole={(role) => {
+                        const key = pinKey(selection.hi, selection.pi)
+                        setRoleChosen((s) => new Set(s).add(key))
+                        updatePin(selection.hi, selection.pi, (p) => applyPinRole(p, role))
+                      }}
+                      onPrev={() => stepPin(-1)}
+                      onNext={() => stepPin(1)}
+                      onClose={() => setSelection(null)}
+                      onMore={() => setPanelMode('advanced')}
+                    />
+                    <PinLookPicker
+                      value={selPin.shape ?? (selPin.castellated ? 'castellated' : 'square')}
+                      onPick={(shape) =>
+                        updatePin(selection.hi, selection.pi, (p) => ({ ...p, ...lookPatch(shape) }))
+                      }
+                    />
+                    {pinCount > 1 && (
+                      <button
+                        type="button"
+                        className="pg-link"
+                        onClick={() =>
+                          setAllPinLooks(selPin.shape ?? (selPin.castellated ? 'castellated' : 'square'))
+                        }
+                      >
+                        Use this look for all {pinCount} pins
+                      </button>
+                    )}
+                    <div className="pw-row">
+                      <button type="button" className="pg-btn" onClick={() => stepPin(-1)}>
+                        ← Pin before
+                      </button>
+                      <button type="button" className="pg-btn pg-btn--next" onClick={() => stepPin(1)}>
+                        {photoPins ? 'Tap the next pin' : selPinIndex === pinOrder.length - 1 ? 'Done' : 'Next pin →'}
+                      </button>
+                      <span className="pw-nav__grow" />
+                      <button type="button" className="pg-link" onClick={deleteSelection}>
+                        Remove pin
+                      </button>
+                    </div>
+                    <p className="pw-note pw-keys">Enter or Tab moves to the next pin.</p>
+                  </>
+                )}
+                {wizStep === 'pins' && !row && !(selPin && selection?.type === 'pin') && (
+                  <>
+                    <StepHead
+                      title={pinCount ? `${pinCount} pin${pinCount === 1 ? '' : 's'}` : 'Add the pins'}
+                      lead={
+                        pinCount
+                          ? 'Tap a pin to name it and say what it does.'
+                          : 'Tap each pin on the board, add a whole row at once, or type the names.'
+                      }
+                    />
+                    <div className="pw-actions">
+                      <StepAction
+                        label="Tap each pin"
+                        sub="One at a time"
+                        on={photoPins}
+                        onClick={() => (photoPins ? finishPhotoPins() : beginPhotoPins())}
+                      />
+                      <StepAction label="A row of pins" sub="First and last, then how many" onClick={startRow} />
+                      <StepAction
+                        label="Type the names"
+                        sub="Or paste a pinout"
+                        onClick={() => {
+                          setPinsDraft(allPins.map((p) => p.name).join(', '))
+                          setPanelMode('pins')
+                        }}
+                      />
+                    </div>
+                    {pinCount > 0 && (
+                      <>
+                        <PinLookPicker
+                          label="What do the pins look like?"
+                          value={sharedPinLook(allPins)}
+                          onPick={setAllPinLooks}
+                        />
+                        <PinList
+                          pins={allPins}
+                          selected={-1}
+                          onPick={(i) => setSelection({ type: 'pin', ...pinOrder[i] })}
+                        />
+                      </>
+                    )}
+                  </>
+                )}
+                {wizStep === 'sockets' && (
+                  <>
+                    <StepHead
+                      title="Any sockets?"
+                      lead="Plug-in sockets wire up in one go. Pick the kind, then tap where it is on the board. Its pins are filled in for you."
+                    />
+                    <SocketPicker
+                      pending={pendingSocket}
+                      onPick={(kind) => {
+                        setSelection(null)
+                        setPhotoPins(false)
+                        setRow(null)
+                        setTool('select')
+                        if (pendingSocket === kind) {
+                          setPendingSocket(null)
+                          setCoach(null)
+                          return
+                        }
+                        setPendingSocket(kind)
+                        setCoach({ text: 'Tap where the socket is on the board.' })
+                      }}
+                    />
+                    {sockets.length > 0 && (
+                      <>
+                        <div className="pw-q">On this part</div>
+                        <ul className="pw-list" aria-label="Sockets on this part">
+                          {sockets.map((c, i) => (
+                            <li key={i} className="pw-list__item">
+                              <button
+                                type="button"
+                                className={`pw-list__row${selection?.type === 'connector' && selection.index === i ? ' is-on' : ''}`}
+                                onClick={() => setSelection({ type: 'connector', index: i })}
+                              >
+                                <span className="pw-list__name">{socketName(c)}</span>
+                                <span className="pw-list__sub">{c.pins.map((x) => x.name).join(' · ')}</span>
+                              </button>
+                              <span className="pw-list__tools">
+                                <button
+                                  type="button"
+                                  className="pg-btn"
+                                  onClick={() =>
+                                    patch({
+                                      connectors: sockets.map((x, j) =>
+                                        j === i ? { ...x, rotation: ((x.rotation ?? 0) + 90) % 360 } : x
+                                      )
+                                    })
+                                  }
+                                >
+                                  Turn
+                                </button>
+                                <button
+                                  type="button"
+                                  className="pg-btn"
+                                  onClick={() => {
+                                    setSelection(null)
+                                    patch({ connectors: sockets.filter((_, j) => j !== i) })
+                                  }}
+                                >
+                                  Remove
+                                </button>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </>
+                )}
+                {wizStep === 'details' && (
+                  <>
+                    <StepHead title="About this part" />
+                    <label className="pw-label">
+                      Name
+                      <input
+                        className="pg-input"
+                        value={part.name}
+                        placeholder="What is printed on it, or what the shop calls it"
+                        onChange={(e) =>
+                          patch({ name: e.target.value, id: sanitisePartId(e.target.value) || part.id })
+                        }
+                      />
+                    </label>
+                    <div className="pw-label">
+                      What it does
+                      {expandOf('description')}
+                    </div>
+                    <div className="pw-label">
+                      Who makes it
+                      {expandOf('manufacturer')}
+                    </div>
+                    {applies('driver') && (
+                      <div className="pw-label">
+                        How to code it
+                        {expandOf('driver')}
+                      </div>
+                    )}
+                    <div className="pw-actions">
+                      <StepAction
+                        label={has('help') ? 'Edit the how-to notes' : 'Write how-to notes'}
+                        sub="Optional"
+                        onClick={() => {
+                          setDetailsOpen(true)
+                          setPanelMode('advanced')
+                        }}
+                      />
+                      <StepAction
+                        label={has('model-3d') ? 'Open the 3D model' : 'Add a 3D model'}
+                        sub="Optional, for Build"
+                        onClick={() => setView('model')}
+                      />
+                    </div>
+                  </>
+                )}
+                {wizStep === 'share' && (
+                  <>
+                    <StepHead
+                      title={missing.length === 0 ? 'Ready to use' : 'Nearly there'}
+                      lead={
+                        missing.length === 0
+                          ? unsaved
+                            ? 'Everything is there. Save it to keep it in My Parts.'
+                            : 'Saved in My Parts. Place it from the parts catalogue in Electronics.'
+                          : 'You can save and use it now. These would help other people use it without guessing.'
+                      }
+                    />
+                    {missing.length > 0 && (
+                      <ul className="pw-list" aria-label="Still to add">
+                        {missing.map((m) => (
+                          <li key={m.id}>
+                            <button
+                              type="button"
+                              className="pw-list__row"
+                              onClick={() => goStep(stepOfItem(m.id))}
+                            >
+                              <span className="pw-list__name">{m.label}</span>
+                              <span className="pw-list__sub">Add</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <PartShare
+                      part={part}
+                      libraryId={openedLibId || libId}
+                      unsaved={unsaved}
+                      onSave={save}
+                    />
+                    <p className="pw-note">
+                      Layers, corner radius, the schematic and the 3D view are in{' '}
+                      <button type="button" className="pg-link" onClick={() => setPanelMode('advanced')}>
+                        Shape and layers
+                      </button>
+                    </p>
+                  </>
+                )}
+              </WizardPanel>
             )}
             {panelMode === 'pins' && (
               <PinNamesPanel
@@ -2665,9 +3360,13 @@ export function PartEditor({
             setPanelMode('pins')
           }}
           onBlank={() => {
-            newPart()
+            loadSeed(
+              withShapesFromFeatures(withPinPositions({ ...blankPart(), name: '', headers: [] }))
+            )
             setStartOpen(false)
             setPanelMode('guide')
+            setWizStep('pins')
+            setFitSignal((n) => n + 1)
           }}
           onClose={() => setStartOpen(false)}
           fetchProductPage={window.api.parts.fetchProductPage}

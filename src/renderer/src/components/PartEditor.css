@@ -2571,3 +2571,18 @@
     transform: none;
   }
 }
+
+/* --- The five guided steps: a calmer top bar and no icon strip ----------------- */
+.pe__toolbar[hidden],
+.pe__viewtabs[hidden] {
+  display: none;
+}
+@media (max-width: 700px) {
+  /* Undo and Redo stay within reach of a thumb; "New" is in the start sheet. */
+  .pe__bar-actions .pe__btn.pe__btn--undo,
+  .pe__bar-actions .pe__btn.pe__btn--save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
