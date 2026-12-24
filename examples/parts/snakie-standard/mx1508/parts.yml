@@ -4,7 +4,7 @@ family: Breakout
 package: THT
 pinSpacing: 2.54
 voltage: 3.3V
-version: 0.2.0
+version: 0.2.1
 pcbColor: "#b33e42"
 aspect: 0.5
 dimensions:
@@ -134,6 +134,12 @@ imageLayer:
   y: -0.03272606743706563
   w: 1.0659733835856118
   h: 1.0659733835856118
+library:
+  module: mx1508
+drivers:
+  - source: mx1508.py
+    target: lib/mx1508.py
+    label: MX1508 motor driver
 help: help.md
 mesh: model.stl
 meshUnits: mm

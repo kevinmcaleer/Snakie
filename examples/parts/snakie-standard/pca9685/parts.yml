@@ -10,7 +10,7 @@ tags:
 package: THT
 pinSpacing: 2.54
 voltage: 3.3V
-version: 0.1.10
+version: 0.1.11
 pcbColor: '#0f5a2e'
 aspect: 0.5
 dimensions:
@@ -603,6 +603,14 @@ imageLayer:
   y: -0.02911828198390576
   w: 1.029302838643392
   h: 1.0284366651466372
+i2cAddresses: [64]
+library:
+  module: pca9685
+drivers:
+  - source: pca9685.py
+    target: lib/pca9685.py
+    label: PCA9685 servo driver
+help: help.md
 layerVisibility:
   pcb: false
   image: true

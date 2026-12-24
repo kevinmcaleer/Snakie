@@ -20,7 +20,7 @@ properties:
   host: USB-C (CH343) or TX/RX UART header
   servo ports: 2× 5264-3P (D V G)
   jumpers: A = UART ↔ servo, B = USB ↔ servo
-version: 0.1.0
+version: 0.1.1
 pcbColor: '#111111'
 aspect: 1.233
 dimensions:
@@ -128,6 +128,16 @@ imageLayer:
   w: 1
   h: 1
   opacity: 1
+library:
+  module: sts_servo
+  docs: https://www.waveshare.com/wiki/Bus_Servo_Adapter_(A)
+  replaces:
+    - scservo_sdk
+    - STservo_sdk
+drivers:
+  - source: sts_servo.py
+    target: lib/sts_servo.py
+    label: Bus servo driver
 help: help.md
 layerVisibility:
   pcb: false

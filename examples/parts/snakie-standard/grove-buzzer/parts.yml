@@ -17,7 +17,7 @@ partNumber: "107020000"
 properties:
   interface: digital / PWM (drive the pin to sound it)
   type: magnetic buzzer
-version: 0.1.0
+version: 0.1.1
 pcbColor: "#1b4d3e"
 aspect: 1.0
 dimensions:
@@ -80,6 +80,12 @@ mountingHoles:
   - x: 0.88
     y: 0.5
     diameter: 2.0
+library:
+  module: buzzer
+drivers:
+  - source: module:buzzer
+    target: lib/buzzer.py
+    label: Buzzer driver (tones and tunes)
 layerVisibility:
   pcb: false
   image: false

@@ -25,8 +25,8 @@ servos.
 
 ## Code
 
-On a Pico or other MicroPython board (jumper **A**), use Snakie's `sts_servo`
-library. It comes with the STS3215 part:
+On a Pico or other MicroPython board (jumper **A**), add the `sts_servo` library
+to the board, then:
 
 ```python
 from machine import UART, Pin
