@@ -566,6 +566,40 @@
     display: none;
   }
 }
+/* A thin line from each name to its part, dashed when the part is out of sight. */
+.robotview__callouts {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.robotview__callout {
+  --callout: var(--rv-stays);
+  visibility: hidden;
+}
+.robotview__callout--moves {
+  --callout: var(--rv-moves);
+}
+.robotview__callout line {
+  stroke: var(--callout);
+  stroke-width: 1.5;
+}
+/* Keeps the line clear on a part of its own colour, or a dark one. */
+.robotview__callout .robotview__callout-halo {
+  stroke: var(--card);
+  stroke-width: 4;
+  opacity: 0.7;
+}
+.robotview__callout.is-behind line:not(.robotview__callout-halo) {
+  stroke-dasharray: 4 4;
+}
+.robotview__callout circle {
+  fill: var(--callout);
+  stroke: var(--card);
+  stroke-width: 1.5;
+}
 .robotview__tag {
   position: absolute;
   top: 0;
