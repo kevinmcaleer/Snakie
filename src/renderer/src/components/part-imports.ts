@@ -8,6 +8,7 @@
  * what's installed on the board, and surface a banner. All DOM-free + unit-tested.
  */
 import type { RobotDefinition } from '../../../shared/robot'
+import { correctImport, importStatement, type ImportCorrection } from '../../../shared/add-import'
 import type { DriverFile, PartDefinition } from '../../../shared/part'
 
 /** A library module the project's parts need, with where to get it + which parts. */
@@ -23,6 +24,18 @@ export interface RequiredModule {
   /** Bundled driver file(s) the part ships — the banner's Install copies these
    *  to the board when there's no mip `url` (the SG90/BME280/ICM20948 model). */
   drivers?: DriverFile[]
+  /** The names its parts' help pages import from it (`Servo`), in help order. */
+  members?: string[]
+}
+
+/** A module the file should import, and the line that does it. */
+export interface MissingImport extends RequiredModule {
+  /** Names the code already uses without importing them; Python stops on these. */
+  used: string[]
+  /** The import line to add, e.g. `from servo import Servo`. */
+  statement: string
+  /** The wrong line that {@link statement} replaces (`import Servo`), if there is one. */
+  corrects?: ImportCorrection
 }
 
 /** Top-level module names a Python source file imports (best-effort, line-based). */
@@ -52,6 +65,41 @@ export function parsePyImports(source: string): Set<string> {
   return mods
 }
 
+/**
+ * The names a part's help page imports from `module`: the first
+ * `from <module> import A, B` in it. The help shows the line the part's own
+ * driver needs, so nothing has to guess a class name from a module name.
+ */
+export function helpImportMembers(helpText: string | undefined, module: string): string[] {
+  const esc = module.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const m = new RegExp(`^[ \\t]*from[ \\t]+${esc}[ \\t]+import[ \\t]+([^#\\r\\n]+)`, 'm').exec(
+    helpText ?? ''
+  )
+  return (m?.[1] ?? '')
+    .replace(/[()]/g, '')
+    .split(',')
+    .map((n) => n.trim().split(/\s+/)[0])
+    .filter((n) => /^[A-Za-z_]\w*$/.test(n))
+}
+
+/** Which of `names` the code calls without importing or defining them. */
+function calledUndefined(names: readonly string[], source: string): string[] {
+  // Strings and comments go first: "Servo(2)" in either is not a call.
+  const code = source.replace(
+    /("{3}|'{3})[\s\S]*?\1|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|#.*/g,
+    (t) => (t.startsWith('#') ? '' : '""')
+  )
+  if (/^\s*from\s+\S+\s+import\s+\*/m.test(code)) return []
+  return names.filter((n) => {
+    if (!new RegExp(`(?<![\\w.])${n}\\s*\\(`).test(code)) return false
+    const bound = new RegExp(
+      `^\\s*(?:(?:class|def)\\s+${n}\\b|${n}\\s*=[^=]|(?:from\\b.*)?\\bimport\\b(?:[^\\n(]|\\([^)]*)*\\b${n}\\b)`,
+      'm'
+    )
+    return !bound.test(code)
+  })
+}
+
 /** The library modules the project's placed parts need (deduped by module). */
 export function requiredPartModules(
   robot: RobotDefinition,
@@ -64,8 +112,10 @@ export function requiredPartModules(
     const mod = part?.library?.module?.trim()
     if (!mod) continue
     const label = ref.label || part?.name || ref.part
+    const members = helpImportMembers(part?.helpText, mod)
     const existing = byModule.get(mod)
     if (existing) {
+      existing.members = [...new Set([...(existing.members ?? []), ...members])]
       if (!existing.parts.includes(label)) existing.parts.push(label)
     } else {
       byModule.set(mod, {
@@ -76,17 +126,31 @@ export function requiredPartModules(
         // Where the module's bundled drivers live (for the one-click install).
         libraryId: lib?.id,
         partId: part?.id,
-        drivers: part?.drivers
+        drivers: part?.drivers,
+        members
       })
     }
   }
   return [...byModule.values()]
 }
 
-/** The required modules NOT imported by `source`. */
-export function missingImports(required: RequiredModule[], source: string): RequiredModule[] {
+/**
+ * The required modules `source` still needs an import for: ones it doesn't
+ * import at all, and ones whose names it uses without importing (`Servo(2)`
+ * under a plain `import servo`).
+ */
+export function missingImports(required: RequiredModule[], source: string): MissingImport[] {
   const imported = parsePyImports(source)
-  return required.filter((r) => !imported.has(r.module))
+  return required.flatMap((r) => {
+    const members = r.members ?? []
+    const used = calledUndefined(members, source)
+    if (imported.has(r.module) && used.length === 0) return []
+    const corrects = correctImport(source, required)
+    if (corrects?.module === r.module)
+      return [{ ...r, used, statement: corrects.to, corrects }]
+    const names = used.length > 0 ? used : members
+    return [{ ...r, used, statement: importStatement(r.module, names.join(', ')) }]
+  })
 }
 
 /** The required modules NOT importable on the board (given the probed-present set). */

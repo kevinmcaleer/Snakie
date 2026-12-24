@@ -35,6 +35,8 @@ import {
 import { enqueueDeviceTask } from '../../lib/device-queue'
 import { installStepReporter } from '../../lib/install-steps'
 import { installPartDriver } from '../driver-install'
+import { helpImportMembers } from '../part-imports'
+import { correctImport, type ImportCorrection } from '../../../../shared/add-import'
 import { requestBoard } from '../board-dialog-bus'
 import { setVirtualChosen } from '../../lib/board-choice'
 import { PARTS_CHANGED_EVENT } from '../PartsPanel'
@@ -135,6 +137,9 @@ export interface LibrariesApi extends LibrariesState {
   /** Whether a library is on the board (in /lib, or built in). */
   isOnBoard: (lib: Library) => boolean
   findForImport: (importName: string) => Library | null
+  /** The right line for an import the board refused because it is misspelt
+   *  (`import Servo` for the servo library), or null. */
+  correctImport: (source: string, importName: string) => ImportCorrection | null
   /** The board library standing in for a computer-only import (scservo_sdk -> sts_servo). */
   findReplacement: (importName: string) => Library | null
   dismissJustInstalled: () => void
@@ -210,6 +215,7 @@ export function LibrariesProvider({
                 name: p.name,
                 imageData: p.imageData,
                 library: p.library,
+                members: helpImportMembers(p.helpText, p.library.module),
                 drivers: p.drivers,
                 description: p.description
               })
@@ -473,6 +479,19 @@ export function LibrariesProvider({
     (name: string): Library | null => libraryForImport(catalogue, name),
     [catalogue]
   )
+  const fixImport = useCallback(
+    (source: string, name: string): ImportCorrection | null =>
+      correctImport(
+        source,
+        // Parts first: their help pages say which names to import.
+        [
+          ...parts.map((p) => ({ module: p.library?.module ?? '', members: p.members })),
+          ...catalogue.map((l) => ({ module: l.name }))
+        ],
+        name
+      ),
+    [parts, catalogue]
+  )
   const findReplacement = useCallback(
     (name: string): Library | null => libraryReplacing(catalogue, name),
     [catalogue]
@@ -563,6 +582,7 @@ export function LibrariesProvider({
     isOnBoard,
     findForImport,
     findReplacement,
+    correctImport: fixImport,
     dismissJustInstalled: () => setJustInstalled(null),
     setOptions: (o) => setOptionsState((prev) => ({ ...prev, ...o })),
     connectBoard: () => void requestBoard('notfound'),

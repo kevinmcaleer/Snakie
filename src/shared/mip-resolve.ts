@@ -71,8 +71,11 @@ export const MIP_DEFAULT_TARGET = '/lib'
 export type MipFailureKind =
   /** The spec asks for something this route deliberately doesn't do (`.mpy`). */
   | 'unsupported'
-  /** A fetch threw, timed out, or answered with a server-side status. */
+  /** A fetch threw, timed out, or answered with a status not covered below. */
   | 'network'
+  /** The server is up but turning requests away (429) or failing (5xx): waiting
+   *  fixes it, and the user's own connection is fine. */
+  | 'busy'
   /** The server answered 404 — the spec names something that isn't there. */
   | 'not-found'
   /** A `package.json` was unparseable, or not shaped like one. */
@@ -492,6 +495,15 @@ export async function resolveMipSpec(
   return { files: ctx.files, packages: ctx.packages, target: ctx.target }
 }
 
+/** Plain words for a server that is limiting or failing requests, e.g. GitHub's 429. */
+function busyDetail(url: string, status: number): string {
+  const host = new URL(url).host
+  const who = host === 'raw.githubusercontent.com' ? 'GitHub' : host
+  return status === 429
+    ? `${who} is limiting downloads from your network for now (HTTP 429)`
+    : `${who} is having trouble right now (HTTP ${status})`
+}
+
 /**
  * A {@link MipFetch} over the platform `fetch`, with a timeout and every
  * failure normalised to a {@link MipResolveError}. Used by the Electron main
@@ -508,6 +520,9 @@ export function httpMipFetch(timeoutMs = 20_000): MipFetch {
     }
     if (res.status === 404) {
       throw new MipResolveError('not-found', `${url} does not exist (HTTP 404)`, url)
+    }
+    if (res.status === 429 || res.status >= 500) {
+      throw new MipResolveError('busy', busyDetail(url, res.status), url)
     }
     if (!res.ok) {
       throw new MipResolveError('network', `${url} answered HTTP ${res.status}`, url)

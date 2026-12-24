@@ -68,3 +68,58 @@ export function addImportEdit(source: string, module: string, member?: string): 
   while (at > 0 && lines[at - 1].trim() === '') at--
   return { line: at + 1, text }
 }
+
+/** A library as the code should import it, and the names its docs import from it. */
+export interface ImportableLibrary {
+  module: string
+  members?: readonly string[]
+}
+
+/** A wrong import line and the line it should be. */
+export interface ImportCorrection {
+  /** The library it was meant to name. */
+  module: string
+  /** 1-based line of the wrong import. */
+  line: number
+  from: string
+  to: string
+}
+
+/**
+ * The line `import Servo` should have been: `from servo import Servo`.
+ *
+ * Catches a library written with the wrong capitals and a class imported as if
+ * it were a library. `name` limits it to the import the board refused. Lines
+ * importing several things at once are left alone, and so is anything a library
+ * really is called.
+ */
+export function correctImport(
+  source: string,
+  libraries: readonly ImportableLibrary[],
+  name?: string
+): ImportCorrection | null {
+  const lines = source.split(/\r?\n/)
+  for (const [i, text] of lines.entries()) {
+    const m =
+      /^(from)\s+(\w+)\s+(import\s+.+)$/.exec(text.trim()) ??
+      /^(import)\s+(\w+)(\s+as\s+\w+)?\s*(?:#.*)?$/.exec(text.trim())
+    if (!m) continue
+    const [, kind, wrote, rest] = m
+    if ((name && wrote !== name) || libraries.some((l) => l.module === wrote)) continue
+    const same = (n: string): boolean => n.toLowerCase() === wrote.toLowerCase()
+    const lib =
+      libraries.find((l) => same(l.module) && l.members?.some(same)) ??
+      libraries.find((l) => same(l.module)) ??
+      (kind === 'import' ? libraries.find((l) => l.members?.includes(wrote)) : undefined)
+    if (!lib) continue
+    let to: string
+    const member = lib.members?.find((n) => n === wrote) ?? lib.members?.find(same)
+    if (kind === 'from') to = `from ${lib.module} ${rest}`
+    else if (rest) to = `import ${lib.module}${rest}`
+    // `Servo.Servo(2)` uses the name as the library, so keep that working.
+    else if (new RegExp(`(?<![\\w.])${wrote}\\.\\w`).test(source)) to = `import ${lib.module} as ${wrote}`
+    else to = importStatement(lib.module, member)
+    return { module: lib.module, line: i + 1, from: text.trim(), to }
+  }
+  return null
+}

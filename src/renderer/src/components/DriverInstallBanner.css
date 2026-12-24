@@ -83,6 +83,8 @@
   color: #f0a59c;
   width: 100%;
   padding-left: 16px;
+  /* An error may quote a long web address with nowhere to break. */
+  overflow-wrap: anywhere;
 }
 
 /* The "an older copy is on the board" chip (#707) — amber, so it reads as an
@@ -283,8 +285,28 @@
   color: #b07a0c;
 }
 
+/* The import line(s) the "Add import" button puts in, so they can be read or typed. */
+.drvchip__code {
+  margin: 0 0 12px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--head);
+  font: var(--fs-sm) / 1.5 var(--font-mono), monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Pinned to the card's bottom edge (past its 12px padding), so a long error
+   scrolls behind the buttons instead of pushing them out of sight. */
 .drvchip__actions {
+  position: sticky;
+  bottom: -12px;
+  margin-bottom: -12px;
+  padding: 8px 0 12px;
+  background: var(--card);
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
