@@ -114,6 +114,26 @@
   color: var(--txt2);
 }
 
+/* "3 hidden · Show all" under the tree: the way back when the hidden rows
+   have scrolled out of sight. */
+.robotbuild__hiddenline {
+  margin: 0;
+  padding: 0 8px;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  color: var(--txt2);
+}
+
+.robotbuild__show-link {
+  padding: 0 4px;
+  font: inherit;
+  color: var(--green);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 /* The hierarchy tree scrolls as one under the dock's max-height. */
 .robotbuild__tree {
   flex: 1 1 auto;

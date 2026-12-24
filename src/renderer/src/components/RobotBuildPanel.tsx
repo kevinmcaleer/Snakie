@@ -1,3 +1,4 @@
+import { hiddenCount, setHidden, toggleHidden } from './build-hidden'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type {
   AssemblyItem,
@@ -97,6 +98,9 @@ export interface RobotBuildPanelProps {
   onRename: (link: string, to: string) => void
   /** Give a part from Electronics a new label (the name its row shows). */
   onRenamePart?: (partId: string, label: string) => void
+  /** Parts hidden from the 3-D view, by body name, and the way to change them. */
+  hidden: ReadonlySet<string>
+  onSetHidden: (next: ReadonlySet<string>) => void
   onDelete: (link: string) => void
   /** Delete several parts in one step (multi-select in the tree). */
   onDeleteMany?: (links: string[]) => void
@@ -176,6 +180,8 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     onMakeBase,
     onRename,
     onRenamePart,
+    hidden,
+    onSetHidden,
     onDelete,
     onDeleteMany,
     canEdit,
@@ -277,6 +283,7 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     else if (node.link) onRename(node.link, to)
   }
   const [renameRequest, setRenameRequest] = useState<{ key: string } | null>(null)
+  const hiddenTotal = hiddenCount(hidden, hierarchy)
   const menuItems = (node: HierarchyNode): ContextMenuItem[] => {
     const link = node.link
     const group = linksFor(node)
@@ -288,6 +295,14 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
           danger: true,
           onSelect: () => deleteRows(node)
         },
+        ((): ContextMenuItem => {
+          const hide = group.some((l) => !hidden.has(l))
+          return {
+            key: 'hide-many',
+            label: `${hide ? 'Hide' : 'Show'} ${group.length} parts`,
+            onSelect: () => onSetHidden(setHidden(hidden, group, hide))
+          }
+        })(),
         { key: 'unselect', label: 'Unselect all', onSelect: () => setMulti(new Set()) }
       ]
     }
@@ -318,6 +333,26 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
           onSelect: () => onDelete(link)
         }
       )
+    }
+    // Hide and show: what the row's eye does, for touch (no Shift there) and
+    // for anyone who looks in the menu first.
+    if (link) {
+      const isHidden = hidden.has(link)
+      items.push({
+        key: 'hide',
+        label: isHidden ? 'Show' : 'Hide',
+        onSelect: () => onSetHidden(toggleHidden(hidden, node, false))
+      })
+      if (node.children.length > 0) {
+        items.push({
+          key: 'hide-beneath',
+          label: isHidden ? 'Show with everything beneath' : 'Hide with everything beneath',
+          onSelect: () => onSetHidden(toggleHidden(hidden, node, true))
+        })
+      }
+      if (hiddenTotal > 0) {
+        items.push({ key: 'show-all', label: 'Show all parts', onSelect: () => onSetHidden(new Set()) })
+      }
     }
     // The joint that attaches this row. Its editor (opened here or by the row's
     // joint icon) is where its type, axis, limits and DELETE live.
@@ -491,9 +526,19 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
           onContextMenu={(e, node) => {
             if (node.link) openMenu(e, node)
           }}
+          hidden={hidden}
+          onToggleHidden={(node, withBeneath) => onSetHidden(toggleHidden(hidden, node, withBeneath))}
           coverage={coverage}
           emptyHint="Add a block or import an STL to start building."
         />
+        {hiddenTotal > 0 && (
+          <p className="robotbuild__hiddenline">
+            {hiddenTotal} hidden{' '}
+            <button type="button" className="robotbuild__show-link" onClick={() => onSetHidden(new Set())}>
+              Show all
+            </button>
+          </p>
+        )}
         {rootLink === null && assembly.length > 1 && (
           <p className="robotbuild__hint">
             Several parts, no base yet — right-click (or press and hold) a part ▸ <b>Make base</b> to start the chain.

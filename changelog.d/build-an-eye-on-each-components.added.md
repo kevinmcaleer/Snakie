@@ -1,0 +1,1 @@
+- **Build: an eye on each Components row hides or shows that part in the 3D view; Shift+click takes everything beneath it too; hidden parts don't catch clicks; row menu has Hide, Hide with everything beneath and Show all parts; remembered per robot on this computer.** 
