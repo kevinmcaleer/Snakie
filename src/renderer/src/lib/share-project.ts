@@ -27,14 +27,34 @@ export interface ModelFile {
   path: string
   /** The file name the project page finds it by. */
   name: string
+  /** A `.dae` that goes as the STL {@link name}: the project page reads only STL. */
+  convert?: boolean
 }
 
 /**
- * The files that make up the robot model: the URDF itself and each STL mesh it
- * names. `package://pkg/rel` and plain relative paths resolve against the
+ * Point the URDF's `.dae` meshes at the STL copies that are sent in their
+ * place. `converted` holds the STL names that were really made.
+ */
+export function urdfWithStl(urdf: string, converted: ReadonlySet<string>): string {
+  return urdf.replace(
+    /(<mesh\b[^>]*?\bfilename\s*=\s*)(["'])(.*?)\2/gi,
+    (whole, head: string, q: string, ref: string) => {
+      if (meshKind(ref) !== 'dae') return whole
+      const stl = stlName(ref)
+      return converted.has(baseName(stl)) ? `${head}${q}${stl}${q}` : whole
+    }
+  )
+}
+
+/** `meshes/pico.dae` → `meshes/pico.stl`. */
+const stlName = (ref: string): string => ref.trim().replace(/\.dae$/i, '.stl')
+
+/**
+ * The files that make up the robot model: the URDF itself and each STL or DAE
+ * mesh it names (a DAE is sent as an STL). `package://pkg/rel` and plain relative paths resolve against the
  * URDF's folder, as Build does. The project page finds meshes by file name, so
  * two meshes with the same name in different folders keep only the first, and
- * meshes Snakie can't send (`.dae`, web links) are counted in `skipped`.
+ * meshes Snakie can't send (`.obj`, web links) are counted in `skipped`.
  */
 export function modelFiles(
   folder: string,
@@ -48,16 +68,17 @@ export function modelFiles(
   const names = new Set([files[0].name.toLowerCase()])
   const skipped: string[] = []
   for (const ref of urdfMeshRefs(urdf)) {
-    if (/^(https?|file):/i.test(ref) || meshKind(ref) !== 'stl') {
+    if (/^(https?|file):/i.test(ref) || !meshKind(ref)) {
       skipped.push(ref)
       continue
     }
     const rel = ref.replace(/^package:\/\/[^/]+\//i, '')
     const path = resolveMeshPath(base, rel)
-    const name = baseName(path)
+    const convert = meshKind(path) === 'dae'
+    const name = baseName(convert ? stlName(path) : path)
     if (names.has(name.toLowerCase())) continue
     names.add(name.toLowerCase())
-    files.push({ path, name })
+    files.push(convert ? { path, name, convert } : { path, name })
   }
   return { files, skipped }
 }

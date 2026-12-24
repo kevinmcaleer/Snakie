@@ -42,10 +42,13 @@ import {
   type GroupMemberRef,
   type PartStyleClipboard,
   type ResolvedPin,
-  type StyleTarget
+  type StyleTarget,
+  mirroredOnFace
 } from './part-editor.util'
 import {
   cornerRadiusFraction,
+  holeDiameterMm,
+  holeOfDiameter,
   itemHidden,
   itemLocked,
   itemSide,
@@ -67,6 +70,7 @@ import type {
   PartPinType,
   TextAlign
 } from '../../../shared/part'
+import { rulerLength, rulerTicks } from './part-ruler'
 import { boxedPinLabel, capabilityChips, connectorContactLabels, housingDrawsShell, castellatedPad, componentLabelTransform, connectorGlyph, connectorLabel, connectorSize, octagonalPad, onboardLedGlyph, onboardLedLabel, partButtonGlyph, PART_BUTTON_SIZE, pinOutwardDir, pinThroughHoles, pinInnerRows, innerRowPartners, innerHeaderBands, innerLabelBox, InnerRowShade, OPPOSITE_EDGE, styledText } from './part-body'
 import { pinLabelScales } from './pin-label-scale'
 import './PartCanvas.css'
@@ -93,6 +97,8 @@ import './PartCanvas.css'
 
 const VIEW_W = 460
 const VIEW_H = 460
+/** A new mounting hole: 2.5 mm across (M2.5). */
+const NEW_HOLE = holeOfDiameter(2.5)
 /** How far the board view zooms out / in (1 = the whole board fits). */
 const clampZoom = (scale: number): number => Math.min(8, Math.max(0.4, scale))
 const MAX_W = 300
@@ -214,6 +220,8 @@ export interface PartCanvasProps {
   peek?: CanvasSelection
   /** Draw the pin-spacing grid behind the board. */
   showGrid?: boolean
+  /** Editor only: millimetre rulers along the left and bottom edges of the board. */
+  showRulers?: boolean
   /** Non-interactive render (the Parts panel detail). */
   readOnly?: boolean
   /**
@@ -257,6 +265,12 @@ export interface PartCanvasProps {
    *  coords (nx, ny) while the `erasebg` tool is active. The editor maps it to an
    *  image pixel and flood-fills the background there. */
   onEraseImageAt?: (nx: number, ny: number) => void
+  /** Erase-background brush: its radius as a fraction of the board's width. Above
+   *  zero, a tap or drag with the `erasebg` tool rubs out a round stroke and
+   *  reports it with {@link onEraseStroke} on release, in place of the click. */
+  eraseRadius?: number
+  /** The finished brush stroke, as normalised board points in drawing order. */
+  onEraseStroke?: (points: { nx: number; ny: number }[]) => void
   /** Crop: a box was dragged over the image (normalised board coords, any corner
    *  order) while the `crop` tool is active. The editor keeps only that part. */
   onCropImage?: (sel: { x0: number; y0: number; x1: number; y1: number }) => void
@@ -447,6 +461,7 @@ export function PartCanvas({
   peek = null,
   side = 'front',
   showGrid = false,
+  showRulers = false,
   readOnly = false,
   onHoverPin,
   hoverPin = null,
@@ -462,6 +477,8 @@ export function PartCanvas({
   onSelect,
   onNotify,
   onEraseImageAt,
+  eraseRadius = 0,
+  onEraseStroke,
   onPickPoint,
   guided,
   onCropImage,
@@ -479,6 +496,11 @@ export function PartCanvas({
   const dragRef = useRef<Drag | null>(null)
   // A finger hides the pin it is dragging, so a magnifier above it shows the spot.
   const [loupe, setLoupe] = useState<{ x: number; y: number; hi: number; pi: number } | null>(null)
+  // The eraser brush: the stroke being dragged (drawn as a preview and applied
+  // once on release, so a drag is one edit and one Undo) and where the brush is.
+  const eraseRef = useRef<{ nx: number; ny: number }[] | null>(null)
+  const [eraseTrail, setEraseTrail] = useState<{ nx: number; ny: number }[] | null>(null)
+  const [eraseAt, setEraseAt] = useState<{ nx: number; ny: number } | null>(null)
   const [view, setView] = useState({ tx: 0, ty: 0, scale: 1 })
   const viewRef = useRef(view)
   viewRef.current = view
@@ -747,7 +769,7 @@ export function PartCanvas({
     const sx = presnapped ? nx : snapX(nx)
     const sy = presnapped ? ny : snapY(ny)
     // The reverse invariant: a hole can't be dragged onto a pin.
-    if (onPin(sx, sy, holeR(holes[index]?.diameter ?? 2.5))) return
+    if (onPin(sx, sy, holeR(holes[index]?.diameter ?? NEW_HOLE.diameter))) return
     commit({ ...part, mountingHoles: holes.map((h, i) => (i === index ? { ...h, x: sx, y: sy } : h)) })
   }
   /** A mount's footprint-block box in NORMALISED coords — the bounding box of its
@@ -982,7 +1004,16 @@ export function PartCanvas({
       return
     }
     const n = pins.length
-    const newPin = onFace({ name: `P${n}`, type: 'io' as const, gpio: n, capabilities: ['digital' as const], x: sx, y: sy })
+    // The guided steps make sensors and modules as often as boards, and a sensor's
+    // SCL is not "GPIO 2": only the full editor numbers new pins as GPIOs.
+    const newPin = onFace({
+      name: `P${n}`,
+      type: 'io' as const,
+      ...(guided ? {} : { gpio: n }),
+      capabilities: ['digital' as const],
+      x: sx,
+      y: sy
+    })
     const headers = part.headers.length ? part.headers : [{ edge: 'left' as const, pins: [] }]
     commit({ ...part, headers: headers.map((h, i) => (i === 0 ? { ...h, pins: [...h.pins, newPin] } : h)) })
     onSelect?.({ type: 'pin', hi: 0, pi: headers[0].pins.length })
@@ -995,7 +1026,7 @@ export function PartCanvas({
     const newPins = valid.map((p, i) => ({
       name: `P${n0 + i}`,
       type: 'io' as const,
-      gpio: n0 + i,
+      ...(guided ? {} : { gpio: n0 + i }),
       capabilities: ['digital' as const],
       x: p.x,
       y: p.y
@@ -2064,11 +2095,11 @@ export function PartCanvas({
     }
     if (sel?.type === 'hole') {
       const h = holes[sel.index]
-      return h ? { nx: h.x, ny: h.y - holeR(h.diameter) / box.h } : null
+      return h ? { nx: side === 'rear' ? mirrorX(h.x) : h.x, ny: h.y - holeR(h.diameter) / box.h } : null
     }
     if (sel?.type === 'pin') {
       const rp = pins.find((p) => p.hi === sel.hi && p.pi === sel.pi)
-      return rp ? { nx: rp.x, ny: rp.y - 6 / box.h } : null
+      return rp ? { nx: itemSide(rp.pin) === (side ?? 'front') ? rp.x : mirrorX(rp.x), ny: rp.y - 6 / box.h } : null
     }
     if (sel?.type === 'connector') {
       const c = connectors[sel.index]
@@ -2156,13 +2187,15 @@ export function PartCanvas({
   }, [part.id])
 
   const addHole = (nx: number, ny: number): void => {
-    const sx = snapX(nx)
+    // Stored as seen from the front, so a hole placed on the back goes where it
+    // was tapped rather than at the mirror image of it.
+    const sx = side === 'rear' ? mirrorX(snapX(nx)) : snapX(nx)
     const sy = snapY(ny)
-    if (onPin(sx, sy, holeR(2.5))) {
+    if (onPin(sx, sy, holeR(NEW_HOLE.diameter))) {
       onNotify?.("Can't place a mounting hole on a pin.")
       return
     }
-    const next = [...holes, { x: sx, y: sy, diameter: 2.5 }]
+    const next = [...holes, { x: sx, y: sy, ...NEW_HOLE }]
     commit({ ...part, mountingHoles: next })
     onSelect?.({ type: 'hole', index: next.length - 1 })
   }
@@ -2411,6 +2444,9 @@ export function PartCanvas({
         stopGlide()
         const mid = toLocal(pair.midX, pair.midY)
         dragRef.current = null
+        eraseRef.current = null
+        setEraseTrail(null)
+        setEraseAt(null)
         setLoupe(null)
         setCreatePreview(null)
         setGuides(null)
@@ -2432,7 +2468,12 @@ export function PartCanvas({
       if (locked.image || !faceImageData) return
       const inX = nx >= layer.x && nx <= layer.x + layer.w
       const inY = ny >= layer.y && ny <= layer.y + layer.h
-      if (inX && inY) onEraseImageAt?.(nx, ny)
+      if (eraseRadius > 0 && onEraseStroke) {
+        // The brush may start just off the photo, to round off an edge or corner.
+        eraseRef.current = [{ nx, ny }]
+        setEraseTrail([{ nx, ny }])
+        setEraseAt({ nx, ny })
+      } else if (inX && inY) onEraseImageAt?.(nx, ny)
       else onNotify?.('Click on the image to erase its background there.')
       return
     }
@@ -2734,6 +2775,20 @@ export function PartCanvas({
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>): void => {
     if ((interactive || zoomable) && readerPointerMove(e)) return
     const d = dragRef.current
+    if (interactive && tool === 'erasebg' && eraseRadius > 0) {
+      const at = toNorm(e)
+      setEraseAt(at)
+      const stroke = eraseRef.current
+      if (stroke) {
+        const last = stroke[stroke.length - 1]
+        // A new point only once the brush has moved a third of its radius.
+        if (Math.hypot(at.nx - last.nx, (at.ny - last.ny) * (box.h / box.w)) > eraseRadius / 3) {
+          stroke.push(at)
+          setEraseTrail([...stroke])
+        }
+        return
+      }
+    }
     if (d?.kind === 'pan') {
       const s = viewBoxScale()
       setView((v) => ({ ...v, tx: (d.panTX ?? 0) + (e.clientX - (d.panX ?? 0)) / s, ty: (d.panTY ?? 0) + (e.clientY - (d.panY ?? 0)) / s }))
@@ -2756,7 +2811,10 @@ export function PartCanvas({
       return
     }
     const { nx, ny } = toNorm(e)
-    const dx = nx - d.startNX
+    // A hole, or a through pad seen from its far side, is drawn mirrored: its
+    // stored x runs the other way, so the drag has to as well or it goes backwards.
+    const flipped = d.kind === 'move-obj' && mirroredOnFace(part, d.sel, side ?? 'front')
+    const dx = (flipped ? -1 : 1) * (nx - d.startNX)
     const dy = ny - d.startNY
     // Only count a real drag (so a click on a vertex stays a click → delete).
     if (Math.abs(dx) > 0.004 || Math.abs(dy) > 0.004) d.moved = true
@@ -3002,6 +3060,13 @@ export function PartCanvas({
     if (e) {
       touchesRef.current.delete(e.pointerId)
       if (touchesRef.current.size < 2) pinchRef.current = null
+    }
+    const stroke = eraseRef.current
+    if (stroke) {
+      eraseRef.current = null
+      setEraseTrail(null)
+      if (e?.pointerType === 'touch') setEraseAt(null)
+      if (e?.type !== 'pointercancel') onEraseStroke?.(stroke)
     }
     const d = dragRef.current
     dragRef.current = null
@@ -3334,6 +3399,114 @@ export function PartCanvas({
 
   const isSel = (s: CanvasSelection): boolean => !!selection && JSON.stringify(selection) === JSON.stringify(s)
 
+  // Millimetre rulers along the left and bottom edges of the board, like the
+  // edges of a drawing board: they make a wrong board size obvious at a glance,
+  // and everything drawn to scale (sockets, pin pitch) depends on that size.
+  // Sizes are divided by the zoom so the ruler stays the same size on screen.
+  let rulers: JSX.Element | null = null
+  if (interactive && showRulers && part.dimensions && part.dimensions.width > 0 && part.dimensions.height > 0) {
+    const k = 1 / (view.scale * viewBoxScale())
+    const gap = 5 * k
+    const band = 16 * k
+    const font = 10.5 * k
+    const wMm = part.dimensions.width
+    const hMm = part.dimensions.height
+    const xs = rulerTicks(wMm, box.w / wMm / k)
+    const ys = rulerTicks(hMm, box.h / hMm / k)
+    // The rulers sit on the left and bottom edges unless that edge is busier with
+    // pin and socket labels than the one opposite, in which case they move across
+    // so the numbers and the labels don't sit on top of each other.
+    const busy = { left: 0, right: 0, top: 0, bottom: 0 }
+    const nearest = (x: number, y: number): keyof typeof busy => {
+      const d: [keyof typeof busy, number][] = [['left', x], ['right', 1 - x], ['top', y], ['bottom', 1 - y]]
+      return d.reduce((a, b) => (b[1] < a[1] ? b : a))[0]
+    }
+    for (const rp of pins) {
+      const f = padOnFace(rp.pin, rp.x)
+      if (f.show && shown(rp.pin)) busy[nearest(f.x, rp.y)]++
+    }
+    for (const c of connectors) if (faces(c) && shown(c)) busy[nearest(c.x, c.y)]++
+    const atTop = busy.bottom > busy.top
+    const atRight = busy.left > busy.right
+    const hy = atTop ? box.y - gap - band : box.y + box.h + gap // top of the horizontal band
+    const hEdge = atTop ? hy + band : hy // the side of it that faces the board
+    const hDir = atTop ? -1 : 1
+    const hText = atTop ? hy + font : hy + band - 2.5 * k
+    const vx = atRight ? box.x + box.w + gap : box.x - gap - band // left of the vertical band
+    const vEdge = atRight ? vx : vx + band
+    const vDir = atRight ? 1 : -1
+    const vText = atRight ? vx + band - font : vx + 2.5 * k // top of the rotated text
+    const endGap = 58 * k // a number this close to the end would touch the total
+    rulers = (
+      <g className="pcv__ruler" aria-hidden="true" style={{ pointerEvents: 'none' }}>
+        <rect className="pcv__ruler-band" x={box.x} y={hy} width={box.w} height={band} rx={2 * k} />
+        <rect className="pcv__ruler-band" x={vx} y={box.y} width={band} height={box.h} rx={2 * k} />
+        {xs.map((t) => {
+          const x = box.x + (t.mm / wMm) * box.w
+          return (
+            <g key={`rx${t.mm}`}>
+              <line
+                className="pcv__ruler-tick"
+                x1={x}
+                y1={hEdge}
+                x2={x}
+                y2={hEdge + hDir * (t.major ? 6 : 3) * k}
+                strokeWidth={k}
+              />
+              {t.major && t.mm > 0 && box.x + box.w - x > endGap && (
+                <text className="pcv__ruler-num" x={x} y={hText} fontSize={font} textAnchor="middle">
+                  {t.mm}
+                </text>
+              )}
+            </g>
+          )
+        })}
+        {ys.map((t) => {
+          const y = box.y + (t.mm / hMm) * box.h
+          return (
+            <g key={`ry${t.mm}`}>
+              <line
+                className="pcv__ruler-tick"
+                x1={vEdge}
+                y1={y}
+                x2={vEdge + vDir * (t.major ? 6 : 3) * k}
+                y2={y}
+                strokeWidth={k}
+              />
+              {t.major && t.mm > 0 && box.y + box.h - y > endGap && (
+                <text
+                  className="pcv__ruler-num"
+                  x={vText}
+                  y={y}
+                  fontSize={font}
+                  textAnchor="middle"
+                  transform={`rotate(-90 ${vText} ${y})`}
+                  dominantBaseline="hanging"
+                >
+                  {t.mm}
+                </text>
+              )}
+            </g>
+          )
+        })}
+        <text className="pcv__ruler-total" x={box.x + box.w} y={hText} fontSize={font} textAnchor="end">
+          {rulerLength(wMm)}
+        </text>
+        <text
+          className="pcv__ruler-total"
+          x={vText}
+          y={box.y + box.h}
+          fontSize={font}
+          textAnchor="start"
+          transform={`rotate(-90 ${vText} ${box.y + box.h})`}
+          dominantBaseline="hanging"
+        >
+          {rulerLength(hMm)}
+        </text>
+      </g>
+    )
+  }
+
   // --- mini-toolbar icons (shared across the shape/label/pin/hole toolbars) ---
   const dupIcon = (
     <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -3408,7 +3581,10 @@ export function PartCanvas({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onPointerLeave={() => hoverMount && setHoverMount(null)}
+      onPointerLeave={() => {
+        if (hoverMount) setHoverMount(null)
+        if (eraseAt && !eraseRef.current) setEraseAt(null)
+      }}
       onDoubleClick={onDoubleClick}
     >
       <defs>
@@ -3452,6 +3628,8 @@ export function PartCanvas({
             />
           )}
         </g>
+
+        {rulers}
 
         {/* The pin-pitch grid, on top of the image so you can align to it. */}
         {showGrid && (
@@ -4231,6 +4409,23 @@ export function PartCanvas({
               stroke="#0008"
             />
           ))}
+        {/* The eraser brush: where it is, and the stroke being dragged. */}
+        {interactive && tool === 'erasebg' && eraseRadius > 0 && (eraseAt || eraseTrail) && (
+          <g className="pcv__erase" aria-hidden="true" style={{ pointerEvents: 'none' }}>
+            {(eraseTrail ?? []).map((q, i) => (
+              <circle key={`et${i}`} className="pcv__erase-trail" cx={px(q.nx)} cy={py(q.ny)} r={eraseRadius * box.w} />
+            ))}
+            {eraseAt && (
+              <circle
+                className="pcv__erase-brush"
+                cx={px(eraseAt.nx)}
+                cy={py(eraseAt.ny)}
+                r={eraseRadius * box.w}
+                strokeWidth={1.5 / view.scale}
+              />
+            )}
+          </g>
+        )}
       </g>
     </svg>
   )
@@ -4729,8 +4924,8 @@ export function PartCanvas({
                         min={0.5}
                         max={10}
                         step={0.1}
-                        value={hole.diameter}
-                        onChange={(e) => updateHole(sel.index, { diameter: Number(e.target.value) })}
+                        value={holeDiameterMm(hole)}
+                        onChange={(e) => updateHole(sel.index, holeOfDiameter(Number(e.target.value)))}
                         aria-label="Hole diameter"
                       />
                       <input
@@ -4739,8 +4934,8 @@ export function PartCanvas({
                         max={10}
                         step={0.1}
                         className="pcv__ctb-num"
-                        value={hole.diameter}
-                        onChange={(e) => updateHole(sel.index, { diameter: Math.max(0.1, Number(e.target.value) || 0) })}
+                        value={holeDiameterMm(hole)}
+                        onChange={(e) => updateHole(sel.index, holeOfDiameter(Math.max(0.1, Number(e.target.value) || 0)))}
                         aria-label="Hole diameter value"
                       />
                     </div>
