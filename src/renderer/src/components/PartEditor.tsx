@@ -2886,6 +2886,7 @@ export function PartEditor({
                   visible={visible}
                   locked={locked}
                   showGrid={showGrid}
+                  showRulers
                   snap={snap}
                   lockAspect={lockImageAspect}
                   imageNativeAspect={imageNativeAspect}
