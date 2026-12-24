@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   anchorCell,
   coverMask,
@@ -124,6 +125,8 @@ import { readLinkMasses } from './robot-com'
 import type { StabilityState } from './robot-support'
 import { usePrompt } from './PromptModal'
 import { createViewCube } from './robot-viewcube'
+import { cameraForView, viewFromCamera } from './robot-home-view'
+import { ContextMenu, type ContextMenuPosition } from './ContextMenu'
 import {
   historyInit,
   historyPush,
@@ -229,6 +232,7 @@ import type {
   MotionTimeline,
   PuppetControl,
   RobotConnection,
+  HomeView,
   RobotDefinition,
   RobotModel,
   RobotPart,
@@ -643,6 +647,8 @@ export function RobotView({
     fit: () => void
     toggle: () => void
     home: () => void
+    /** What the camera shows now, to keep as the home view or carry across a rebuild. */
+    view: () => HomeView
     focusLink: (name: string) => void
     /** Exploded view (#499): set the separation factor (0 = assembled). */
     setExplode: (f: number) => void
@@ -670,6 +676,39 @@ export function RobotView({
   // Camera projection — PERSPECTIVE is the default view (the ViewCube dropdown
   // toggles it). Changing it rebuilds the 3-D effect + re-frames.
   const [projection, setProjection] = useState<'ortho' | 'persp'>('persp')
+  // Switching rebuilds the scene; the new camera picks up this view, so only the
+  // projection changes and the robot stays put on screen.
+  const carryViewRef = useRef<HomeView | null>(null)
+  const switchProjection = (next: 'ortho' | 'persp'): void => {
+    if (next === projection) return
+    carryViewRef.current = zoomApiRef.current?.view() ?? null
+    setProjection(next)
+  }
+  // HOME VIEW: the one the user chose, kept in robot.yml with the project it
+  // belongs to (so another project never opens at this one's home).
+  const homeViewRef = useRef<{ folder: string; view: HomeView | null }>({ folder: '', view: null })
+  const rememberHome = useCallback(
+    (def: RobotDefinition): void => {
+      homeViewRef.current = { folder: currentFolder || '', view: def.robot?.homeView ?? null }
+    },
+    [currentFolder]
+  )
+  const homeFor = (folder: string): HomeView | null =>
+    homeViewRef.current.folder === folder ? homeViewRef.current.view : null
+  // The cube's menu, and a short note saying what a choice in it did.
+  const [cubeMenu, setCubeMenu] = useState<ContextMenuPosition | null>(null)
+  const cubeMenuBtnRef = useRef<HTMLButtonElement>(null)
+  const cubeMenuWasOpen = useRef(false)
+  const closeCubeMenu = useCallback((): void => {
+    setCubeMenu(null)
+    cubeMenuBtnRef.current?.focus()
+  }, [])
+  const [viewNote, setViewNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (!viewNote) return
+    const t = setTimeout(() => setViewNote(null), 6000)
+    return () => clearTimeout(t)
+  }, [viewNote])
   // Stereoscopic 3-D glasses (#521): render the scene as a red/cyan anaglyph when on.
   // Held in a ref the render loop reads each frame, so toggling doesn't rebuild the
   // scene. Shared by the full view + mini-viewer. Always starts OFF (the anaglyph is
@@ -688,10 +727,7 @@ export function RobotView({
   stereoDepthRef.current = stereoDepth
   const toggleStereo = (): void => {
     const next = !stereo3d
-    if (next && projection === 'ortho') {
-      refitNextRef.current = true
-      setProjection('persp')
-    }
+    if (next) switchProjection('persp')
     setStereo3d(next)
   }
   metaRef.current = jointMeta
@@ -763,6 +799,28 @@ export function RobotView({
     } catch {
       setSavingLabel('save failed')
     }
+  }
+
+  const setHomeHere = (): void => {
+    const view = zoomApiRef.current?.view()
+    if (!view) return
+    homeViewRef.current = { folder: currentFolder || '', view }
+    setViewNote('Home is now this view')
+    void persist((m) => {
+      m.homeView = view
+    }, '')
+  }
+  const resetHome = (): void => {
+    if (!homeFor(currentFolder || '')) {
+      setViewNote('Home is already the standard view. To change it, turn the robot and choose Set as home view.')
+      return
+    }
+    homeViewRef.current = { folder: currentFolder || '', view: null }
+    zoomApiRef.current?.home()
+    setViewNote('Home is the standard view again')
+    void persist((m) => {
+      delete m.homeView
+    }, '')
   }
 
   const handleJointChange = (name: string, native: number): void => {
@@ -2360,6 +2418,7 @@ export function RobotView({
         const def = await window.api.robot.load(currentFolder || undefined)
         if (!live) return
         defRef.current = def // seed so persist() never clobbers an unloaded robot.yml
+        rememberHome(def)
         setBindings(def.robot?.servoJointMap ?? [])
         setControls(def.robot?.controls ?? []) // puppet controls (#416)
         setContacts(def.robot?.contacts ?? {}) // ground contacts (#557)
@@ -2377,7 +2436,7 @@ export function RobotView({
     return () => {
       live = false
     }
-  }, [currentFolder, robotSyncNonce])
+  }, [currentFolder, robotSyncNonce, rememberHome])
 
   // A running program's servo writes drive the mapped joints in real time. This
   // works headless: the simulator runs the Python and `inst.servo_on(pin).angle`
@@ -4270,6 +4329,7 @@ export function RobotView({
       cubeOffset.setFromSpherical(cubeSph)
       camera.position.copy(controls.target).add(cubeOffset)
       controls.update()
+      viewMoved = true
       recordCamera()
     }
     const viewCube = cubeMountRef.current
@@ -4353,7 +4413,10 @@ export function RobotView({
       t0: number
       dur: number
     } | null = null
+    // Has the view been moved since this scene was built? (By hand, or by a button.)
+    let viewMoved = false
     const flyTo = (toP: THREE.Vector3, toT: THREE.Vector3, toZoom: number, toHV: number, clipRadius: number): void => {
+      viewMoved = true
       // Bracket near/far around BOTH ends of the flight so nothing clips. NEAR must
       // use the CLOSEST distance (min) — using max clipped the model when flying in
       // from a far view (near plane ended up beyond the model → first-fit clipping).
@@ -4387,6 +4450,7 @@ export function RobotView({
       syncZoomPct()
       if (u >= 1) {
         anim = null
+        camera.up.set(0, 1, 0) // a top view borrows another "up" for the flight only
         recordCamera()
       }
     }
@@ -4426,6 +4490,39 @@ export function RobotView({
           : camera.position.distanceTo(controls.target) || radius * 6
       zoomBase = dist
       flyTo(centre.clone().addScaledVector(dir, dist), centre, 1, radius * 1.35, radius)
+    }
+    const currentView = (): HomeView =>
+      viewFromCamera({
+        pos: camera.position.toArray(),
+        target: controls.target.toArray(),
+        zoom: camera.zoom,
+        halfView,
+        fov: camera instanceof THREE.PerspectiveCamera ? camera.fov : undefined
+      })
+    // Show a saved view exactly: same angle, same middle, same amount of robot.
+    const applyView = (robot: URDFRobot, view: HomeView, animate: boolean): void => {
+      robot.updateMatrixWorld(true)
+      const target = new THREE.Vector3(...view.target)
+      const ball = new THREE.Box3().setFromObject(robot).getBoundingSphere(new THREE.Sphere())
+      // Far enough round the middle of the view to hold the whole robot, wherever it is.
+      const reach = Math.max(view.span, ball.radius > 0 ? ball.radius + ball.center.distanceTo(target) : 0, 0.05)
+      const { pos, dist } = cameraForView(view, {
+        fov: camera instanceof THREE.PerspectiveCamera ? camera.fov : undefined,
+        orthoDist: reach * 6
+      })
+      zoomBase = dist
+      if (animate) {
+        camera.up.set(0, 1, 0)
+        flyTo(new THREE.Vector3(...pos), target, 1, view.span, reach)
+        return
+      }
+      halfView = view.span
+      camera.position.set(...pos)
+      controls.target.copy(target)
+      camera.zoom = 1
+      controls.update()
+      setClip(reach)
+      resize()
     }
     // Zoom-to-fit a SINGLE link's bounds (clicking a block in the hierarchy).
     // POSE THUMBNAIL: put the robot in `native`, draw one plain frame, crop it
@@ -5189,10 +5286,19 @@ export function RobotView({
       fit: fitView,
       // Double-clicking the % readout: 100% ↔ fit (keyed on the live zoom).
       toggle: () => (Math.abs(camera.zoom - 1) < 0.005 ? fitView() : applyZoom(1)),
-      // Home: fly to the default isometric framing at 100%.
+      // Home: fly to the view the user chose, else the default isometric framing.
+      // (The small docked viewer has its own shape, so it keeps the default.)
       home: () => {
-        if (robotRef.current) frameModel(robotRef.current, true)
+        const r = robotRef.current
+        if (!r) return
+        const chosen = compact ? null : homeFor(currentFolder || '')
+        if (chosen) applyView(r, chosen, true)
+        else {
+          camera.up.set(0, 1, 0)
+          frameModel(r, true)
+        }
       },
+      view: currentView,
       focusLink,
       snapshotPose,
       setGhosts,
@@ -5214,6 +5320,8 @@ export function RobotView({
     // the tween and OrbitControls fight over the camera).
     const onControlsStart = (): void => {
       anim = null
+      camera.up.set(0, 1, 0)
+      viewMoved = true
     }
     controls.addEventListener('start', onControlsStart)
 
@@ -5283,7 +5391,28 @@ export function RobotView({
     // (#615): frame the model on the FIRST frame of this mount, then record it so a
     // later async mesh-settle keeps the homed view (not a stale cached camera).
     let homedForMount = false
+    // The saved home view this scene opened at, if it has: robot.yml can arrive
+    // after the first frame.
+    let openedAt: HomeView | null = null
+    const openAtSavedHome = (robot: URDFRobot): void => {
+      const chosen = homeFor(currentFolder || '')
+      if (!homeOnMountRef.current || !homedForMount || viewMoved || !chosen || chosen === openedAt) return
+      openedAt = chosen
+      applyView(robot, chosen, false)
+      recordCamera()
+    }
     const framePreservingCamera = (robot: URDFRobot): void => {
+      const carried = carryViewRef.current
+      if (carried) {
+        carryViewRef.current = null
+        homedForMount = true
+        viewMoved = true
+        framedKeyRef.current = frameKey
+        applyView(robot, carried, false)
+        relayGrid(robot)
+        recordCamera()
+        return
+      }
       if (homeOnMountRef.current && !homedForMount) {
         // Frame HOME — but only mark it done (and record the camera) if it actually
         // framed. The FIRST call fires before async meshes load, so the box is empty
@@ -5294,6 +5423,7 @@ export function RobotView({
           homedForMount = true
           framedKeyRef.current = frameKey
           recordCamera()
+          openAtSavedHome(robot)
         }
         return
       }
@@ -5484,6 +5614,8 @@ export function RobotView({
               const def = await loadSettled()
               if (disposed || !robotRef.current) return
               defRef.current = def
+              rememberHome(def)
+              openAtSavedHome(robotRef.current)
               const model = def.robot ?? {}
               setChosenBase(typeof model.baseLink === 'string' ? model.baseLink : null)
               // Limits are edited via the joint dialog now (URDF <limit>); ignore the
@@ -7400,12 +7532,12 @@ export function RobotView({
           </select>
         )}
         {!isEmpty && !error && !compact && (
-          <div className="robotview__navzone">
+          <div className={`robotview__navzone${cubeMenu ? ' is-open' : ''}`}>
             <button
               type="button"
-              className="robotview__home"
+              className="robotview__navbtn robotview__home"
               onClick={() => zoomApiRef.current?.home()}
-              title="Home — default view"
+              title="Go home"
               aria-label="Home view"
             >
               <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
@@ -7417,44 +7549,80 @@ export function RobotView({
               ref={cubeMountRef}
               title="Click a face / edge / corner to snap · drag to orbit"
             />
-            <select
-              className="robotview__proj"
-              value={projection}
-              onChange={(e) => {
-                refitNextRef.current = true // re-frame with the new camera type
-                setProjection(e.target.value as 'ortho' | 'persp')
-              }}
-              title="Camera projection"
-              aria-label="Camera projection"
-            >
-              <option value="ortho">Orthographic</option>
-              <option value="persp">Perspective</option>
-            </select>
-            {/* 3-D glasses (#521 / #622): red/cyan anaglyph. Parallax needs
-                perspective, so enabling it switches away from orthographic. */}
             <button
               type="button"
-              className={`robotview__glasses${stereo3d ? ' is-on' : ''}`}
-              aria-pressed={stereo3d}
-              onClick={toggleStereo}
-              title={
-                stereo3d
-                  ? '3-D glasses ON (red/cyan anaglyph) — click to turn off'
-                  : 'View in 3-D with red/cyan glasses'
-              }
-              aria-label="Toggle 3-D glasses view"
+              className="robotview__navbtn robotview__cubefit"
+              onClick={() => zoomApiRef.current?.fit()}
+              title="Zoom to fit"
+              aria-label="Zoom to fit"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
                 <path
-                  d="M3 8h18M3 8v3.5a3 3 0 0 0 6 0V8M15 8v3.5a3 3 0 0 0 6 0V8"
+                  d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </svg>
             </button>
+            <button
+              ref={cubeMenuBtnRef}
+              type="button"
+              className="robotview__navbtn robotview__cubemenu"
+              // Pressing it while open closes the menu (an outside press does that);
+              // the click that follows must not open it again.
+              onPointerDown={() => {
+                cubeMenuWasOpen.current = cubeMenu !== null
+              }}
+              onClick={(e) => {
+                const wasOpen = cubeMenuWasOpen.current
+                cubeMenuWasOpen.current = false
+                if (wasOpen) return
+                const r = e.currentTarget.getBoundingClientRect()
+                setCubeMenu({ x: r.right, y: r.bottom + 4, align: 'right' })
+              }}
+              title="View options"
+              aria-label="View options"
+              aria-haspopup="menu"
+              aria-expanded={cubeMenu !== null}
+            >
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+              </svg>
+            </button>
+            {/* On the page itself, so a phone's sheets can't cover it. */}
+            {cubeMenu &&
+              createPortal(
+                <ContextMenu
+                  position={cubeMenu}
+                  onClose={closeCubeMenu}
+                  items={[
+                    { key: 'home', label: 'Go home', onSelect: () => zoomApiRef.current?.home() },
+                    { key: 'set-home', label: 'Set as home view', onSelect: setHomeHere },
+                    { key: 'reset-home', label: 'Reset home view', onSelect: resetHome },
+                    { key: 'fit', label: 'Zoom to fit', onSelect: () => zoomApiRef.current?.fit() },
+                    {
+                      key: 'persp',
+                      label: 'Perspective',
+                      divider: true,
+                      checked: projection === 'persp',
+                      onSelect: () => switchProjection('persp')
+                    },
+                    {
+                      key: 'ortho',
+                      label: 'Orthographic',
+                      checked: projection === 'ortho',
+                      onSelect: () => switchProjection('ortho')
+                    },
+                    // Red/cyan glasses (#521 / #622). Depth needs perspective, so turning
+                    // it on switches to that.
+                    { key: 'stereo', label: '3-D glasses', divider: true, checked: stereo3d, onSelect: toggleStereo }
+                  ]}
+                />,
+                document.body
+              )}
           </div>
         )}
         {/* 3-D glasses settings (#624 mode + #625 depth) — shown when 3-D is on. */}
@@ -7884,7 +8052,7 @@ export function RobotView({
         {/* Floating status pills (formerly hosted in the retired pose sidebar): the
             save state, and the measure tool's live readout. */}
         {showPanel &&
-          (savingLabel || (measureActive && measureDist != null) || (comMode && comStatus)) && (
+          (savingLabel || viewNote || (measureActive && measureDist != null) || (comMode && comStatus)) && (
             <div className="robotview__hud-status">
               {measureActive && measureDist != null && (
                 <span className="robotview__hud-pill">
@@ -7912,6 +8080,11 @@ export function RobotView({
                 </span>
               )}
               {savingLabel && <span className="robotview__hud-pill">{savingLabel}</span>}
+              {viewNote && (
+                <span className="robotview__hud-pill robotview__hud-pill--note" role="status">
+                  {viewNote}
+                </span>
+              )}
             </div>
           )}
       </div>

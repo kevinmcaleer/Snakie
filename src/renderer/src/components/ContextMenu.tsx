@@ -26,12 +26,19 @@ export interface ContextMenuItem {
   disabled?: boolean
   /** When true the item is rendered as a destructive (red) action. */
   danger?: boolean
+  /** For a choice or an on/off setting: whether it is the current one. Any item
+   *  with this set gives the whole menu a tick column. */
+  checked?: boolean
+  /** Draw a dividing line above this row. */
+  divider?: boolean
 }
 
 /** Screen coordinates (clientX/clientY) at which to anchor the menu. */
 export interface ContextMenuPosition {
   x: number
   y: number
+  /** `right` hangs the menu from its right edge, for a button on the right. */
+  align?: 'left' | 'right'
 }
 
 interface ContextMenuProps {
@@ -60,6 +67,7 @@ export function ContextMenu({ position, items, onClose }: ContextMenuProps): JSX
     const { offsetWidth: w, offsetHeight: h } = el
     const margin = 4
     let { x, y } = position
+    if (position.align === 'right') x = Math.max(margin, x - w)
     if (x + w + margin > window.innerWidth) x = Math.max(margin, window.innerWidth - w - margin)
     if (y + h + margin > window.innerHeight) y = Math.max(margin, window.innerHeight - h - margin)
     setCoords({ x, y })
@@ -151,6 +159,8 @@ export function ContextMenu({ position, items, onClose }: ContextMenuProps): JSX
     [activate, activeIndex, enabledIndexes, items, moveFocus, onClose]
   )
 
+  const ticks = items.some((i) => i.checked !== undefined)
+
   return (
     <div
       ref={menuRef}
@@ -167,8 +177,9 @@ export function ContextMenu({ position, items, onClose }: ContextMenuProps): JSX
         <button
           key={item.key}
           type="button"
-          role="menuitem"
-          className={`context-menu__item${item.danger ? ' context-menu__item--danger' : ''}${
+          role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+          aria-checked={item.checked}
+          className={`context-menu__item${item.divider ? ' context-menu__item--divider' : ''}${item.danger ? ' context-menu__item--danger' : ''}${
             idx === activeIndex ? ' is-active' : ''
           }`}
           disabled={item.disabled}
@@ -176,6 +187,11 @@ export function ContextMenu({ position, items, onClose }: ContextMenuProps): JSX
           onMouseEnter={() => !item.disabled && setActiveIndex(idx)}
           onClick={() => activate(item)}
         >
+          {ticks && (
+            <span className="context-menu__tick" aria-hidden="true">
+              {item.checked ? '✓' : ''}
+            </span>
+          )}
           {item.label}
         </button>
       ))}

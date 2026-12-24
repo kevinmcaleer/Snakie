@@ -23,6 +23,7 @@ import {
   type FixingHead,
   type JointConfig,
   type JointFixing,
+  type HomeView,
   type JointMate,
   type LinkMassSpec,
   type MassSource,
@@ -232,6 +233,15 @@ function sanitiseMates(raw: unknown): Record<string, JointMate> {
   return out
 }
 
+/** The saved home view, or undefined when any of it can't be used. */
+function sanitiseHomeView(raw: unknown): HomeView | undefined {
+  const v = (raw ?? {}) as Record<string, unknown>
+  if (!isFiniteNum(v.azimuth) || !isFiniteNum(v.polar) || !isFiniteNum(v.span) || v.span <= 0) return undefined
+  const { target } = sanitiseVec3Map({ target: v.target })
+  if (!target) return undefined
+  return { azimuth: v.azimuth, polar: Math.min(180, Math.max(0, v.polar)), target, span: v.span }
+}
+
 /** Per-joint screws; anything without a sensible count, size and length is dropped. */
 function sanitiseFixings(raw: unknown): Record<string, JointFixing> {
   const out: Record<string, JointFixing> = {}
@@ -300,6 +310,9 @@ export function sanitiseRobotModel(raw: unknown): RobotModel | undefined {
 
   const def = sanitiseNumberMap(r.defaultPose)
   if (Object.keys(def).length) model.defaultPose = def
+
+  const homeView = sanitiseHomeView(r.homeView)
+  if (homeView) model.homeView = homeView
 
   const roll = sanitiseNumberMap(r.jointRoll)
   if (Object.keys(roll).length) model.jointRoll = roll
