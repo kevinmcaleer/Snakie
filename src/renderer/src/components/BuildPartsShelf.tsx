@@ -3,11 +3,20 @@ import type { PartLibraryWithParts } from '../../../shared/part'
 import type { RobotDefinition } from '../../../shared/robot'
 import { blankRobot } from '../../../shared/robot'
 import { readRobotModel } from '../../../shared/krf'
-import { attachPartBody } from './robot-part-mesh'
+import { attachPartBody, queueUrdfEdit, writeUrdfDocument } from './robot-part-mesh'
+import { addMeshLink, blankUrdf, meshImportScale, setJoint } from './robot-assembly'
+import { measureMeshFile } from './robot-mesh-load'
+import { servoBoardGpio } from './servo-bind'
 import { errorMessage, reportError } from '../lib/report-error'
 import { showStatus } from '../lib/status-bar'
 import { DEFAULT_LAYERS, PartCanvas } from './PartCanvas'
-import { SHELF_DRAG_TYPE, shelfItems, shelfSummary, type ShelfItem } from './build-shelf'
+import {
+  SHELF_DRAG_TYPE,
+  hornUnder,
+  shelfItems,
+  shelfSummary,
+  type ShelfItem
+} from './build-shelf'
 import './BuildPartsShelf.css'
 
 /** A card's picture is the part's board drawing without its pin labels. */
@@ -26,9 +35,21 @@ export interface BuildShelf {
     /** The part it was dropped on: the new part joins on to that one, and `at`
      *  is then a point in that part's own frame. */
     onto?: string | null
-  ) => Promise<string | null>
+  ) => Promise<PlacedPart | null>
   /** The id of the part being placed right now, for the card's busy state. */
   placing: string | null
+  /** Bring a printed part (STL / DAE) into the project. It becomes a card. */
+  addPrinted: () => Promise<void>
+  /** What dropping a part on `link` will do, in words, for the drag hint. */
+  dropHint: (link: string) => string
+}
+
+/** What a placement made. */
+export interface PlacedPart {
+  link: string
+  /** Set when the part went on a servo's shaft: its joint is a hinge and the
+   *  servo should drive it. `pin` is null while the servo's signal is unwired. */
+  onServo?: { label: string; pin: string | null }
 }
 
 export function useBuildShelf(folder: string | null | undefined): BuildShelf {
@@ -37,6 +58,7 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
   const [urdfText, setUrdfText] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
   const [placing, setPlacing] = useState<string | null>(null)
+  const [meshFiles, setMeshFiles] = useState<string[]>([])
   const loadSeqRef = useRef(0)
 
   useEffect(() => window.api.robot.onChanged(() => setNonce((n) => n + 1)), [])
@@ -49,12 +71,19 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
       const libs = await window.api.parts.listLibraries().catch(() => [])
       let urdf: string | null = null
       const rel = readRobotModel(r)?.urdf
-      if (rel && folder) {
-        urdf = await window.api.fs
-          .readFile(`${folder.replace(/[/\\]$/, '')}/${rel}`)
-          .catch(() => null)
+      let meshes: string[] = []
+      if (folder) {
+        const dir = folder.replace(/[/\\]$/, '')
+        if (rel) urdf = await window.api.fs.readFile(`${dir}/${rel}`).catch(() => null)
+        // Printed parts: the 3-D files beside the robot file, in `meshes/`.
+        const urdfDir = (rel || 'robot.urdf').replace(/[^/\\]*$/, '')
+        meshes = await window.api.fs
+          .readDir(`${dir}/${urdfDir}meshes`)
+          .then((list) => list.map((e) => e.name))
+          .catch(() => [])
       }
       if (seq !== loadSeqRef.current) return
+      setMeshFiles(meshes)
       setRobot(r)
       setLibraries(libs as PartLibraryWithParts[])
       setUrdfText(urdf)
@@ -62,8 +91,8 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
   }, [folder, nonce])
 
   const items = useMemo(
-    () => (folder ? shelfItems(robot, urdfText, libraries) : []),
-    [folder, robot, urdfText, libraries]
+    () => (folder ? shelfItems(robot, urdfText, libraries, meshFiles) : []),
+    [folder, robot, urdfText, libraries, meshFiles]
   )
   const urdfName = readRobotModel(robot)?.urdf || 'robot.urdf'
 
@@ -72,9 +101,76 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
       id: string,
       at?: [number, number, number] | null,
       onto?: string | null
-    ): Promise<string | null> => {
+    ): Promise<PlacedPart | null> => {
       const item = items.find((i) => i.id === id)
       if (!folder || !item || item.placed) return null
+      // Dropped on a servo with a free shaft: it goes ON the shaft, as a hinge.
+      const servo = hornUnder(items, urdfText, onto)
+      const horn = servo?.def?.horn
+      const spot: [number, number, number] | null | undefined = horn
+        ? [horn.xyz[0] / 1000, horn.xyz[1] / 1000, horn.xyz[2] / 1000]
+        : at
+      const n = items.filter((i) => i.placed).length
+      // Pressed, not dragged: land it close beside the base, in rows, so it
+      // is in view and never somewhere to go hunting for.
+      const beside: [number, number, number] = [
+        (((n - 1) % 4) - 1.5) * 0.05,
+        -0.06 - 0.05 * Math.floor((n - 1) / 4),
+        0
+      ]
+      /** Turn the new body's joint into a hinge on the servo's shaft. */
+      const hinge = async (link: string): Promise<PlacedPart> => {
+        if (!servo || !horn) return { link }
+        const rad = (deg: number): number => (deg * Math.PI) / 180
+        await queueUrdfEdit(folder, urdfName, (urdf) =>
+          setJoint(
+            urdf,
+            link,
+            horn.range
+              ? { type: 'revolute', axis: horn.axis, lower: rad(horn.range[0]), upper: rad(horn.range[1]) }
+              : { type: 'continuous', axis: horn.axis }
+          )
+        )
+        return {
+          link,
+          onServo: { label: servo.label, pin: servoBoardGpio(servo.id, robot.connections ?? []) }
+        }
+      }
+      if (item.kind === 'printed' && item.meshRel) {
+        setPlacing(id)
+        try {
+          const dir = folder.replace(/[/\\]$/, '')
+          const urdfPath = `${dir}/${urdfName}`
+          await window.api.robot.patchModel(folder, { ensureUrdf: urdfName }).catch(() => undefined)
+          // A project with no robot file yet gets an empty one to add to.
+          const exists = await window.api.fs.readFile(urdfPath).then(
+            () => true,
+            () => false
+          )
+          if (!exists) await writeUrdfDocument(urdfPath, blankUrdf('my_robot'))
+          const urdfDir = urdfPath.replace(/[^/\\]*$/, '')
+          const scale = meshImportScale({}, await measureMeshFile(`${urdfDir}${item.meshRel}`))
+          let made: string | null = null
+          const meshRel = item.meshRel
+          await queueUrdfEdit(folder, urdfName, (urdf) => {
+            const next = addMeshLink(urdf, {
+              meshRel,
+              linkBase: item.label,
+              scale,
+              parent: onto ?? undefined,
+              at: spot ?? beside
+            })
+            made = next.link
+            return next.urdf
+          })
+          return made ? await hinge(made) : null
+        } catch (err) {
+          reportError('build: place printed part', err, { notify: errorMessage(err) })
+          return null
+        } finally {
+          setPlacing(null)
+        }
+      }
       if (!item.def) {
         showStatus(
           `${item.label} isn't in your parts library, so it has no shape to place. Add it in Parts first.`,
@@ -88,18 +184,10 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
         // record every Build view keeps resolving "no robot" and the new body
         // would be invisible.
         await window.api.robot.patchModel(folder, { ensureUrdf: urdfName }).catch(() => undefined)
-        // Pressed, not dragged: land it close beside the base, in rows, so it
-        // is in view and never somewhere to go hunting for.
-        const n = items.filter((i) => i.placed).length
-        const beside: [number, number, number] = [
-          (((n - 1) % 4) - 1.5) * 0.05,
-          -0.06 - 0.05 * Math.floor((n - 1) / 4),
-          0
-        ]
         // The body is named for what the user called the part ("Left hip"), so
         // the robot tree reads in their words, not four "SG90 Micro Servo"s.
         const named = { ...item.def, name: item.label }
-        const body = await attachPartBody(folder, urdfName, item.libraryId, named, at ?? beside, onto)
+        const body = await attachPartBody(folder, urdfName, item.libraryId, named, spot ?? beside, onto)
         if (body.problem) reportError('build: part mesh', body.problem, { notify: body.problem })
         if (!body.link) return null
         if (id === 'board') {
@@ -107,7 +195,7 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
         } else {
           await window.api.robot.patchPartLinks(folder, [{ partId: id, link: body.link }])
         }
-        return body.link
+        return await hinge(body.link)
       } catch (err) {
         reportError('build: place part', err, { notify: errorMessage(err) })
         return null
@@ -115,10 +203,38 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
         setPlacing(null)
       }
     },
-    [folder, items, urdfName]
+    [folder, items, urdfName, urdfText, robot]
   )
 
-  return { items, place, placing }
+  const addPrinted = useCallback(async (): Promise<void> => {
+    if (!folder) return
+    const urdfPath = `${folder.replace(/[/\\]$/, '')}/${urdfName}`
+    const res = await window.api.robot
+      .importMesh(urdfPath)
+      .catch((err: unknown) => ({ error: errorMessage(err) }) as { error: string; rel?: string; name?: string; cancelled?: boolean })
+    if (res.error) {
+      showStatus(`Couldn't bring that file in: ${res.error}`, { priority: 5, clearAfterMs: 6000 })
+      return
+    }
+    if (res.cancelled || !res.rel) return
+    showStatus(`${res.name ?? 'The part'} is on the shelf. Drag it into the space.`, {
+      priority: 4,
+      clearAfterMs: 5000
+    })
+    setNonce((n) => n + 1)
+  }, [folder, urdfName])
+
+  const dropHint = useCallback(
+    (link: string): string => {
+      const servo = hornUnder(items, urdfText, link)
+      if (servo) return `Goes on ${servo.label}'s shaft and turns with it`
+      const onItem = items.find((i) => i.link === link)
+      return `Joins on to ${onItem?.label ?? link.replace(/_/g, ' ')}`
+    },
+    [items, urdfText]
+  )
+
+  return { items, place, placing, addPrinted, dropHint }
 }
 
 /**
@@ -130,15 +246,12 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
  */
 export function BuildPartsShelf({
   shelf,
-  onAddPrinted,
   onOpenElectronics
 }: {
   shelf: BuildShelf
-  /** Bring in a printed part (STL / DAE). */
-  onAddPrinted: () => void
   onOpenElectronics: () => void
 }): JSX.Element {
-  const { items, place, placing } = shelf
+  const { items, place, placing, addPrinted } = shelf
   const waiting = items.filter((i) => !i.placed).length
   // Folded once nothing is waiting; the user can open it again from its bar.
   const [open, setOpen] = useState<boolean | null>(null)
@@ -167,7 +280,9 @@ export function BuildPartsShelf({
               : shelfSummary(items)}
         </span>
         <span className="partshelf__links">
-          <button type="button" className="partshelf__link" onClick={onAddPrinted}>
+          <button type="button" className="partshelf__link" onClick={() => void addPrinted()}
+            title="Bring in an STL or DAE file. It waits here until you place it."
+          >
             + Printed part
           </button>
           <button type="button" className="partshelf__link" onClick={onOpenElectronics}>
@@ -213,6 +328,8 @@ export function BuildPartsShelf({
                 <span className="partshelf__thumb" aria-hidden="true">
                   {item.def ? (
                     <PartCanvas part={item.def} readOnly visible={THUMB_LAYERS} />
+                  ) : item.kind === 'printed' ? (
+                    <PrintedGlyph />
                   ) : (
                     <span className="partshelf__nopic">?</span>
                   )}
@@ -229,5 +346,15 @@ export function BuildPartsShelf({
         </div>
       )}
     </section>
+  )
+}
+
+/** A printed part's picture: a plain solid, since its file has no drawing. */
+function PrintedGlyph(): JSX.Element {
+  return (
+    <svg viewBox="0 0 48 48" width="44" height="44" className="partshelf__printed">
+      <path d="M24 6 42 15v18L24 42 6 33V15z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M6 15l18 9 18-9M24 24v18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
   )
 }

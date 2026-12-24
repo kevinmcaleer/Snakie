@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { PartLibraryWithParts } from '../src/shared/part'
 import type { RobotDefinition } from '../src/shared/robot'
-import { shelfItems, shelfSummary } from '../src/renderer/src/components/build-shelf'
+import { hornUnder, shelfItems, shelfSummary } from '../src/renderer/src/components/build-shelf'
 import { resolvePartLink } from '../src/renderer/src/components/sync-plan'
-import { addMeshLink, blankUrdf } from '../src/renderer/src/components/robot-assembly'
+import { addMeshLink, blankUrdf, setJoint } from '../src/renderer/src/components/robot-assembly'
 
 const libs = [
   {
@@ -11,7 +11,13 @@ const libs = [
     name: 'Standard',
     parts: [
       { id: 'pico', name: 'Pico 2 W', pins: [] },
-      { id: 'sg90', name: 'SG90 Micro Servo', pins: [] }
+      {
+        id: 'sg90',
+        name: 'SG90 Micro Servo',
+        tags: ['servo'],
+        pins: [],
+        horn: { xyz: [6.1, 3.5, 6.1], axis: [0, 1, 0], range: [-90, 90] }
+      }
     ]
   }
 ] as unknown as PartLibraryWithParts[]
@@ -59,5 +65,35 @@ describe('parts shelf', () => {
     const links = new Set(['Pico_2_W', 'Left_hip'])
     const found = resolvePartLink(links, new Set(['Pico_2_W']), libs[0].parts![1], robot.parts[0])
     expect(found.link).toBe('Left_hip')
+  })
+
+  it('lists the 3-D files in meshes/ as printed parts, but not a library part\'s own model', () => {
+    let urdf = blankUrdf('walker')
+    urdf = addMeshLink(urdf, { meshRel: 'meshes/pico.stl', linkBase: 'Pico 2 W', scale: 1 }).urdf
+    const leg = addMeshLink(urdf, { meshRel: 'meshes/left_leg.stl', linkBase: 'left leg', scale: 1 })
+    const items = shelfItems(robot, leg.urdf, libs, ['pico.stl', 'left_leg.stl', 'foot-v2.STL', 'notes.txt'])
+    const printed = items.filter((i) => i.kind === 'printed')
+    expect(printed.map((i) => [i.label, i.placed])).toEqual([
+      ['left leg', true],
+      ['foot v2', false]
+    ])
+    expect(printed[0].link).toBe(leg.link)
+  })
+
+  it('offers a servo\'s shaft to a dropped part until something turns on it', () => {
+    let urdf = blankUrdf('walker')
+    urdf = addMeshLink(urdf, { meshRel: 'meshes/pico.stl', linkBase: 'Pico 2 W', scale: 1 }).urdf
+    const hip = addMeshLink(urdf, { meshRel: 'meshes/sg90.stl', linkBase: 'Left hip', scale: 1 })
+    const withHip = {
+      ...robot,
+      parts: robot.parts.map((p) => (p.id === 'servo1' ? { ...p, urdfLink: hip.link } : p))
+    } as RobotDefinition
+    const items = shelfItems(withHip, hip.urdf, libs)
+    expect(hornUnder(items, hip.urdf, hip.link)?.id).toBe('servo1')
+    expect(hornUnder(items, hip.urdf, 'Pico_2_W')).toBeNull() // the board has no shaft
+    // A leg already hinged on the shaft: the next drop is a plain join.
+    const leg = addMeshLink(hip.urdf, { meshRel: 'meshes/leg.stl', linkBase: 'leg', scale: 1, parent: hip.link })
+    const hinged = setJoint(leg.urdf, leg.link, { type: 'revolute', axis: [0, 1, 0], lower: -1, upper: 1 })
+    expect(hornUnder(shelfItems(withHip, hinged, libs), hinged, hip.link)).toBeNull()
   })
 })

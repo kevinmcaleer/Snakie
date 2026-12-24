@@ -302,7 +302,9 @@ export interface RobotViewProps {
     partId: string,
     at: [number, number, number],
     onto: string | null
-  ) => Promise<string | null>
+  ) => Promise<{ link: string; onServo?: { label: string; pin: string | null } } | null>
+  /** What dropping a shelf part on `link` will do, in words. */
+  dropHint?: (link: string) => string
 }
 
 /** A neutral material for a mesh (e.g. STL) that carries no URDF `<material>`. */
@@ -445,15 +447,21 @@ export function RobotView({
   compact = false,
   homeOnMount = false,
   shelf,
-  onDropPart
+  onDropPart,
+  dropHint
 }: RobotViewProps = {}): JSX.Element {
   const onDropPartRef = useRef(onDropPart)
   onDropPartRef.current = onDropPart
+  const dropHintRef = useRef(dropHint)
+  dropHintRef.current = dropHint
   // While a shelf part is dragged over the space: what a drop here would do.
   const [dropTarget, setDropTarget] = useState<string | null>(null)
   const dropTargetRef = useRef<string | null>(null)
   // A part just dropped on to another: open its joint once it is in the model.
-  const [pendingJoint, setPendingJoint] = useState<string | null>(null)
+  const [pendingJoint, setPendingJoint] = useState<{
+    link: string
+    onServo?: { label: string; pin: string | null }
+  } | null>(null)
   // Read inside the once-per-mount 3-D effect without adding it to the deps.
   const homeOnMountRef = useRef(homeOnMount)
   homeOnMountRef.current = homeOnMount
@@ -1016,13 +1024,6 @@ export function RobotView({
     saveBuildMode(window.localStorage, m)
     if (m === 'animate') setMeasureActive(false)
   }
-  // The parts shelf's "+ Printed part" asks for the same import the tool row has.
-  const importFromShelfRef = useRef<() => void>(() => undefined)
-  useEffect(() => {
-    const onAsk = (): void => importFromShelfRef.current()
-    window.addEventListener('snakie:build-import-mesh', onAsk)
-    return () => window.removeEventListener('snakie:build-import-mesh', onAsk)
-  }, [])
   // Import and export write beside the robot's .urdf, so they need one in a
   // project. Pressed without it, say so and offer the way there.
   const explainNeedsFile = (what: string): void =>
@@ -1723,11 +1724,33 @@ export function RobotView({
   // open its joint so the user says how it moves (Fixed unless they change it).
   useEffect(() => {
     if (!pendingJoint) return
-    const j = readJoint(content, pendingJoint)
-    if (!j) return
+    const { link, onServo } = pendingJoint
+    const j = readJoint(content, link)
+    // On a servo's shaft the joint arrives fixed and is then made a hinge:
+    // wait for the hinge before opening, or the panel would show it as fixed.
+    if (!j || (onServo && j.type === 'fixed')) return
     setPendingJoint(null)
     if (!buildOpen) setBuildOpen(true)
-    handleOpenJoint(pendingJoint, j.name)
+    if (onServo) {
+      const name = link.replace(/_/g, ' ')
+      if (onServo.pin) {
+        // The servo that carries it drives it: connect the two now, with the
+        // joint's own travel as the range the servo's sweep maps on to.
+        const deg = (r: number): number => Math.round((r * 180) / Math.PI)
+        const range = j.limit ? { min: deg(j.limit.lower), max: deg(j.limit.upper) } : undefined
+        const next = bindServoJoint(bindingsRef.current, onServo.pin, j.name, range)
+        setBindings(next)
+        void persist((mm) => {
+          mm.servoJointMap = next
+        })
+        setSavingLabel(`${name} is on ${onServo.label}, which now turns it (GP${onServo.pin})`)
+      } else {
+        setSavingLabel(
+          `${name} is on ${onServo.label}. Wire that servo's signal in Electronics and it will turn it`
+        )
+      }
+    }
+    handleOpenJoint(link, j.name)
   }, [pendingJoint, content]) // eslint-disable-line react-hooks/exhaustive-deps
   const handleOpenServo = (pin: string): void => {
     openContext({ kind: 'servo', pin }, null) // servo edits are drafted, not URDF
@@ -3422,11 +3445,6 @@ export function RobotView({
     }
   }
 
-  importFromShelfRef.current = (): void => {
-    if (!poseUI) return
-    if (canImport) void handleImportStl()
-    else explainNeedsFile('import a 3-D shape')
-  }
   const handleImportStl = async (): Promise<void> => {
     if (!docPath) return
     setImporting(true)
@@ -3693,7 +3711,9 @@ export function RobotView({
       const hit = on ? on.point : groundPoint(e)
       dropRing.visible = !!hit
       // Say what letting go here will do, by name.
-      const target = on ? `Joins on to ${on.link.replace(/_/g, ' ')}` : null
+      const target = on
+        ? (dropHintRef.current?.(on.link) ?? `Joins on to ${on.link.replace(/_/g, ' ')}`)
+        : null
       if (dropTargetRef.current !== target) {
         dropTargetRef.current = target
         setDropTarget(target)
@@ -3738,9 +3758,9 @@ export function RobotView({
         // Scene → robot frame: the robot is turned so URDF z points up the screen.
         at = [round(hit.x), round(-hit.z), 0]
       }
-      void onDropPartRef.current?.(partId, at, onto)?.then((link) => {
+      void onDropPartRef.current?.(partId, at, onto)?.then((made) => {
         // Joined on to a part: ask how it moves, straight away.
-        if (link && onto) setPendingJoint(link)
+        if (made && onto) setPendingJoint(made)
       })
     }
     mount.addEventListener('dragover', onShelfDragOver)

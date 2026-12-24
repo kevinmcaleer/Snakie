@@ -21,7 +21,7 @@ properties:
   interface: half-duplex TTL serial bus, 1 Mbps default
   connector: 2× 5264-3P (daisy chain)
   pinout: 'D V G, left to right with the horn up: data, VCC (middle), GND'
-version: 0.2.0
+version: 0.2.1
 pcbColor: '#26282b'
 aspect: 0.546
 dimensions:
@@ -88,6 +88,10 @@ mountingHoles:
 image: image.png
 mesh: model.stl
 meshUnits: mm
+horn:
+  xyz: [0, 12.57, 35]
+  axis: [0, 0, 1]
+  range: [-180, 180]
 imageLayer:
   x: 0
   y: 0

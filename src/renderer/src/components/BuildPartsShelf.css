@@ -180,3 +180,7 @@
   pointer-events: none;
   box-shadow: var(--fl-float-shadow);
 }
+
+.partshelf__printed {
+  color: var(--txt2);
+}

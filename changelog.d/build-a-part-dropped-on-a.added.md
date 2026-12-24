@@ -1,0 +1,1 @@
+- **Build: a part dropped on a servo goes on its shaft as a hinge with the servo's range, and that servo is connected to the joint. Parts can declare their output shaft with a new horn field (SG90 and STS3215 do). Printed parts (STL / DAE files in meshes/) get cards on the parts shelf.** 

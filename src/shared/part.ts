@@ -1439,6 +1439,19 @@ export interface PartDefinition {
    */
   meshOffset?: [number, number, number]
   /**
+   * Where this part's OUTPUT SHAFT is, for a part that turns something: a servo
+   * or a geared motor. Build uses it to put a part dropped on the servo straight
+   * on to the shaft, as a hinge about the right axis with the servo's range, and
+   * to connect that servo to the new joint, in one step.
+   *
+   * `xyz` is the tip of the shaft in **millimetres** in the part's own frame
+   * (the same frame {@link meshOffset} lands the mesh in). `axis` is the
+   * direction the shaft points, which is the axis the horn turns about.
+   * `range` is the travel in degrees either side of centre, low then high
+   * (an SG90 is `[-90, 90]`); absent means it turns freely.
+   */
+  horn?: PartHorn
+  /**
    * How Snakie draws the part in 3-D while it has no {@link mesh}: a circuit
    * board made from the 2-D drawing, or a plain block. Absent ⇒ all defaults.
    * See `src/shared/basic-model.ts`.
@@ -1736,4 +1749,11 @@ export function connectablePinCount(part: PartDefinition): number {
     (part.headers ?? []).reduce((n, h) => n + named(h.pins), 0) +
     (part.connectors ?? []).reduce((n, c) => n + named(c.pins), 0)
   )
+}
+
+/** A part's output shaft; see {@link PartDefinition.horn}. */
+export interface PartHorn {
+  xyz: [number, number, number]
+  axis: [number, number, number]
+  range?: [number, number]
 }
