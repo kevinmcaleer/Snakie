@@ -8,6 +8,7 @@ import {
   githubConfigured,
   type DeviceStart,
   type GhCourseShare,
+  type GhNewPart,
   type GhPartFix,
   type GhResult,
   type GhStatus,
@@ -93,6 +94,7 @@ export function registerGithubIpc(): void {
     return res.ok ? session.useKevsrobots() : res
   })
   ipcMain.handle('github:sendPartFix', (_e, fix: GhPartFix) => session.sendPartFix(fix))
+  ipcMain.handle('github:sendNewPart', (_e, share: GhNewPart) => session.sendNewPart(share))
   ipcMain.handle('github:shareCourse', (_e, share: GhCourseShare) => session.shareCourse(share))
   ipcMain.handle('github:partSends', (_e, partId: string) => session.partSends(String(partId)))
   ipcMain.handle('github:approvePartChange', (_e, n: number) => session.approvePartChange(Number(n)))

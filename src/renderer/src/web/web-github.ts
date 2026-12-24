@@ -106,6 +106,7 @@ export function createWebGithubApi(kevsrobots: Pick<KevsrobotsApi, 'signIn'>): G
       return res.ok ? session.useKevsrobots() : res
     },
     sendPartFix: (fix) => session.sendPartFix(fix),
+    sendNewPart: (share) => session.sendNewPart(share),
     shareCourse: (share) => session.shareCourse(share),
     partSends: (partId) => session.partSends(partId),
     approvePartChange: (n) => session.approvePartChange(n),

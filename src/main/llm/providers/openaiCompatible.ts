@@ -20,6 +20,7 @@ import { getCopilotToken } from './copilotAuth'
 import { isGrokChatModel, isOpenAiChatModel, openAiModelsFrom } from './models'
 import type { LlmModelInfo } from '../types'
 import type { CompleteArgs, Provider, ProviderInfo, StreamChatArgs } from './types'
+import { openAiContent } from './images'
 
 /** Upper bound on inline-completion output tokens — small + fast (issue #82). */
 const COMPLETION_MAX_TOKENS = 64
@@ -96,7 +97,7 @@ async function streamOpenAiCompatible(
     stream: true,
     messages: [
       { role: 'system', content: system },
-      ...messages.map((m) => ({ role: m.role, content: m.content }))
+      ...messages.map((m) => ({ role: m.role, content: openAiContent(m) }))
     ]
   }
 

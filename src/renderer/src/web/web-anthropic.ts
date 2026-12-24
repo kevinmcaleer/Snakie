@@ -28,6 +28,7 @@ import {
   usesServerFallback
 } from '../../../main/llm/providers/anthropicInfo'
 import { anthropicModelsFrom } from '../../../main/llm/providers/models'
+import { anthropicContent } from '../../../main/llm/providers/images'
 import type { LlmModelInfo } from '../../../main/llm/types'
 import type {
   ChatContext,
@@ -126,7 +127,7 @@ async function streamChat(args: StreamChatArgs): Promise<string> {
     max_tokens: CHAT_MAX_TOKENS,
     stream: true,
     system: anthropicSystem(context),
-    messages: messages.map((m) => ({ role: m.role, content: m.content }))
+    messages: messages.map((m) => ({ role: m.role, content: anthropicContent(m) }))
   }
   if (effort === 'low' || effort === 'medium' || effort === 'high') {
     body.thinking = { type: 'adaptive' }

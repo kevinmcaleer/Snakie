@@ -191,6 +191,16 @@ export type CanvasSelection =
 
 export interface PartCanvasProps {
   part: PartDefinition
+  /**
+   * The guided editor is waiting for a point on the board (where a socket is,
+   * the ends of a row of pins). When set, a press hands over the board
+   * position (0..1 each way) instead of using the current tool. Return false
+   * to let the tool have it after all.
+   */
+  onPickPoint?: (nx: number, ny: number) => boolean
+  /** The guided steps: no keyboard hint bar, and a socket's contact names stay in
+   *  the side list instead of piling up beside a 1mm-pitch socket. */
+  guided?: boolean
   /** Per-layer visibility. Defaults to all visible. */
   visible?: LayerVisibility
   /** Per-layer edit lock. A locked layer can't be selected/moved/edited. */
@@ -452,6 +462,8 @@ export function PartCanvas({
   onSelect,
   onNotify,
   onEraseImageAt,
+  onPickPoint,
+  guided,
   onCropImage,
   onToggleGrid,
   onToggleSnap,
@@ -463,7 +475,10 @@ export function PartCanvas({
   // PCB image) stay hidden. The editor passes `visible` explicitly.
   const visible: LayerVisibility = visibleProp ?? { ...DEFAULT_LAYERS, ...(part.layerVisibility ?? {}) }
   const svgRef = useRef<SVGSVGElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
+  // A finger hides the pin it is dragging, so a magnifier above it shows the spot.
+  const [loupe, setLoupe] = useState<{ x: number; y: number; hi: number; pi: number } | null>(null)
   const [view, setView] = useState({ tx: 0, ty: 0, scale: 1 })
   const viewRef = useRef(view)
   viewRef.current = view
@@ -2388,6 +2403,22 @@ export function PartCanvas({
       if (zoomable) readerPointerDown(e)
       return
     }
+    if (e.pointerType === 'touch') {
+      // Two fingers zoom and pan the editor too; whatever one finger began is dropped.
+      touchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      const pair = touchPair()
+      if (pair) {
+        stopGlide()
+        const mid = toLocal(pair.midX, pair.midY)
+        dragRef.current = null
+        setLoupe(null)
+        setCreatePreview(null)
+        setGuides(null)
+        pinchRef.current = mid && pair.dist > 0 ? { dist: pair.dist, mid, view } : null
+        ;(e.target as Element).setPointerCapture?.(e.pointerId)
+        return
+      }
+    }
     ;(e.target as Element).setPointerCapture?.(e.pointerId)
     const { nx, ny } = toNorm(e)
 
@@ -2412,6 +2443,7 @@ export function PartCanvas({
       setCropBox({ x0: nx, y0: ny, x1: nx, y1: ny })
       return
     }
+    if (onPickPoint && onPickPoint(clamp01(nx), clamp01(ny))) return
     // Creation tools no-op on a locked layer.
     if (tool === 'pin') return locked.pins ? undefined : addPin(nx, ny)
     if (tool === 'servo-header') {
@@ -2700,7 +2732,7 @@ export function PartCanvas({
   }
 
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>): void => {
-    if (!interactive && zoomable && readerPointerMove(e)) return
+    if ((interactive || zoomable) && readerPointerMove(e)) return
     const d = dragRef.current
     if (d?.kind === 'pan') {
       const s = viewBoxScale()
@@ -2891,6 +2923,10 @@ export function PartCanvas({
       setGuides(rail)
       return
     }
+    if (d.kind === 'move-obj' && d.sel?.type === 'pin' && e.pointerType === 'touch' && d.moved) {
+      const r = wrapRef.current?.getBoundingClientRect()
+      if (r) setLoupe({ x: e.clientX - r.left, y: e.clientY - r.top, hi: d.sel.hi, pi: d.sel.pi })
+    }
     if (d.kind === 'move-obj' && d.sel) {
       // Shift = axis-lock: constrain the drag to its dominant direction (locking the
       // other coordinate to its start) and show a rail guide along that axis. Covers
@@ -2969,6 +3005,7 @@ export function PartCanvas({
     }
     const d = dragRef.current
     dragRef.current = null
+    setLoupe(null)
     const preview = createPreview
     setCreatePreview(null)
     const strip = stripPreview
@@ -4021,7 +4058,7 @@ export function PartCanvas({
                   {/* Only the HOUSING turns. Contact labels are rendered outside
                       this transform, through the shared pin-label path, at
                       positions that already account for the rotation (#672). */}
-                  {connectorContactLabels(part, conn, box, `c${i}`)}
+                  {!guided && connectorContactLabels(part, conn, box, `c${i}`)}
                   <g transform={conn.rotation ? `rotate(${conn.rotation} ${cx} ${cy})` : undefined}>
                   {connectorGlyph(cx, cy, conn, sel, connPxPerMm)}
                   <g
@@ -4198,9 +4235,45 @@ export function PartCanvas({
     </svg>
   )
 
+  // The magnifier: the photo around the dragged pin at 2.5x, above the finger.
+  const loupePin = loupe ? part.headers[loupe.hi]?.pins[loupe.pi] : undefined
+  const loupeEl = (() => {
+    if (!loupe || !loupePin || loupePin.x === undefined || loupePin.y === undefined) return null
+    const SIZE = 112
+    const span = SIZE / (viewBoxScale() * view.scale * 2.5)
+    const cx = px(mx(loupePin.x))
+    const cy = py(loupePin.y)
+    const top = loupe.y - SIZE - 28 < 4 ? loupe.y + 36 : loupe.y - SIZE - 28
+    const left = Math.max(4, Math.min((wrapRef.current?.clientWidth ?? SIZE) - SIZE - 4, loupe.x - SIZE / 2))
+    return (
+      <div className="pcv__loupe" style={{ left, top, width: SIZE, height: SIZE }} aria-hidden="true">
+        <svg viewBox={`${cx - span / 2} ${cy - span / 2} ${span} ${span}`} width={SIZE} height={SIZE}>
+          <rect x={cx - span} y={cy - span} width={span * 2} height={span * 2} fill={part.pcbColor || '#0f5a2e'} />
+          {visible.image && faceImage && (
+            <image
+              href={faceImage}
+              x={px(layer.x)}
+              y={py(layer.y)}
+              width={layer.w * box.w}
+              height={layer.h * box.h}
+              preserveAspectRatio="none"
+            />
+          )}
+          <circle cx={cx} cy={cy} r={span * 0.09} className="pcv__loupe-ring" strokeWidth={span * 0.02} />
+          <path
+            d={`M${cx - span * 0.2} ${cy}H${cx - span * 0.09}M${cx + span * 0.09} ${cy}H${cx + span * 0.2}M${cx} ${cy - span * 0.2}V${cy - span * 0.09}M${cx} ${cy + span * 0.09}V${cy + span * 0.2}`}
+            className="pcv__loupe-ring"
+            strokeWidth={span * 0.02}
+          />
+        </svg>
+      </div>
+    )
+  })()
+
   return (
-    <div className="pcv__wrap">
+    <div className="pcv__wrap" ref={wrapRef}>
       {svg}
+      {loupeEl}
       {/* Inline caption editor — a textarea over the shape (double-click). Enter
           inserts a new line; Esc / blur commits and closes. */}
       {interactive &&
@@ -4760,7 +4833,7 @@ export function PartCanvas({
       {/* Contextual hint: tell the user Ctrl unlocks the alignment grid. Shown
           only while a single pin is selected (the gesture it describes). It
           highlights while Ctrl/Cmd is actually held (grid mode live). */}
-      {interactive && selPin && (
+      {interactive && selPin && !guided && (
         <div className={`pcv__hint${gridKey ? ' is-active' : ''}`} role="status">
           {gridKey ? (
             <>

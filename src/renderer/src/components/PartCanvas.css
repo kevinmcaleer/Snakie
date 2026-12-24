@@ -690,3 +690,17 @@
 .pcv__svg--zoomable:active {
   cursor: grabbing;
 }
+
+/* The magnifier shown above a finger that is dragging a pin. It floats, so it
+   keeps a shadow. */
+.pcv__loupe {
+  position: absolute;
+  z-index: 8;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--panel);
+  box-shadow: var(--fl-float-shadow);
+  pointer-events: none;
+}
+.pcv__loupe svg { display: block; }
+.pcv__loupe-ring { fill: none; stroke: var(--panel); }

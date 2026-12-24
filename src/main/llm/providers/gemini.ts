@@ -19,6 +19,7 @@ import {
 import type { CompleteArgs, Provider, ProviderInfo, StreamChatArgs } from './types'
 import type { LlmModelInfo } from '../types'
 import { geminiModelsFrom } from './models'
+import { geminiParts } from './images'
 
 const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta'
 
@@ -52,7 +53,7 @@ async function streamChat(args: StreamChatArgs): Promise<string> {
 
   const contents = messages.map((m) => ({
     role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content }]
+    parts: geminiParts(m)
   }))
 
   const body = {
