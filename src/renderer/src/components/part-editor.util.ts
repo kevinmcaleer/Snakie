@@ -3434,3 +3434,25 @@ export function saveTargets(
     add(currentLibId, known.get(currentLibId) ?? currentLibId)
   return out
 }
+
+/**
+ * Is this item drawn MIRRORED on the face being edited?
+ *
+ * A mounting hole, and a through-hole pad that belongs to the other face, are one
+ * physical thing seen from both sides. Their position is stored as seen from the
+ * front, so on the far face they are drawn at the mirrored x, and anything that
+ * moves them from there (a drag, an arrow key) has to reverse its left and right.
+ */
+export function mirroredOnFace(
+  part: PartDefinition,
+  sel: { type: string; index?: number; hi?: number; pi?: number } | null | undefined,
+  side: 'front' | 'rear'
+): boolean {
+  if (!sel) return false
+  if (sel.type === 'hole') return side === 'rear'
+  if (sel.type === 'pin' && sel.hi !== undefined && sel.pi !== undefined) {
+    const pin = part.headers[sel.hi]?.pins[sel.pi]
+    return !!pin && (pin.side ?? 'front') !== side
+  }
+  return false
+}
