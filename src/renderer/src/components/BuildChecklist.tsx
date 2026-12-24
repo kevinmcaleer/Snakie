@@ -78,6 +78,15 @@ export function BuildChecklist({
   const [robotNonce, setRobotNonce] = useState(0)
   // robot.yml edits arrive from any window (Board View, Robot View, poses).
   useEffect(() => window.api.robot.onChanged(() => setRobotNonce((n) => n + 1)), [])
+  // The robot's shape is its own file: a part placed or joined changes that
+  // file alone, and the guide has to move on when it does.
+  useEffect(
+    () =>
+      typeof window.api.robot.onUrdfChanged === 'function'
+        ? window.api.robot.onUrdfChanged(() => setRobotNonce((n) => n + 1))
+        : undefined,
+    []
+  )
   useEffect(() => {
     let live = true
     window.api.robot

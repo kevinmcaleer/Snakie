@@ -129,7 +129,8 @@ import {
   type Vec3
 } from './robot-build'
 import { RobotBuildPanel } from './RobotBuildPanel'
-import { detectSnapCentres } from './robot-holes'
+import { detectSnapCentres, type SnapCentre } from './robot-holes'
+import { faceRpy, snapToHole } from './build-snap'
 import { jointFromPicks } from './robot-joint-frame'
 import { RobotPropertiesDialog, type PropsContext } from './RobotPropertiesDialog'
 import { RobotToolbar } from './RobotToolbar'
@@ -301,10 +302,14 @@ export interface RobotViewProps {
   onDropPart?: (
     partId: string,
     at: [number, number, number],
-    onto: string | null
+    onto: string | null,
+    /** How to turn the part so it sits flat on the face it was dropped on
+     *  (roll, pitch, yaw in `onto`'s frame). Absent on the ground. */
+    rpy?: [number, number, number]
   ) => Promise<{ link: string; onServo?: { label: string; pin: string | null } } | null>
-  /** What dropping a shelf part on `link` will do, in words. */
-  dropHint?: (link: string) => string
+  /** What dropping a shelf part on `link` will do, in words. `onHole` when the
+   *  part has snapped to a hole there. */
+  dropHint?: (link: string, onHole?: boolean) => string
   /** Add part ▸ Printed part (the shelf's import). Absent, the view's own
    *  STL / DAE import is used. */
   onAddPrinted?: () => void
@@ -3690,21 +3695,69 @@ export function RobotView({
       const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(gridParams?.minY ?? 0))
       return dropRay.ray.intersectPlane(ground, dropHit)
     }
+    // Holes on the face under the pointer, found once per face of each mesh: a
+    // pass over the triangles is too much to repeat on every dragover.
+    const dropHoles = new Map<string, SnapCentre[]>()
+    const holesOnFace = (mesh: THREE.Mesh, pLocal: THREE.Vector3, nLocal: THREE.Vector3): SnapCentre[] => {
+      const geo = mesh.geometry as THREE.BufferGeometry | undefined
+      const posAttr = geo?.attributes.position
+      if (!geo || !posAttr) return []
+      const key = `${mesh.uuid}:${Math.round(nLocal.x * 50)},${Math.round(nLocal.y * 50)},${Math.round(nLocal.z * 50)}:${Math.round(pLocal.dot(nLocal) * 2000)}`
+      let holes = dropHoles.get(key)
+      if (!holes) {
+        if (dropHoles.size > 200) dropHoles.clear()
+        // Meshes in millimetres are scaled on the object, so the on-face
+        // tolerance has to be in the mesh's own units.
+        const sc = mesh.getWorldScale(new THREE.Vector3())
+        const perUnit = Math.max(1e-9, (sc.x + sc.y + sc.z) / 3)
+        holes = detectSnapCentres(
+          posAttr.array as ArrayLike<number>,
+          geo.index ? (geo.index.array as ArrayLike<number>) : null,
+          { point: [pLocal.x, pLocal.y, pLocal.z], normal: [nLocal.x, nLocal.y, nLocal.z] },
+          { planeEps: 5e-4 / perUnit }
+        ).filter((c) => c.kind === 'hole')
+        dropHoles.set(key, holes)
+      }
+      return holes
+    }
     /** The part under the pointer, with the point on its surface and which way
-     *  that surface faces: where a dropped part will join on. */
+     *  that surface faces: where a dropped part will join on. Near a hole, the
+     *  point is the hole's centre (`onHole`). */
     const partUnder = (
       e: DragEvent
-    ): { link: string; point: THREE.Vector3; normal: THREE.Vector3 } | null => {
+    ): { link: string; point: THREE.Vector3; normal: THREE.Vector3; onHole: boolean } | null => {
       const robot = robotRef.current
       if (!robot || !aimDropRay(e)) return null
       for (const hit of dropRay.intersectObject(robot, true)) {
         if (!(hit.object as THREE.Mesh).isMesh || !hit.object.visible) continue
         const link = ownerLink(hit.object)
         if (!link) continue
+        const mesh = hit.object as THREE.Mesh
         const normal = hit.face
-          ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
+          ? hit.face.normal.clone().transformDirection(mesh.matrixWorld)
           : new THREE.Vector3(0, 1, 0)
-        return { link, point: hit.point.clone(), normal }
+        const point = hit.point.clone()
+        let onHole = false
+        if (hit.face) {
+          const pLocal = mesh.worldToLocal(hit.point.clone())
+          const holes = holesOnFace(mesh, pLocal, hit.face.normal.clone().normalize())
+          if (holes.length > 0) {
+            // Reach is a real distance; the holes are in the mesh's own units.
+            const sc = mesh.getWorldScale(new THREE.Vector3())
+            const perUnit = Math.max(1e-9, (sc.x + sc.y + sc.z) / 3)
+            const hole = snapToHole(
+              [pLocal.x, pLocal.y, pLocal.z],
+              holes,
+              0.004 / perUnit,
+              0.008 / perUnit
+            )
+            if (hole) {
+              point.copy(mesh.localToWorld(new THREE.Vector3(hole.p[0], hole.p[1], hole.p[2])))
+              onHole = true
+            }
+          }
+        }
+        return { link, point, normal, onHole }
       }
       return null
     }
@@ -3719,7 +3772,8 @@ export function RobotView({
       dropRing.visible = !!hit
       // Say what letting go here will do, by name.
       const target = on
-        ? (dropHintRef.current?.(on.link) ?? `Joins on to ${on.link.replace(/_/g, ' ')}`)
+        ? (dropHintRef.current?.(on.link, on.onHole) ??
+          `${on.onHole ? 'Snaps to a hole on' : 'Joins on to'} ${on.link.replace(/_/g, ' ')}`)
         : null
       if (dropTargetRef.current !== target) {
         dropTargetRef.current = target
@@ -3755,17 +3809,24 @@ export function RobotView({
       const round = (m: number): number => Math.round(m * 1000) / 1000
       let at: [number, number, number] = [0, 0, 0]
       let onto: string | null = null
+      let rpy: [number, number, number] | undefined
       const linkObj = on ? robotRef.current?.links[on.link] : null
       if (on && linkObj) {
         // Dropped on a part: join on to it, at that point in ITS frame.
         const local = linkObj.worldToLocal(on.point.clone())
         at = [round(local.x), round(local.y), round(local.z)]
         onto = on.link
+        // …and sit flat on the face it landed on, whichever way that points.
+        const n = on.normal
+          .clone()
+          .applyQuaternion(linkObj.getWorldQuaternion(new THREE.Quaternion()).invert())
+          .normalize()
+        rpy = faceRpy([n.x, n.y, n.z])
       } else if (hit) {
         // Scene → robot frame: the robot is turned so URDF z points up the screen.
         at = [round(hit.x), round(-hit.z), 0]
       }
-      void onDropPartRef.current?.(partId, at, onto)?.then((made) => {
+      void onDropPartRef.current?.(partId, at, onto, rpy)?.then((made) => {
         // Joined on to a part: ask how it moves, straight away.
         if (made && onto) setPendingJoint(made)
       })

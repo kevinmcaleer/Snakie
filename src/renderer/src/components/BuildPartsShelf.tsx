@@ -4,8 +4,17 @@ import type { RobotDefinition } from '../../../shared/robot'
 import { blankRobot } from '../../../shared/robot'
 import { readRobotModel } from '../../../shared/krf'
 import { attachPartBody, queueUrdfEdit, writeUrdfDocument } from './robot-part-mesh'
-import { addMeshLink, blankUrdf, meshImportScale, setJoint } from './robot-assembly'
-import { measureMeshFile } from './robot-mesh-load'
+import {
+  addMeshLink,
+  blankUrdf,
+  meshImportScale,
+  setJoint,
+  setJointOrigin,
+  setVisualOrigin
+} from './robot-assembly'
+import { loadStlGeometry, maxSpan } from './robot-mesh-load'
+import { meshKind } from './robot-mesh'
+import { shaftHole, shaftVisualOrigin } from './build-snap'
 import { servoBoardGpio } from './servo-bind'
 import { errorMessage, reportError } from '../lib/report-error'
 import { showStatus } from '../lib/status-bar'
@@ -34,14 +43,16 @@ export interface BuildShelf {
     at?: [number, number, number] | null,
     /** The part it was dropped on: the new part joins on to that one, and `at`
      *  is then a point in that part's own frame. */
-    onto?: string | null
+    onto?: string | null,
+    /** How to turn it so it sits flat on the face it was dropped on. */
+    rpy?: [number, number, number] | null
   ) => Promise<PlacedPart | null>
   /** The id of the part being placed right now, for the card's busy state. */
   placing: string | null
   /** Bring a printed part (STL / DAE) into the project. It becomes a card. */
   addPrinted: () => Promise<void>
   /** What dropping a part on `link` will do, in words, for the drag hint. */
-  dropHint: (link: string) => string
+  dropHint: (link: string, onHole?: boolean) => string
 }
 
 /** What a placement made. */
@@ -100,7 +111,8 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
     async (
       id: string,
       at?: [number, number, number] | null,
-      onto?: string | null
+      onto?: string | null,
+      rpy?: [number, number, number] | null
     ): Promise<PlacedPart | null> => {
       const item = items.find((i) => i.id === id)
       if (!folder || !item || item.placed) return null
@@ -118,9 +130,15 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
         -0.06 - 0.05 * Math.floor((n - 1) / 4),
         0
       ]
-      /** Turn the new body's joint into a hinge on the servo's shaft. */
+      /** Turn the new body's joint into a hinge on the servo's shaft. Anywhere
+       *  else on a part, turn the body to sit flat on the face it landed on. */
       const hinge = async (link: string): Promise<PlacedPart> => {
-        if (!servo || !horn) return { link }
+        if (!servo || !horn) {
+          if (onto && at && rpy && rpy.some((v) => v !== 0)) {
+            await queueUrdfEdit(folder, urdfName, (urdf) => setJointOrigin(urdf, link, at, rpy))
+          }
+          return { link }
+        }
         const rad = (deg: number): number => (deg * Math.PI) / 180
         await queueUrdfEdit(folder, urdfName, (urdf) =>
           setJoint(
@@ -149,9 +167,24 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
           )
           if (!exists) await writeUrdfDocument(urdfPath, blankUrdf('my_robot'))
           const urdfDir = urdfPath.replace(/[^/\\]*$/, '')
-          const scale = meshImportScale({}, await measureMeshFile(`${urdfDir}${item.meshRel}`))
-          let made: string | null = null
           const meshRel = item.meshRel
+          // One read of the shape gives both its size (millimetres or metres?)
+          // and, for a part going on a servo, the hole the shaft goes through.
+          const geo =
+            meshKind(meshRel) === 'stl'
+              ? await loadStlGeometry(`${urdfDir}${meshRel}`).catch(() => null)
+              : null
+          const scale = meshImportScale({}, geo ? maxSpan(geo) : undefined)
+          const hole =
+            horn && geo?.attributes.position
+              ? shaftHole(
+                  geo.attributes.position.array as ArrayLike<number>,
+                  geo.index ? (geo.index.array as ArrayLike<number>) : null,
+                  scale
+                )
+              : null
+          geo?.dispose()
+          let made: string | null = null
           await queueUrdfEdit(folder, urdfName, (urdf) => {
             const next = addMeshLink(urdf, {
               meshRel,
@@ -161,7 +194,10 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
               at: spot ?? beside
             })
             made = next.link
-            return next.urdf
+            if (!hole || !horn) return next.urdf
+            // Sit the shape in its body so the shaft goes through its hole.
+            const seat = shaftVisualOrigin(hole, horn.axis)
+            return setVisualOrigin(next.urdf, next.link, seat.xyz, seat.rpy)
           })
           return made ? await hinge(made) : null
         } catch (err) {
@@ -225,11 +261,12 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
   }, [folder, urdfName])
 
   const dropHint = useCallback(
-    (link: string): string => {
+    (link: string, onHole?: boolean): string => {
       const servo = hornUnder(items, urdfText, link)
       if (servo) return `Goes on ${servo.label}'s shaft and turns with it`
       const onItem = items.find((i) => i.link === link)
-      return `Joins on to ${onItem?.label ?? link.replace(/_/g, ' ')}`
+      const name = onItem?.label ?? link.replace(/_/g, ' ')
+      return onHole ? `Snaps to a hole on ${name}` : `Joins on to ${name}`
     },
     [items, urdfText]
   )
