@@ -22,6 +22,7 @@
  * a Part back onto a BoardDefinition so the Board View's renderer draws it for
  * free.
  */
+import type { PartBasicModel } from './basic-model'
 
 /**
  * Electrical role of a pin. Mirrors the epic's wording (pwr / gnd / io) plus an
@@ -467,8 +468,23 @@ export interface MountingHole {
   x: number
   /** Normalised Y within the board outline (0 = top edge, 1 = bottom edge). */
   y: number
-  /** Hole diameter in millimetres (e.g. `2.0` for M2, `3.0` for M3). */
+  /**
+   * The hole's RADIUS in millimetres, despite the name: every view has always
+   * drawn it as one and the parts library is authored to match (`1.25` is a
+   * 2.5 mm hole). Show and set the real size with {@link holeDiameterMm} and
+   * {@link holeOfDiameter}.
+   */
   diameter: number
+}
+
+/** A mounting hole's real diameter in mm, as measured across it. */
+export function holeDiameterMm(h: Pick<MountingHole, 'diameter'>): number {
+  return Math.round(h.diameter * 2 * 100) / 100
+}
+
+/** The stored size for a hole `mm` across. */
+export function holeOfDiameter(mm: number): Pick<MountingHole, 'diameter'> {
+  return { diameter: mm / 2 }
 }
 
 /** A push-button on the board, positioned in normalised 0..1 coords. */
@@ -1422,6 +1438,12 @@ export interface PartDefinition {
    * for the maths and the full reasoning.
    */
   meshOffset?: [number, number, number]
+  /**
+   * How Snakie draws the part in 3-D while it has no {@link mesh}: a circuit
+   * board made from the 2-D drawing, or a plain block. Absent ⇒ all defaults.
+   * See `src/shared/basic-model.ts`.
+   */
+  basicModel?: PartBasicModel
 
   // --- Mass / centre of mass (#554, epic #535 §1) --------------------------
   /**
