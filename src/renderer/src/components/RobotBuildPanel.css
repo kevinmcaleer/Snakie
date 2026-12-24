@@ -239,6 +239,22 @@
   font-size: var(--fs-xs);
   color: var(--txt2);
 }
+/* A bus servo has an ID where a hobby servo has a pin, and it can be changed. */
+.robotbuild__servo-bus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.robotbuild__servo-bus input {
+  width: 3rem;
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  color: var(--head);
+  background: var(--card);
+  border: 1px solid var(--border-control, var(--shellbd));
+  border-radius: 6px;
+  padding: 4px;
+}
 /* Not wired yet: not a warning, a next step — so it is a link to Electronics. */
 .robotbuild__servo-pin--unwired {
   font-family: inherit;

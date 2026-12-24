@@ -179,7 +179,13 @@ import { prettyUrdf, robotNameOf, urdfExportPath } from '../../../shared/urdf-ex
 import { explodeDirections, explodeProgress, easeInOutCubic, orbitPosition, compensateAncestors, hierarchyDepths, resolveOverlaps, probeRecorderMime, extForMime, videoBytesLookValid, type PartBox } from './robot-explode'
 import { recordCanvasMp4, createGifSink } from './robot-video'
 import { buildServosPayload } from '../../../shared/control'
-import { bindableServos, bindServoJoint, type BindableServo } from './servo-bind'
+import {
+  bindableServos,
+  bindServoJoint,
+  busPin,
+  servoPinLabel,
+  type BindableServo
+} from './servo-bind'
 import { onServoDrive } from './servo-drive-bus'
 import type { PartLibraryWithParts } from '../../../preload/index.d'
 import { useTelemetryStream } from './instrument-telemetry-subscribe'
@@ -1755,7 +1761,7 @@ export function RobotView({
         void persist((mm) => {
           mm.servoJointMap = next
         })
-        setSavingLabel(`${name} is on ${onServo.label}, which now turns it (GP${onServo.pin})`)
+        setSavingLabel(`${name} is on ${onServo.label}, which now turns it (${servoPinLabel(onServo.pin)})`)
       } else {
         setSavingLabel(
           `${name} is on ${onServo.label}. Wire that servo's signal in Electronics and it will turn it`
@@ -2307,6 +2313,24 @@ export function RobotView({
 
   // Bind a breadboard servo's GPIO to a joint from the URDF editor (#) — the same
   // servoJointMap the Board View writes; '' unbinds. Mirrors the board-side picker.
+  /** A bus servo's ID changed: save it on the part, and carry the joint it
+   *  drives over to the new ID (whatever was on that ID before lets go). */
+  const handleSetBusId = (partId: string, id: number): void => {
+    const was = servoList.find((s) => s.id === partId)?.pin ?? null
+    const now = busPin(id)
+    if (was === now) return
+    const parts = placedParts.map((p) => (p.id === partId ? { ...p, busId: id } : p))
+    setPlacedParts(parts)
+    const next = bindingsRef.current
+      .filter((b) => normPin(b.pin) !== now)
+      .map((b) => (was && normPin(b.pin) === normPin(was) ? { ...b, pin: now } : b))
+    setBindings(next)
+    void persist((mm) => {
+      if (defRef.current) defRef.current.parts = parts
+      mm.servoJointMap = next
+    })
+  }
+
   const handleBindServo = (pin: string, joint: string): void => {
     const next = bindServoJoint(bindingsRef.current, pin, joint, jointLimits[joint])
     setBindings(next)
@@ -7148,6 +7172,7 @@ export function RobotView({
             bindableServos={servoList}
             jointOptions={movableNames}
             onBindServo={handleBindServo}
+            onSetBusId={handleSetBusId}
             onRemoveMesh={handleDeleteLink}
             poses={poses}
             selectedKey={hierarchyKey}

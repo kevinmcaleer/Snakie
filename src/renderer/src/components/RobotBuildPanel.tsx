@@ -13,7 +13,7 @@ import { BuildChecklist, type StepOverride } from './BuildChecklist'
 import type { BuildStepId } from './build-checklist'
 import { useWorkspaceLayout } from '../store/layout'
 import { toDisplay, toNative, unitLabel, normPin, type MovableType } from './robot-pose'
-import { boundJoint, type BindableServo } from './servo-bind'
+import { boundJoint, servoPinLabel, type BindableServo } from './servo-bind'
 import { shouldAutoHide } from './pin-overlay'
 import { HierarchyPanel } from './HierarchyPanel'
 import { flattenHierarchy, type HierarchyNode, type MassCoverage } from './hierarchy-tree'
@@ -76,6 +76,8 @@ export interface RobotBuildPanelProps {
   jointOptions: string[]
   /** Bind a servo's GPIO to a joint (`''` unbinds). */
   onBindServo: (pin: string, joint: string) => void
+  /** Give a bus servo a different ID (the one it answers to on its bus). */
+  onSetBusId?: (partId: string, id: number) => void
   /** Remove a loose URDF link — the duplicate 3-D mesh a servo drop appended when the
    *  servo is already modelled as a joint (`meshLink` on the servo). */
   onRemoveMesh?: (link: string) => void
@@ -503,6 +505,7 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     bindableServos,
     jointOptions,
     onBindServo,
+    onSetBusId,
     onRemoveMesh,
     onOpenPose,
     onNewPose,
@@ -776,7 +779,7 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
                       <button
                         type="button"
                         className="robotbuild__servo-name robotbuild__servo-name--link"
-                        title={`${s.label} — click to calibrate GP${s.pin}`}
+                        title={`${s.label}: click to calibrate ${servoPinLabel(s.pin)}`}
                         onClick={() => onOpenServo(s.pin as string)}
                       >
                         {s.label}
@@ -797,13 +800,33 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
                       </button>
                     ) : (
                       <>
-                        <span className="robotbuild__servo-pin">GP{s.pin}</span>
+                        {s.busId != null ? (
+                          <label
+                            className="robotbuild__servo-pin robotbuild__servo-bus"
+                            title="The ID this servo answers to on its bus. New servos are all ID 1: give each its own with set_id()."
+                          >
+                            ID
+                            <input
+                              type="number"
+                              min={1}
+                              max={253}
+                              value={s.busId}
+                              aria-label={`Bus ID of ${s.label}`}
+                              onChange={(e) => {
+                                const id = Math.round(Number(e.target.value))
+                                if (id >= 1 && id <= 253) onSetBusId?.(s.id, id)
+                              }}
+                            />
+                          </label>
+                        ) : (
+                          <span className="robotbuild__servo-pin">GP{s.pin}</span>
+                        )}
                         <select
                           className={`robotbuild__servo-joint${
                             ring?.kind === 'bind' && ring.id === s.id ? ' is-ringed' : ''
                           }`}
                           value={cur ?? ''}
-                          aria-label={`Joint driven by GP${s.pin}`}
+                          aria-label={`Joint driven by ${servoPinLabel(s.pin)}`}
                           onChange={(e) => {
                             setRing(null)
                             onBindServo(s.pin as string, e.target.value)
@@ -843,10 +866,10 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
                   <button
                     type="button"
                     className={`robotbuild__node${on ? ' is-on' : ''}`}
-                    title={`Edit servo GP${normPin(b.pin)}`}
+                    title={`Edit servo ${servoPinLabel(b.pin)}`}
                     onClick={() => onOpenServo(b.pin)}
                   >
-                    <span className="robotbuild__part-label">GP{normPin(b.pin)}</span>
+                    <span className="robotbuild__part-label">{servoPinLabel(b.pin)}</span>
                     <span className="robotbuild__part-geo">→ {b.joint || '—'}</span>
                   </button>
                 </li>

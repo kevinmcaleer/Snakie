@@ -6,7 +6,7 @@ import { type InstrumentDef } from './instruments-registry'
 import { useWorkspaceOptional } from '../store/workspace'
 import { buildServosPayload } from '../../../shared/control'
 import { ease } from '../../../shared/robot-timeline'
-import { poseServoAngles, tweenServoAngles } from './servo-bind'
+import { gpioServoAngles, poseServoAngles, tweenServoAngles } from './servo-bind'
 import { emitServoDrive } from './servo-drive-bus'
 import { normPin } from './robot-pose'
 import type { NamedPose, ServoJointBinding } from '../../../shared/robot'
@@ -124,7 +124,7 @@ export function PoseInstrument({
       if (now - lastSent.current < 40) return
       lastSent.current = now
     }
-    const payload = buildServosPayload(byPin)
+    const payload = buildServosPayload(gpioServoAngles(byPin))
     if (payload) void window.api.device.sendControl(SERVOS_TARGET, payload).catch(reporter('poses send'))
   }, [])
 

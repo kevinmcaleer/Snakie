@@ -113,7 +113,59 @@ def __snakie_install_machine():
         def init(self, *a, **k): pass
         def deinit(self): pass
         def any(self): return 0
-    m.I2C=_Bus; m.SoftI2C=_Bus; m.SPI=_Bus; m.SoftSPI=_Bus; m.UART=_Bus
+    m.I2C=_Bus; m.SoftI2C=_Bus; m.SPI=_Bus; m.SoftSPI=_Bus
+
+    # A UART with virtual Feetech bus servos (STS3215 and family) on the end
+    # of it, IDs 1 to 32: they answer ping, read and write like the real ones
+    # and arrive at once wherever they are sent. Without them a bus-servo
+    # program stops at its first move with "No answer from servo" and can't
+    # be tried on the virtual board at all. Anything else written is dropped.
+    class UART(_Bus):
+        def __init__(self, *a, **k):
+            self._rx=b''; self._servos={}
+        def _reg(self, sid):
+            r=self._servos.get(sid)
+            if r is None:
+                # centred (2048), 7.4 V, 25 C, not moving
+                r={5:sid, 42:0, 43:8, 56:0, 57:8, 62:74, 63:25}
+                self._servos[sid]=r
+            return r
+        def _put(self, sid, addr, data):
+            r=self._reg(sid)
+            for i in range(len(data)): r[addr+i]=data[i]
+            if 42 in r: r[56]=r[42]; r[57]=r.get(43, 0)
+        def _answer(self, sid, params=b''):
+            body=bytes((sid, len(params)+2, 0))+bytes(params)
+            self._rx+=b'\\xff\\xff'+body+bytes(((~sum(body))&0xFF,))
+        def write(self, buf, *a):
+            buf=bytes(buf); i=0
+            while i+5<len(buf)+1:
+                if buf[i]!=0xFF or buf[i+1]!=0xFF: i+=1; continue
+                sid=buf[i+2]; n=buf[i+3]; body=buf[i+4:i+3+n]; i+=4+n
+                if len(body)<1: continue
+                ins=body[0]; par=body[1:]
+                if ins==0x83 and len(par)>=2:
+                    step=par[1]+1
+                    for j in range(2, len(par)-step+1, step):
+                        if 1<=par[j]<=32: self._put(par[j], par[0], par[j+1:j+step])
+                    continue
+                if sid==0xFE: sid=1 if ins==1 else 0
+                if not 1<=sid<=32: continue
+                if ins==1: self._answer(sid)
+                elif ins==2 and len(par)>=2:
+                    r=self._reg(sid)
+                    self._answer(sid, bytes(r.get(par[0]+k, 0) for k in range(par[1])))
+                elif ins in (3, 4) and len(par)>=1:
+                    self._put(sid, par[0], par[1:]); self._answer(sid)
+            return len(buf)
+        def any(self): return len(self._rx)
+        def read(self, n=None, *a):
+            if not self._rx: return None
+            if n is None: n=len(self._rx)
+            out=self._rx[:n]; self._rx=self._rx[n:]
+            return out
+        def flush(self): pass
+    m.UART=UART
 
     class Timer:
         ONE_SHOT=0; PERIODIC=1

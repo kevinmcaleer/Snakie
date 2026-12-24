@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { JointDef, JointType, JointSpec, PrimitiveGeom } from './robot-assembly'
 import type { ServoJointBinding } from '../../../shared/robot'
+import { servoPinLabel } from './servo-bind'
 import {
-  normPin,
   effectiveLimit,
   mimicValue,
   toDisplay,
@@ -39,7 +39,7 @@ function contextTitle(ctx: PropsContext): string {
       // Named for the part that moves, in the user's words, not the joint's id.
       return `How ${ctx.child.replace(/_/g, ' ')} is joined`
     case 'servo':
-      return `Servo — GP${normPin(ctx.pin)}`
+      return `Servo: ${servoPinLabel(ctx.pin)}`
     case 'pose':
       return `Pose — ${ctx.name}`
     case 'addjoint':

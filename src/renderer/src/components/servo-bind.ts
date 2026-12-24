@@ -16,8 +16,68 @@ import { normPin } from './robot-pose'
  *  standard `SG90` (family `Motor`, tags `[servo, pwm, …]`) and hand-authored parts. */
 export function isServoPart(def: PartDefinition | undefined | null): boolean {
   if (!def) return false
+  // A bus-servo ADAPTER says "servo" all over, but it drives no joint itself.
+  if (hasTag(def, 'bus') && hasTag(def, 'driver')) return false
   const hay = `${def.family ?? ''} ${(def.tags ?? []).join(' ')} ${def.id ?? ''} ${def.name ?? ''}`.toLowerCase()
   return /\bservo\b/.test(hay)
+}
+
+const hasTag = (def: PartDefinition, tag: string): boolean =>
+  (def.tags ?? []).some((t) => String(t).toLowerCase() === tag)
+
+/**
+ * A serial BUS servo (Feetech STS3215 and family): daisy-chained on one data
+ * line and addressed by an ID, so it has no signal GPIO to find. Tagged
+ * `servo` + `bus`.
+ */
+export function isBusServoPart(def: PartDefinition | undefined | null): boolean {
+  return !!def && isServoPart(def) && hasTag(def, 'bus')
+}
+
+/** The servo-map key for a bus servo: `bus<ID>`. It sits where a GPIO number
+ *  does for a hobby servo, and is what the driver reports (`SNK SERVO bus3 90`). */
+export function busPin(id: number): string {
+  return `bus${id}`
+}
+
+/** The bus ID in a servo-map key, or `null` for a GPIO. */
+export function busPinId(pin: string | null | undefined): number | null {
+  const m = /^bus(\d+)$/i.exec(String(pin ?? '').trim())
+  return m ? Number(m[1]) : null
+}
+
+/** A servo-map key in words: `GP16`, or `ID 3` for a bus servo. */
+export function servoPinLabel(pin: string): string {
+  const id = busPinId(pin)
+  return id == null ? `GP${normPin(pin)}` : `ID ${id}`
+}
+
+/**
+ * The bus ID of every bus servo among `parts`: the one saved on the part, else
+ * the first free number in the order they were placed (new servos all ship as
+ * ID 1; a robot's are set to 1, 2, 3…).
+ */
+export function busServoIds(
+  parts: RobotPart[],
+  resolveDef: (part: RobotPart) => PartDefinition | undefined | null
+): Map<string, number> {
+  const bus = parts.filter((p) => isBusServoPart(resolveDef(p)))
+  const out = new Map<string, number>()
+  const taken = new Set<number>()
+  for (const p of bus) {
+    if (p.busId && !taken.has(p.busId)) {
+      out.set(p.id, p.busId)
+      taken.add(p.busId)
+    }
+  }
+  let next = 1
+  for (const p of bus) {
+    if (out.has(p.id)) continue
+    while (taken.has(next)) next++
+    out.set(p.id, next)
+    taken.add(next)
+  }
+  return out
 }
 
 /** Split a wire endpoint (`"partId.PinName#12"` or `"board.GP16#3"`) into its
@@ -71,13 +131,15 @@ export function bindServoJoint(
   const rest = (map ?? []).filter((x) => normPin(x.pin) !== normPin(gpio))
   if (!joint) return rest
   const prev = (map ?? []).find((x) => normPin(x.pin) === normPin(gpio))
+  // A bus servo reports a full turn (0..360, 180 at its centre).
+  const servoMax = busPinId(gpio) == null ? 180 : 360
   const jointMin = jointRange ? jointRange.min : 0
-  const jointMax = jointRange ? jointRange.max : 180
+  const jointMax = jointRange ? jointRange.max : servoMax
   return [
     ...rest,
     prev && prev.joint === joint
       ? prev
-      : { pin: gpio, joint, servoMin: 0, servoMax: 180, jointMin, jointMax }
+      : { pin: gpio, joint, servoMin: 0, servoMax, jointMin, jointMax }
   ]
 }
 
@@ -87,6 +149,9 @@ export interface BindableServo {
   id: string
   label: string
   pin: string | null
+  /** Set for a bus servo: its ID on the bus. `pin` is then `bus<ID>`, with no
+   *  wire to look for. */
+  busId?: number
   /** The name of a LOOSE URDF link this servo's dropped mesh created, if the servo
    *  is already modelled as a joint — lets the panel offer "remove the 3-D copy".
    *  Set by the Robot View (which has the URDF); absent otherwise. */
@@ -104,13 +169,36 @@ export function bindableServos(
   connections: RobotConnection[],
   resolveDef: (part: RobotPart) => PartDefinition | undefined | null
 ): BindableServo[] {
+  const busIds = busServoIds(parts, resolveDef)
   return parts
     .filter((p) => isServoPart(resolveDef(p)))
-    .map((p) => ({
-      id: p.id,
-      label: p.label || resolveDef(p)?.name || p.part,
-      pin: servoBoardGpio(p.id, connections)
-    }))
+    .map((p) => {
+      const label = p.label || resolveDef(p)?.name || p.part
+      const busId = busIds.get(p.id)
+      return busId == null
+        ? { id: p.id, label, pin: servoBoardGpio(p.id, connections) }
+        : { id: p.id, label, pin: busPin(busId), busId }
+    })
+}
+
+/** The servo-map key for ONE placed servo: its bus ID, or the GPIO its signal
+ *  is wired to (`null` until it is wired). */
+export function servoPinFor(
+  partId: string,
+  parts: RobotPart[],
+  connections: RobotConnection[],
+  resolveDef: (part: RobotPart) => PartDefinition | undefined | null
+): string | null {
+  const busId = busServoIds(parts, resolveDef).get(partId)
+  return busId == null ? servoBoardGpio(partId, connections) : busPin(busId)
+}
+
+/** The servos a board takes over its control channel: GPIO servos only. A bus
+ *  servo is moved by its own driver, so its key is left out of that send. */
+export function gpioServoAngles(byPin: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const [pin, deg] of Object.entries(byPin)) if (busPinId(pin) == null) out[pin] = deg
+  return out
 }
 
 /**

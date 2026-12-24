@@ -73,7 +73,9 @@ export function jointToServo(b: ServoJointBinding, jointValue: number): number {
   if (b.invert) t = 1 - t
   const sMin = b.servoMin ?? DEFAULT_SERVO_MIN
   const sMax = b.servoMax ?? DEFAULT_SERVO_MAX
-  return Math.max(0, Math.min(180, Math.round(sMin + t * (sMax - sMin))))
+  // A hobby servo takes 0..180; a bus servo (`bus<ID>`) turns a full circle.
+  const top = /^bus\d+$/i.test(b.pin.trim()) ? 360 : 180
+  return Math.max(0, Math.min(top, Math.round(sMin + t * (sMax - sMin))))
 }
 
 /** Validate one motion keyframe; null if unusable. `t` clamped ≥ 0. */
