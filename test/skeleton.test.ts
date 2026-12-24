@@ -128,8 +128,8 @@ describe('skeleton', () => {
     expect(parsed.urdf_hash).toBe(urdfHash(SAMPLE))
   })
 
-  it('generates the bundled demo-arm URDF: 3 revolute joints, all bones sized', () => {
-    const src = readFileSync(resolve(__dirname, '../src/renderer/src/assets/demo-arm.urdf'), 'utf8')
+  it('generates the example demo-arm URDF: 3 revolute joints, all bones sized', () => {
+    const src = readFileSync(resolve(__dirname, '../examples/demo-arm.urdf'), 'utf8')
     const doc = generateSkeleton(src)
     expect(doc.robot).toBe('demo_arm')
     expect(doc.joints.map((j) => j.name)).toEqual(['shoulder', 'elbow', 'wrist'])

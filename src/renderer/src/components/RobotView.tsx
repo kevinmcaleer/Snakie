@@ -261,7 +261,7 @@ const cameraCache = new Map<string, CamState>()
  * Opening a `.urdf` file shows the model in a three.js scene with orbit / pan /
  * zoom. The URDF is parsed from the OPEN FILE's content (so it lives in the
  * workspace, no server); primitives (box / cylinder / sphere) render with no
- * external files — the bundled `examples/demo-arm.urdf` is zero-setup.
+ * external files — a primitives-only model such as `examples/demo-arm.urdf` is zero-setup.
  *
  * Phase 1b (#319) adds STL + DAE mesh loading: a real robot references meshes by
  * relative or `package://` path, which we resolve against the URDF's folder and
@@ -279,7 +279,7 @@ export interface RobotViewProps {
    * (#782). A view handed its text is editing the PROJECT's robot, not the
    * focused editor tab, and writing the model back through `activeFile` is what
    * replaced a user's `.py` with generated URDF. Absent/null with a
-   * `urdfContent` (e.g. the bundled demo arm) means "no file" and every builder
+   * `urdfContent` (e.g. a project with no robot yet) means "no file" and every builder
    * edit is refused rather than redirected somewhere plausible.
    */
   urdfPath?: string | null
@@ -459,7 +459,7 @@ export function RobotView({
     activeFile
   )
   /** The document's OWN file, or null when it has none (an unsaved buffer, the
-   *  bundled demo arm). Everything that treats a path as "this robot's path" —
+   *  empty space of a project with no robot). Everything that treats a path as "this robot's path" —
    *  mesh import, tidy export, external-mesh copies — uses this, never
    *  `activeFile.path`, which in a handed-in document is some other file. */
   const docPath = writeTarget.kind === 'refuse' ? null : writeTarget.path
@@ -2619,7 +2619,7 @@ export function RobotView({
   const movableNames = jointMeta.filter((m) => !m.isMimic).map((m) => m.name)
   // Poses that actually apply to the DISPLAYED robot — at least one of their joints
   // exists here. Guards the compact dropdown against a robot.yml whose poses belong to
-  // a different model (e.g. RobotDockPanel's demo-arm fallback), where recall is a no-op
+  // a different model (e.g. RobotDockPanel's empty-robot fallback), where recall is a no-op
   // and the list is confusing (#409). Empty ⇒ no dropdown.
   const dockPoses = compact
     ? poses.filter((p) => movableNames.some((n) => typeof p.values[n] === 'number'))
@@ -4700,14 +4700,21 @@ export function RobotView({
       robot.updateMatrixWorld(true)
       const box = new THREE.Box3().setFromObject(robot)
       if (!Number.isFinite(box.min.x) || box.isEmpty()) {
-        // The geometry isn't laid out yet (can happen on the very first frame,
-        // notably under Electron) — retry next frame instead of bailing and
-        // leaving the camera at its default FRONT position (#…). Bounded so a
-        // genuinely empty model doesn't loop; stops if the robot is swapped out.
-        if (attempt < 8 && robotRef.current === robot) {
-          requestAnimationFrame(() => frameModel(robot, animate, attempt + 1))
+        if (Object.keys(robot.links ?? {}).length === 0) {
+          // A robot with no parts yet (a new robot starts empty — there is no
+          // placeholder base block): frame a small patch of ground at the origin,
+          // so the space shows its grid from the home view, ready for the first part.
+          box.set(new THREE.Vector3(-0.06, 0, -0.06), new THREE.Vector3(0.06, 0.06, 0.06))
+        } else {
+          // The geometry isn't laid out yet (can happen on the very first frame,
+          // notably under Electron) — retry next frame instead of bailing and
+          // leaving the camera at its default FRONT position (#…). Bounded so a
+          // model with nothing to draw doesn't loop; stops if the robot is swapped out.
+          if (attempt < 8 && robotRef.current === robot) {
+            requestAnimationFrame(() => frameModel(robot, animate, attempt + 1))
+          }
+          return false // couldn't frame yet (empty box) — caller must not treat this as done
         }
-        return false // couldn't frame yet (empty box) — caller must not treat this as done
       }
       const size = box.getSize(new THREE.Vector3())
       const centre = box.getCenter(new THREE.Vector3())
@@ -4870,7 +4877,10 @@ export function RobotView({
       // above) resolves relative mesh refs; loadMeshCb fires (async) during
       // parse, so meshes populate after this returns.
       robot = loader.parse(content)
-      if (!robot || Object.keys(robot.links).length === 0) {
+      // A `<robot>` with no links yet is a valid robot: a new one starts EMPTY (no
+      // placeholder base block) and the first part added becomes its base. Only a
+      // document that isn't a robot at all is an error.
+      if (!robot || (Object.keys(robot.links).length === 0 && !/<robot[\s>]/i.test(content))) {
         setError('This file has no URDF links to show.')
         setInfo(null)
       } else {
@@ -6415,6 +6425,18 @@ export function RobotView({
             <p className="robotview__overlay-title">Robot View</p>
             <p className="robotview__overlay-msg">Open a .urdf file to see the 3D model.</p>
           </div>
+        ) : info && info.links === 0 ? (
+          /* An empty robot. With no file (no project robot yet) the Build
+             workspace's own "Start your robot" card says what to do. */
+          !compact && docPath ? (
+            <div className="robotview__overlay">
+              <p className="robotview__overlay-title">Add your first part</p>
+              <p className="robotview__overlay-msg">
+                It becomes the base, and every other part joins on to it. Bring your parts in
+                from Electronics with Sync, or add a printed part with + STL / DAE.
+              </p>
+            </div>
+          ) : null
         ) : (
           info && (
             <div className="robotview__hud" aria-hidden="true">

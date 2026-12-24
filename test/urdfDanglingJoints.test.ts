@@ -1,7 +1,7 @@
+import { baseLinkUrdf } from './helpers/base-link-urdf'
 import { describe, expect, it } from 'vitest'
 import {
   addBoxLink,
-  blankUrdf,
   connectJoint,
   danglingJoints,
   parseAssembly,
@@ -28,7 +28,7 @@ import {
 
 /** base_link + one jointed body — what the placement bridge produces. */
 function withBody(): string {
-  return addBoxLink(blankUrdf('bot'), { linkBase: 'SMARS Chassis 1', size: [0.1, 0.06, 0.02] }).urdf
+  return addBoxLink(baseLinkUrdf('bot'), { linkBase: 'SMARS Chassis 1', size: [0.1, 0.06, 0.02] }).urdf
 }
 
 /** The reported shape: the joint survived, the link it attaches did not. */
@@ -51,7 +51,7 @@ describe('danglingJoints — spotting the invalid document (#782)', () => {
   })
   it('a well-formed document has none', () => {
     expect(danglingJoints(withBody())).toEqual([])
-    expect(danglingJoints(blankUrdf('bot'))).toEqual([])
+    expect(danglingJoints(baseLinkUrdf('bot'))).toEqual([])
   })
 })
 
@@ -69,7 +69,7 @@ describe('pruneDanglingJoints — the write-time repair (#782)', () => {
   it('is the identity on a document that needs no repair', () => {
     // Safe to run on EVERY write: an untouched document must hash the same, or
     // the change bus fires on writes that changed nothing.
-    for (const urdf of [blankUrdf('bot'), withBody(), '']) {
+    for (const urdf of [baseLinkUrdf('bot'), withBody(), '']) {
       expect(pruneDanglingJoints(urdf)).toBe(urdf)
     }
   })
@@ -116,7 +116,7 @@ describe('the invariant holds across add/remove sequences (#782)', () => {
     // in whatever order, the document never carries an unresolvable reference.
     const names = ['Chassis', 'Wheel', 'Arm', 'Gripper']
     for (const removeFirst of names) {
-      let urdf = blankUrdf('bot')
+      let urdf = baseLinkUrdf('bot')
       for (const n of names) {
         urdf = addBoxLink(urdf, { linkBase: n, size: [0.02, 0.02, 0.02] }).urdf
       }

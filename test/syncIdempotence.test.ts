@@ -1,6 +1,7 @@
+import { baseLinkUrdf } from './helpers/base-link-urdf'
 import { describe, expect, it } from 'vitest'
 import { computeSyncPlan, resolveBoardLink } from '../src/renderer/src/components/sync-plan'
-import { addBoxLink, blankUrdf, parseAssembly } from '../src/renderer/src/components/robot-assembly'
+import { addBoxLink, parseAssembly } from '../src/renderer/src/components/robot-assembly'
 import { flattenHierarchy, unifiedTree } from '../src/renderer/src/components/hierarchy-tree'
 import type { RobotDefinition } from '../src/shared/robot'
 import type { PartDefinition, PartLibraryWithParts } from '../src/shared/part'
@@ -108,7 +109,7 @@ const project = (): Project => ({
     ],
     connections: []
   },
-  urdf: blankUrdf('my_robot')
+  urdf: baseLinkUrdf('my_robot')
 })
 
 const linkNames = (urdf: string): string[] => parseAssembly(urdf).map((i) => i.link)

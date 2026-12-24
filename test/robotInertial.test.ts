@@ -1,7 +1,7 @@
+import { baseLinkUrdf } from './helpers/base-link-urdf'
 import { describe, expect, it } from 'vitest'
 import { DOMParser } from '@xmldom/xmldom'
 import {
-  blankUrdf,
   readInertial,
   removeInertial,
   setInertial
@@ -150,7 +150,7 @@ describe('removeInertial', () => {
 
 describe('does not disturb the blank starter robot', () => {
   it('adds inertial to base_link and reads it back', () => {
-    const u = setInertial(blankUrdf('bot'), 'base_link', { mass: 0.05, com: [0, 0, 0.01] })
+    const u = setInertial(baseLinkUrdf('bot'), 'base_link', { mass: 0.05, com: [0, 0, 0.01] })
     const got = readInertial(u, 'base_link')
     expect(got!.mass).toBeCloseTo(0.05, 6)
   })

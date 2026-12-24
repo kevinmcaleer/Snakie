@@ -722,7 +722,7 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
       </div>
 
       {!canEdit && (
-        <p className="robotbuild__hint">Save this robot to a folder to build.</p>
+        <p className="robotbuild__hint">Start or open a robot to build here.</p>
       )}
 
       <div className="robotbuild__tree">

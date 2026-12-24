@@ -1,3 +1,4 @@
+import { baseLinkUrdf } from './helpers/base-link-urdf'
 import { describe, it, expect } from 'vitest'
 import { classifyFace, snapDimension, resizeFromDrag } from '../src/renderer/src/components/robot-build'
 import {
@@ -7,8 +8,7 @@ import {
   setJointOrigin,
   readPrimitive,
   removeLink,
-  parseAssembly,
-  blankUrdf
+  parseAssembly
 } from '../src/renderer/src/components/robot-assembly'
 
 describe('robot-build face maths (#315a)', () => {
@@ -50,7 +50,7 @@ describe('robot-build face maths (#315a)', () => {
 })
 
 describe('URDF primitive text helpers (#315a)', () => {
-  const base = blankUrdf('bot') // one base_link box
+  const base = baseLinkUrdf('bot') // one base_link box
 
   it('adds a primitive as a link + fixed joint onto the selected parent', () => {
     const { urdf, link } = addPrimitive(base, { kind: 'box', parent: 'base_link' })
