@@ -15,7 +15,8 @@ import {
 import { loadStlGeometry, maxSpan } from './robot-mesh-load'
 import { meshKind } from './robot-mesh'
 import { shaftHole, shaftVisualOrigin } from './build-snap'
-import { servoBoardGpio } from './servo-bind'
+import { servoPinFor } from './servo-bind'
+import { findPart } from '../../../shared/part'
 import { errorMessage, reportError } from '../lib/report-error'
 import { showStatus } from '../lib/status-bar'
 import { DEFAULT_LAYERS, PartCanvas } from './PartCanvas'
@@ -151,7 +152,9 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
         )
         return {
           link,
-          onServo: { label: servo.label, pin: servoBoardGpio(servo.id, robot.connections ?? []) }
+          onServo: { label: servo.label, pin: servoPinFor(servo.id, robot.parts ?? [], robot.connections ?? [], (p) =>
+              findPart(libraries, p.lib, p.part)
+            ) }
         }
       }
       if (item.kind === 'printed' && item.meshRel) {
@@ -239,7 +242,7 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
         setPlacing(null)
       }
     },
-    [folder, items, urdfName, urdfText, robot]
+    [folder, items, urdfName, urdfText, robot, libraries]
   )
 
   const addPrinted = useCallback(async (): Promise<void> => {

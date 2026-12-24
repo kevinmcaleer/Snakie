@@ -197,6 +197,33 @@ class StsServoTest(unittest.TestCase):
         bus.set_id(1, 4)
         self.assertTrue(bus.ping(4))
 
+    def test_moves_are_reported_to_snakie(self):
+        import contextlib
+        import io
+
+        uart = FakeBus(ids=(1, 2))
+        bus = sts.ServoBus(uart)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            sts.STS3215(bus, 1).move_to(2048)
+            sts.STS3215(bus, 1).move_to(2049)  # same whole degree: said once
+            sts.STS3215(bus, 2).move_to_angle(90)
+            bus.sync_move({1: 1024, 2: 3072})
+        self.assertEqual(
+            out.getvalue().splitlines(),
+            ["SNK SERVO bus1 180", "SNK SERVO bus2 90", "SNK SERVO bus1 90", "SNK SERVO bus2 270"],
+        )
+
+    def test_reporting_can_be_switched_off(self):
+        import contextlib
+        import io
+
+        bus = sts.ServoBus(FakeBus(), report=False)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            sts.STS3215(bus, 1).move_to(1000)
+        self.assertEqual(out.getvalue(), "")
+
     def test_sync_move(self):
         uart = FakeBus(ids=(1, 2))
         bus = sts.ServoBus(uart)

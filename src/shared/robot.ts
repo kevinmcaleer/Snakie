@@ -33,6 +33,12 @@ export interface RobotPart {
    * with it, and its pins bond to the carrier's same-named pins.
    */
   mountedOn?: string
+  /**
+   * A bus servo's ID on its serial bus (1 to 253): how the board addresses it,
+   * since it has no signal pin of its own. Build connects it to a joint by
+   * this ID. Absent ⇒ the servos are numbered 1, 2, 3… in the order placed.
+   */
+  busId?: number
   /** Which mount of the carrier it's seated in (that `PartMount.id`). Only
    *  meaningful alongside {@link mountedOn}. */
   mount?: string

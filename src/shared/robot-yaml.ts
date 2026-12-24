@@ -52,6 +52,8 @@ function coercePart(raw: unknown): RobotPart | null {
   }
   const urdfLink = str(r.urdfLink)
   if (urdfLink) out.urdfLink = urdfLink
+  const busId = num(r.busId)
+  if (busId !== undefined && Number.isInteger(busId) && busId >= 1 && busId <= 253) out.busId = busId
   // The catalogue copy it was made with (#1448).
   const cat = r.catalogue && typeof r.catalogue === 'object' ? (r.catalogue as Record<string, unknown>) : null
   const hash = cat ? str(cat.hash) : undefined
@@ -132,6 +134,7 @@ export function robotToYaml(def: RobotDefinition): string {
       o.mount = p.mount
     }
     if (p.urdfLink) o.urdfLink = p.urdfLink
+    if (p.busId) o.busId = p.busId
     if (p.catalogue?.hash) {
       const c: Record<string, unknown> = { hash: p.catalogue.hash }
       if (p.catalogue.commit) c.commit = p.catalogue.commit
