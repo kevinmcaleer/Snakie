@@ -61,22 +61,37 @@
   align-items: center;
   gap: 8px;
   height: var(--d-control-h);
-  padding: 0 8px 0 12px;
+  padding: 0 12px;
   margin-right: 8px;
-  border: 1px solid var(--fl-border-strong);
+  border: 1px solid var(--border-control);
   border-radius: 6px;
+  background: var(--card);
   color: var(--txt2);
+  font-family: var(--font-ui);
   font-size: var(--d-btn-font);
+  white-space: nowrap;
+  cursor: pointer;
+  /* A crowded bar (the library chip, a long project name) shortens this first. */
+  flex: 0 1 auto;
+  min-width: 40px;
 }
-.toolbar__find-keys {
-  font-family: var(--font-mono);
-  font-size: var(--d-status-font);
-  padding: 0 4px;
-  border: 1px solid var(--shellbd);
-  border-radius: 4px;
-  background: var(--panel2);
+/* Let the right-hand side narrow, so the search box can. */
+.toolbar__side--end {
+  min-width: 0;
 }
-.shell:not([data-size='wide']) .toolbar__find-keys {
+.toolbar__find svg {
+  flex: none;
+}
+.toolbar__find-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toolbar__find:hover {
+  color: var(--head);
+}
+/* The placeholder is "Search commands and help" where there is room for it. */
+.shell:not([data-size='wide']) .toolbar__find-more {
   display: none;
 }
 .shell[data-size='phone'] .toolbar__find {
@@ -85,6 +100,7 @@
   justify-content: center;
   padding: 0;
   border-color: transparent;
+  background: transparent;
 }
 .shell[data-size='phone'] .toolbar__find-label {
   display: none;

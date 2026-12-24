@@ -192,7 +192,7 @@ export function RobotPoseShelf({
         })}
       </div>
       <button type="button" className="poseshelf__save" onClick={onSave} title="Save pose — keep what is on screen as a new pose (S)">
-        Save pose <kbd>S</kbd>
+        Save pose
       </button>
     </div>
   )

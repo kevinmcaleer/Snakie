@@ -83,6 +83,7 @@ import { BoardMeter, type BoardMeterReading } from './BoardMeter'
 import { useFloatPlacement } from './InstrumentWindow'
 import { registerShareCapture } from '../lib/share-captures'
 import { DOT_STROKE_SHARE, MAX_DOT_R, dotRadii } from '../lib/wiring-dots'
+import { modKeys, redoKeys, withKeys } from '../lib/command-title'
 import './WiringCanvas.css'
 
 /** The pin NAME in an endpoint id (`board.3V3#54` → `3V3`, `sensor.VCC#0` → `VCC`). */
@@ -3823,7 +3824,7 @@ export function WiringCanvas({ robot, onChange, history, folder, joints = [], jo
                   className="wc__zoom-btn"
                   onClick={history.undo}
                   disabled={!history.canUndo}
-                  title={history.canUndo ? 'Undo (⌘Z / Ctrl+Z)' : 'Nothing to undo'}
+                  title={history.canUndo ? withKeys('Undo', modKeys('Z')) : 'Nothing to undo'}
                   aria-label="Undo"
                 >
                   <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -3835,7 +3836,7 @@ export function WiringCanvas({ robot, onChange, history, folder, joints = [], jo
                   className="wc__zoom-btn"
                   onClick={history.redo}
                   disabled={!history.canRedo}
-                  title={history.canRedo ? 'Redo (⇧⌘Z / Ctrl+Y)' : 'Nothing to redo'}
+                  title={history.canRedo ? withKeys('Redo', redoKeys()) : 'Nothing to redo'}
                   aria-label="Redo"
                 >
                   <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false">

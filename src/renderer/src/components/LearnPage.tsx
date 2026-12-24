@@ -68,10 +68,6 @@ function LearnBar({ onClose }: { onClose: () => void }): JSX.Element {
   return (
     <div className="lp__topbar">
       <LearnBack onClose={onClose} />
-      <span className="lp__grow" />
-      <kbd className="lp__kbd" aria-hidden>
-        Esc
-      </kbd>
     </div>
   )
 }

@@ -451,7 +451,7 @@ export function PioWorkbench({ compact = false }: { compact?: boolean }): JSX.El
           }}
           title="Run one clock cycle (F10)"
         >
-          <span aria-hidden="true">▶︎❙</span> Step{!compact && <kbd>F10</kbd>}
+          <span aria-hidden="true">▶︎❙</span> Step
         </button>
         {!compact && (
           <button

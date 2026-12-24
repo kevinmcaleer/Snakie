@@ -15,6 +15,7 @@ import type {
   GitStatus
 } from '../../../preload/index.d'
 import { GitPublishDialog } from './GitPublishDialog'
+import { modKeys, withKeys } from '../lib/command-title'
 
 /**
  * SOURCE CONTROL TAB (issue #15)
@@ -545,7 +546,8 @@ export function GitPanel(): JSX.Element {
       <div className="git__commit">
         <textarea
           className="git__commit-msg"
-          placeholder="Message (Ctrl+Enter to commit)"
+          placeholder="What did you change?"
+          aria-label="Commit message"
           value={message}
           rows={2}
           disabled={busy}
@@ -561,7 +563,7 @@ export function GitPanel(): JSX.Element {
           type="button"
           className="git__btn git__btn--primary"
           disabled={busy || !message.trim()}
-          title="Stage all changes and commit"
+          title={withKeys('Stage all changes and commit', modKeys('Enter'))}
           onClick={() => void commit()}
         >
           Commit

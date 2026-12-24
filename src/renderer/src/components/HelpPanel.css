@@ -127,14 +127,6 @@
 .help__search input::-webkit-search-cancel-button {
   display: none;
 }
-.help__search kbd {
-  flex: none;
-  padding: 0 4px;
-  font: var(--help-fs-xs) var(--font-ui);
-  color: var(--txt3);
-  border: 1px solid var(--shellbd);
-  border-radius: 4px;
-}
 
 /* --- Which Python the help teaches (#763), one line (#1511) ------------------ */
 .help-dialect {

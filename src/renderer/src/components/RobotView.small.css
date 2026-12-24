@@ -557,8 +557,7 @@
   gap: 8px;
   padding: 6px 8px;
 }
-.shell[data-size='phone'] .robotdock--full .poseshelf__title,
-.shell[data-size='phone'] .robotdock--full .poseshelf__save kbd {
+.shell[data-size='phone'] .robotdock--full .poseshelf__title {
   display: none;
 }
 .shell[data-size='phone'] .robotdock--full .poseshelf__card {

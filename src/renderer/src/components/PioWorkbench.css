@@ -49,8 +49,7 @@
 .pio *::before {
   box-sizing: border-box;
 }
-.pio code,
-.pio kbd {
+.pio code {
   font-family: var(--font-mono);
 }
 
@@ -141,11 +140,6 @@
 .pio-btn--sm {
   min-height: 24px;
   padding: 0 8px;
-}
-.pio-btn kbd {
-  font-size: var(--fs-xs);
-  opacity: 0.7;
-  margin-left: 4px;
 }
 .pio-sp {
   flex: 1;

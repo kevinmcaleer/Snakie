@@ -174,7 +174,7 @@ export function RobotPoseTimeline({
           onClick={onAddCurrent}
           title="Add pose — put the pose the robot is in now on the timeline (K)"
         >
-          + Add pose <kbd>K</kbd>
+          + Add pose
         </button>
         {sel != null && (
           <span className="posetl__group" role="group" aria-label={`Block ${sel + 1}`}>

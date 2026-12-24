@@ -81,7 +81,7 @@ describe('stopTitle', () => {
       'Reset the board (soft reboot)'
     )
     expect(stopTitle({ connected: true, running: true, dialect: 'micropython' })).toBe(
-      'Interrupt the running program (Ctrl-C)'
+      'Stop the running program'
     )
   })
 
