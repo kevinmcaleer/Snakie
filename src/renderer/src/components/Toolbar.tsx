@@ -9,8 +9,8 @@ import { onExportPdf } from './export-bus'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { KrAppSwitcher } from './KrAppSwitcher'
 import { ProjectSwitcher } from './ProjectSwitcher'
-import { openCommandPalette, paletteKeys } from '../lib/command-palette'
-import { isMac } from '../lib/platform'
+import { openCommandPalette } from '../lib/command-palette'
+import { commandKeys, commandTitle } from '../lib/command-title'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { useWorkspace } from '../store/workspace'
 import { SNAKIE_MARK_BODY, SNAKIE_MARK_VIEWBOX } from './snakie-mark'
@@ -342,7 +342,7 @@ export function Toolbar({
               type="button"
               className="btn btn--ghost btn--icon toolbar__seg-btn"
               onClick={newFile}
-              title="New file"
+              title={commandTitle('New file', 'file.new')}
               aria-label="New file"
             >
               {NEW_FILE_ICON}
@@ -352,7 +352,9 @@ export function Toolbar({
               className="btn btn--ghost btn--icon toolbar__seg-btn"
               onClick={handleSave}
               disabled={!activeFile}
-              title={activeFile ? `Save ${activeFile.name}` : 'Open a file to save'}
+              title={
+                activeFile ? commandTitle(`Save ${activeFile.name}`, 'file.save') : 'Open a file to save'
+              }
               aria-label="Save active file"
             >
               {SAVE_ICON}
@@ -362,7 +364,11 @@ export function Toolbar({
               className="btn btn--ghost btn--icon toolbar__seg-btn"
               onClick={handleExportPdf}
               disabled={exporting}
-              title={exporting ? 'Exporting the PDF…' : 'Export the project as a PDF'}
+              title={
+                exporting
+                  ? 'Exporting the PDF…'
+                  : commandTitle('Export the project as a PDF', 'file.exportPdf')
+              }
               aria-label="Export the project as a PDF"
               aria-busy={exporting || undefined}
             >
@@ -383,7 +389,8 @@ export function Toolbar({
               activeFileName: activeFile?.name,
               connected,
               connecting,
-              dialect: status.runtime?.dialect
+              dialect: status.runtime?.dialect,
+              keys: commandKeys('device.run')
             })}
             aria-label="Run active file on device"
           >
@@ -397,7 +404,12 @@ export function Toolbar({
             className="btn btn--danger"
             onClick={handleStop}
             disabled={!connected}
-            title={stopTitle({ connected, running, dialect: status.runtime?.dialect })}
+            title={stopTitle({
+              connected,
+              running,
+              dialect: status.runtime?.dialect,
+              keys: commandKeys('device.stop')
+            })}
             aria-label={running ? 'Stop / interrupt running program' : 'Reset the board'}
           >
             <span className="btn__glyph" aria-hidden="true">
@@ -422,10 +434,10 @@ export function Toolbar({
             "find anything here" rather than as one more tool. */}
         <button
           type="button"
-          className="btn btn--ghost toolbar__find"
+          className="toolbar__find"
           onClick={() => openCommandPalette()}
-          title={`Search commands (${paletteKeys(isMac())} or F1)`}
-          aria-label="Search commands"
+          title={commandTitle('Search commands and help', 'view.commandPalette')}
+          aria-label="Search commands and help"
           aria-haspopup="dialog"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -437,8 +449,9 @@ export function Toolbar({
               strokeLinecap="round"
             />
           </svg>
-          <span className="toolbar__find-label">Search</span>
-          <kbd className="toolbar__find-keys">{paletteKeys(isMac())}</kbd>
+          <span className="toolbar__find-label">
+            Search<span className="toolbar__find-more"> commands and help</span>
+          </span>
         </button>
         {/* Signed out: a person icon to sign in from. Set up for students, it
             shows only once someone is signed in. See docs/design/sign-in.md. */}

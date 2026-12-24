@@ -8,6 +8,7 @@ import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { useInstrumentWorkspace } from '../store/workspace'
 import { SAM_DEMO, SAM_DEMO_NAME } from './sam-demo'
 import { SpeakerIcon } from './ui-icons'
+import { modKeys, withKeys } from '../lib/command-title'
 import './SamInstrument.css'
 
 /**
@@ -180,7 +181,7 @@ export function SamInstrument({ def, onClose, docked = true, onToggleDock, float
             className="sam__speak"
             onClick={() => void speak()}
             disabled={!connected || busy || !text.trim()}
-            title={connected ? 'Speak the text via the buzzer pin (Ctrl/Cmd+Enter)' : 'Connect a board first'}
+            title={connected ? withKeys('Speak the text via the buzzer pin', modKeys('Enter')) : 'Connect a board first'}
           >
             {state === 'speaking' ? (
               'SPEAKING…'

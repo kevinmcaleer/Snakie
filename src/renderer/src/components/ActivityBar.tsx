@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from 'react'
 import { isElectron } from '../lib/platform'
 import { openBoardMenu, updateReady, useStatusRelay } from '../lib/status-relay'
 import { KrAppSwitcher } from './KrAppSwitcher'
+import { commandTitle } from '../lib/command-title'
 
 /**
  * ACTIVITY BAR — narrow vertical icon strip on the far left.
@@ -225,7 +226,7 @@ export function ActivityBar({ active, onSelect, onOpenSettings }: ActivityBarPro
         <button
           type="button"
           className="activitybar__item"
-          title="Settings"
+          title={commandTitle('Settings', 'tools.settings')}
           onClick={onOpenSettings}
         >
           <span className="activitybar__item-icon">{SETTINGS_ICON}</span>

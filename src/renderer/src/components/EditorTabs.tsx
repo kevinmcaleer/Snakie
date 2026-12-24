@@ -2,6 +2,7 @@ import { CLOSE_TAB_EVENT } from './editorBridge'
 import { useEffect } from 'react'
 import { BlocksIcon } from './ui-icons'
 import { useWorkspace } from '../store/workspace'
+import { commandTitle } from '../lib/command-title'
 import {
   closeWelcome,
   activateWelcome,
@@ -60,7 +61,7 @@ export function EditorTabs(): JSX.Element | null {
       <button
         type="button"
         className="editor-tab__close"
-        title="Close"
+        title={catalog.focused ? commandTitle('Close', 'file.closeTab') : 'Close'}
         aria-label="Close Instruments"
         onClick={(e) => {
           e.stopPropagation()
@@ -156,7 +157,7 @@ export function EditorTabs(): JSX.Element | null {
         <button
           type="button"
           className="editor-tabs__new"
-          title="New file"
+          title={commandTitle('New file', 'file.new')}
           aria-label="New file"
           onClick={newFile}
         >
@@ -202,7 +203,7 @@ export function EditorTabs(): JSX.Element | null {
           <button
             type="button"
             className="editor-tab__close"
-            title="Close"
+            title={welcome.active ? commandTitle('Close', 'file.closeTab') : 'Close'}
             aria-label="Close Welcome"
             onClick={(e) => {
               e.stopPropagation()
@@ -247,7 +248,7 @@ export function EditorTabs(): JSX.Element | null {
           <button
             type="button"
             className="editor-tab__close"
-            title="Close"
+            title={helpTab.active ? commandTitle('Close', 'file.closeTab') : 'Close'}
             aria-label={`Close ${helpTab.title}`}
             onClick={(e) => {
               e.stopPropagation()
@@ -300,7 +301,7 @@ export function EditorTabs(): JSX.Element | null {
             <button
               type="button"
               className="editor-tab__close"
-              title="Close"
+              title={active ? commandTitle('Close', 'file.closeTab') : 'Close'}
               aria-label={`Close ${file.name}`}
               onClick={(e) => {
                 e.stopPropagation()
@@ -316,7 +317,7 @@ export function EditorTabs(): JSX.Element | null {
       <button
         type="button"
         className="editor-tabs__new"
-        title="New file"
+        title={commandTitle('New file', 'file.new')}
         aria-label="New file"
         onClick={newFile}
       >

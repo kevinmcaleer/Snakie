@@ -216,6 +216,7 @@ import {
 import type { ProductPageResult } from '../../../shared/product-page-fetch'
 import { registerPaletteSource } from '../lib/command-palette'
 import { PartShare } from './PartShare'
+import { modKeys, redoKeys, withKeys } from '../lib/command-title'
 import {
   PinList,
   PinLookPicker,
@@ -2829,7 +2830,7 @@ export function PartEditor({
                   className="pe__iconbtn"
                   onClick={undo}
                   disabled={!canUndo}
-                  title="Undo (Ctrl+Z)"
+                  title={withKeys('Undo', modKeys('Z'))}
                   aria-label="Undo"
                 >
                   {ICON.undo}
@@ -2839,7 +2840,7 @@ export function PartEditor({
                   className="pe__iconbtn"
                   onClick={redo}
                   disabled={!canRedo}
-                  title="Redo (Ctrl+Shift+Z)"
+                  title={withKeys('Redo', redoKeys())}
                   aria-label="Redo"
                 >
                   {ICON.redo}

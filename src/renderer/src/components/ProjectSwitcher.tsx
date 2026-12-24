@@ -19,6 +19,7 @@ import { NewProjectDialog, type NewProjectMode } from './NewProjectDialog'
 import { ShareProjectDialog } from './ShareProjectDialog'
 import { GithubMark, OpenFromGithubHost } from './GithubProject'
 import { requestOpenFromGithub } from '../lib/github-project'
+import { commandTitle } from '../lib/command-title'
 import './ProjectSwitcher.css'
 
 /** Window events the app menu (File ▸ New Project… / Close Project) raises. */
@@ -365,13 +366,19 @@ export function ProjectSwitcher(): JSX.Element {
           <Action
             glyph="＋"
             label="New project…"
+            title={commandTitle('New project', 'file.newProject')}
             primary={!currentFolder && !unsaved}
             onClick={() => {
               setOpen(false)
               setDialog('new')
             }}
           />
-          <Action glyph="↗" label="Open project…" onClick={() => void openProject()} />
+          <Action
+            glyph="↗"
+            label="Open project…"
+            title={commandTitle('Open project', 'file.openFolder')}
+            onClick={() => void openProject()}
+          />
           <Action
             glyph={<GithubMark />}
             label="Open from GitHub…"
@@ -473,12 +480,14 @@ function Action({
   label,
   hint,
   primary,
+  title,
   onClick
 }: {
   glyph: ReactNode
   label: string
   hint?: string
   primary?: boolean
+  title?: string
   onClick: () => void
 }): JSX.Element {
   return (
@@ -486,6 +495,7 @@ function Action({
       type="button"
       role="menuitem"
       className={`projsw__action${primary ? ' projsw__action--primary' : ''}`}
+      title={title}
       onClick={onClick}
     >
       <span className="projsw__glyph" aria-hidden="true">

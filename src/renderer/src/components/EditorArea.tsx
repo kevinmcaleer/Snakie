@@ -16,6 +16,7 @@ import { IClose, IHat } from './course-icons'
 import { activateWelcome, deactivateWelcome, useWelcome } from '../welcome/welcome-store'
 import { deactivateHelpTab, useHelpTab } from '../help/help-tab-store'
 import { blurCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
+import { commandTitle } from '../lib/command-title'
 
 export interface EditorAreaProps {
   /** The open file's parts check (#166), shown in the Drivers chip rather than as
@@ -344,7 +345,7 @@ export function EditorArea({
                 type="button"
                 className="btn btn--sm btn--ghost"
                 onClick={openFind}
-                title="Find & Replace (Ctrl/Cmd-F, Ctrl/Cmd-H)"
+                title={commandTitle('Find and replace', 'tools.find')}
               >
                 Find
               </button>
