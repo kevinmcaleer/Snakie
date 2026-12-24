@@ -1923,6 +1923,32 @@ export function RobotView({
       return c
     })
   }
+  // Rename a PART from Electronics: its label in robot.yml, the name its row
+  // shows in both workspaces. The 3-D body keeps its own name.
+  const handleRenamePart = async (partId: string, label: string): Promise<void> => {
+    let def = defRef.current
+    if (!def) {
+      try {
+        def = await window.api.robot.load(currentFolder || undefined)
+      } catch {
+        return
+      }
+    }
+    const name = label.trim()
+    if (!def.parts.some((p) => p.id === partId)) return
+    def = { ...def, parts: def.parts.map((p) => (p.id === partId ? { ...p, label: name || undefined } : p)) }
+    defRef.current = def
+    setSavingLabel('saving…')
+    try {
+      persistSeq.current++
+      const saving = window.api.robot.save(currentFolder || undefined, def)
+      savingRef.current = saving.catch(() => {})
+      const res = await saving
+      setSavingLabel(res.ok ? 'renamed ✓' : 'save failed')
+    } catch {
+      setSavingLabel('save failed')
+    }
+  }
   // Rename a JOINT (#): rewrite the URDF, then cascade every store that keys by joint
   // NAME (servo map, poses, timeline tracks, mirror pairs, per-joint config/roll/
   // normal, defaultPose) so the servo keeps driving it and its poses still apply.
@@ -7533,6 +7559,7 @@ export function RobotView({
             rootLink={effectiveBaseLink}
             onMakeBase={handleMakeBase}
             onRename={handleRenameLink}
+            onRenamePart={(id, label) => void handleRenamePart(id, label)}
             onDelete={handleDeleteLink}
             onDeleteMany={handleDeleteLinks}
             onAddJoint={handleAddJoint}
