@@ -38,32 +38,23 @@ they are just Trig and Echo.
 
 ## Quick start
 
+Add the `hcsr04` library to the board (it runs the RCWL-1601 too), then:
+
 ```python
-import machine
 import time
-from machine import Pin
+from hcsr04 import HCSR04
 
-trig = Pin(1, Pin.OUT)          # Trig on GP1
-echo = Pin(0, Pin.IN)           # Echo on GP0
-
-def distance_cm():
-    trig.low(); time.sleep_us(2)
-    trig.high(); time.sleep_us(10)   # 10 µs ping
-    trig.low()
-    us = machine.time_pulse_us(echo, 1, 30000)  # wait for the echo
-    return us * 0.0343 / 2           # speed of sound, there and back
+sensor = HCSR04(trigger=1, echo=0)     # Trig on GP1, Echo on GP0
 
 while True:
-    print(round(distance_cm(), 1), "cm")
+    print(sensor.distance_cm(), "cm")  # -1 when there is no echo
     time.sleep(0.2)
 ```
 
-No driver to install — `machine.time_pulse_us` is built into MicroPython.
-
 ## Tips
 
-- **-1 or -2 readings** → `time_pulse_us` timed out: nothing in range, or Trig
-  and Echo are swapped.
+- **-1 readings** → no echo came back: nothing in range, or Trig and Echo are
+  swapped.
 - Soft or angled surfaces scatter the ping, so readings get flaky. Average a few
   samples for a steadier number.
 - Leave ~60 ms between pings so a late echo doesn't bleed into the next reading.

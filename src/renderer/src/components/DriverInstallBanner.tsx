@@ -6,7 +6,7 @@ import { installPartDriver } from './driver-install'
 import { Notice } from './Notice'
 import { dispatchDeviceAction } from './device-bus'
 import type { DriverFile } from '../../../preload/index.d'
-import type { RequiredModule } from './part-imports'
+import type { MissingImport, RequiredModule } from './part-imports'
 import './ErcPanel.css'
 import './DriverInstallBanner.css'
 
@@ -69,14 +69,16 @@ interface DriverStatus {
  * something" and nothing pushes the content down.
  */
 export interface PartsNotice {
-  /** Required modules the active file doesn't import. */
-  missingImports: RequiredModule[]
+  /** Required modules the active file doesn't import, with the line for each. */
+  missingImports: MissingImport[]
   /** Required modules not importable on the connected board. */
   missingOnBoard: RequiredModule[]
   installing: boolean
   error?: string | null
   /** Install the missing board libraries (driver files copy; `url` ones via mip). */
   onInstall: () => void
+  /** Add every {@link missingImports} line to the open file. */
+  onAddImports: () => void
 }
 
 export interface DriverInstallBannerProps {
@@ -454,13 +456,25 @@ export function DriverInstallBanner({
   const onlyImports = toInstall === 0 && total === 0
   const tone = anyErrored ? 'error' : onlyImports ? 'warning' : everythingIn ? 'ok' : 'warning'
   const count = onlyImports ? missingImports.length : toInstall
-  const listNames = (ms: RequiredModule[]): string => ms.map((m) => m.module).join(', ')
+  // Names the code already uses (`Servo`) are an error waiting to happen; a part
+  // that isn't used yet only needs its line when the code gets to it.
+  const usedNames = missingImports.flatMap((m) => m.used)
+  const oneImport = missingImports.length === 1
+  // `import Servo` for a library called servo: the line is there, but wrong.
+  const wrong = missingImports.flatMap((m) => (m.corrects ? [m.corrects.from] : []))
+  const importTitle = wrong.length > 0
+    ? `${wrong.length === 1 ? 'An import needs' : 'Some imports need'} correcting`
+    : usedNames.length > 0
+      ? `Your code needs ${oneImport ? 'an import' : 'some imports'}`
+      : `Import ${missingImports.map((m) => m.module).join(', ')} to use your part${
+          missingImports.flatMap((m) => m.parts).length === 1 ? '' : 's'
+        }`
   const title =
     total > 0
       ? summary
       : extraLibs.length > 0
         ? `The board is missing ${extraLibs.length === 1 ? 'a library' : `${extraLibs.length} libraries`}`
-        : `This file doesn't import ${listNames(missingImports)}`
+        : importTitle
   const installLabel =
     total > 0 && !allOk
       ? actionLabel
@@ -545,12 +559,34 @@ export function DriverInstallBanner({
           )}
           {libsError && <p className="drvchip__hint">Couldn&rsquo;t install: {libsError}</p>}
           {missingImports.length > 0 && (
-            <p className="drvchip__text">
-              {total > 0 || extraLibs.length > 0 ? 'Also, this file ' : 'This file '}
-              doesn&rsquo;t <code>import</code> <strong>{listNames(missingImports)}</strong> yet (needed by{' '}
-              {[...new Set(missingImports.flatMap((m) => m.parts))].join(', ')}). Add the import when
-              your code uses {missingImports.length === 1 ? 'that part' : 'those parts'}.
-            </p>
+            <>
+              <p className="drvchip__text">
+                {wrong.length > 0 ? (
+                  <>
+                    <code>{wrong.join(', ')}</code> doesn&rsquo;t match the library&rsquo;s name. Capital
+                    letters matter in Python.{' '}
+                  </>
+                ) : usedNames.length > 0 ? (
+                  <>
+                    Your code uses <strong>{usedNames.join(', ')}</strong> but doesn&rsquo;t import{' '}
+                    {usedNames.length === 1 ? 'it' : 'them'} yet.{' '}
+                  </>
+                ) : (
+                  <>
+                    Your code can&rsquo;t use the{' '}
+                    {[...new Set(missingImports.flatMap((m) => m.parts))].join(', ')} yet.{' '}
+                  </>
+                )}
+                {wrong.length > 0
+                  ? oneImport
+                    ? 'It should be:'
+                    : 'Your program needs:'
+                  : `${oneImport ? 'This line goes' : 'These lines go'} at the top of your program:`}
+              </p>
+              <pre className="drvchip__code">
+                {missingImports.map((m) => m.statement).join('\n')}
+              </pre>
+            </>
           )}
           <div className="drvchip__actions">
             {showInstall && (
@@ -561,6 +597,16 @@ export function DriverInstallBanner({
                 disabled={running || libsBusy}
               >
                 {installLabel}
+              </button>
+            )}
+            {missingImports.length > 0 && (
+              <button
+                type="button"
+                // One green action per card: installing comes first when both are needed.
+                className={showInstall ? 'drvchip__secondary' : 'drvchip__primary'}
+                onClick={parts?.onAddImports}
+              >
+                {wrong.length > 0 ? 'Fix' : 'Add'} {oneImport ? 'import' : 'imports'}
               </button>
             )}
             {onShowParts && (

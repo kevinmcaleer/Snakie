@@ -21,30 +21,26 @@ tie the grounds together. The 3.3 V GPIO inputs are fine as-is.
 
 ## Quick start
 
+Add the `mx1508` library to the board, then:
+
 ```python
-from machine import Pin, PWM
 import time
+from mx1508 import MX1508
 
-FREQ = 1000
-in1 = PWM(Pin(0), freq=FREQ)   # Motor A
-in2 = PWM(Pin(1), freq=FREQ)
-in3 = PWM(Pin(4), freq=FREQ)   # Motor B
-in4 = PWM(Pin(5), freq=FREQ)
+robot = MX1508(0, 1, 4, 5)     # IN1, IN2, IN3, IN4 as GPIO numbers
 
-def motor(a, b, speed):        # speed −100 … +100
-    duty = int(abs(speed) * 65535 / 100)
-    a.duty_u16(duty if speed >= 0 else 0)
-    b.duty_u16(0 if speed >= 0 else duty)
-
-motor(in1, in2, 75)            # Motor A forwards at 75 %
-motor(in3, in4, -75)           # Motor B backwards
+robot.drive(75, 75)            # both motors forward at 75%
 time.sleep(2)
-motor(in1, in2, 0)             # stop both
-motor(in3, in4, 0)
+robot.drive(50, -50)           # turn on the spot
+time.sleep(1)
+robot.stop()
 ```
 
-Drive **one input high, the other low** for direction; PWM the high one for
-speed. Both low = coast, both high = brake.
+For one motor, use `Motor(0, 1)` from the same library, then `speed(-100)` to
+`speed(100)`, `stop()` and `brake()`.
+
+Underneath, it drives **one input high and the other low** for direction, with
+PWM on the high one for speed. Both low = coast, both high = brake.
 
 ⚠️ If a motor spins the wrong way, just swap its two OUT wires.
 

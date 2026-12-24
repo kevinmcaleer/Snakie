@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import {
+  helpImportMembers,
   parsePyImports,
   requiredPartModules,
   missingImports,
   missingOnBoard
 } from '../src/renderer/src/components/part-imports'
+import { correctImport } from '../src/shared/add-import'
 import type { RobotDefinition } from '../src/shared/robot'
 import type { PartDefinition } from '../src/shared/part'
 
@@ -113,12 +115,19 @@ describe('the parts check rides in the Libraries chip (#166, no banner)', () => 
       createElement(DriverInstallBanner, {
         needs: [],
         layout: 'chip',
-        parts: { missingImports: [], missingOnBoard: [], installing: false, onInstall: () => {}, ...parts }
+        parts: {
+          missingImports: [],
+          missingOnBoard: [],
+          installing: false,
+          onInstall: () => {},
+          onAddImports: () => {},
+          ...parts
+        }
       })
     )
   }
   it('shows an Imports chip when the file only lacks an import', async () => {
-    const html = await render({ missingImports: [{ module: 'hcsr04', parts: ['HC SR04'] }] })
+    const html = await render({ missingImports: [{ module: 'hcsr04', parts: ['HC SR04'], used: [], statement: 'import hcsr04' }] })
     expect(html).toContain('Imports')
     expect(html).toContain('drvchip__count">1<')
   })
@@ -134,5 +143,90 @@ describe('the parts check rides in the Libraries chip (#166, no banner)', () => 
       ]
     })
     expect(html).toBe('')
+  })
+})
+
+describe('the import line a part needs', () => {
+  const need = (module: string, ...members: string[]) => ({ module, members, parts: ['P'] })
+
+  it('reads the names from the part’s own help page', () => {
+    const help = '# SG90\n```python\nfrom servo import Servo  # the driver\n```\nfrom servo import Other'
+    expect(helpImportMembers(help, 'servo')).toEqual(['Servo'])
+    expect(helpImportMembers('from modulino import ModulinoPixels, ModulinoColor', 'modulino')).toEqual([
+      'ModulinoPixels',
+      'ModulinoColor'
+    ])
+    expect(helpImportMembers('no code here', 'servo')).toEqual([])
+    expect(helpImportMembers(undefined, 'servo')).toEqual([])
+  })
+
+  it('writes the line, or a plain import when the help shows none', () => {
+    expect(missingImports([need('servo', 'Servo')], 'x = 1')[0]).toMatchObject({
+      used: [],
+      statement: 'from servo import Servo'
+    })
+    expect(missingImports([need('tb6612')], '')[0].statement).toBe('import tb6612')
+  })
+
+  it('spots a name used without its import, even when the module is imported', () => {
+    const r = [need('modulino', 'ModulinoMovement', 'ModulinoDistance')]
+    expect(missingImports(r, 'd = ModulinoDistance()')[0]).toMatchObject({
+      used: ['ModulinoDistance'],
+      statement: 'from modulino import ModulinoDistance'
+    })
+    expect(
+      missingImports(r, 'from modulino import ModulinoMovement\nd = ModulinoDistance()')
+    ).toHaveLength(1)
+  })
+
+  it('is quiet once the name is imported, defined, qualified or only mentioned', () => {
+    const r = [need('servo', 'Servo')]
+    for (const src of [
+      'from servo import Servo\ns = Servo(2)',
+      'from servo import (\n  other,\n  Servo,\n)\ns = Servo(2)',
+      'from servo import *\ns = Servo(2)',
+      'import servo\ns = servo.Servo(2)',
+      'import servo\nclass Servo:\n  pass\nServo()',
+      'import servo\n# Servo(2)\nprint("Servo(2)")'
+    ])
+      expect(missingImports(r, src), src).toEqual([])
+  })
+})
+
+describe('correctImport: a line that names the library wrongly', () => {
+  const libs = [
+    { module: 'servo', members: ['ServoCluster', 'servo2040'] },
+    { module: 'servo', members: ['Servo'] },
+    { module: 'ssd1306' },
+    { module: 'modulino', members: ['ModulinoMovement'] }
+  ]
+  const fix = (src: string, name?: string): string | undefined => correctImport(src, libs, name)?.to
+
+  it('turns `import Servo` into the import the driver needs', () => {
+    expect(correctImport('import time\nimport Servo\ns = Servo(2)', libs, 'Servo')).toEqual({
+      module: 'servo',
+      line: 2,
+      from: 'import Servo',
+      to: 'from servo import Servo'
+    })
+    expect(fix('import ModulinoMovement')).toBe('from modulino import ModulinoMovement')
+    expect(fix('from Servo import Servo')).toBe('from servo import Servo')
+    expect(fix('import SSD1306')).toBe('import ssd1306')
+  })
+  it('keeps code that uses the name as the library working', () => {
+    expect(fix('import Servo\ns = Servo.Servo(2)')).toBe('import servo as Servo')
+    expect(fix('import Servo as S')).toBe('import servo as S')
+  })
+  it('leaves right, unknown and combined imports alone', () => {
+    for (const src of ['import servo', 'from servo import Servo', 'import mystery', 'import Servo, time'])
+      expect(fix(src), src).toBeUndefined()
+    expect(fix('import Servo', 'Other')).toBeUndefined()
+  })
+  it('reaches the Libraries card as a correction, not a second line', () => {
+    const [m] = missingImports(
+      [{ module: 'servo', members: ['Servo'], parts: ['SG90'] }],
+      'import Servo\ns = Servo(2)'
+    )
+    expect(m).toMatchObject({ statement: 'from servo import Servo', corrects: { line: 1 } })
   })
 })

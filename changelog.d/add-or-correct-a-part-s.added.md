@@ -1,0 +1,1 @@
+- **Add or correct a part's import in one press.** The Libraries card shows the exact import line a part needs, from the part's help page, with an Add import button. It now also notices a part's class used without its import (`Servo(2)`), and both the card and the error under the console correct `import Servo` to `from servo import Servo`.

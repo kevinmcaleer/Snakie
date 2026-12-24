@@ -5,6 +5,8 @@ import { CURATED_PACKAGES } from '../../shared/packages/registry'
 import { searchPackages } from '../../shared/packages/search'
 import { installNotes, installTarget } from '../../shared/packages/install'
 import { hostInstallNote, resolveFailureMessage } from '../../shared/install-messages'
+import { codeloadZipUrl } from '../../shared/github-repo'
+import { withGithubArchive } from '../../shared/mip-github-fallback'
 import { httpMipFetch, MipResolveError, resolveMipSpec } from '../../shared/mip-resolve'
 import type { InstallOptions, PackageInfo } from '../../shared/packages/types'
 import type { InstallFileEntry } from '../../shared/install-file-progress'
@@ -77,7 +79,7 @@ export function registerPackagesIpc(): void {
       const target = installTarget(opts)
       try {
         const resolved = await resolveMipSpec(name, {
-          fetchText: httpMipFetch(),
+          fetchText: withGithubArchive(httpMipFetch(), codeloadZipUrl),
           target,
           index: opts.index?.trim() || undefined
         })

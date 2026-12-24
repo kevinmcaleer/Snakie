@@ -29,7 +29,7 @@ print(imu.euler())        # (heading, roll, pitch) in degrees
 print(imu.quaternion())
 ```
 
-Copy `bno055.py` and `bno055_base.py` from the MicroPython driver into `lib/`.
+Add the `bno055` library to the board first; it brings `bno055_base` with it.
 The BNO055 stretches the I²C clock. Keep the bus at 100 kHz, and on a Raspberry
 Pi set `dtparam=i2c_arm_baudrate=10000` or use the CircuitPython driver, which
 handles it.

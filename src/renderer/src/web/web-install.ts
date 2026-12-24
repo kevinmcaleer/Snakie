@@ -19,6 +19,9 @@ import {
   MipResolveError,
   type MipFetch
 } from '../../../shared/mip-resolve'
+import { withGithubArchive } from '../../../shared/mip-github-fallback'
+import { workerZipUrl } from '../../../shared/github-repo'
+import { GH_AUTH_WORKER } from '../../../shared/github-account'
 import { writeFailureMessage } from '../../../shared/install-messages'
 import {
   installPlanMessage,
@@ -37,7 +40,11 @@ import { webCanFetch, webFetchRefusal } from './web-hosts'
  * for something it deliberately does not do.
  */
 export function webMipFetch(timeoutMs?: number): MipFetch {
-  const http = httpMipFetch(timeoutMs)
+  // A page can't read GitHub's zip host (no CORS header), so a repo's zip comes
+  // through Snakie's GitHub Worker, as it does for "Open from GitHub".
+  const http = withGithubArchive(httpMipFetch(timeoutMs), (owner, repo, ref) =>
+    workerZipUrl(GH_AUTH_WORKER, owner, repo, ref)
+  )
   return async (url: string): Promise<string> => {
     if (!webCanFetch(url)) {
       throw new MipResolveError('unsupported', webFetchRefusal(url), url)

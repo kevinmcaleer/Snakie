@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type * as Monaco from 'monaco-editor'
 import { isRealError, TracebackWatcher, type ParsedTraceback } from './blocks/traceback'
-import { errorSnippet, explainError, type ErrorCard } from './explain-error'
+import { errorSnippet, explainError, type ErrorCard, type ErrorFix } from './explain-error'
 import {
   getActiveEditor,
   PROGRAM_RUN_EVENT,
@@ -161,10 +161,10 @@ export function goToErrorLine(): void {
 /**
  * Apply the card's fix to the program, as an edit Ctrl+Z undoes. Only when the
  * program is still the one that ran and the line still says what the fix
- * expects; otherwise it goes to the line instead.
+ * expects; otherwise it goes to the line instead. The card may bring its own
+ * `fix`, when only it knows enough to offer one (a corrected import).
  */
-export function applyErrorFix(): boolean {
-  const fix = last?.card.fix
+export function applyErrorFix(fix: ErrorFix | undefined = last?.card.fix): boolean {
   const editor = getActiveEditor()
   const m = editor?.getModel() ?? null
   if (!last || !fix || !editor || !m || m !== model || m.isDisposed()) {

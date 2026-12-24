@@ -220,7 +220,9 @@ export const MODULES: ModuleDef[] = [
     description: '9-axis absolute-orientation IMU with on-chip sensor fusion.',
     instrument: 'imu',
     importName: 'bno055',
-    source: { kind: 'mip', spec: 'github:micropython-IMU/micropython-bno055/bno055.py' }
+    // The PACKAGE, not bno055.py alone: that file imports bno055_base.py, which
+    // its package.json brings along.
+    source: { kind: 'mip', spec: 'github:micropython-IMU/micropython-bno055' }
   },
   {
     id: 'lsm6ds3',
@@ -240,10 +242,9 @@ export const MODULES: ModuleDef[] = [
     description: '6-axis accelerometer + gyro (LSM6DSOX / LSM6DS33) over I²C.',
     instrument: 'imu',
     importName: 'lsm6dsox',
-    source: {
-      kind: 'mip',
-      spec: 'github:jposada202020/MicroPython_LSM6DSOX/micropython_lsm6dsox'
-    }
+    // micropython-lib's own driver: the one that IS called `lsm6dsox`, and the
+    // same copy the Modulino package brings with it.
+    source: { kind: 'mip', spec: 'lsm6dsox' }
   },
 
   // --- LED (#114) ----------------------------------------------------------
