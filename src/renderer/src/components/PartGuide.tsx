@@ -116,10 +116,13 @@ export interface GuideItem {
 export function GuidePanel({
   items,
   onShapeAndLayers,
+  footer,
   children
 }: {
   items: GuideItem[]
   onShapeAndLayers: () => void
+  /** Shown under the checklist (sharing the part). */
+  footer?: ReactNode
   /** Shown above the checklist (the inspector for a selected shape). */
   children?: ReactNode
 }): JSX.Element {
@@ -177,6 +180,7 @@ export function GuidePanel({
           )
         })}
       </ul>
+      {footer}
       <div className="pg-panel__foot">
         Layers, size and corner radius are in{' '}
         <button type="button" className="pg-link" onClick={onShapeAndLayers}>

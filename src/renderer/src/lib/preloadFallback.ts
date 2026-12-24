@@ -294,6 +294,7 @@ if (!w.api) {
       finishSignIn: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       signOut: P(undefined),
       sendPartFix: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
+      sendNewPart: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       shareCourse: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       partSends: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       approvePartChange: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),

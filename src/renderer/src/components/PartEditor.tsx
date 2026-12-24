@@ -208,6 +208,7 @@ import {
 } from '../../../shared/pin-guess'
 import type { ProductPageResult } from '../../../shared/product-page-fetch'
 import { registerPaletteSource } from '../lib/command-palette'
+import { PartShare } from './PartShare'
 import './PartEditor.css'
 
 /** The 3-D view (#741) — lazy, so three.js and the STL/DAE parsers only load for
@@ -1547,11 +1548,11 @@ export function PartEditor({
     }
   }
 
-  const save = async (): Promise<void> => {
+  const save = async (): Promise<boolean> => {
     const err = validatePart(part)
     if (err) {
       setStatus({ kind: 'error', text: err })
-      return
+      return false
     }
     const clean = normalisePart(part)
     // Check the id collision against the destination library's CURRENT parts,
@@ -1573,7 +1574,7 @@ export function PartEditor({
         kind: 'error',
         text: `A part with id "${clean.id}" already exists in this library. Rename it, or open it to edit.`
       })
-      return
+      return false
     }
     // Auto-bump the PATCH version when an EDIT changed the content (#172), so the
     // update is detectable — unless the user manually changed the version this
@@ -1642,6 +1643,7 @@ export function PartEditor({
                 }
         )
         onSaved(res.libraryId ?? libId, res.id ?? clean.id)
+        return true
       } else if (res?.conflict) {
         // Not a broken save — a refused one. The file moved under us, so the
         // only safe next step is to look at what is actually on disk (#750).
@@ -1659,6 +1661,7 @@ export function PartEditor({
       // Never let a thrown IPC error fail silently (the button would look dead).
       setStatus({ kind: 'error', text: `Save failed: ${(e as Error)?.message ?? 'unknown error'}` })
     }
+    return false
   }
 
   // --- Guided editor (Part editor redesign) ---------------------------------
@@ -2456,7 +2459,21 @@ export function PartEditor({
             {/* The right panel: Make it better (default), Type the pin names, or the
                 full Shape and layers stack. */}
             {panelMode === 'guide' && (
-              <GuidePanel items={guideItems} onShapeAndLayers={() => setPanelMode('advanced')}>
+              <GuidePanel
+                items={guideItems}
+                onShapeAndLayers={() => setPanelMode('advanced')}
+                footer={
+                  <PartShare
+                    part={part}
+                    libraryId={openedLibId || libId}
+                    unsaved={
+                      openedId === null ||
+                      partContentKey(normalisePart(part)) !== lastSavedRef.current.content
+                    }
+                    onSave={save}
+                  />
+                }
+              >
                 {selection && selection.type !== 'pin' && (
                   <div className="pg-selected">
                     <div className="pg-panel__back">
