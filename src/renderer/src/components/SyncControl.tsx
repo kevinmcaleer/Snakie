@@ -4,9 +4,8 @@ import type { RobotDefinition } from '../../../shared/robot'
 import { blankRobot } from '../../../shared/robot'
 import { readRobotModel } from '../../../shared/krf'
 import { computeSyncPlan, reAddedPartRow, type SyncItem } from './sync-plan'
-import { attachPartBody, mirroredOrigin, partBodyPlan, queueUrdfEdit } from './robot-part-mesh'
+import { partBodyPlan, queueUrdfEdit } from './robot-part-mesh'
 import { errorMessage, reportError } from '../lib/report-error'
-import { canvasPxPerMm } from './project-parts'
 import {
   meshImportScale,
   readInertial,
@@ -72,8 +71,14 @@ export function SyncControl({ folder }: { folder: string | null | undefined }): 
     })()
   }, [folder, nonce])
 
+  // A part with no 3-D body yet is not a difference to reconcile: it is waiting
+  // on Build's parts shelf, where the user drags it into the model. Sync keeps
+  // the mismatches that need a decision (orphans, stand-ins, mass).
   const plan = useMemo(
-    () => (folder ? computeSyncPlan(robot, urdfText, libraries) : []),
+    () =>
+      folder
+        ? computeSyncPlan(robot, urdfText, libraries).filter((i) => i.kind !== 'missing-body')
+        : [],
     [robot, urdfText, libraries, folder]
   )
 
@@ -88,48 +93,6 @@ export function SyncControl({ folder }: { folder: string | null | undefined }): 
       return undefined
     },
     [libraries]
-  )
-
-  /** Add the missing Build body for one plan item (part or the MCU board). */
-  const addBody = useCallback(
-    async (item: Extract<SyncItem, { kind: 'missing-body' }>): Promise<void> => {
-      if (!folder) return
-      // Link robot.urdf into the manifest FIRST when the project has none —
-      // without this record, every Build view keeps resolving "no model" and the
-      // fresh body is invisible (and a re-click would mint a duplicate link).
-      await window.api.robot.patchModel(folder, { ensureUrdf: urdfName }).catch(() => undefined)
-      const pxPerMm = canvasPxPerMm()
-      if (item.partId === 'board') {
-        // The MCU: find its part def AND its library (attachPartBody needs the
-        // lib id to resolve a bundled mesh, should the board part ever ship one).
-        let boardLib = ''
-        let def: PartDefinition | undefined
-        for (const l of libraries) {
-          const hit = l.parts?.find((p) => p.id === robot.board)
-          if (hit) {
-            def = hit
-            boardLib = l.id
-            break
-          }
-        }
-        if (!def) return
-        const at = mirroredOrigin({ x: robot.boardX, y: robot.boardY }, def, pxPerMm)
-        const body = await attachPartBody(folder, urdfName, boardLib, def, at)
-        if (body.problem) reportError('build: part mesh', body.problem, { notify: body.problem })
-        if (body.link) {
-          await window.api.robot.patchModel(folder, { boardLink: body.link }).catch(() => undefined)
-        }
-        return
-      }
-      const row = robot.parts.find((p) => p.id === item.partId)
-      const def = row && resolveDef(row.lib, row.part)
-      if (!row || !def) return
-      const at = mirroredOrigin(row, def, pxPerMm)
-      const body = await attachPartBody(folder, urdfName, row.lib, def, at)
-      if (body.problem) reportError('build: part mesh', body.problem, { notify: body.problem })
-      if (body.link) await window.api.robot.patchPartLinks(folder, [{ partId: row.id, link: body.link }])
-    },
-    [folder, robot, libraries, urdfName, resolveDef]
   )
 
   /** Swap a footprint box for the part's now-available mesh IN PLACE — the
@@ -282,26 +245,11 @@ export function SyncControl({ folder }: { folder: string | null | undefined }): 
             ) : (
               <ul className="esync__list">
                 {plan.map((item, i) => {
-                  const id = `${item.kind}:${'link' in item ? item.link : item.partId}:${i}`
+                  const id = `${item.kind}:${item.link}:${i}`
                   const running = busy === id
                   const note = notes[id]
                   return (
                     <li key={id} className="esync__item">
-                      {item.kind === 'missing-body' && (
-                        <>
-                          <span className="esync__desc">
-                            <strong>{item.label}</strong>{' '}
-                            {item.dangling
-                              ? 'lost its 3-D body (the recorded link is gone)'
-                              : 'has no 3-D body in Build'}
-                          </span>
-                          <span className="esync__acts">
-                            <button type="button" disabled={running} onClick={() => run(id, () => addBody(item))}>
-                              {running ? 'Adding…' : 'Add to Build'}
-                            </button>
-                          </span>
-                        </>
-                      )}
                       {item.kind === 'orphan-link' && (
                         <OrphanRow
                           link={item.link}

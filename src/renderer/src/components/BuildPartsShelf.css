@@ -1,0 +1,164 @@
+/* Parts shelf (Build, Assemble) — Snakie Flat: solid fills, hairlines, 8px radii.
+   Sits under the 3-D space like the pose shelf does in Animate. */
+.partshelf {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--shellbd);
+  background: var(--panel);
+  color: var(--head);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+}
+.partshelf__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.partshelf__fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.partshelf__fold:hover {
+  background: var(--panel2);
+}
+.partshelf__chev {
+  width: 0.8em;
+  color: var(--txt2);
+}
+.partshelf__title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.partshelf__sub {
+  color: var(--txt2);
+}
+.partshelf__links {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+}
+.partshelf__link {
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--green);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.partshelf__link:hover {
+  text-decoration: underline;
+}
+.partshelf__row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+}
+.partshelf__empty {
+  margin: 4px;
+  color: var(--txt2);
+}
+.partshelf__card {
+  position: relative;
+  flex: 0 0 auto;
+  width: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  cursor: grab;
+}
+.partshelf__card:hover {
+  border-color: var(--green);
+}
+.partshelf__card:active {
+  cursor: grabbing;
+}
+.partshelf__card.is-placed {
+  border-style: dashed;
+  cursor: default;
+}
+.partshelf__card.is-placed:hover {
+  border-color: var(--shellbd);
+}
+.partshelf__card.is-placed .partshelf__thumb {
+  opacity: 0.55;
+}
+.partshelf__card.is-placing {
+  border-color: var(--green);
+}
+.partshelf__thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 60px;
+  border-radius: 5px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.partshelf__thumb svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+.partshelf__nopic {
+  color: var(--txt2);
+  font-size: var(--fs-xl);
+}
+.partshelf__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-weight: 500;
+}
+.partshelf__tick {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  color: var(--success, var(--txt2));
+  font-weight: 700;
+}
+
+/* Where a dragged part will land. */
+.robotview__canvas.is-shelf-drop {
+  outline: 2px dashed var(--green);
+  outline-offset: -8px;
+}
+
+@media (pointer: coarse) {
+  .partshelf__card {
+    width: 120px;
+  }
+}
+
+.partshelf__title,
+.partshelf__link {
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .partshelf__sub {
+    display: none;
+  }
+}

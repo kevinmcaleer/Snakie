@@ -28,3 +28,31 @@
 .robotdock .robotdock__btn--cta:hover {
   filter: brightness(1.05);
 }
+
+/* Parts are waiting on the shelf and nothing is placed yet: the space says
+   where the first one goes. Not pressable, so no green. */
+.robotdock__firstpart {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  width: min(30rem, calc(100% - 3rem));
+  padding: 20px 24px;
+  border: 2px dashed var(--fl-border-strong);
+  border-radius: 10px;
+  text-align: center;
+  font-family: var(--font-ui);
+  color: var(--txt2);
+  pointer-events: none;
+}
+.robotdock__firstpart-title {
+  margin: 0 0 8px;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--head);
+}
+.robotdock__firstpart-msg {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
