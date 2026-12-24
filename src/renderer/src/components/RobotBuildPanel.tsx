@@ -95,6 +95,8 @@ export interface RobotBuildPanelProps {
   rootLink: string | null
   onMakeBase: (link: string) => void
   onRename: (link: string, to: string) => void
+  /** Give a part from Electronics a new label (the name its row shows). */
+  onRenamePart?: (partId: string, label: string) => void
   onDelete: (link: string) => void
   /** Delete several parts in one step (multi-select in the tree). */
   onDeleteMany?: (links: string[]) => void
@@ -173,6 +175,7 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     rootLink,
     onMakeBase,
     onRename,
+    onRenamePart,
     onDelete,
     onDeleteMany,
     canEdit,
@@ -260,6 +263,20 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
     else onDeleteMany(links)
     setMulti(new Set())
   }
+  // What renaming a row in place changes: a part from Electronics shows its
+  // label, so that is what is edited; a body made in Build shows its own name.
+  // The board's row shows the board's name, which is not the project's to change.
+  const renameText = (node: HierarchyNode): string | null => {
+    if (!canEdit) return null
+    if (node.kind === 'part') return onRenamePart ? node.label : null
+    if (node.kind === 'link') return node.link
+    return null
+  }
+  const renameRow = (node: HierarchyNode, to: string): void => {
+    if (node.kind === 'part' && node.partId) onRenamePart?.(node.partId, to)
+    else if (node.link) onRename(node.link, to)
+  }
+  const [renameRequest, setRenameRequest] = useState<{ key: string } | null>(null)
   const menuItems = (node: HierarchyNode): ContextMenuItem[] => {
     const link = node.link
     const group = linksFor(node)
@@ -282,6 +299,9 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
           key: 'rename',
           label: 'Rename…',
           onSelect: () => {
+            // In place, as a double-click on the name does. The board's row has
+            // no name of its own, so its 3-D body's name is asked for instead.
+            if (renameText(node) !== null) return setRenameRequest({ key: node.key })
             void (async () => {
               const to = await prompt('Rename part', link)
               if (to && to.trim() && to.trim() !== link) onRename(link, to.trim())
@@ -454,6 +474,9 @@ export function RobotBuildPanel(props: RobotBuildPanelProps): JSX.Element {
           alsoSelected={multi}
           onSelect={selectRow}
           onDeleteKey={canEdit ? deleteRows : undefined}
+          onRename={renameRow}
+          renameText={renameText}
+          renameRequest={renameRequest}
           open={!collapsed.chain}
           onToggleOpen={() => toggle('chain')}
           activeKey={activeKey}

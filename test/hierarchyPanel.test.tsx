@@ -178,3 +178,25 @@ describe('HierarchyPanel — mass in the tooltip (#719)', () => {
     expect(html).not.toContain('0 g')
   })
 })
+
+describe('HierarchyPanel — renaming a row in place', () => {
+  const hint = 'double-click to rename'
+  const hinted = (html: string): number => html.split(hint).length - 1
+
+  it('offers it only where a rename handler is given', () => {
+    expect(hinted(render('build'))).toBe(0)
+    expect(hinted(render('build', { onRename: () => {} }))).toBe(labels(render('build')).length)
+  })
+
+  it('skips a row that has no name of its own to change', () => {
+    const html = render('build', { onRename: () => {}, renameText: (n) => (n.kind === 'board' ? null : n.label) })
+    expect(hinted(html)).toBe(labels(html).length - 1)
+  })
+
+  it('leaves Build-only rows alone in Electronics, where they are inert', () => {
+    const html = render('electronics', { onRename: () => {} })
+    const inert = rowClasses(html).filter((c) => c.includes('is-inactive')).length
+    expect(inert).toBeGreaterThan(0)
+    expect(hinted(html)).toBe(labels(html).length - inert)
+  })
+})
