@@ -8,6 +8,7 @@ import {
   addMeshLink,
   blankUrdf,
   meshImportScale,
+  removeLink,
   setJoint,
   setJointOrigin,
   setVisualOrigin
@@ -15,6 +16,8 @@ import {
 import { loadStlGeometry, maxSpan } from './robot-mesh-load'
 import { meshKind } from './robot-mesh'
 import { shaftHole, shaftVisualOrigin } from './build-snap'
+import { bodyFileNames, bodyToStl, findBodies, restingOrigin } from './stl-bodies'
+import { forgetPrintedThumb, printedThumb } from './printed-thumb'
 import { servoPinFor } from './servo-bind'
 import { findPart } from '../../../shared/part'
 import { errorMessage, reportError } from '../lib/report-error'
@@ -23,6 +26,7 @@ import { DEFAULT_LAYERS, PartCanvas } from './PartCanvas'
 import {
   SHELF_DRAG_TYPE,
   hornUnder,
+  printedLabel,
   shelfItems,
   shelfSummary,
   type ShelfItem
@@ -54,6 +58,12 @@ export interface BuildShelf {
   addPrinted: () => Promise<void>
   /** What dropping a part on `link` will do, in words, for the drag hint. */
   dropHint: (link: string, onHole?: boolean) => string
+  /** Turn a printed part whose file holds several separate parts into one
+   *  card per part. One already on the robot is taken off first. */
+  splitPrinted: (id: string) => Promise<void>
+  /** The folder a printed part's `meshRel` is relative to (ends in a slash),
+   *  for its card's picture. Null while no project is open. */
+  meshBase: string | null
 }
 
 /** What a placement made. */
@@ -91,7 +101,10 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
         const urdfDir = (rel || 'robot.urdf').replace(/[^/\\]*$/, '')
         meshes = await window.api.fs
           .readDir(`${dir}/${urdfDir}meshes`)
-          .then((list) => list.map((e) => e.name))
+          // In counting order, so "part 2" comes before "part 10".
+          .then((list) =>
+            list.map((e) => e.name).sort((x, y) => x.localeCompare(y, undefined, { numeric: true }))
+          )
           .catch(() => [])
       }
       if (seq !== loadSeqRef.current) return
@@ -186,6 +199,13 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
                   scale
                 )
               : null
+          // Wherever the file put the shape (a print plate's parts are a long way
+          // from its corner), the body's origin is the middle of its underside,
+          // so it lands where it was dropped and rests on the surface.
+          geo?.computeBoundingBox()
+          const box = geo?.boundingBox
+          const rest =
+            box && !box.isEmpty() ? restingOrigin(box.min.toArray(), box.max.toArray(), scale) : null
           geo?.dispose()
           let made: string | null = null
           await queueUrdfEdit(folder, urdfName, (urdf) => {
@@ -197,7 +217,9 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
               at: spot ?? beside
             })
             made = next.link
-            if (!hole || !horn) return next.urdf
+            if (!hole || !horn) {
+              return rest ? setVisualOrigin(next.urdf, next.link, rest) : next.urdf
+            }
             // Sit the shape in its body so the shaft goes through its hole.
             const seat = shaftVisualOrigin(hole, horn.axis)
             return setVisualOrigin(next.urdf, next.link, seat.xyz, seat.rpy)
@@ -256,10 +278,18 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
       return
     }
     if (res.cancelled || !res.rel) return
-    showStatus(`${res.name ?? 'The part'} is on the shelf. Drag it into the space.`, {
-      priority: 4,
-      clearAfterMs: 5000
+    // A print plate saved as one file: give every part on it its own card.
+    const parts = await splitBodies(urdfPath.replace(/[^/\\]*$/, ''), res.rel).catch((err: unknown) => {
+      reportError('build: split printed parts', err)
+      return 0
     })
+    const name = printedLabel(res.name ?? res.rel.replace(/^.*\//, ''))
+    showStatus(
+      parts > 1
+        ? `${name} holds ${parts} separate parts. Each one is on the shelf, ready to drag in.`
+        : `${name} is on the shelf. Drag it into the space.`,
+      { priority: 4, clearAfterMs: parts > 1 ? 8000 : 5000 }
+    )
     setNonce((n) => n + 1)
   }, [folder, urdfName])
 
@@ -274,7 +304,70 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
     [items, urdfText]
   )
 
-  return { items, place, placing, addPrinted, dropHint }
+  const meshBase = folder
+    ? `${folder.replace(/[/\\]$/, '')}/${urdfName}`.replace(/[^/\\]*$/, '')
+    : null
+  const splitPrinted = useCallback(
+    async (id: string): Promise<void> => {
+      const item = items.find((i) => i.id === id)
+      if (!folder || !item?.meshRel) return
+      const urdfPath = `${folder.replace(/[/\\]$/, '')}/${urdfName}`
+      try {
+        // On the robot as one piece: that piece comes off, its parts go on the shelf.
+        if (item.link) {
+          const link = item.link
+          await queueUrdfEdit(folder, urdfName, (urdf) => removeLink(urdf, link))
+        }
+        const parts = await splitBodies(urdfPath.replace(/[^/\\]*$/, ''), item.meshRel)
+        showStatus(
+          parts > 1
+            ? `${item.label} is now ${parts} separate parts on the shelf, ready to drag in.`
+            : `${item.label} is a single part, so there is nothing to split.`,
+          { priority: 4, clearAfterMs: 8000 }
+        )
+      } catch (err) {
+        reportError('build: split printed part', err, { notify: errorMessage(err) })
+      }
+      setNonce((n) => n + 1)
+    },
+    [folder, items, urdfName]
+  )
+  return { items, place, placing, addPrinted, dropHint, meshBase, splitPrinted }
+}
+
+/**
+ * When the STL at `rel` (beside the robot file in `urdfDir`) holds several
+ * separate bodies, write each as its own file next to it and take the
+ * all-in-one copy away. Returns how many parts it became (1 = left alone).
+ */
+async function splitBodies(urdfDir: string, rel: string): Promise<number> {
+  if (meshKind(rel) !== 'stl') return 1
+  const path = `${urdfDir}${rel}`
+  const geo = await loadStlGeometry(path)
+  const positions = geo.attributes.position?.array as ArrayLike<number> | undefined
+  const index = geo.index ? (geo.index.array as ArrayLike<number>) : null
+  const bodies = positions ? findBodies(positions, index) : []
+  if (!positions || bodies.length < 2) {
+    geo.dispose()
+    return 1
+  }
+  const dir = path.replace(/[^/\\]*$/, '')
+  const file = path.slice(dir.length)
+  const taken = new Set(
+    await window.api.fs
+      .readDir(dir.replace(/[/\\]$/, ''))
+      .then((list) => list.map((e) => e.name.toLowerCase()))
+      .catch(() => [] as string[])
+  )
+  const names = bodyFileNames(file, bodies.length, taken)
+  for (let i = 0; i < bodies.length; i++) {
+    await window.api.fs.writeFileBytes(`${dir}${names[i]}`, bodyToStl(positions, index, bodies[i].tris))
+  }
+  geo.dispose()
+  // Only the copy in the project goes; the file it came from is untouched.
+  await window.api.fs.remove(path)
+  forgetPrintedThumb(path)
+  return bodies.length
 }
 
 /**
@@ -291,7 +384,9 @@ export function BuildPartsShelf({
   shelf: BuildShelf
   onOpenElectronics: () => void
 }): JSX.Element {
-  const { items, place, placing, addPrinted } = shelf
+  const { items, place, placing, addPrinted, meshBase, splitPrinted } = shelf
+  // How many separate parts each printed file holds, once its picture is drawn.
+  const [bodies, setBodies] = useState<Record<string, number>>({})
   const waiting = items.filter((i) => !i.placed).length
   // Folded once nothing is waiting; the user can open it again from its bar.
   const [open, setOpen] = useState<boolean | null>(null)
@@ -358,8 +453,8 @@ export function BuildPartsShelf({
             </p>
           ) : (
             items.map((item) => (
+              <div key={item.id} className="partshelf__slot">
               <button
-                key={item.id}
                 type="button"
                 className={`partshelf__card${item.placed ? ' is-placed' : ''}${
                   placing === item.id ? ' is-placing' : ''
@@ -388,7 +483,12 @@ export function BuildPartsShelf({
                   {item.def ? (
                     <PartCanvas part={item.def} readOnly visible={THUMB_LAYERS} />
                   ) : item.kind === 'printed' ? (
-                    <PrintedGlyph />
+                    <PrintedPicture
+                      path={meshBase && item.meshRel ? `${meshBase}${item.meshRel}` : null}
+                      onBodies={(n) =>
+                        setBodies((was) => (was[item.id] === n ? was : { ...was, [item.id]: n }))
+                      }
+                    />
                   ) : (
                     <span className="partshelf__nopic">?</span>
                   )}
@@ -400,6 +500,26 @@ export function BuildPartsShelf({
                   </span>
                 )}
               </button>
+              {item.kind === 'printed' && (bodies[item.id] ?? 1) > 1 && (
+                <button
+                  type="button"
+                  className="partshelf__splitbtn"
+                  title={`This file holds ${bodies[item.id]} separate parts. Give each one its own card.`}
+                  onClick={() => {
+                    if (
+                      item.placed &&
+                      !window.confirm(
+                        `${item.label} is on the robot as one piece. Split it into ${bodies[item.id]} parts? The single piece comes off the robot and the parts wait on the shelf.`
+                      )
+                    )
+                      return
+                    void splitPrinted(item.id)
+                  }}
+                >
+                  Split into {bodies[item.id]}
+                </button>
+              )}
+              </div>
             ))
           )}
         </div>
@@ -408,7 +528,35 @@ export function BuildPartsShelf({
   )
 }
 
-/** A printed part's picture: a plain solid, since its file has no drawing. */
+/** A printed part's picture: its own shape, or a plain solid until that is
+ *  drawn (and for a file that can't be). */
+function PrintedPicture({
+  path,
+  onBodies
+}: {
+  path: string | null
+  onBodies?: (count: number) => void
+}): JSX.Element {
+  const [src, setSrc] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    setSrc(null)
+    if (path && meshKind(path) === 'stl') {
+      void printedThumb(path).then((look) => {
+        if (!live) return
+        setSrc(look.url)
+        onBodies?.(look.bodies)
+      })
+    }
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path])
+  return src ? <img className="partshelf__shape" src={src} alt="" draggable={false} /> : <PrintedGlyph />
+}
+
+/** The stand-in picture: a plain solid, since the file has no drawing. */
 function PrintedGlyph(): JSX.Element {
   return (
     <svg viewBox="0 0 48 48" width="44" height="44" className="partshelf__printed">
