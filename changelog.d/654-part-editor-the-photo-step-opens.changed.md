@@ -1,0 +1,1 @@
+- **Part editor: the Photo step opens first with Crop to the board, Remove the background, Erase a leftover patch and Start again; the board takes the cropped photo's shape (#654).** 
