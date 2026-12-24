@@ -1,0 +1,1 @@
+- **Part editor: the guided steps no longer give a new pin a made-up GPIO number; rulers move to the opposite edge when theirs is crowded with labels (#654).** 

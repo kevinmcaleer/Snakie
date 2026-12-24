@@ -1,0 +1,1 @@
+- **Part editor: cropping the backdrop off a photo no longer shrinks the board's size in millimetres, which drew sockets too large (#654).** 

@@ -18,7 +18,8 @@
 import type { PartDefinition, PartLibraryWithParts } from '../../../shared/part'
 import type { RobotDefinition, RobotPart } from '../../../shared/robot'
 import { readRobotModel } from '../../../shared/krf'
-import { linkGeometryKind, parseAssembly, readInertial, uniqueLinkName } from './robot-assembly'
+import { hasBasicBoard, isBasicBoardFile } from '../../../shared/basic-model'
+import { linkGeometryKind, linkMeshRef, parseAssembly, readInertial, uniqueLinkName } from './robot-assembly'
 
 /** One reconcilable difference between the two workspaces. */
 export type SyncItem =
@@ -140,6 +141,13 @@ export function resolveBoardLink(
   return { link: matched, dangling: Boolean(recorded) }
 }
 
+/** A plain block that could be a real shape now, or a board Snakie made for a
+ *  part that has since been given a model of its own. */
+function betterShapeReady(def: PartDefinition, urdf: string, link: string): boolean {
+  if (linkGeometryKind(urdf, link) === 'box') return !!def.mesh || hasBasicBoard(def)
+  return !!def.mesh && isBasicBoardFile(linkMeshRef(urdf, link) ?? '')
+}
+
 /**
  * Compare the manifest against the URDF and return every mismatch. Pure.
  *
@@ -175,8 +183,12 @@ export function computeSyncPlan(
   if (robot.board) {
     const def = resolveDef(libraries, undefined, robot.board)
     const { link, dangling } = resolveBoardLink(links, claimed, def, robot.board, model?.boardLink)
-    if (link) claimed.add(link)
-    else items.push({ kind: 'missing-body', partId: 'board', label: def?.name || robot.board, dangling })
+    const label = def?.name || robot.board
+    if (link) {
+      claimed.add(link)
+      if (def && betterShapeReady(def, urdf, link))
+        items.push({ kind: 'placeholder-upgradable', partId: 'board', label, link })
+    } else items.push({ kind: 'missing-body', partId: 'board', label, dangling })
   }
 
   // --- placed parts ----------------------------------------------------------
@@ -188,8 +200,7 @@ export function computeSyncPlan(
       continue
     }
     claimed.add(link)
-    // Placeholder that could be a real mesh now.
-    if (def?.mesh && linkGeometryKind(urdf, link) === 'box') {
+    if (def && betterShapeReady(def, urdf, link)) {
       items.push({
         kind: 'placeholder-upgradable',
         partId: row.id,
