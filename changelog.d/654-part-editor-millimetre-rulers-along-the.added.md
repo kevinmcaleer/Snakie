@@ -1,0 +1,1 @@
+- **Part editor: millimetre rulers along the left and bottom edges of the board (#654).** 

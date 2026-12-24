@@ -91,6 +91,33 @@ export function PartShare({ part, libraryId, unsaved, onSave }: PartShareProps):
     []
   )
 
+  // Pick up where an earlier share got to. The check runs on GitHub, so closing
+  // the editor (or Snakie) never stops it: opening the part again shows how the
+  // latest share of it went. Only asks when already signed in, and only once.
+  const signedIn = !!gh.status && githubStep(gh.status) === 'ready'
+  const partId = partShareBundle(part).id
+  const resumed = useRef('')
+  const stageNow = useRef<ShareStage>(stage)
+  stageNow.current = stage
+  useEffect(() => {
+    if (!signedIn || !partId || resumed.current === partId) return
+    resumed.current = partId
+    void window.api?.github
+      ?.partSends(partId)
+      .catch(() => null)
+      .then((res) => {
+        if (!live.current || !res || !res.ok) return
+        const mine = res.value.sends.find((x) => x.mine)
+        if (!mine) return
+        // Don't step on a share that started while this was being fetched.
+        if (stageNow.current !== 'idle') return
+        setSent({ url: mine.url, kind: 'pull' })
+        setProblems(mine.state === 'fix' ? mine.reasons : [])
+        setNotes(mine.state === 'waiting' ? mine.reasons : [])
+        setStage(mine.state)
+      })
+  }, [signedIn, partId])
+
   // Follow the catalogue's check until it merges, is held, or wants a fix.
   useEffect(() => {
     if (stage !== 'checking' || !sent) return
@@ -185,7 +212,7 @@ export function PartShare({ part, libraryId, unsaved, onSave }: PartShareProps):
           ? 'It is in the parts catalogue. Other makers will see it next time theirs refreshes.'
           : 'Other makers can find it in the parts catalogue. It goes in under your GitHub name.'}
       </p>
-      {!started && (
+      {(!started || stage === 'live') && (
         <label className="pshare__agree">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
           <span>The photo is mine, or the maker lets people use it</span>
@@ -226,13 +253,28 @@ export function PartShare({ part, libraryId, unsaved, onSave }: PartShareProps):
           ))}
         </ul>
       )}
+      {stage === 'checking' && (
+        <p className="pshare__sub">
+          You can close this now. The check runs on GitHub, and this step shows how it went whenever
+          you open the part again.
+        </p>
+      )}
       <div className="pshare__row">
-        {(stage === 'idle' || stage === 'fix') && (
+        {(stage === 'idle' || stage === 'fix' || stage === 'live') && (
           <button type="button" className="pshare__btn" onClick={() => void share()}>
-            {stage === 'fix' ? 'Share it again' : unsaved ? 'Save and share' : 'Share'}
+            {stage === 'live'
+              ? 'Share an update'
+              : stage === 'fix'
+                ? 'Share it again'
+                : unsaved
+                  ? 'Save and share'
+                  : 'Share'}
           </button>
         )}
         {busy && <span className="pshare__busy">Working on it…</span>}
+        {stage === 'sending' && (
+          <span className="pshare__busy">Keep Snakie open until it says Sent your part.</span>
+        )}
         {sent && (
           <button type="button" className="pshare__link" onClick={() => open(sent.url)}>
             See it on GitHub

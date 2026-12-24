@@ -189,6 +189,9 @@ export function addMeshLink(
      *  VISUAL's origin xyz (÷1000), applied AFTER the rotation, so a mesh whose
      *  origin was a build-plate corner lands where the part says. */
     offset?: MeshOffset | null
+    /** A colour for viewers that can't read the model's own (0..1 rgb). A DAE
+     *  carries its colours, so Build ignores this for one. */
+    rgb?: [number, number, number]
   }
 ): { urdf: string; link: string } {
   // Attach under the UI's chosen base if given (it can differ from the doc-first
@@ -212,6 +215,9 @@ export function addMeshLink(
     `    <visual>\n` +
     meshVisualOrigin(opts.rotation, '      ', opts.offset) +
     `      <geometry><mesh filename="${opts.meshRel}"${s}/></geometry>\n` +
+    (opts.rgb
+      ? `      <material name="${name}_color"><color rgba="${opts.rgb.map(fmtNum).join(' ')} 1"/></material>\n`
+      : '') +
     `    </visual>\n` +
     `  </link>\n` +
     joint
@@ -920,6 +926,14 @@ export function linkGeometryKind(urdf: string, link: string): 'box' | 'mesh' | '
   if (/<box\b/i.test(vis[1])) return 'box'
   if (/<mesh\b/i.test(vis[1])) return 'mesh'
   return 'other'
+}
+
+/** The file a link's first visual mesh names, or `null` when it has none. Pure. */
+export function linkMeshRef(urdf: string, link: string): string | null {
+  const span = linkSpan(urdf, link)
+  if (!span) return null
+  const vis = /<visual\b[\s\S]*?<\/visual>/i.exec(urdf.slice(span.bodyStart, span.bodyEnd))
+  return /<mesh\b[^>]*?\bfilename\s*=\s*"([^"]*)"/i.exec(vis?.[0] ?? '')?.[1] ?? null
 }
 
 /**

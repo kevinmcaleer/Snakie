@@ -68,6 +68,7 @@ import type { RobotPart } from '../../../shared/robot'
 import { coerceDisplay, coerceElectrical, coerceHorn, coerceSockets3d } from '../../../shared/part-yaml'
 import { coerceMeshRotation } from '../../../shared/mesh-rotation'
 import { coerceMeshOffset } from '../../../shared/mesh-offset'
+import { coerceBasicModel } from '../../../shared/basic-model'
 import { flattenPartPins } from '../../../shared/netlist'
 
 
@@ -2242,6 +2243,8 @@ export function normalisePart(part: PartDefinition): PartDefinition {
   // The output shaft (servo horn): kept as written when well formed.
   const horn = coerceHorn(part.horn)
   if (horn) out.horn = horn
+  const basicModel = coerceBasicModel(part.basicModel)
+  if (basicModel) out.basicModel = basicModel
   // Mass (grams) + optional CoM (mm) (#554). A non-positive mass is dropped, so
   // "unset" and "zero" both mean fall back to a volume estimate downstream.
   if (typeof part.mass_g === 'number' && Number.isFinite(part.mass_g) && part.mass_g > 0) {
@@ -3436,4 +3439,26 @@ export function saveTargets(
   if (currentLibId !== COMMUNITY_LIB_ID)
     add(currentLibId, known.get(currentLibId) ?? currentLibId)
   return out
+}
+
+/**
+ * Is this item drawn MIRRORED on the face being edited?
+ *
+ * A mounting hole, and a through-hole pad that belongs to the other face, are one
+ * physical thing seen from both sides. Their position is stored as seen from the
+ * front, so on the far face they are drawn at the mirrored x, and anything that
+ * moves them from there (a drag, an arrow key) has to reverse its left and right.
+ */
+export function mirroredOnFace(
+  part: PartDefinition,
+  sel: { type: string; index?: number; hi?: number; pi?: number } | null | undefined,
+  side: 'front' | 'rear'
+): boolean {
+  if (!sel) return false
+  if (sel.type === 'hole') return side === 'rear'
+  if (sel.type === 'pin' && sel.hi !== undefined && sel.pi !== undefined) {
+    const pin = part.headers[sel.hi]?.pins[sel.pi]
+    return !!pin && (pin.side ?? 'front') !== side
+  }
+  return false
 }

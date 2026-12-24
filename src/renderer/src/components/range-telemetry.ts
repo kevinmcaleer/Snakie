@@ -26,6 +26,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
+import { afterReplPrompt } from './instrument-telemetry'
 
 /** The leading sentinel that marks a telemetry line (shared `SNK <KIND>` grammar). */
 const SENTINEL = 'SNK'
@@ -50,7 +51,7 @@ export interface DistanceTelemetry {
  */
 export function parseDistance(line: string): DistanceTelemetry | null {
   if (!line) return null
-  const trimmed = line.trim()
+  const trimmed = afterReplPrompt(line).trim()
   if (trimmed !== SENTINEL && !trimmed.startsWith(`${SENTINEL} `)) return null
   const parts = trimmed.split(/\s+/)
   if (parts[1] !== 'DIST') return null

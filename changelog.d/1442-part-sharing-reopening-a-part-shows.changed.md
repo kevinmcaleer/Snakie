@@ -1,0 +1,1 @@
+- **Part sharing: reopening a part shows how its latest share went, a live part can share an update, and the card says when it is safe to close (#1442).** 
