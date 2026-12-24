@@ -86,3 +86,43 @@ export function removeBackgroundFromEdges(img: RGBAImage, tolerance: number): nu
   ]
   return floodFillTransparent(img, seeds, tolerance)
 }
+
+/**
+ * Rub out a brush stroke: every pixel within `radius` of the path through
+ * `points` becomes transparent, whatever its colour. This is the tool for what a
+ * colour match can't isolate, such as a mounting hole full of textured backdrop
+ * or the sliver outside a rounded corner. Returns the number of pixels cleared.
+ */
+export function eraseStroke(img: RGBAImage, points: Array<[number, number]>, radius: number): number {
+  const { data, width, height } = img
+  const r = Math.max(0.5, radius)
+  const r2 = r * r
+  let cleared = 0
+  const disc = (cx: number, cy: number): void => {
+    const x0 = Math.max(0, Math.floor(cx - r))
+    const x1 = Math.min(width - 1, Math.ceil(cx + r))
+    const y0 = Math.max(0, Math.floor(cy - r))
+    const y1 = Math.min(height - 1, Math.ceil(cy + r))
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx
+        const dy = y - cy
+        if (dx * dx + dy * dy > r2) continue
+        const a = (y * width + x) * 4 + 3
+        if (data[a] !== 0) {
+          data[a] = 0
+          cleared++
+        }
+      }
+  }
+  points.forEach(([x, y], i) => {
+    if (i > 0) {
+      // Fill the gap back to the previous point so a fast drag leaves no beads.
+      const [px, py] = points[i - 1]
+      const steps = Math.ceil(Math.hypot(x - px, y - py) / Math.max(1, r / 2))
+      for (let s = 1; s < steps; s++) disc(px + ((x - px) * s) / steps, py + ((y - py) * s) / steps)
+    }
+    disc(x, y)
+  })
+  return cleared
+}

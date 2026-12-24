@@ -14,6 +14,19 @@ import { useHistory } from './use-history'
 import { PartSchematicView } from './PartSchematicView'
 import { partMeshRef } from './part-details'
 import { meshImportScale } from './robot-assembly'
+import { placeholderBoxSpec } from './robot-part-mesh'
+import { useBasicBoard } from '../hooks/useBasicBoard'
+import {
+  BLOCK_HEIGHT_MAX_MM,
+  BLOCK_HEIGHT_MIN_MM,
+  PCB_THICKNESS_MAX_MM,
+  PCB_THICKNESS_MIN_MM,
+  PCB_THICKNESS_MM,
+  basicModelKind,
+  boardThicknessMm,
+  hasBasicBoard,
+  type PartBasicModel
+} from '../../../shared/basic-model'
 import { inferMeshUnits } from '../../../shared/part-mesh-file'
 import { sortByName } from '../../../shared/sort-by-name'
 import {
@@ -63,7 +76,7 @@ import {
   parseI2cAddress,
   partsClaimingAddress
 } from './i2c-known-devices'
-import { floodFillTransparent, removeBackgroundFromEdges, type RGBAImage } from './image-bg-remove'
+import { eraseStroke, floodFillTransparent, removeBackgroundFromEdges, type RGBAImage } from './image-bg-remove'
 import {
   cropFromSelection,
   cropPixels,
@@ -75,6 +88,7 @@ import { rotateImage90 } from './image-rotate'
 import { opposite, rotateBreaksMesh, rotatePart, type RotateDir } from './part-rotate'
 import { bumpPatch } from '../../../shared/part-registry'
 import {
+  allConnectors,
   CAPABILITIES,
   CAPABILITY_LABEL,
   COMPONENT_SHAPES,
@@ -138,7 +152,8 @@ import {
   moduleDriverRow,
   moveDriver,
   removeDriver,
-  updateDriver
+  updateDriver,
+  mirroredOnFace
 } from './part-editor.util'
 import { MODULES, moduleById } from '../../../shared/modules-catalog'
 import {
@@ -149,6 +164,8 @@ import {
   TERMINAL_MIN,
   coerceGroveVariant,
   coerceJstFamily,
+  holeDiameterMm,
+  holeOfDiameter,
   itemLocked
 } from '../../../shared/part'
 import type {
@@ -774,6 +791,9 @@ export function PartEditor({
   // photo's placement is kept with it, since a crop or a zoom-to-fit moves it, and
   // so is the face it belongs to: resetting must put back THAT face's photo.
   const [bgTol, setBgTol] = useState(32)
+  /** The eraser brush's radius as a fraction of the board's width; 0 = a tap only
+   *  clears the patch of matching colour under it. */
+  const [eraseRadius, setEraseRadius] = useState(0)
   const [imageOriginal, setImageOriginal] = useState<
     { side: PartSide; data: string; layer: ImageLayer } | undefined
   >(undefined)
@@ -1134,7 +1154,12 @@ export function PartEditor({
     }
     keepOriginal()
     cropSources.current.set(out, { src: c.src, rect: c.rect, bg: c.bg })
-    const scale = (c.rect.x1 - c.rect.x0) / (c.from.x1 - c.from.x0 || 1)
+    // The size is the BOARD's. Cutting the backdrop off the whole photo (or going
+    // back to it) leaves the width alone: the 25 mm start, or what was typed, was
+    // never the width of the backdrop. Only adjusting an existing crop rescales,
+    // so a board measured after its first crop stays true (sockets draw to scale).
+    const scale =
+      isFullCrop(c.from) || isFullCrop(c.rect) ? 1 : (c.rect.x1 - c.rect.x0) / (c.from.x1 - c.from.x0 || 1)
     const moved = <P extends { x?: number; y?: number; side?: PartSide }>(q: P): P =>
       q.x === undefined || q.y === undefined || q.side === 'rear'
         ? q
@@ -1321,6 +1346,36 @@ export function PartEditor({
       const px = Math.min(img.width - 1, Math.max(0, Math.round(u * img.width)))
       const py = Math.min(img.height - 1, Math.max(0, Math.round(v * img.height)))
       floodFillTransparent(img, [[px, py]], bgTol)
+    })
+    if (out && panelMode === 'guide' && side === 'front') {
+      const known = cropSources.current.get(src)
+      if (known) cropSources.current.set(out, known)
+      setPart((d) => ({
+        ...d,
+        imageData: out,
+        layerVisibility: { ...DEFAULT_LAYERS, ...(d.layerVisibility ?? {}), pcb: false }
+      }))
+    } else if (out) patchFaceImage(out)
+  }
+  /** A finished eraser stroke: rub out a round brush along it. A single tap also
+   *  clears the matching patch under it, as the tool does with no brush. */
+  const eraseBgStroke = async (points: { nx: number; ny: number }[]): Promise<void> => {
+    const src = faceImageData
+    if (!src || !points.length) return
+    const layer = faceImageLayer(part, side)
+    keepOriginal()
+    const out = await processImage(src, (img) => {
+      const pts = points.map(
+        (q): [number, number] => [
+          ((q.nx - layer.x) / (layer.w || 1)) * img.width,
+          ((q.ny - layer.y) / (layer.h || 1)) * img.height
+        ]
+      )
+      if (pts.length === 1) {
+        const [x, y] = pts[0].map(Math.round)
+        if (x >= 0 && y >= 0 && x < img.width && y < img.height) floodFillTransparent(img, [[x, y]], bgTol)
+      }
+      eraseStroke(img, pts, (eraseRadius / (layer.w || 1)) * img.width)
     })
     if (out && panelMode === 'guide' && side === 'front') {
       const known = cropSources.current.get(src)
@@ -1678,7 +1733,8 @@ export function PartEditor({
         const step = e.shiftKey ? 0.02 : 0.005
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
-        nudgeSelection(dx, dy)
+        // Left is left on screen, also for what the back view draws mirrored.
+        nudgeSelection(mirroredOnFace(part, selection, side) ? -dx : dx, dy)
         return
       }
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
@@ -2282,7 +2338,11 @@ export function PartEditor({
     {
       id: 'model-3d',
       label: '3D model',
-      sub: has('model-3d') ? 'Model linked' : 'For the Build view',
+      sub: has('model-3d')
+        ? 'Model linked'
+        : hasBasicBoard(part)
+          ? 'A basic board, made from your drawing'
+          : 'For the Build view',
       done: has('model-3d'),
       optional: true,
       action: { label: has('model-3d') ? 'Open' : 'Add', run: () => setView('model') }
@@ -2881,6 +2941,7 @@ export function PartEditor({
                   visible={visible}
                   locked={locked}
                   showGrid={showGrid}
+                  showRulers
                   snap={snap}
                   lockAspect={lockImageAspect}
                   imageNativeAspect={imageNativeAspect}
@@ -2897,6 +2958,8 @@ export function PartEditor({
                   }}
                   onNotify={(msg) => setStatus({ kind: 'info', text: msg })}
                   onEraseImageAt={eraseBgAt}
+                  eraseRadius={eraseRadius}
+                  onEraseStroke={(pts) => void eraseBgStroke(pts)}
                   onPickPoint={onWizardPoint}
                   guided={wizard}
                   onCropImage={(sel) => void cropImageTo(sel)}
@@ -3212,7 +3275,13 @@ export function PartEditor({
                           />
                           <StepAction
                             label="Erase a leftover patch"
-                            sub={tool === 'erasebg' ? 'Tap the patch on the photo' : 'Tap what should not be there'}
+                            sub={
+                              tool === 'erasebg'
+                                ? eraseRadius > 0
+                                  ? 'Tap or drag on the photo'
+                                  : 'Tap the patch on the photo'
+                                : 'Tap what should not be there'
+                            }
                             on={tool === 'erasebg'}
                             onClick={() => {
                               if (tool === 'erasebg') {
@@ -3241,12 +3310,43 @@ export function PartEditor({
                           <StepAction label="Turn left" sub="A quarter turn" onClick={() => void rotateBoard('ccw')} />
                           <StepAction label="Turn right" sub="A quarter turn" onClick={() => void rotateBoard('cw')} />
                         </div>
+                        {tool === 'erasebg' && (
+                          <label className="pw-label pw-erase">
+                            Eraser size
+                            <span className="pw-erase__row">
+                              <input
+                                type="range"
+                                min={0}
+                                max={0.16}
+                                step={0.005}
+                                value={eraseRadius}
+                                onChange={(e) => setEraseRadius(Number(e.target.value))}
+                              />
+                              <span className="pw-erase__value">
+                                {eraseRadius <= 0
+                                  ? 'Patch only'
+                                  : part.dimensions?.width
+                                    ? `${Math.round(eraseRadius * 2 * part.dimensions.width * 10) / 10} mm`
+                                    : `${Math.round(eraseRadius * 200)}%`}
+                              </span>
+                            </span>
+                            <span className="pw-erase__hint">
+                              {eraseRadius <= 0
+                                ? 'A tap clears the patch of one colour under it. Slide right for a round eraser.'
+                                : 'Tap a mounting hole to clear it, or drag around a rounded corner. Undo takes back a stroke.'}
+                            </span>
+                          </label>
+                        )}
                       </>
                     )}
                     <div className="pw-label">
                       Size in millimetres
                       {expandOf('dimensions')}
                     </div>
+                    <p className="pw-note">
+                      Measure the board and type its real width. Sockets and pins are drawn to scale
+                      from it.
+                    </p>
                     <p className="pw-note">
                       Pins are easiest to read with the main rows down the left and right sides.
                     </p>
@@ -3547,8 +3647,14 @@ export function PartEditor({
                         }}
                       />
                       <StepAction
-                        label={has('model-3d') ? 'Open the 3D model' : 'Add a 3D model'}
-                        sub="Optional, for Build"
+                        label={
+                          has('model-3d')
+                            ? 'Open the 3D model'
+                            : hasBasicBoard(part)
+                              ? 'See it in 3D'
+                              : 'Add a 3D model'
+                        }
+                        sub={hasBasicBoard(part) ? 'Made from your drawing' : 'Optional, for Build'}
                         onClick={() => setView('model')}
                       />
                     </div>
@@ -3726,6 +3832,7 @@ export function PartEditor({
             libraryId={openedLibId || libId}
             partsFolder={partsFolder}
             onNotify={setStatus}
+            onEditPicture={() => setView('breadboard')}
           />
         )}
       </div>
@@ -4302,7 +4409,7 @@ function LayersPanel({
         >
           <span className="pe__item-name">Hole {index + 1}</span>
         </button>
-        <span className="pe__flathelp">⌀{h?.diameter}mm</span>
+        <span className="pe__flathelp">⌀{h ? holeDiameterMm(h) : ''}mm</span>
       </li>
     )
   }
@@ -6780,9 +6887,9 @@ function SelectionInspector({
         })
       body = (
         <div className="pe__row">
-          {num('x', hole.x, (v) => upd({ x: v }))}
-          {num('y', hole.y, (v) => upd({ y: v }))}
-          {num('⌀mm', hole.diameter, (v) => upd({ diameter: v }), 0.1)}
+          {mmSize('x', hole.x, part.dimensions?.width, (v) => upd({ x: v }))}
+          {mmSize('y', hole.y, part.dimensions?.height, (v) => upd({ y: v }))}
+          {num('⌀mm', holeDiameterMm(hole), (v) => upd(holeOfDiameter(v)), 0.1)}
         </div>
       )
     }
@@ -7967,6 +8074,149 @@ function mm(n: number): string {
   return (Math.round(n * 10) / 10).toString()
 }
 
+/** What the empty 3-D stage says, when there is neither a model nor a made board. */
+function noBoardHint(part: PartDefinition): string {
+  if (part.mesh) return 'This model can’t be shown here. See the note on the left.'
+  const d = part.dimensions
+  if (basicModelKind(part) === 'board' && !(d && d.width > 0 && d.height > 0))
+    return 'Set the board’s size in Picture, and Snakie makes a 3-D board from your drawing.'
+  return 'Build shows this part as a plain block of its real size. Choose Circuit board on the left if it is one, or add a model of your own.'
+}
+
+/** `1 mounting hole`, `4 mounting holes`. */
+function count(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
+/**
+ * THE BASIC BOARD — what a part looks like in 3-D before anyone adds a model.
+ *
+ * Made from the drawing, so there is nothing to file or keep in step: the panel
+ * only holds the few things a drawing can't say (how thick, and whether the
+ * photo goes on top). Whatever the drawing is missing is offered as the next
+ * step rather than left as a gap.
+ */
+function BasicModelPanel({
+  part,
+  patch,
+  onEditPicture
+}: {
+  part: PartDefinition
+  patch: (p: Partial<PartDefinition>) => void
+  onEditPicture: () => void
+}): JSX.Element {
+  const kind = basicModelKind(part)
+  const set = (p: Partial<PartBasicModel>): void =>
+    patch({ basicModel: { ...part.basicModel, ...p } })
+  const d = part.dimensions
+  const sized = !!d && d.width > 0 && d.height > 0
+  const holes = part.mountingHoles?.length ?? 0
+  const pins = part.headers.reduce((n, h) => n + h.pins.length, 0)
+  const sockets = allConnectors(part).length
+  const thickness = boardThicknessMm(part)
+  const height = Math.round(placeholderBoxSpec(part).size[2] * 10000) / 10
+  return (
+    <section className="pe__section">
+      <h3 className="pe__h">Basic 3-D model</h3>
+      <p className="pe__hint">
+        {kind === 'board'
+          ? 'Made from your drawing, and it changes when the drawing does. Build uses it until you add a model of your own.'
+          : 'Build shows this part as a block of its real size until you add a model of your own.'}
+      </p>
+      <div className="pe__row">
+        <div className="pe__seg" role="group" aria-label="What the part is">
+          {(['board', 'block'] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={`pe__seg-btn${kind === k ? ' is-active' : ''}`}
+              aria-pressed={kind === k}
+              onClick={() => set({ kind: k })}
+            >
+              {k === 'board' ? 'Circuit board' : 'Plain block'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!sized && (
+        <>
+          <p className="pe__hint">Snakie needs the part’s size to make this.</p>
+          <div className="pe__row">
+            <button type="button" className="pe__btn" onClick={onEditPicture}>
+              Set the size
+            </button>
+          </div>
+        </>
+      )}
+      {kind === 'board' ? (
+        <>
+          <label className="pe__num">
+            <span>Board thickness: {thickness} mm</span>
+            <input
+              type="range"
+              min={PCB_THICKNESS_MIN_MM}
+              max={PCB_THICKNESS_MAX_MM}
+              step={0.1}
+              value={thickness}
+              aria-label="Board thickness in millimetres"
+              onChange={(e) => set({ thicknessMm: Number(e.target.value) })}
+            />
+          </label>
+          <p className="pe__hint">Most boards are {PCB_THICKNESS_MM} mm thick.</p>
+          {part.imageData ? (
+            <label className="pe__check">
+              <input
+                type="checkbox"
+                checked={part.basicModel?.photo !== false}
+                onChange={(e) => set({ photo: e.target.checked })}
+              />
+              Show my photo on top
+            </label>
+          ) : (
+            <div className="pe__row">
+              <span className="pe__grow pe__hint">Add a photo and it goes on top.</span>
+              <button type="button" className="pe__btn" onClick={onEditPicture}>
+                Add a photo
+              </button>
+            </div>
+          )}
+          {sized && (
+            <p className="pe__hint">
+              {mm(d.width)} × {mm(d.height)} mm, {count(holes, 'mounting hole')},{' '}
+              {count(pins, 'pin')}, {count(sockets, 'socket')}
+            </p>
+          )}
+          {holes === 0 && (
+            <div className="pe__row">
+              <span className="pe__grow pe__hint">
+                If the board has mounting holes, draw them so other parts can line up on them.
+              </span>
+              <button type="button" className="pe__btn" onClick={onEditPicture}>
+                Add holes
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <label className="pe__num">
+          <span>height in mm</span>
+          <input
+            type="number"
+            min={BLOCK_HEIGHT_MIN_MM}
+            max={BLOCK_HEIGHT_MAX_MM}
+            step={0.5}
+            value={height}
+            onChange={(e) => {
+              const n = Number(e.target.value)
+              set({ heightMm: n > 0 ? n : undefined })
+            }}
+          />
+        </label>
+      )}
+    </section>
+  )
+}
+
 /**
  * THE PART'S 3-D MODEL — link it, size it, stand it up (#741).
  *
@@ -7999,7 +8249,8 @@ function ModelView({
   patch,
   libraryId,
   partsFolder,
-  onNotify
+  onNotify,
+  onEditPicture
 }: {
   part: PartDefinition
   patch: (p: Partial<PartDefinition>) => void
@@ -8007,6 +8258,8 @@ function ModelView({
   libraryId: string
   partsFolder: string
   onNotify: (s: Status) => void
+  /** Go to the Picture tab, where the board's size, holes and photo are set. */
+  onEditPicture: () => void
 }): JSX.Element {
   const [measured, setMeasured] = useState<MeshMeasurement | null>(null)
   const [fitSignal, setFitSignal] = useState(0)
@@ -8119,6 +8372,9 @@ function ModelView({
 
   const declared = part.dimensions
   const size = measured?.sizeMm
+  // No model linked: the board Snakie makes from the drawing stands in (or a
+  // plain block, for something that isn't a board).
+  const board = useBasicBoard(part)
   // A model whose footprint is wildly unlike the part's declared one is the
   // wrong-units (or wrong-file) case this view exists to make obvious.
   const mismatch =
@@ -8134,8 +8390,11 @@ function ModelView({
   return (
     <>
       <div className="pe__panels">
+        {!part.mesh && (
+          <BasicModelPanel part={part} patch={patch} onEditPicture={onEditPicture} />
+        )}
         <section className="pe__section">
-          <h3 className="pe__h">3-D model</h3>
+          <h3 className="pe__h">{part.mesh ? '3-D model' : 'Use your own model'}</h3>
           {part.mesh ? (
             <>
               <div className="pe__row pe__subitem">
@@ -8175,7 +8434,7 @@ function ModelView({
           ) : (
             <>
               <p className="pe__hint">
-                No model linked. Picking one <strong>copies it into this part’s own folder</strong>,
+                Have a detailed model? Picking one <strong>copies it into this part’s own folder</strong>,
                 so the model travels with the part when it is zipped, committed or published.
               </p>
               <div className="pe__row">
@@ -8192,6 +8451,10 @@ function ModelView({
           )}
         </section>
 
+        {/* These correct a linked file. A made board is already the right size
+            and the right way up. */}
+        {part.mesh && (
+          <>
         <section className="pe__section">
           <h3 className="pe__h">Size</h3>
           <div className="pe__row">
@@ -8435,11 +8698,15 @@ function ModelView({
             </button>
           </div>
         </section>
+          </>
+        )}
       </div>
 
       <div className="pe__preview">
         <div className="pe__preview-head">
-          <span className="pe__preview-title">3-D model</span>
+          <span className="pe__preview-title">
+            {part.mesh ? '3-D model' : board !== null ? 'Basic board' : 'Plain block'}
+          </span>
           <button
             type="button"
             className="pe__btn"
@@ -8463,11 +8730,21 @@ function ModelView({
                 fitSignal={fitSignal}
               />
             </Suspense>
+          ) : board ? (
+            <Suspense fallback={<div className="pe__hint">Loading the 3-D view…</div>}>
+              <PartMeshStage
+                path="board.dae"
+                bytes={board}
+                scaleMm={1000}
+                dimensions={declared}
+                label={part.name || part.id}
+                fitSignal={fitSignal}
+              />
+            </Suspense>
+          ) : board === undefined ? (
+            <div className="pe__hint">Making the board from your drawing…</div>
           ) : (
-            <p className="pe__hint">
-              Link an STL (or DAE) on the left to see it here, at its real size against the part’s
-              footprint.
-            </p>
+            <p className="pe__hint">{noBoardHint(part)}</p>
           )}
         </div>
       </div>

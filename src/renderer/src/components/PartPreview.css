@@ -281,6 +281,23 @@
   stroke-width: 2;
   stroke-dasharray: 4 4;
 }
+/* What a made board is, over the foot of the stage it turns on. */
+.ppv__basic {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  font-size: var(--d-btn-sm-font);
+  color: var(--cat-stage-muted);
+}
+.ppv__basic button.ppv__gap-btn {
+  margin-top: 0;
+}
 .ppv__gap-title {
   margin: 0;
   font-size: var(--cat-fs-m);

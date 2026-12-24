@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { loadMeshObject, meshUpAxisFix, neutralMaterial } from './robot-mesh-load'
+import { loadMeshObject, meshObjectFromBytes, meshUpAxisFix, neutralMaterial } from './robot-mesh-load'
 import { meshRotationRadians, type MeshRotation } from '../../../shared/mesh-rotation'
 import type { MeshBounds, MeshOffset } from '../../../shared/mesh-offset'
 import './PartMeshStage.css'
@@ -50,6 +50,9 @@ import './PartMeshStage.css'
 export interface PartMeshStageProps {
   /** Absolute path to the mesh file inside the part's own folder. */
   path: string
+  /** The model itself, when it isn't a file yet (a basic board made from the
+   *  drawing). `path` then only says what kind it is. */
+  bytes?: ArrayBuffer | null
   /** The part's stored orientation correction (#741), degrees. */
   rotation?: MeshRotation | null
   /** The part's stored position correction (#788), millimetres in the part
@@ -180,6 +183,7 @@ function tokenColour(el: HTMLElement, name: string, fallback: number): THREE.Col
 
 export function PartMeshStage({
   path,
+  bytes,
   rotation,
   offset,
   scaleMm,
@@ -191,6 +195,9 @@ export function PartMeshStage({
   const mountRef = useRef<HTMLDivElement | null>(null)
   const stageRef = useRef<StageHandle | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
+  // Counts models shown, so a changed one is measured again without the camera
+  // moving (framing follows `phase`, which stays put).
+  const [shown, setShown] = useState(0)
   // Everything the effects depend on is unpacked to PLAIN NUMBERS here, so an
   // effect re-runs when a value changes rather than when a parent re-render
   // hands back an equal-but-new array — which would rebuild the grid and the
@@ -300,10 +307,16 @@ export function PartMeshStage({
       setPhase('error')
       return
     }
-    setPhase('loading')
+    // A model made in memory replaces the last one in place: no loading note, no
+    // re-framing, so a thickness slider changes the board under a still camera.
+    if (!bytes || !stage.model) setPhase('loading')
     let cancelled = false
 
-    void loadMeshObject(path, { material: neutralMaterial() })
+    void (
+      bytes
+        ? Promise.resolve(meshObjectFromBytes(path, bytes))
+        : loadMeshObject(path, { material: neutralMaterial() })
+    )
       .then((obj) => {
         if (cancelled || !stageRef.current) return
         if (!obj) {
@@ -316,7 +329,8 @@ export function PartMeshStage({
           disposeTree(stage.model)
         }
         // Step 1: the loaded object into the part's own Z-up frame.
-        obj.rotation.x = meshUpAxisFix(path)
+        // Added to, not set: a Z-up DAE arrives already turned by its loader.
+        obj.rotation.x += meshUpAxisFix(path)
         // Measure in the mesh's OWN units BEFORE it inherits a scale — this is
         // the number the mm-vs-m heuristic reads, and taking it here is what
         // stops "what scale?" and "how big is it?" chasing each other.
@@ -324,6 +338,7 @@ export function PartMeshStage({
         stage.rawSpan = raw ? Math.max(...raw.size) : 0
         stage.scaled.add(obj)
         stage.model = obj
+        setShown((n) => n + 1)
         setPhase('ready')
       })
       .catch(() => {
@@ -335,7 +350,7 @@ export function PartMeshStage({
     return () => {
       cancelled = true
     }
-  }, [path])
+  }, [path, bytes])
 
   // --- 3) Orientation + scale, and everything that follows from them -------
   // One effect, because the reference geometry and the camera framing both
@@ -411,7 +426,7 @@ export function PartMeshStage({
     axes.renderOrder = 2
     stage.reference.add(axes)
     stage.root.updateMatrixWorld(true)
-  }, [rx, ry, rz, ox, oy, oz, scaleMm, width, depth, phase])
+  }, [rx, ry, rz, ox, oy, oz, scaleMm, width, depth, phase, shown])
 
   // --- 4) Framing ---------------------------------------------------------
   // Separate so a rotation nudge does NOT yank the camera: you are judging the
