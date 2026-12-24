@@ -260,6 +260,12 @@ export interface PartCanvasProps {
    *  coords (nx, ny) while the `erasebg` tool is active. The editor maps it to an
    *  image pixel and flood-fills the background there. */
   onEraseImageAt?: (nx: number, ny: number) => void
+  /** Erase-background brush: its radius as a fraction of the board's width. Above
+   *  zero, a tap or drag with the `erasebg` tool rubs out a round stroke and
+   *  reports it with {@link onEraseStroke} on release, in place of the click. */
+  eraseRadius?: number
+  /** The finished brush stroke, as normalised board points in drawing order. */
+  onEraseStroke?: (points: { nx: number; ny: number }[]) => void
   /** Crop: a box was dragged over the image (normalised board coords, any corner
    *  order) while the `crop` tool is active. The editor keeps only that part. */
   onCropImage?: (sel: { x0: number; y0: number; x1: number; y1: number }) => void
@@ -466,6 +472,8 @@ export function PartCanvas({
   onSelect,
   onNotify,
   onEraseImageAt,
+  eraseRadius = 0,
+  onEraseStroke,
   onPickPoint,
   guided,
   onCropImage,
@@ -483,6 +491,11 @@ export function PartCanvas({
   const dragRef = useRef<Drag | null>(null)
   // A finger hides the pin it is dragging, so a magnifier above it shows the spot.
   const [loupe, setLoupe] = useState<{ x: number; y: number; hi: number; pi: number } | null>(null)
+  // The eraser brush: the stroke being dragged (drawn as a preview and applied
+  // once on release, so a drag is one edit and one Undo) and where the brush is.
+  const eraseRef = useRef<{ nx: number; ny: number }[] | null>(null)
+  const [eraseTrail, setEraseTrail] = useState<{ nx: number; ny: number }[] | null>(null)
+  const [eraseAt, setEraseAt] = useState<{ nx: number; ny: number } | null>(null)
   const [view, setView] = useState({ tx: 0, ty: 0, scale: 1 })
   const viewRef = useRef(view)
   viewRef.current = view
@@ -2415,6 +2428,9 @@ export function PartCanvas({
         stopGlide()
         const mid = toLocal(pair.midX, pair.midY)
         dragRef.current = null
+        eraseRef.current = null
+        setEraseTrail(null)
+        setEraseAt(null)
         setLoupe(null)
         setCreatePreview(null)
         setGuides(null)
@@ -2436,7 +2452,12 @@ export function PartCanvas({
       if (locked.image || !faceImageData) return
       const inX = nx >= layer.x && nx <= layer.x + layer.w
       const inY = ny >= layer.y && ny <= layer.y + layer.h
-      if (inX && inY) onEraseImageAt?.(nx, ny)
+      if (eraseRadius > 0 && onEraseStroke) {
+        // The brush may start just off the photo, to round off an edge or corner.
+        eraseRef.current = [{ nx, ny }]
+        setEraseTrail([{ nx, ny }])
+        setEraseAt({ nx, ny })
+      } else if (inX && inY) onEraseImageAt?.(nx, ny)
       else onNotify?.('Click on the image to erase its background there.')
       return
     }
@@ -2738,6 +2759,20 @@ export function PartCanvas({
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>): void => {
     if ((interactive || zoomable) && readerPointerMove(e)) return
     const d = dragRef.current
+    if (interactive && tool === 'erasebg' && eraseRadius > 0) {
+      const at = toNorm(e)
+      setEraseAt(at)
+      const stroke = eraseRef.current
+      if (stroke) {
+        const last = stroke[stroke.length - 1]
+        // A new point only once the brush has moved a third of its radius.
+        if (Math.hypot(at.nx - last.nx, (at.ny - last.ny) * (box.h / box.w)) > eraseRadius / 3) {
+          stroke.push(at)
+          setEraseTrail([...stroke])
+        }
+        return
+      }
+    }
     if (d?.kind === 'pan') {
       const s = viewBoxScale()
       setView((v) => ({ ...v, tx: (d.panTX ?? 0) + (e.clientX - (d.panX ?? 0)) / s, ty: (d.panTY ?? 0) + (e.clientY - (d.panY ?? 0)) / s }))
@@ -3006,6 +3041,13 @@ export function PartCanvas({
     if (e) {
       touchesRef.current.delete(e.pointerId)
       if (touchesRef.current.size < 2) pinchRef.current = null
+    }
+    const stroke = eraseRef.current
+    if (stroke) {
+      eraseRef.current = null
+      setEraseTrail(null)
+      if (e?.pointerType === 'touch') setEraseAt(null)
+      if (e?.type !== 'pointercancel') onEraseStroke?.(stroke)
     }
     const d = dragRef.current
     dragRef.current = null
@@ -3485,7 +3527,10 @@ export function PartCanvas({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onPointerLeave={() => hoverMount && setHoverMount(null)}
+      onPointerLeave={() => {
+        if (hoverMount) setHoverMount(null)
+        if (eraseAt && !eraseRef.current) setEraseAt(null)
+      }}
       onDoubleClick={onDoubleClick}
     >
       <defs>
@@ -4310,6 +4355,23 @@ export function PartCanvas({
               stroke="#0008"
             />
           ))}
+        {/* The eraser brush: where it is, and the stroke being dragged. */}
+        {interactive && tool === 'erasebg' && eraseRadius > 0 && (eraseAt || eraseTrail) && (
+          <g className="pcv__erase" aria-hidden="true" style={{ pointerEvents: 'none' }}>
+            {(eraseTrail ?? []).map((q, i) => (
+              <circle key={`et${i}`} className="pcv__erase-trail" cx={px(q.nx)} cy={py(q.ny)} r={eraseRadius * box.w} />
+            ))}
+            {eraseAt && (
+              <circle
+                className="pcv__erase-brush"
+                cx={px(eraseAt.nx)}
+                cy={py(eraseAt.ny)}
+                r={eraseRadius * box.w}
+                strokeWidth={1.5 / view.scale}
+              />
+            )}
+          </g>
+        )}
       </g>
     </svg>
   )
