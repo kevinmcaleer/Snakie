@@ -6,6 +6,8 @@ import {
   useLastError
 } from '../lib/error-card-store'
 import { useAiAccess } from '../lib/ai-access'
+import type { ErrorCard as ErrorCardModel } from '../lib/explain-error'
+import type { ImportCorrection } from '../../../shared/add-import'
 import { askAiAboutError } from '../lib/ask-ai'
 import { dispatchMenuCommand, dispatchOpenHelp, dispatchOpenView } from './editorBridge'
 import { useLibraries, type LibrariesApi } from './libraries/LibrariesProvider'
@@ -23,8 +25,13 @@ import './ErrorCard.css'
 export function ErrorCard(): JSX.Element | null {
   const last = useLastError()
   const access = useAiAccess()
+  const libs = useLibraries()
   if (!last || last.dismissed) return null
-  const { card } = last
+  const wrongImport =
+    last.card.action === 'libraries' && last.card.module && !last.fixed
+      ? libs?.correctImport(last.code, last.card.module)
+      : null
+  const card = wrongImport ? wrongImportCard(last.card, wrongImport) : last.card
   const ai = access === 'on'
 
   if (last.fixed) {
@@ -80,7 +87,7 @@ export function ErrorCard(): JSX.Element | null {
           <button
             type="button"
             className="err-card__btn err-card__btn--go"
-            onClick={() => applyErrorFix()}
+            onClick={() => applyErrorFix(card.fix)}
           >
             {card.fix.label}
           </button>
@@ -121,6 +128,21 @@ export function ErrorCard(): JSX.Element | null {
       )}
     </div>
   )
+}
+
+/**
+ * `import Servo` where the library is `servo`: the board says it has no such
+ * library, but installing one can't help. Name the mistake and offer the line.
+ */
+function wrongImportCard(card: ErrorCardModel, wrong: ImportCorrection): ErrorCardModel {
+  return {
+    ...card,
+    title: `The library is called \`${wrong.module}\`, not \`${card.module}\``,
+    body: `Capital letters matter in Python. The line should be \`${wrong.to}\`.`,
+    line: wrong.line,
+    fix: { label: 'Fix the import', line: wrong.line, from: wrong.from, to: wrong.to },
+    action: undefined
+  }
 }
 
 /**

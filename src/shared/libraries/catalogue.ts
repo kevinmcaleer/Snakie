@@ -238,6 +238,8 @@ export interface CataloguePartInput {
   name: string
   imageData?: string
   library?: { module?: string; url?: string; docs?: string; replaces?: string[] }
+  /** Names its help page imports from the library (`Servo`). */
+  members?: string[]
   drivers?: { source: string; target: string; label?: string }[]
   description?: string
   version?: string

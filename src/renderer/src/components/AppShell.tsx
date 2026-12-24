@@ -151,7 +151,9 @@ import {
   type NeedLibraryDetail,
   type ProgramRunDetail,
   type RevealInstrumentDetail,
-  SHORTCUTS_EVENT
+  SHORTCUTS_EVENT,
+  getActiveEditor,
+  subscribeActiveEditor
 } from './editorBridge'
 import { BoardLibChip, type BoardLibOffer } from './BoardLibChip'
 import { PARTS_CHANGED_EVENT } from './PartsPanel'
@@ -167,6 +169,8 @@ import {
   type RequiredModule
 } from './part-imports'
 import { installPartDriver } from './driver-install'
+import { addImportEdit } from '../../../shared/add-import'
+import { applyImportEdit, replaceImportLine } from '../lib/apply-import'
 import { enqueueDeviceTask } from '../lib/device-queue'
 import { installStepReporter } from '../lib/install-steps'
 import { installStepLabel } from '../../../shared/install-file-progress'
@@ -1732,7 +1736,7 @@ export function AppShell(): JSX.Element {
   const missImports = useMemo(
     () =>
       (boardIsPython ? computeMissingImports(requiredModules, boardSource) : []).filter(
-        (m) => !moduleCoveredByInstrument(m.module, inUse)
+        (m) => m.used.length > 0 || !!m.corrects || !moduleCoveredByInstrument(m.module, inUse)
       ),
     [boardIsPython, requiredModules, boardSource, inUse]
   )
@@ -1743,10 +1747,11 @@ export function AppShell(): JSX.Element {
     // module name the import mentions), so that nag — and its one-click
     // install — must stand.
     const imported = boardIsPython ? parsePyImports(boardSource) : new Set<string>()
+    for (const m of missImports) if (m.used.length > 0 || m.corrects) imported.add(m.module)
     return (
       installedModules ? computeMissingOnBoard(requiredModules, installedModules) : []
     ).filter((m) => imported.has(m.module) || !moduleCoveredByInstrument(m.module, inUse))
-  }, [installedModules, requiredModules, inUse, boardIsPython, boardSource])
+  }, [installedModules, requiredModules, inUse, boardIsPython, boardSource, missImports])
   // #621: this is a notice ABOUT THE OPEN FILE ("this file doesn't import servo"),
   // so it belongs to the Code workspace only. It used to render above all three,
   // where it was noise in Electronics and Build — neither has a file to fix.
@@ -1762,6 +1767,40 @@ export function AppShell(): JSX.Element {
     activeInProject &&
     requiredModules.length > 0 &&
     (missImports.length > 0 || missBoard.length > 0)
+
+  // The card's "Add import": the lines go in with the file's other imports, as
+  // an edit Undo takes back. Blocks has no text editor to put them in, so it
+  // moves to Code and adds them as soon as the editor is there.
+  const { switchWorkspace } = layout
+  const addMissingImports = useCallback((): void => {
+    const add = (): boolean => {
+      const ed = getActiveEditor()
+      const model = ed?.getModel()
+      if (!ed || !model) return false
+      // Corrections first: they don't move any other line.
+      for (const { corrects: c } of missImports)
+        if (c && model.getLineContent(c.line).trim() === c.from) replaceImportLine(ed, model, c, 'parts-import')
+      for (const m of missImports) {
+        if (m.corrects) continue
+        const [, names] = m.statement.split(' import ')
+        const edit = addImportEdit(model.getValue(), m.module, names)
+        if (edit) applyImportEdit(ed, model, edit, 'parts-import')
+      }
+      return true
+    }
+    if (add()) return
+    switchWorkspace('code')
+    let off: (() => void) | undefined
+    off = subscribeActiveEditor((ed) => {
+      if (!ed) return
+      // After this mount finishes: the editor announces itself before its file is in it.
+      window.setTimeout(() => {
+        off?.()
+        off = undefined
+        add()
+      }, 0)
+    })
+  }, [missImports, switchWorkspace])
 
   const installMissingLibs = useCallback((): void => {
     // Installable = the module ships bundled driver file(s) (copied straight to
@@ -2655,7 +2694,8 @@ export function AppShell(): JSX.Element {
                                 missingOnBoard: missBoard,
                                 installing: partsInstalling,
                                 error: partsInstallError,
-                                onInstall: installMissingLibs
+                                onInstall: installMissingLibs,
+                                onAddImports: addMissingImports
                               }
                             : undefined
                         }

@@ -13,6 +13,8 @@ import {
   hostInstallNote,
   resolveFailureMessage
 } from '../../shared/install-messages'
+import { codeloadZipUrl } from '../../shared/github-repo'
+import { withGithubArchive } from '../../shared/mip-github-fallback'
 import {
   httpMipFetch,
   MipResolveError,
@@ -246,7 +248,7 @@ export async function buildModuleInstallPlan(
   const spec = def.source.spec
   try {
     const resolved = await resolveMipSpec(spec, {
-      fetchText: request.fetchText ?? httpMipFetch(),
+      fetchText: request.fetchText ?? withGithubArchive(httpMipFetch(), codeloadZipUrl),
       target: MODULES_LIB_DIR
     })
     notes.push(

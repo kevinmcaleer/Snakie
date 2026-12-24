@@ -25,6 +25,7 @@ import {
 } from '../../../shared/firmware-report'
 import type { FlashBoardHint } from '../../../shared/firmware-download'
 import { addImportEdit } from '../../../shared/add-import'
+import { applyImportEdit } from '../lib/apply-import'
 import { parseModuleMembers } from '../../../shared/module-discovery'
 import { loadMicropythonStubs, stubModule, type StubCatalogue, type StubMember } from './micropython-stubs'
 import { getActiveEditor, dispatchMenuCommand } from './editorBridge'
@@ -580,12 +581,7 @@ function Modules({
       onAdded(`${current}.${member} is already imported.`)
       return
     }
-    const lines = model.getLineCount()
-    const at = Math.min(edit.line, lines + 1)
-    const range = at > lines
-      ? { startLineNumber: lines, startColumn: model.getLineMaxColumn(lines), endLineNumber: lines, endColumn: model.getLineMaxColumn(lines) }
-      : { startLineNumber: at, startColumn: 1, endLineNumber: at, endColumn: 1 }
-    ed.executeEdits('about-firmware', [{ range, text: at > lines ? `\n${edit.text}` : `${edit.text}\n` }])
+    applyImportEdit(ed, model, edit, 'about-firmware')
     onAdded(`Added "${edit.text}" to your file.`)
   }
 

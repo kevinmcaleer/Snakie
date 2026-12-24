@@ -39,6 +39,8 @@ function advice(kind: MipFailureKind): string {
   switch (kind) {
     case 'network':
       return 'Check your internet connection (and any proxy or firewall) and try again.'
+    case 'busy':
+      return 'Your own connection is fine. Wait a few minutes and try again.'
     case 'not-found':
       return (
         'That address does not exist, so the package has moved or been renamed upstream — ' +
@@ -66,7 +68,7 @@ function advice(kind: MipFailureKind): string {
  * The message shown when a package could not be RESOLVED — nothing was
  * downloaded, so nothing reached the board.
  *
- * It always names four things: what failed, how Snakie installs and why, what
+ * Apart from a busy server (which only needs waiting for), it names four things: what failed, how Snakie installs and why, what
  * it was trying to fetch and how that went wrong, and what to do. So it can
  * never degrade into the bare `ImportError` it replaced.
  */
@@ -81,6 +83,11 @@ export function resolveFailureMessage(options: {
   detail: string
 }): string {
   const { name, spec, kind, detail } = options
+  // Nothing about the package or the computer is wrong, so how installs work
+  // and which address was asked for would only bury the one useful fact: wait.
+  if (kind === 'busy') {
+    return `Couldn't install ${name}: ${detail}. ${advice(kind)}`.replace(/\s+/g, ' ')
+  }
   return (
     `Couldn't install ${name}: ${WHY_HOST} — but downloading ${spec} failed: ${detail}. ` +
     advice(kind)
