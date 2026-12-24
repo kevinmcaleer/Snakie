@@ -133,3 +133,86 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
+
+/* Assemble tools carry their name beside the icon, so nobody has to hover to
+   learn what twelve glyphs mean. */
+.robottool__text--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.robottool__addwrap {
+  display: inline-flex;
+}
+/* Add part menu: floats, so it gets the one shadow. */
+.robottool__menu {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
+  padding: 8px;
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--fl-float-shadow);
+  font-family: var(--font-ui);
+  color: var(--head);
+}
+.robottool__item,
+.robottool__group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.robottool__item {
+  cursor: pointer;
+}
+.robottool__item:hover,
+.robottool__shape:hover {
+  background: var(--panel2);
+}
+.robottool__item-name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.robottool__item-hint {
+  font-size: var(--fs-sm);
+  color: var(--txt2);
+}
+.robottool__shapes {
+  display: flex;
+  gap: 4px;
+}
+.robottool__shape {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+/* Undo / redo with nothing to step to: quieter, still pressable. */
+.robottool__btn.is-idle {
+  color: var(--txt2);
+}
+/* Tight rows keep the icons and drop the names. */
+@media (max-width: 1100px) {
+  .robottool__name {
+    display: none;
+  }
+}

@@ -23,12 +23,11 @@ import { isServoPart } from './servo-bind'
 export type BuildStepId =
   | 'board'
   | 'servos'
-  | 'meshes'
+  | 'place'
   | 'joints'
   | 'bind'
   | 'poses'
   | 'code'
-  | 'simulate'
 
 export interface BuildStepDef {
   id: BuildStepId
@@ -66,19 +65,19 @@ export const BUILD_STEPS: readonly BuildStepDef[] = [
     mode: 'live'
   },
   {
-    id: 'meshes',
-    title: 'Import a 3-D shape',
-    hint: 'Give your robot a body: import an STL or DAE file.',
+    id: 'place',
+    title: 'Place your first part',
+    hint: 'Drag a part from the parts shelf into the space. The first one becomes the base, and the board is a good one to start with.',
     where: 'Build',
-    action: 'Import a shape',
+    action: 'Show the parts shelf',
     mode: 'live'
   },
   {
     id: 'joints',
-    title: 'Create a joint',
-    hint: 'Join two parts so one can move: pick a point on each, then add the joint.',
+    title: 'Make a part move',
+    hint: 'Drag a part on to a servo and it becomes a hinge the servo turns. Or join two parts and choose Hinge.',
     where: 'Build',
-    action: 'Add a joint',
+    action: 'Join two parts',
     mode: 'live'
   },
   {
@@ -99,18 +98,10 @@ export const BUILD_STEPS: readonly BuildStepDef[] = [
   },
   {
     id: 'code',
-    title: 'Write your robot app',
-    hint: 'Turn your poses into a Python file that moves the servos.',
+    title: 'Write and run your robot app',
+    hint: 'Turn your poses into a Python file, then press Run to watch your robot move. No hardware needed.',
     where: 'Code',
     action: 'Make the code',
-    mode: 'observed'
-  },
-  {
-    id: 'simulate',
-    title: 'Run it on the virtual board',
-    hint: 'Press Run and watch your robot move. No hardware needed.',
-    where: 'Code',
-    action: 'Run it',
     mode: 'observed'
   }
 ]
@@ -148,6 +139,21 @@ export function countUrdfJoints(urdf: string): number {
 }
 
 /** Whether the URDF references at least one mesh file (an imported STL/DAE/OBJ). */
+/** Joints that move (anything but `fixed`). */
+export function countMovableJoints(urdf: string): number {
+  let n = 0
+  for (const m of urdf.matchAll(/<joint\b([^>]*)>/gi)) {
+    const type = /\btype\s*=\s*"([^"]+)"/i.exec(m[1])?.[1]
+    if (type && type.toLowerCase() !== 'fixed') n++
+  }
+  return n
+}
+
+/** Parts placed in the space: the robot's links. */
+export function countUrdfLinks(urdf: string): number {
+  return (urdf.match(/<link\b[^>]*\bname\s*=/gi) ?? []).length
+}
+
 export function urdfHasMesh(urdf: string): boolean {
   return /<mesh\b[^>]*\bfilename\s*=\s*"[^"]+"/i.test(urdf)
 }
@@ -175,12 +181,13 @@ export function detectSteps(snap: BuildSnapshot): Record<BuildStepId, boolean> {
   return {
     board: Boolean(def?.board),
     servos: (def?.parts ?? []).some((p) => placedPartIsServo(p, snap.servoPartKeys)),
-    meshes: urdf ? urdfHasMesh(urdf) : false,
-    joints: urdf ? countUrdfJoints(urdf) > 0 : false,
+    place: urdf ? countUrdfLinks(urdf) > 0 : false,
+    // Only joints that MOVE: every placed part has a fixed joint holding it on,
+    // and counting those ticked this step before the user had made anything move.
+    joints: urdf ? countMovableJoints(urdf) > 0 : false,
     bind: (def?.robot?.servoJointMap ?? []).some((b) => Boolean(b.pin && b.joint)),
     poses: (def?.robot?.poses ?? []).length > 0,
-    code: (snap.openPython ?? []).some((f) => looksLikeRobotApp(f.name, f.content)),
-    simulate: snap.simulatorConnected === true
+    code: (snap.openPython ?? []).some((f) => looksLikeRobotApp(f.name, f.content))
   }
 }
 

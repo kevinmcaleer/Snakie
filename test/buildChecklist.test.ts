@@ -108,12 +108,11 @@ describe('detectSteps (#436)', () => {
     expect(d).toEqual({
       board: true,
       servos: true,
-      meshes: true,
+      place: true,
       joints: true,
       bind: true,
       poses: true,
-      code: true,
-      simulate: true
+      code: true
     })
   })
 
@@ -133,9 +132,9 @@ describe('detectSteps (#436)', () => {
     expect(d.bind).toBe(false)
   })
 
-  it('meshes/joints stay false without any URDF text', () => {
+  it('place/joints stay false without any URDF text', () => {
     const d = detectSteps({ def: robot({ robot: { urdf: 'urdf/arm.urdf' } }), urdfText: null })
-    expect(d.meshes).toBe(false)
+    expect(d.place).toBe(false)
     expect(d.joints).toBe(false)
   })
 })
@@ -144,18 +143,18 @@ describe('latch + resolve (#436)', () => {
   const detectedNone = detectSteps({ def: null })
 
   it('latches observed steps and keeps them done after the evidence goes away', () => {
-    const seen = { ...detectedNone, simulate: true }
+    const seen = { ...detectedNone, code: true }
     const sticky = latchSticky(seen, {})
-    expect(sticky).toEqual({ simulate: true })
-    // The simulator disconnects — the step stays done via the sticky record.
+    expect(sticky).toEqual({ code: true })
+    // The file is closed — the step stays done via the sticky record.
     const rows = resolveChecklist(detectedNone, sticky)
-    expect(rows.find((r) => r.step.id === 'simulate')?.done).toBe(true)
-    expect(rows.find((r) => r.step.id === 'simulate')?.detected).toBe(false)
+    expect(rows.find((r) => r.step.id === 'code')?.done).toBe(true)
+    expect(rows.find((r) => r.step.id === 'code')?.detected).toBe(false)
   })
 
   it('returns the same reference when nothing new was observed (no write loop)', () => {
-    const sticky = { simulate: true }
-    expect(latchSticky({ ...detectedNone, simulate: true }, sticky)).toBe(sticky)
+    const sticky = { code: true }
+    expect(latchSticky({ ...detectedNone, code: true }, sticky)).toBe(sticky)
     expect(latchSticky(detectedNone, sticky)).toBe(sticky)
   })
 
@@ -168,7 +167,7 @@ describe('latch + resolve (#436)', () => {
 
   it('progress counts done rows', () => {
     const rows = resolveChecklist({ ...detectedNone, board: true, servos: true }, { code: true })
-    expect(checklistProgress(rows)).toEqual({ done: 3, total: 8 })
+    expect(checklistProgress(rows)).toEqual({ done: 3, total: 7 })
   })
 })
 
@@ -190,9 +189,9 @@ describe('per-project persistence (#436)', () => {
   it('round-trips the sticky record per folder', () => {
     const s = memStorage()
     saveSticky(s, '/p/a', { code: true })
-    saveSticky(s, '/p/b', { simulate: true })
+    saveSticky(s, '/p/b', { code: true })
     expect(loadSticky(s, '/p/a')).toEqual({ code: true })
-    expect(loadSticky(s, '/p/b')).toEqual({ simulate: true })
+    expect(loadSticky(s, '/p/b')).toEqual({ code: true })
     expect(loadSticky(s, '/p/c')).toEqual({})
   })
 
@@ -200,8 +199,8 @@ describe('per-project persistence (#436)', () => {
     const s = memStorage()
     s.data.set(checklistKey('/p/a'), 'not json {')
     expect(loadSticky(s, '/p/a')).toEqual({})
-    s.data.set(checklistKey('/p/a'), JSON.stringify({ code: 'yes', bogus: true, simulate: true }))
-    expect(loadSticky(s, '/p/a')).toEqual({ simulate: true })
+    s.data.set(checklistKey('/p/a'), JSON.stringify({ poses: 'yes', bogus: true, code: true }))
+    expect(loadSticky(s, '/p/a')).toEqual({ code: true })
     s.data.set(checklistKey('/p/a'), JSON.stringify([1, 2]))
     expect(loadSticky(s, '/p/a')).toEqual({})
   })
@@ -223,6 +222,20 @@ describe('the build guide: one next step', () => {
     boolean
   >
 
+  it('a part held on by a fixed joint is placed, but nothing moves yet', () => {
+    const fixedOnly =
+      '<robot name="r"><link name="board"/><link name="servo"/>' +
+      '<joint name="servo_joint" type="fixed"><parent link="board"/><child link="servo"/></joint></robot>'
+    const d = detectSteps({ def: robot({}), urdfText: fixedOnly })
+    expect(d.place).toBe(true)
+    expect(d.joints).toBe(false)
+    expect(detectSteps({ def: robot({}), urdfText: fixedOnly.replace('"fixed"', '"revolute"') }).joints).toBe(true)
+  })
+
+  it('an empty robot has nothing placed', () => {
+    expect(detectSteps({ def: robot({}), urdfText: '<robot name="r">\n</robot>' }).place).toBe(false)
+  })
+
   it('every step names what its button does', () => {
     for (const step of BUILD_STEPS) {
       expect(step.action.trim()).not.toBe('')
@@ -231,7 +244,7 @@ describe('the build guide: one next step', () => {
   })
 
   it('the next step is the first one not done, even when later ones are', () => {
-    const items = resolveChecklist({ ...none, board: true, meshes: true }, {})
+    const items = resolveChecklist({ ...none, board: true, place: true }, {})
     expect(nextStep(items)?.step.id).toBe('servos')
   })
 
@@ -239,8 +252,8 @@ describe('the build guide: one next step', () => {
     const all = Object.fromEntries(BUILD_STEPS.map((s) => [s.id, true])) as typeof none
     expect(nextStep(resolveChecklist(all, {}))).toBeNull()
     // Observed steps count when remembered, not only when seen right now.
-    const live = { ...all, code: false, simulate: false }
-    expect(nextStep(resolveChecklist(live, { code: true, simulate: true }))).toBeNull()
+    const live = { ...all, code: false }
+    expect(nextStep(resolveChecklist(live, { code: true }))).toBeNull()
   })
 })
 

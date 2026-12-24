@@ -305,6 +305,11 @@ export interface RobotViewProps {
   ) => Promise<{ link: string; onServo?: { label: string; pin: string | null } } | null>
   /** What dropping a shelf part on `link` will do, in words. */
   dropHint?: (link: string) => string
+  /** Add part ▸ Printed part (the shelf's import). Absent, the view's own
+   *  STL / DAE import is used. */
+  onAddPrinted?: () => void
+  /** Add part ▸ From Electronics. */
+  onOpenElectronics?: () => void
 }
 
 /** A neutral material for a mesh (e.g. STL) that carries no URDF `<material>`. */
@@ -448,7 +453,9 @@ export function RobotView({
   homeOnMount = false,
   shelf,
   onDropPart,
-  dropHint
+  dropHint,
+  onAddPrinted,
+  onOpenElectronics
 }: RobotViewProps = {}): JSX.Element {
   const onDropPartRef = useRef(onDropPart)
   onDropPartRef.current = onDropPart
@@ -7029,6 +7036,16 @@ export function RobotView({
             onUndo={animating ? undoPose : undoUrdf}
             onRedo={animating ? redoPose : redoUrdf}
             onAddJoint={handleAddJoint}
+            onNeedsFile={explainNeedsFile}
+            onNeedsJoints={() =>
+              setSavingLabel('Nothing moves yet. Drag a part on to a servo, or join two parts with a hinge')
+            }
+            onNothingToUndo={(which) => setSavingLabel(`Nothing to ${which} yet`)}
+            onAddPrinted={
+              onAddPrinted ??
+              (() => (canImport ? void handleImportStl() : explainNeedsFile('import a 3-D shape')))
+            }
+            onOpenElectronics={onOpenElectronics}
             mode={animating ? 'animate' : 'assemble'}
             onSetMode={onSetMode}
             animate={{

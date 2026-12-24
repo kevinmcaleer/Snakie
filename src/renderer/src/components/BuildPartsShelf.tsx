@@ -256,9 +256,28 @@ export function BuildPartsShelf({
   // Folded once nothing is waiting; the user can open it again from its bar.
   const [open, setOpen] = useState<boolean | null>(null)
   const shown = open ?? waiting > 0
+  // The guide's "Show the parts shelf": open it and light it for a moment.
+  const [lit, setLit] = useState(false)
+  useEffect(() => {
+    let t = 0
+    const onShow = (): void => {
+      setOpen(true)
+      setLit(true)
+      window.clearTimeout(t)
+      t = window.setTimeout(() => setLit(false), 1800)
+    }
+    window.addEventListener('snakie:build-show-shelf', onShow)
+    return () => {
+      window.removeEventListener('snakie:build-show-shelf', onShow)
+      window.clearTimeout(t)
+    }
+  }, [])
 
   return (
-    <section className={`partshelf${shown ? '' : ' partshelf--folded'}`} aria-label="Parts shelf">
+    <section
+      className={`partshelf${shown ? '' : ' partshelf--folded'}${lit ? ' is-lit' : ''}`}
+      aria-label="Parts shelf"
+    >
       <div className="partshelf__head">
         <button
           type="button"

@@ -1,0 +1,1 @@
+- **Build: Assemble tools show their names, the box, tube and ball move into an Add part menu with From Electronics and Printed part, tools no longer go grey without a saved robot, and the guide is seven steps that follow the parts shelf (a fixed joint no longer counts as making a part move).** 
