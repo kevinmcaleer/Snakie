@@ -383,6 +383,46 @@ button.uhier__joint.is-on {
   color: inherit;
 }
 
+/* --- hide and show (Build) -------------------------------------------------
+   The eye sits at the row's end. In view, it appears with the pointer like the
+   other row tools; hidden, the crossed eye stays put so a hidden part can always
+   be found and brought back. A hidden row's name is faded, never italic (that
+   already means something else here) and never struck through (it isn't gone). */
+.uhier__eye {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.uhier__row:hover .uhier__eye,
+.uhier__eye:focus-visible,
+.uhier__eye.is-off {
+  opacity: 0.85;
+}
+
+.uhier__eye:hover {
+  opacity: 1;
+}
+
+.uhier__row.is-hidden .uhier__name,
+.uhier__row.is-hidden .uhier__glyph {
+  opacity: 0.5;
+}
+
+@media (hover: none) {
+  .uhier__eye {
+    opacity: 0.6;
+  }
+}
+
 /* --- the coverage readout (#719) ------------------------------------------ */
 .uhier__coverage {
   flex: 0 0 auto;

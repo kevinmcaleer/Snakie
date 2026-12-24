@@ -115,6 +115,7 @@ import {
   type PrimitiveGeom,
   meshImportScale
 } from './robot-assembly'
+import { loadHidden, renameHidden, saveHidden } from './build-hidden'
 import { followLinkRename, followStaleJoints, jointRenamesBetween, type JointRename } from './joint-follow'
 import { paintLink } from './robot-link-paint'
 import { canReRoot, reRoot } from './robot-reroot'
@@ -367,6 +368,26 @@ export interface RobotViewProps {
 
 /** A link name as people read it (`left_foot` → `left foot`). */
 const plainName = (link: string): string => link.replace(/_/g, ' ')
+
+/** Hidden parts live on this layer. The camera and every raycaster look at
+ *  layer 0 only, so a hidden part is neither drawn nor clickable, and the tools
+ *  need no knowledge of it. */
+const HIDDEN_LAYER = 1
+
+/**
+ * Put each hidden body's OWN shapes on the hidden layer and everything else
+ * back on layer 0. Layers aren't inherited, which is the point: a joined child
+ * nests under its parent in the scene, and hiding the parent must leave it be.
+ */
+function applyHiddenLayers(robot: URDFRobot | null, hidden: ReadonlySet<string>): void {
+  if (!robot) return
+  robot.traverse((o) => {
+    const owner = ownerLink(o)
+    if (owner === null) return
+    const layer = hidden.has(owner) ? HIDDEN_LAYER : 0
+    if (o.layers.mask !== 1 << layer) o.layers.set(layer)
+  })
+}
 
 /** The `urdfName` of the URDFLink an object belongs to, or null (#555). */
 function ownerLink(obj: THREE.Object3D | null): string | null {
@@ -623,6 +644,35 @@ export function RobotView({
 
   // Refs kept fresh for imperative handlers + the three.js pointer callbacks.
   const robotRef = useRef<URDFRobot | null>(null)
+  // Parts hidden from view (the hierarchy's eye), by body name. Remembered per
+  // robot on this computer, never in the project's files.
+  const hiddenRobotKey = `${currentFolder ?? ''}|${urdfPath ?? activeFile?.id ?? ''}`
+  const [hiddenLinks, setHiddenLinksState] = useState<ReadonlySet<string>>(() =>
+    loadHidden(typeof window === 'undefined' ? undefined : window.localStorage, hiddenRobotKey)
+  )
+  const hiddenRef = useRef(hiddenLinks)
+  hiddenRef.current = hiddenLinks
+  const hiddenKeyRef = useRef(hiddenRobotKey)
+  const setHiddenLinks = useCallback(
+    (next: ReadonlySet<string> | ((h: ReadonlySet<string>) => ReadonlySet<string>)): void => {
+      const value = typeof next === 'function' ? next(hiddenRef.current) : next
+      if (value === hiddenRef.current) return
+      hiddenRef.current = value
+      setHiddenLinksState(value)
+      saveHidden(window.localStorage, hiddenKeyRef.current, value)
+      applyHiddenLayers(robotRef.current, value)
+    },
+    []
+  )
+  // Another robot opened in this view: its own hidden parts, not the last one's.
+  useEffect(() => {
+    if (hiddenKeyRef.current === hiddenRobotKey) return
+    hiddenKeyRef.current = hiddenRobotKey
+    const value = loadHidden(window.localStorage, hiddenRobotKey)
+    hiddenRef.current = value
+    setHiddenLinksState(value)
+    applyHiddenLayers(robotRef.current, value)
+  }, [hiddenRobotKey])
   const defRef = useRef<RobotDefinition | null>(null)
   const metaRef = useRef<JointMeta[]>([])
   const valuesRef = useRef<Record<string, number>>({})
@@ -2008,6 +2058,7 @@ export function RobotView({
     const renamed = renameLink(content, link, to)
     const name = renamed.name
     if (name === link) return // unchanged / no-op
+    setHiddenLinks((h) => renameHidden(h, link, name))
     // The joint that moves it was named for it: that name follows, with the
     // servo connections and poses that use it.
     const followed = followLinkRename(renamed.urdf, link, name)
@@ -5559,12 +5610,14 @@ export function RobotView({
       const ok = (obj: THREE.Object3D): void => {
         if (disposed) return
         done(obj)
+        applyHiddenLayers(robotRef.current, hiddenRef.current)
         settle()
       }
       const fail = (): void => {
         if (disposed) return
         failed.push(baseName(path))
         done(placeholderMesh(mat))
+        applyHiddenLayers(robotRef.current, hiddenRef.current)
         settle()
       }
       // One loader for every kind (#742); `null` covers unsupported, unreadable
@@ -5635,6 +5688,7 @@ export function RobotView({
           // overlay the saved KRF overrides / defaultPose / poses from robot.yml.
           const meta = extractJoints(robot)
           robotRef.current = robot
+          applyHiddenLayers(robot, hiddenRef.current)
           const initial: Record<string, number> = {}
           for (const m of meta) {
             if (m.isMimic) continue
@@ -8169,6 +8223,8 @@ export function RobotView({
             onMakeBase={handleMakeBase}
             onRename={handleRenameLink}
             onRenamePart={(id, label) => void handleRenamePart(id, label)}
+            hidden={hiddenLinks}
+            onSetHidden={setHiddenLinks}
             onDelete={handleDeleteLink}
             onDeleteMany={handleDeleteLinks}
             onAddJoint={handleAddJoint}

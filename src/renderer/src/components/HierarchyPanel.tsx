@@ -179,6 +179,34 @@ const BIN_ICON = (
   </svg>
 )
 
+/** An open eye: the part is in view. Click it to hide the part. */
+const EYE_ICON = (
+  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      d="M2.2 12S5.8 5.4 12 5.4 21.8 12 21.8 12 18.2 18.6 12 18.6 2.2 12 2.2 12z"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    />
+    <circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
+  </svg>
+)
+/** A crossed-out eye: the part is hidden. */
+const EYE_OFF_ICON = (
+  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      d="M9.9 5.7A9.6 9.6 0 0 1 12 5.4c6.2 0 9.8 6.6 9.8 6.6a17 17 0 0 1-2.4 3.2M6.3 7.3A16.6 16.6 0 0 0 2.2 12s3.6 6.6 9.8 6.6a9.3 9.3 0 0 0 4.4-1.1M9.9 10a2.8 2.8 0 0 0 4 4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path d="M3.5 3.5l17 17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+)
+
 /** Kid-friendly label for a joint type (matches the joint editor's chips). */
 export function jointTypeLabel(type: JointType): string {
   switch (type) {
@@ -251,6 +279,13 @@ export interface HierarchyPanelProps {
   onContextMenu?: (e: MenuAnchorEvent, node: HierarchyNode) => void
   /** Remove a placed component (the board browser's bin). */
   onRemove?: (node: HierarchyNode) => void
+  /**
+   * Hidden parts, by 3-D body name, and the eye that hides or shows one.
+   * `withBeneath` is true when Shift was held: the part AND everything beneath
+   * it in the tree. Omit `onToggleHidden` (Electronics does) and rows have no eye.
+   */
+  hidden?: ReadonlySet<string>
+  onToggleHidden?: (node: HierarchyNode, withBeneath: boolean) => void
   /** Mass coverage readout under the tree (#719). Omit to hide it. */
   coverage?: MassCoverage | null
   /** Shown in place of the tree when there is nothing yet. */
@@ -277,6 +312,8 @@ export function HierarchyPanel({
   activeJoint,
   onContextMenu,
   onRemove,
+  hidden,
+  onToggleHidden,
   coverage,
   emptyHint,
   warnings
@@ -318,6 +355,8 @@ export function HierarchyPanel({
             onEditJoint={onEditJoint}
             onContextMenu={onContextMenu}
             onRemove={onRemove}
+            hidden={hidden}
+            onToggleHidden={onToggleHidden}
             warnings={warnings}
           />
         )}
@@ -354,6 +393,8 @@ interface RowContext {
   onEditJoint?: (node: HierarchyNode, joint: HierarchyJoint) => void
   onContextMenu?: (e: MenuAnchorEvent, node: HierarchyNode) => void
   onRemove?: (node: HierarchyNode) => void
+  hidden?: ReadonlySet<string>
+  onToggleHidden?: (node: HierarchyNode, withBeneath: boolean) => void
   warnings?: Record<string, RowWarning[]>
 }
 
@@ -470,8 +511,12 @@ function Row({
   onEditJoint,
   onContextMenu,
   onRemove,
+  hidden,
+  onToggleHidden,
   warnings
 }: RowContext & { node: HierarchyNode }): JSX.Element {
+  const isHidden = !!node.link && !!hidden?.has(node.link)
+  const beneath = node.children.length > 0
   const warns = warnings?.[node.key] ?? []
   // The epic's decision: Build-only rows are DIMMED AND INERT in Electronics —
   // present (so the tree reads identically) but not clickable there, because
@@ -513,7 +558,8 @@ function Row({
         (isActive ? ' is-active' : '') +
         (inert ? ' is-inactive' : '') +
         (node.buildOnly ? ' is-buildonly' : '') +
-        (node.loose ? ' is-loose' : '')
+        (node.loose ? ' is-loose' : '') +
+        (isHidden ? ' is-hidden' : '')
       }
       aria-current={isSelected ? 'true' : undefined}
       {...menuPress}
@@ -620,6 +666,21 @@ function Row({
         </span>
       )}
       {node.kind === 'board' && <span className="uhier__tag">MCU</span>}
+      {onToggleHidden && node.link && !inert && (
+        <button
+          type="button"
+          className={`uhier__eye${isHidden ? ' is-off' : ''}`}
+          onClick={(e) => onToggleHidden(node, e.shiftKey)}
+          aria-pressed={isHidden}
+          aria-label={`${isHidden ? 'Show' : 'Hide'} ${node.label}`}
+          title={
+            (isHidden ? `Show ${node.label}` : `Hide ${node.label}`) +
+            (beneath ? `. Shift+click ${isHidden ? 'shows' : 'hides'} everything beneath it too` : '')
+          }
+        >
+          {isHidden ? EYE_OFF_ICON : EYE_ICON}
+        </button>
+      )}
       {onRemove && node.kind === 'part' && (
         <button
           type="button"
