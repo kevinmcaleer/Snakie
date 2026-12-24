@@ -10,23 +10,18 @@ import { isIdentityRotation, meshRotationRpy, type MeshRotation } from '../../..
 import { isZeroOffset, meshOffsetXyz, type MeshOffset } from '../../../shared/mesh-offset'
 
 /**
- * A minimal, VALID starter URDF: one `base_link` with a small box so the pose
- * tool renders something out of the box. Imported STLs come in as loose parts the
- * user joins explicitly. `name` is sanitised to a URDF-safe robot name.
+ * The starter URDF for a new robot: a named, EMPTY `<robot>`. There is no
+ * placeholder base block — the first part the user adds (a board from
+ * Electronics, an imported STL, a simple shape) has no parent, so it becomes the
+ * root and therefore the base; everything after it is joined to it. `name` is
+ * sanitised to a URDF-safe robot name.
  */
 export function blankUrdf(name = 'my_robot'): string {
   const safe = name.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'my_robot'
   return (
     `<?xml version="1.0"?>\n` +
-    `<!-- New robot — add links/joints, or import meshes from the Assembly panel. -->\n` +
+    `<!-- New robot: the first part you add becomes the base. -->\n` +
     `<robot name="${safe}">\n` +
-    `  <material name="steel"><color rgba="0.62 0.65 0.69 1"/></material>\n` +
-    `  <link name="base_link">\n` +
-    `    <visual>\n` +
-    `      <geometry><box size="0.08 0.08 0.02"/></geometry>\n` +
-    `      <material name="steel"/>\n` +
-    `    </visual>\n` +
-    `  </link>\n` +
     `</robot>\n`
   )
 }

@@ -1,3 +1,4 @@
+import { baseLinkUrdf } from './helpers/base-link-urdf'
 import { describe, expect, it } from 'vitest'
 import {
   BOARD_KEY,
@@ -12,7 +13,7 @@ import {
   type HierarchyNode
 } from '../src/renderer/src/components/hierarchy-tree'
 import { readAllJoints } from '../src/renderer/src/components/robot-assembly'
-import { addBoxLink, blankUrdf, setInertial } from '../src/renderer/src/components/robot-assembly'
+import { addBoxLink, setInertial } from '../src/renderer/src/components/robot-assembly'
 import type { RobotPart } from '../src/shared/robot'
 import type { PartDefinition, PartLibraryWithParts } from '../src/shared/part'
 
@@ -157,7 +158,7 @@ describe('unifiedTree — the Electronics spine (migrated #649 browser-tree rule
 
 /** A URDF with `base_link` plus one box link per name, each fixed to the base. */
 function urdfWith(...names: string[]): string {
-  let urdf = blankUrdf('bot')
+  let urdf = baseLinkUrdf('bot')
   for (const n of names) urdf = addBoxLink(urdf, { linkBase: n, size: [0.02, 0.02, 0.01] }).urdf
   return urdf
 }
@@ -263,7 +264,7 @@ describe('unifiedTree — joining Electronics to Build', () => {
   })
 
   it('a loose (unjointed) import is a root marked loose', () => {
-    const urdf = `${blankUrdf('bot').replace('</robot>', '')}  <link name="stray"><visual><geometry><box size="1 1 1"/></geometry></visual></link>\n</robot>`
+    const urdf = `${baseLinkUrdf('bot').replace('</robot>', '')}  <link name="stray"><visual><geometry><box size="1 1 1"/></geometry></visual></link>\n</robot>`
     const tree = unifiedTree({ urdf })
     const stray = findHierarchyNode(tree, linkKey('stray'))
     expect(stray?.loose).toBe(true)
@@ -327,7 +328,7 @@ describe('unifiedTree — a joint is a property of the row it attaches (#720)', 
   })
 
   it('a row with nothing above it carries NO joint — the base and a stray import', () => {
-    const urdf = `${blankUrdf('bot').replace('</robot>', '')}  <link name="stray"><visual><geometry><box size="1 1 1"/></geometry></visual></link>\n</robot>`
+    const urdf = `${baseLinkUrdf('bot').replace('</robot>', '')}  <link name="stray"><visual><geometry><box size="1 1 1"/></geometry></visual></link>\n</robot>`
     const tree = unifiedTree({ parts: [part('p1')], urdf })
     expect(findHierarchyNode(tree, linkKey('base_link'))?.joint).toBeNull()
     expect(findHierarchyNode(tree, linkKey('stray'))?.joint).toBeNull()

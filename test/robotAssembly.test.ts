@@ -25,7 +25,10 @@ import {
   readVisualOrigin,
   setVisualOrigin,
   meshVisualOrigin,
-  swapLinkVisualToMesh
+  swapLinkVisualToMesh,
+  effectiveBaseLink,
+  addPrimitive,
+  addBoxLink
 } from '../src/renderer/src/components/robot-assembly'
 
 const URDF = `<?xml version="1.0"?>
@@ -505,20 +508,34 @@ describe('connectJoint — the Join tool (#354)', () => {
 })
 
 describe('blankUrdf — new robot starter', () => {
-  it('is a valid single-link URDF the parser accepts', () => {
+  it('is an EMPTY robot: no placeholder base block', () => {
     const u = blankUrdf('My Robot!')
     expect(u).toContain('<robot name="My_Robot">') // sanitised name
-    const a = parseAssembly(u)
-    expect(a).toEqual([{ link: 'base_link', kind: 'box' }])
-    expect(rootLink(u)).toBe('base_link')
+    expect(parseAssembly(u)).toEqual([])
+    expect(rootLink(u)).toBeUndefined()
+    expect(u).not.toContain('base_link')
   })
-  it('imports a mesh attached to base_link (its own joint → its own identity)', () => {
-    const { urdf, link } = addMeshLink(blankUrdf(), { meshRel: 'meshes/w.stl', linkBase: 'w' })
+  it('the first part added is the base: a root with no joint', () => {
+    const { urdf, link } = addMeshLink(blankUrdf(), { meshRel: 'meshes/pico.stl', linkBase: 'pico', at: [0.1, -0.05, 0] })
+    expect(link).toBe('pico')
+    expect(urdf).not.toContain('<joint')
+    expect(rootLink(urdf)).toBe('pico')
+    expect(effectiveBaseLink(urdf)).toBe('pico')
+  })
+  it('every later part is joined to that first part', () => {
+    const first = addMeshLink(blankUrdf(), { meshRel: 'meshes/pico.stl', linkBase: 'pico' }).urdf
+    const { urdf, link } = addMeshLink(first, { meshRel: 'meshes/w.stl', linkBase: 'w' })
     expect(link).toBe('w')
-    expect(urdf).toContain('<link name="w">')
     expect(urdf).toContain('<joint name="w_joint" type="fixed">')
-    expect(urdf).toContain('<parent link="base_link"/>')
-    expect(looseLinks(urdf, 'base_link')).toEqual([]) // it's a joint child, not a loose root
+    expect(urdf).toContain('<parent link="pico"/>')
+    expect(looseLinks(urdf, 'pico')).toEqual([]) // it's a joint child, not a loose root
+    expect(effectiveBaseLink(urdf)).toBe('pico')
+  })
+  it('a simple shape or a footprint box can be the first part too', () => {
+    expect(rootLink(addPrimitive(blankUrdf(), { kind: 'box' }).urdf)).toBe('box')
+    const box = addBoxLink(blankUrdf(), { linkBase: 'pico', size: [0.05, 0.02, 0.01] })
+    expect(box.urdf).not.toContain('<joint')
+    expect(rootLink(box.urdf)).toBe('pico')
   })
 })
 

@@ -8,7 +8,6 @@ import { isUrdfPath } from './urdf-target'
 import { useWorkspace, announceSaved } from '../store/workspace'
 import { useWorkspaceLayout } from '../store/layout'
 import { readRobotModel } from '../../../shared/krf'
-import demoArm from '../assets/demo-arm.urdf?raw'
 import { FolderOpenIcon } from './ui-icons'
 import { BuildEmptyState } from './BuildEmptyState'
 import './RobotDockPanel.css'
@@ -16,11 +15,14 @@ import './RobotDockPanel.css'
 /**
  * ROBOT DOCK PANEL (#320) — the mini 3-D Robot view that sits above the
  * instrument dock in the **Robot** workspace. It finds the project's URDF via
- * the KRF `robot.yml` (`robot.urdf`, resolved against the workspace folder) and
- * falls back to the bundled demo arm so the panel is never empty. Isometric,
- * compact chrome. An **expand** button opens the project's `.urdf` full-screen
+ * the KRF `robot.yml` (`robot.urdf`, resolved against the workspace folder). A
+ * project with no robot model shows an EMPTY space (no stand-in model), and the
+ * Build workspace says how to start one. Isometric, compact chrome. An **expand** button opens the project's `.urdf` full-screen
  * as the Pose tool (#312).
  */
+/** What the view shows while the project has no robot model: nothing at all. */
+const EMPTY_ROBOT = blankUrdf('my_robot')
+
 export function RobotDockPanel({
   embedded = false,
   full = false,
@@ -32,15 +34,15 @@ export function RobotDockPanel({
    *  workspace instead of opening the URDF full-screen in focus mode. */
   onPopOut?: () => void
 }): JSX.Element {
-  const { currentFolder, openFile, openBuffer, openFolderPath } = useWorkspace()
+  const { currentFolder, openFile, openFolderPath } = useWorkspace()
   const { setFocus } = useWorkspaceLayout()
-  // `null` = not resolved yet. Starting undetermined (rather than the demo arm)
-  // means a project that HAS a linked model never flashes the bundled demo arm
-  // first — we show a brief loading state, then the real model (#…). The demo arm
-  // is only used once the async resolve confirms there's no project model.
+  // `null` = not resolved yet. Starting undetermined means a project that HAS a
+  // linked model never flashes an empty space first — we show a brief loading
+  // state, then the real model. The empty robot is only used once the async
+  // resolve confirms there's no project model.
   const [urdf, setUrdf] = useState<string | null>(null)
   // The URDF's folder, so RobotView resolves the robot's meshes (#319). Empty
-  // for the bundled demo arm (all primitives — no meshes to resolve).
+  // when there is no project robot (nothing to resolve).
   const [base, setBase] = useState<string>('')
   // The project URDF's path, so the expand button can open it full-screen.
   const [urdfPath, setUrdfPath] = useState<string | null>(null)
@@ -71,10 +73,10 @@ export function RobotDockPanel({
           }
         }
       } catch {
-        // No project URDF (or unreadable) — fall through to the demo arm.
+        // No project URDF (or unreadable) — fall through to the empty space.
       }
       if (live) {
-        setUrdf(demoArm)
+        setUrdf(EMPTY_ROBOT)
         setBase('')
         setUrdfPath(null)
       }
@@ -90,12 +92,16 @@ export function RobotDockPanel({
   useEffect(() => window.api.robot.onUrdfChanged(() => setUrdfNonce((n) => n + 1)), [])
 
   // Pop the robot out full-screen (the Pose tool + assembly): a saved project
-  // URDF opens as its file; the bundled demo arm opens as a buffer. Stay in Robot
+  // URDF opens as its file; with no project robot there is nothing to open, so
+  // it offers to start one. Stay in Robot
   // mode and enter transient FOCUS — hides the board, instruments + console so
   // the URDF fills the editor, restored when you switch modes or reopen a panel.
   const popOut = (): void => {
-    if (urdfPath) void openFile('local', urdfPath)
-    else openBuffer('demo-arm.urdf', urdf ?? demoArm)
+    if (!urdfPath) {
+      void newRobot()
+      return
+    }
+    void openFile('local', urdfPath)
     setFocus(true)
   }
 
@@ -250,7 +256,7 @@ export function RobotDockPanel({
     }
   }
 
-  // No project robot yet (the demo arm is a stand-in) → nudge toward "New robot".
+  // No project robot yet (the space is empty) → nudge toward "New robot".
   const hasProjectRobot = urdfPath !== null
 
   return (
@@ -262,7 +268,7 @@ export function RobotDockPanel({
         <div className="robotdock__loading">Loading 3D…</div>
       ) : (
         /* `urdfPath` is where an edit to this document is written (#782). It is
-           null for the bundled demo-arm fallback — which has no file — and the
+           null when the project has no robot yet — there is no file — and the
            builder then refuses edits rather than writing the model into whatever
            the editor happens to have open. */
         <RobotView
@@ -273,9 +279,9 @@ export function RobotDockPanel({
           homeOnMount={full}
         />
       )}
-      {/* No project robot yet in the Build workspace: the demo arm is a stand-in,
-          and full mode has no New/Open row, so say how to start one, including
-          designing it in BetterCAD. */}
+      {/* No project robot yet in the Build workspace: the space is empty and full
+          mode has no New/Open row, so say how to start one, including designing
+          it in BetterCAD. */}
       {full && urdf !== null && !hasProjectRobot && (
         <BuildEmptyState onNewRobot={() => void newRobot()} onOpenRobot={() => void openRobot()} />
       )}
