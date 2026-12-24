@@ -503,7 +503,7 @@ export function BuildPartsShelf({
               {item.kind === 'printed' && (bodies[item.id] ?? 1) > 1 && (
                 <button
                   type="button"
-                  className="partshelf__split"
+                  className="partshelf__splitbtn"
                   title={`This file holds ${bodies[item.id]} separate parts. Give each one its own card.`}
                   onClick={() => {
                     if (

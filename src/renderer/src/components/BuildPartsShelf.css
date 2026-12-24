@@ -203,7 +203,7 @@
   flex: 0 0 auto;
   display: flex;
 }
-.partshelf__split {
+.partshelf__splitbtn {
   position: absolute;
   top: 4px;
   left: 4px;
@@ -218,6 +218,6 @@
   line-height: 20px;
   cursor: pointer;
 }
-.partshelf__split:hover {
+.partshelf__splitbtn:hover {
   border-color: var(--green);
 }
