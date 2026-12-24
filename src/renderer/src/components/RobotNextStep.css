@@ -2,7 +2,8 @@
    under the tool bar on a desktop and above the bottom controls on a phone. */
 .nextstep {
   position: absolute;
-  top: 3.4rem;
+  /* Under the floating tools at the top left of the space. */
+  top: 6.6rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;

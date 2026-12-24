@@ -609,7 +609,7 @@ export function BuildPartsShelf({
   shelf: BuildShelf
   onOpenElectronics: () => void
 }): JSX.Element {
-  const { items, place, placing, addPrinted, meshBase, splitPrinted, remove } = shelf
+  const { items, place, placing, meshBase, splitPrinted, remove } = shelf
   // Cards picked out to act on together (Ctrl/Cmd-click, Shift-click, or the
   // card's menu), and the card a Shift-click reaches from.
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
@@ -846,11 +846,6 @@ export function BuildPartsShelf({
               : shelfSummary(items)}
         </span>
         <span className="partshelf__links">
-          <button type="button" className="partshelf__link" onClick={() => void addPrinted()}
-            title="Bring in an STL, 3MF or DAE file. It waits here until you place it."
-          >
-            + Printed part
-          </button>
           <button type="button" className="partshelf__link" onClick={onOpenElectronics}>
             Open Electronics →
           </button>
@@ -864,8 +859,8 @@ export function BuildPartsShelf({
         >
           {items.length === 0 ? (
             <p className="partshelf__empty">
-              Add a board and parts in Electronics and they wait here, ready to drag into the
-              space. A printed part can go straight in.
+              Parts wait here, ready to drag into the space. Press + Add part above to bring
+              in a board and parts from Electronics, or a printed part.
             </p>
           ) : (
             items.map((item) => (

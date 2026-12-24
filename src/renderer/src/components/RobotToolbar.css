@@ -216,3 +216,56 @@
     display: none;
   }
 }
+
+/* ── The floating tools ───────────────────────────────────────────────────
+   Select, Resize, Move, Pose, Join, Measure, undo and redo sit over the top
+   left of the 3-D space, beside the robot they act on. The row above keeps the
+   mode, Add part and Import / Export. It floats, so it gets the one shadow. */
+.robotfloat {
+  position: absolute;
+  top: calc(var(--rv-bar, 44px) + 12px);
+  left: 12px;
+  z-index: 6;
+  box-sizing: border-box;
+  /* Clear of the view cube and Home button on the right. */
+  max-width: calc(100% - 24px - 176px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--fl-float-shadow);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.robotfloat::-webkit-scrollbar {
+  display: none;
+}
+/* Beside the Build panel, not under it. */
+.robotview__stage:has(> .robotbuild__dock) .robotfloat {
+  left: calc(var(--rv-dock) + 12px);
+  max-width: calc(100% - var(--rv-dock) - 24px - 176px);
+}
+.robotfloat .robottool__text {
+  border-color: transparent;
+  background: transparent;
+}
+.robotfloat .robottool__text.is-on {
+  color: var(--sel-ink);
+  border-color: transparent;
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--sel-ring);
+}
+.robotfloat .robottool__btn,
+.robotfloat .robottool__text {
+  flex: 0 0 auto;
+}
+/* Short of room, the tools keep their pictures and drop their names; each still
+   says what it is when pointed at. */
+@media (max-width: 1240px) {
+  .robotfloat .robottool__name {
+    display: none;
+  }
+}

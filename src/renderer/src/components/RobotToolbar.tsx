@@ -247,13 +247,16 @@ export function RobotToolbar({
           Animate
         </button>
       </div>
-      <span className="robottool__sep" aria-hidden="true" />
     </>
   )
   if (mode === 'animate' && animate) {
     return (
-      <div className="robottool robottool--animate" role="toolbar" aria-label="Animate tools">
+      <>
+      <div className="robottool robottool--animate" role="toolbar" aria-label="Build mode">
         {modeSwitch}
+      </div>
+      {/* The posing tools float over the top left of the 3-D space. */}
+      <div className="robotfloat robotfloat--animate" role="toolbar" aria-label="Animate tools">
         <button
           type="button"
           className={`robottool__text${animate.mirror ? ' is-on' : ''}`}
@@ -317,11 +320,14 @@ export function RobotToolbar({
           {REDO_ICON}
         </button>
       </div>
+      </>
     )
   }
   return (
-    <div className="robottool" role="toolbar" aria-label="Build tools">
+    <>
+    <div className="robottool" role="toolbar" aria-label="Build">
       {modeSwitch}
+      {modeSwitch && <span className="robottool__sep" aria-hidden="true" />}
       <span className="robottool__addwrap">
         <button
           ref={addBtnRef}
@@ -368,7 +374,55 @@ export function RobotToolbar({
           </div>
         )}
       </span>
-      <span className="robottool__sep" aria-hidden="true" />
+      {(onOpenRobot || onExportUrdf || onSendToBettercad) && (
+        <>
+          <span className="robottool__sep" aria-hidden="true" />
+          <span className="robottool__addwrap">
+            <button
+              ref={fileBtnRef}
+              type="button"
+              className={`robottool__text robottool__text--icon${fileMenu ? ' is-on' : ''}`}
+              aria-haspopup="menu"
+              aria-expanded={!!fileMenu}
+              title="Open another robot, or send this one out"
+              onClick={toggleFileMenu}
+            >
+              Import / Export <span aria-hidden="true">▾</span>
+            </button>
+            {fileMenu && (
+              <div
+                className="robottool__menu"
+                role="menu"
+                aria-label="Import and export"
+                style={{ left: fileMenu.left, top: fileMenu.top }}
+              >
+                {onOpenRobot && (
+                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onOpenRobot)}>
+                    <span className="robottool__item-name">Open a robot…</span>
+                    <span className="robottool__item-hint">A robot file (.urdf) from your computer.</span>
+                  </button>
+                )}
+                {onExportUrdf && (
+                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onExportUrdf)}>
+                    <span className="robottool__item-name">Export URDF</span>
+                    <span className="robottool__item-hint">A tidy copy of this robot in the project&apos;s urdf folder.</span>
+                  </button>
+                )}
+                {onSendToBettercad && (
+                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onSendToBettercad)}>
+                    <span className="robottool__item-name">Send to BetterCAD ↗</span>
+                    <span className="robottool__item-hint">Each part as its own component, to design around.</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </span>
+        </>
+      )}
+    </div>
+    {/* The tools you work on the robot with float over the top left of the
+        3-D space, beside the thing they act on. */}
+    <div className="robotfloat" role="toolbar" aria-label="Build tools">
       {TOOLS.map((t) => (
         <button
           key={t.id}
@@ -426,58 +480,8 @@ export function RobotToolbar({
       >
         {REDO_ICON}
       </button>
-      {(onOpenRobot || onExportUrdf || onSendToBettercad) && (
-        <>
-          <span className="robottool__sep" aria-hidden="true" />
-          <span className="robottool__addwrap">
-            <button
-              ref={fileBtnRef}
-              type="button"
-              className={`robottool__text robottool__text--icon${fileMenu ? ' is-on' : ''}`}
-              aria-haspopup="menu"
-              aria-expanded={!!fileMenu}
-              title="Bring a robot or a printed part in, or send this robot out"
-              onClick={toggleFileMenu}
-            >
-              Import / Export <span aria-hidden="true">▾</span>
-            </button>
-            {fileMenu && (
-              <div
-                className="robottool__menu"
-                role="menu"
-                aria-label="Import and export"
-                style={{ left: fileMenu.left, top: fileMenu.top }}
-              >
-                {onOpenRobot && (
-                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onOpenRobot)}>
-                    <span className="robottool__item-name">Open a robot…</span>
-                    <span className="robottool__item-hint">A robot file (.urdf) from your computer.</span>
-                  </button>
-                )}
-                {onAddPrinted && (
-                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onAddPrinted)}>
-                    <span className="robottool__item-name">Import a printed part…</span>
-                    <span className="robottool__item-hint">An STL, 3MF or DAE file. It waits on the shelf.</span>
-                  </button>
-                )}
-                {onExportUrdf && (
-                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onExportUrdf)}>
-                    <span className="robottool__item-name">Export URDF</span>
-                    <span className="robottool__item-hint">A tidy copy of this robot in the project&apos;s urdf folder.</span>
-                  </button>
-                )}
-                {onSendToBettercad && (
-                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onSendToBettercad)}>
-                    <span className="robottool__item-name">Send to BetterCAD ↗</span>
-                    <span className="robottool__item-hint">Each part as its own component, to design around.</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </span>
-        </>
-      )}
     </div>
+    </>
   )
 }
 
