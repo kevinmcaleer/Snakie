@@ -114,6 +114,7 @@ import {
   type PrimitiveGeom,
   meshImportScale
 } from './robot-assembly'
+import { followLinkRename, followStaleJoints, jointRenamesBetween, type JointRename } from './joint-follow'
 import { paintLink } from './robot-link-paint'
 import { canReRoot, reRoot } from './robot-reroot'
 import { resolveUrdfWriteTarget } from './urdf-target'
@@ -1331,20 +1332,27 @@ export function RobotView({
     applyUrdf(next)
     bumpHist()
   }
+  // What is kept by joint NAME (servo connections, poses, the timeline, joint
+  // settings) follows a joint whose name changes, on undo and redo as well.
+  const followRenamesRef = useRef<(renames: JointRename[]) => void>(() => {})
   const undoUrdf = (): void => {
     syncPresent()
     if (!histCanUndo(histRef.current)) return
+    const was = histRef.current.present
     histRef.current = historyUndo(histRef.current)
     applyUrdf(histRef.current.present)
     bumpHist()
+    followRenamesRef.current(jointRenamesBetween(was, histRef.current.present))
     notesFollowRef.current(histRef.current.present)
   }
   const redoUrdf = (): void => {
     syncPresent()
     if (!histCanRedo(histRef.current)) return
+    const was = histRef.current.present
     histRef.current = historyRedo(histRef.current)
     applyUrdf(histRef.current.present)
     bumpHist()
+    followRenamesRef.current(jointRenamesBetween(was, histRef.current.present))
     notesFollowRef.current(histRef.current.present)
   }
   // Joint notes as they stood at each URDF a joint edit touched, so undo and redo
@@ -1938,9 +1946,14 @@ export function RobotView({
     commitUrdf(reRoot(content, link))
   }
   const handleRenameLink = (link: string, to: string): void => {
-    const { urdf, name } = renameLink(content, link, to)
+    const renamed = renameLink(content, link, to)
+    const name = renamed.name
     if (name === link) return // unchanged / no-op
-    commitUrdf(urdf)
+    // The joint that moves it was named for it: that name follows, with the
+    // servo connections and poses that use it.
+    const followed = followLinkRename(renamed.urdf, link, name)
+    commitUrdf(followed.urdf)
+    followJointRenames(followed.renames)
     if (selectedLink === link) setSelectedLink(name)
     // Follow the rename through the base bookkeeping so the anchor + robot.yml stay in
     // sync — keyed on the EFFECTIVE base (which may be the implicit `base_link` fallback,
@@ -1991,23 +2004,27 @@ export function RobotView({
     const { urdf, name } = renameJoint(content, oldName, to)
     if (name === oldName) return
     commitUrdf(urdf)
+    followJointRenames([{ from: oldName, to: name }])
+  }
+  // Everything keyed by a joint's NAME moves to its new name.
+  const followJointRenames = (renames: JointRename[]): void => {
+    if (renames.length === 0) return
+    const to = new Map(renames.map((r) => [r.from, r.to]))
+    const nm = (n: string): string => to.get(n) ?? n
     const rekey = <T,>(rec: Record<string, T> | undefined): Record<string, T> | undefined => {
-      if (!rec || !(oldName in rec)) return rec
-      const { [oldName]: v, ...rest } = rec
-      return { ...rest, [name]: v }
+      if (!rec || !Object.keys(rec).some((k) => to.has(k))) return rec
+      return Object.fromEntries(Object.entries(rec).map(([k, v]) => [nm(k), v]))
     }
-    setBindings((bs) => bs.map((b) => (b.joint === oldName ? { ...b, joint: name } : b)))
-    setPoses((ps) => ps.map((p) => (oldName in p.values ? { ...p, values: rekey(p.values)! } : p)))
-    setTimeline((tl) => ({ ...tl, tracks: tl.tracks.map((t) => (t.joint === oldName ? { ...t, joint: name } : t)) }))
-    setMirrorPairs((ms) =>
-      ms.map((mp) => ({ ...mp, a: mp.a === oldName ? name : mp.a, b: mp.b === oldName ? name : mp.b }))
-    )
+    setBindings((bs) => bs.map((b) => (b.joint && to.has(b.joint) ? { ...b, joint: nm(b.joint) } : b)))
+    setPoses((ps) => ps.map((p) => ({ ...p, values: rekey(p.values)! })))
+    setTimeline((tl) => ({ ...tl, tracks: tl.tracks.map((t) => (to.has(t.joint) ? { ...t, joint: nm(t.joint) } : t)) }))
+    setMirrorPairs((ms) => ms.map((mp) => ({ ...mp, a: nm(mp.a), b: nm(mp.b) })))
     void persist((m) => {
-      if (m.servoJointMap) m.servoJointMap = m.servoJointMap.map((b) => (b.joint === oldName ? { ...b, joint: name } : b))
-      if (m.poses) m.poses = m.poses.map((p) => (oldName in p.values ? { ...p, values: rekey(p.values)! } : p))
+      if (m.servoJointMap) m.servoJointMap = m.servoJointMap.map((b) => (b.joint && to.has(b.joint) ? { ...b, joint: nm(b.joint) } : b))
+      if (m.poses) m.poses = m.poses.map((p) => ({ ...p, values: rekey(p.values)! }))
       m.joints = rekey(m.joints)
-      if (m.timeline) m.timeline = { ...m.timeline, tracks: m.timeline.tracks.map((t) => (t.joint === oldName ? { ...t, joint: name } : t)) }
-      if (m.mirror) m.mirror = m.mirror.map((mp) => ({ ...mp, a: mp.a === oldName ? name : mp.a, b: mp.b === oldName ? name : mp.b }))
+      if (m.timeline) m.timeline = { ...m.timeline, tracks: m.timeline.tracks.map((t) => (to.has(t.joint) ? { ...t, joint: nm(t.joint) } : t)) }
+      if (m.mirror) m.mirror = m.mirror.map((mp) => ({ ...mp, a: nm(mp.a), b: nm(mp.b) }))
     })
     keepJointNotes((n) => {
       n.roll = rekey(n.roll)!
@@ -2017,8 +2034,9 @@ export function RobotView({
       n.startAt = rekey(n.startAt)!
     })
     // Follow an open joint dialog to the new name.
-    setDialogCtx((c) => (c?.kind === 'joint' && c.joint === oldName ? { ...c, joint: name } : c))
+    setDialogCtx((c) => (c?.kind === 'joint' && to.has(c.joint) ? { ...c, joint: nm(c.joint) } : c))
   }
+  followRenamesRef.current = followJointRenames
 
   // Properties dialog (#352 / #353): clicking a node opens its context here. For a
   // block/mesh/joint we snapshot the URDF so Cancel can revert the live edits; OK
@@ -2378,6 +2396,27 @@ export function RobotView({
       live = false
     }
   }, [currentFolder, robotSyncNonce])
+
+  // A robot whose parts were renamed before joint names followed: bring the
+  // joints up to date once, when it opens with its settings loaded. It is one
+  // step in the undo history like any other edit.
+  const staleJointsCheckedRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!canEdit || !defRef.current || !contentRef.current) return
+    const key = `${currentFolder ?? ''}|${activeFile?.id ?? urdfPath ?? ''}`
+    if (staleJointsCheckedRef.current === key) return
+    staleJointsCheckedRef.current = key
+    const fixed = followStaleJoints(contentRef.current)
+    if (fixed.renames.length === 0) return
+    commitUrdfRef.current?.(fixed.urdf)
+    followRenamesRef.current(fixed.renames)
+    setSavingLabel(
+      fixed.renames.length === 1
+        ? 'A joint now has its part’s name'
+        : `${fixed.renames.length} joints now have their parts’ names`
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit, content, placedParts, currentFolder, activeFile?.id])
 
   // A running program's servo writes drive the mapped joints in real time. This
   // works headless: the simulator runs the Python and `inst.servo_on(pin).angle`

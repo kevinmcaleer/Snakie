@@ -1,0 +1,1 @@
+- **Build: renaming a part renames its automatically named joint too (Neck gets Neck_joint), carrying servo connections, poses, the timeline and joint settings with it; undo and redo of a joint rename carry them as well; printed parts renamed earlier are fixed when the robot opens.** 
