@@ -29,6 +29,8 @@
  * quaternion and its converted Euler angles drive the board identically.
  */
 
+import { afterReplPrompt } from './instrument-telemetry'
+
 /** A parsed Euler-angle IMU reading (degrees). */
 export interface ImuTelemetry {
   kind: 'imu'
@@ -86,7 +88,7 @@ export const IMU_SENTINEL = 'SNK'
  */
 export function parseImu(line: string): ImuReading | null {
   if (!line) return null
-  const trimmed = line.trim()
+  const trimmed = afterReplPrompt(line).trim()
   if (trimmed !== IMU_SENTINEL && !trimmed.startsWith(`${IMU_SENTINEL} `)) return null
   const parts = trimmed.split(/\s+/)
   if (parts[0] !== IMU_SENTINEL) return null

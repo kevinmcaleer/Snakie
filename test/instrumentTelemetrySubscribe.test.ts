@@ -35,3 +35,40 @@ describe('splitTelemetryLines', () => {
     expect(rest).toBe('')
   })
 })
+
+import { afterReplPrompt, isTelemetry, parseTelemetry } from '../src/renderer/src/components/instrument-telemetry'
+import { parseDistance } from '../src/renderer/src/components/range-telemetry'
+import { parseImu } from '../src/renderer/src/components/imu-logic'
+
+/**
+ * The first thing a program prints after connecting lands on the line the REPL
+ * prompt is waiting on, so its first reading arrives as `>>> SNK …`.
+ */
+describe('a reading on the same line as the REPL prompt', () => {
+  it('is still a reading', () => {
+    expect(isTelemetry('>>> SNK SERVO 0 90')).toBe(true)
+    expect(parseTelemetry('>>> SNK SERVO bus1 240')).toEqual({ kind: 'servo', pin: 'bus1', angle: 240 })
+    expect(parseTelemetry('>>> >>> SNK SERVO 16 45')).toEqual({ kind: 'servo', pin: '16', angle: 45 })
+    expect(parseTelemetry('... SNK SERVO 16 45')).toEqual({ kind: 'servo', pin: '16', angle: 45 })
+  })
+
+  it('reaches the stream split the way the virtual board sends it', () => {
+    let { lines, rest } = splitTelemetryLines('', 'Type "help()" for more information.\r\n>>> ')
+    expect(lines.map(parseTelemetry).filter(Boolean)).toEqual([])
+    ;({ lines, rest } = splitTelemetryLines(rest, 'SNK SERVO bus1 240\nhip at 240\n'))
+    expect(lines.map(parseTelemetry).filter(Boolean)).toEqual([{ kind: 'servo', pin: 'bus1', angle: 240 }])
+  })
+
+  it('is read by the range and motion parsers too', () => {
+    expect(parseDistance('>>> SNK DIST front 120')).not.toBeNull()
+    expect(parseDistance('SNK DIST front 120')).toEqual(parseDistance('>>> SNK DIST front 120'))
+    expect(parseImu('>>> SNK IMUQ a 1 0 0 0')).toEqual(parseImu('SNK IMUQ a 1 0 0 0'))
+  })
+
+  it('leaves ordinary output alone', () => {
+    expect(isTelemetry('>>> print("SNK")')).toBe(false)
+    expect(isTelemetry('hello SNK SERVO 0 90')).toBe(false)
+    expect(afterReplPrompt('  hello')).toBe('hello')
+    expect(afterReplPrompt('>>>x')).toBe('>>>x')
+  })
+})
