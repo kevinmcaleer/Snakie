@@ -67,6 +67,7 @@ import type {
   PartPinType,
   TextAlign
 } from '../../../shared/part'
+import { rulerLength, rulerTicks } from './part-ruler'
 import { boxedPinLabel, capabilityChips, connectorContactLabels, housingDrawsShell, castellatedPad, componentLabelTransform, connectorGlyph, connectorLabel, connectorSize, octagonalPad, onboardLedGlyph, onboardLedLabel, partButtonGlyph, PART_BUTTON_SIZE, pinOutwardDir, pinThroughHoles, pinInnerRows, innerRowPartners, innerHeaderBands, innerLabelBox, InnerRowShade, OPPOSITE_EDGE, styledText } from './part-body'
 import { pinLabelScales } from './pin-label-scale'
 import './PartCanvas.css'
@@ -214,6 +215,8 @@ export interface PartCanvasProps {
   peek?: CanvasSelection
   /** Draw the pin-spacing grid behind the board. */
   showGrid?: boolean
+  /** Editor only: millimetre rulers along the left and bottom edges of the board. */
+  showRulers?: boolean
   /** Non-interactive render (the Parts panel detail). */
   readOnly?: boolean
   /**
@@ -447,6 +450,7 @@ export function PartCanvas({
   peek = null,
   side = 'front',
   showGrid = false,
+  showRulers = false,
   readOnly = false,
   onHoverPin,
   hoverPin = null,
@@ -3334,6 +3338,79 @@ export function PartCanvas({
 
   const isSel = (s: CanvasSelection): boolean => !!selection && JSON.stringify(selection) === JSON.stringify(s)
 
+  // Millimetre rulers along the left and bottom edges of the board, like the
+  // edges of a drawing board: they make a wrong board size obvious at a glance,
+  // and everything drawn to scale (sockets, pin pitch) depends on that size.
+  // Sizes are divided by the zoom so the ruler stays the same size on screen.
+  let rulers: JSX.Element | null = null
+  if (interactive && showRulers && part.dimensions && part.dimensions.width > 0 && part.dimensions.height > 0) {
+    const k = 1 / (view.scale * viewBoxScale())
+    const gap = 5 * k
+    const band = 16 * k
+    const font = 10.5 * k
+    const wMm = part.dimensions.width
+    const hMm = part.dimensions.height
+    const xs = rulerTicks(wMm, box.w / wMm / k)
+    const ys = rulerTicks(hMm, box.h / hMm / k)
+    const by = box.y + box.h + gap // top of the bottom ruler
+    const lx = box.x - gap // right side of the left ruler
+    const endGap = 58 * k // a number this close to the end would touch the total
+    rulers = (
+      <g className="pcv__ruler" aria-hidden="true" style={{ pointerEvents: 'none' }}>
+        <rect className="pcv__ruler-band" x={box.x} y={by} width={box.w} height={band} rx={2 * k} />
+        <rect className="pcv__ruler-band" x={lx - band} y={box.y} width={band} height={box.h} rx={2 * k} />
+        {xs.map((t) => {
+          const x = box.x + (t.mm / wMm) * box.w
+          return (
+            <g key={`rx${t.mm}`}>
+              <line className="pcv__ruler-tick" x1={x} y1={by} x2={x} y2={by + (t.major ? 6 : 3) * k} strokeWidth={k} />
+              {t.major && t.mm > 0 && box.x + box.w - x > endGap && (
+                <text className="pcv__ruler-num" x={x} y={by + band - 2.5 * k} fontSize={font} textAnchor="middle">
+                  {t.mm}
+                </text>
+              )}
+            </g>
+          )
+        })}
+        {ys.map((t) => {
+          const y = box.y + (t.mm / hMm) * box.h
+          return (
+            <g key={`ry${t.mm}`}>
+              <line className="pcv__ruler-tick" x1={lx} y1={y} x2={lx - (t.major ? 6 : 3) * k} y2={y} strokeWidth={k} />
+              {t.major && t.mm > 0 && box.y + box.h - y > endGap && (
+                <text
+                  className="pcv__ruler-num"
+                  x={lx - band + 2.5 * k}
+                  y={y}
+                  fontSize={font}
+                  textAnchor="middle"
+                  transform={`rotate(-90 ${lx - band + 2.5 * k} ${y})`}
+                  dominantBaseline="hanging"
+                >
+                  {t.mm}
+                </text>
+              )}
+            </g>
+          )
+        })}
+        <text className="pcv__ruler-total" x={box.x + box.w} y={by + band - 2.5 * k} fontSize={font} textAnchor="end">
+          {rulerLength(wMm)}
+        </text>
+        <text
+          className="pcv__ruler-total"
+          x={lx - band + 2.5 * k}
+          y={box.y + box.h}
+          fontSize={font}
+          textAnchor="start"
+          transform={`rotate(-90 ${lx - band + 2.5 * k} ${box.y + box.h})`}
+          dominantBaseline="hanging"
+        >
+          {rulerLength(hMm)}
+        </text>
+      </g>
+    )
+  }
+
   // --- mini-toolbar icons (shared across the shape/label/pin/hole toolbars) ---
   const dupIcon = (
     <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -3452,6 +3529,8 @@ export function PartCanvas({
             />
           )}
         </g>
+
+        {rulers}
 
         {/* The pin-pitch grid, on top of the image so you can align to it. */}
         {showGrid && (
