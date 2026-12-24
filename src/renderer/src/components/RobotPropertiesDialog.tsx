@@ -36,13 +36,14 @@ function contextTitle(ctx: PropsContext): string {
     case 'link':
       return ctx.link
     case 'joint':
-      return ctx.joint
+      // Named for the part that moves, in the user's words, not the joint's id.
+      return `How ${ctx.child.replace(/_/g, ' ')} is joined`
     case 'servo':
       return `Servo — GP${normPin(ctx.pin)}`
     case 'pose':
       return `Pose — ${ctx.name}`
     case 'addjoint':
-      return 'Add Joint'
+      return 'Join two parts'
   }
 }
 
@@ -966,9 +967,11 @@ function PoseBody({
 
 // Kid-friendly joint kinds offered by the Join tool (a subset of the URDF set).
 const ADDJOINT_KINDS: Array<{ id: JointType; label: string; hint: string }> = [
-  { id: 'fixed', label: 'Static', hint: 'Glued in place — no movement' },
-  { id: 'revolute', label: 'Rotation', hint: 'Rotates about an axis, within limits (revolute)' },
-  { id: 'prismatic', label: 'Linear', hint: 'Slides along an axis (prismatic)' }
+  // The same words as the joint editor and BetterCAD, so a joint has one name.
+  { id: 'fixed', label: 'Fixed', hint: 'Glued in place, no movement' },
+  { id: 'revolute', label: 'Hinge', hint: 'Turns about an axis, within limits' },
+  { id: 'continuous', label: 'Wheel', hint: 'Spins freely, no limits' },
+  { id: 'prismatic', label: 'Slider', hint: 'Slides along an axis' }
 ]
 
 /**
@@ -1077,7 +1080,7 @@ function AddJointBody({
   return (
     <>
       <section className="robotprops__section">
-        <div className="robotprops__label">Component 1 · parent (stays put)</div>
+        <div className="robotprops__label">Part that stays put</div>
         {slot('parent', parent)}
       </section>
       <div className="robotprops__swaprow">
@@ -1089,17 +1092,17 @@ function AddJointBody({
             setErr(null)
           }}
           disabled={!parent || !child}
-          title="Swap parent ↔ child — flip which part stays put and which attaches"
+          title="Swap which part stays put and which joins on"
         >
           ⇅ swap
         </button>
       </div>
       <section className="robotprops__section">
-        <div className="robotprops__label">Component 2 · child (attaches onto Component 1)</div>
+        <div className="robotprops__label">Part that joins on to it</div>
         {slot('child', child)}
       </section>
       <section className="robotprops__section">
-        <div className="robotprops__label">Joint type</div>
+        <div className="robotprops__label">How it moves</div>
         <div className="robotprops__row">
           {ADDJOINT_KINDS.map((k) => (
             <button
@@ -1116,7 +1119,7 @@ function AddJointBody({
       </section>
       {type === 'revolute' && (
         <section className="robotprops__section">
-          <div className="robotprops__label">Rotation limits (°)</div>
+          <div className="robotprops__label">Hinge limits (°)</div>
           <div className="robotprops__row">
             <label className="robotprops__mm">
               <span>min</span>
@@ -1164,10 +1167,10 @@ function AddJointBody({
       ) : (
         <p className="robotprops__note">
           {!parent || !child
-            ? 'Pick a point on the PARENT first, then the CHILD (snaps to corners / edges / hole centres). Hold Shift to LOCK the highlighted snap, then move over the hole and click it.'
-            : type === 'revolute'
-              ? 'The parent (1) stays put; the child (2) attaches onto it — use ⇅ swap to flip. After Add, pose the joint to preview the swing.'
-              : 'The child (2) moves so its point meets the parent (1) — use ⇅ swap if you picked them the wrong way round.'}
+            ? 'Click a point on the part that stays put, then a point on the part that joins on. Points snap to corners, edges and hole centres. Hold Shift to keep the highlighted snap.'
+            : type === 'revolute' || type === 'continuous'
+              ? 'The second part turns about the point you picked. Press swap if they are the wrong way round.'
+              : 'The second part moves so its point meets the first. Press swap if they are the wrong way round.'}
         </p>
       )}
     </>

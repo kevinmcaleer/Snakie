@@ -162,3 +162,21 @@
     display: none;
   }
 }
+
+/* What letting go of a dragged part here will do. Floats over the space. */
+.robotview__droptip {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--head);
+  color: var(--panel);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  pointer-events: none;
+  box-shadow: var(--fl-float-shadow);
+}

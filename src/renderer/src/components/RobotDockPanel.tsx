@@ -334,7 +334,7 @@ export function RobotDockPanel({
               />
             ) : undefined
           }
-          onDropPart={full ? (id, at) => void shelf.place(id, at) : undefined}
+          onDropPart={full ? (id, at, onto) => shelf.place(id, at, onto) : undefined}
         />
       )}
       {/* No project robot yet in the Build workspace: the space is empty and full

@@ -24,6 +24,7 @@ import {
   addMeshLink,
   blankUrdf,
   meshImportScale,
+  parseAssembly,
   pruneDanglingJoints,
   rootLink,
   setInertial,
@@ -363,7 +364,10 @@ export async function attachPartBody(
   part: PartDefinition,
   /** Joint origin in metres (the caller's mirrored board position), or null for
    *  the legacy stagger. */
-  atOrigin: [number, number, number] | null
+  atOrigin: [number, number, number] | null,
+  /** The link this body joins on to (a part it was dropped on). Defaults to the
+   *  base; ignored when the robot has no such link. `atOrigin` is in ITS frame. */
+  parentLink?: string | null
 ): Promise<AttachedPartBody> {
   if (!folder) return { link: null }
   if (!safeUrdfName(urdfName)) {
@@ -391,6 +395,10 @@ export async function attachPartBody(
       urdf = blankUrdf('my_robot')
     }
     const at = atOrigin ?? undefined
+    const joinTo = (text: string): string | undefined =>
+      parentLink && parseAssembly(text).some((i) => i.link === parentLink)
+        ? parentLink
+        : (rootLink(text) ?? undefined)
     const plan = partBodyPlan(part, res)
     // No model of its own, but it is a board: make one from the drawing. If that
     // fails the part still gets its box, and the caller hears why.
@@ -419,7 +427,7 @@ export async function attachPartBody(
         meshRel: plan.meshRel,
         linkBase: part.name || part.id,
         scale,
-        parent: rootLink(urdf),
+        parent: joinTo(urdf),
         at,
         // The part's stored corrections ride in as the VISUAL's origin: the
         // rotation as `rpy` (#741) so a mesh authored on its side lands standing
@@ -438,7 +446,7 @@ export async function attachPartBody(
         linkBase: part.name || part.id,
         size: box.size,
         rgb: box.rgb,
-        parent: rootLink(urdf),
+        parent: joinTo(urdf),
         at
       }))
       const inertial = partInertial(part, box.size[2])
