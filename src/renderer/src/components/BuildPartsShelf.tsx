@@ -245,6 +245,7 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
               linkBase: item.label,
               scale,
               parent: onto ?? undefined,
+              loose: !onto,
               at: spot ?? beside
             })
             made = next.link
