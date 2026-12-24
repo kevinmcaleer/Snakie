@@ -65,7 +65,7 @@ import { connectablePinCount,
   findPart
 } from '../../../shared/part'
 import type { RobotPart } from '../../../shared/robot'
-import { coerceDisplay, coerceElectrical, coerceSockets3d } from '../../../shared/part-yaml'
+import { coerceDisplay, coerceElectrical, coerceHorn, coerceSockets3d } from '../../../shared/part-yaml'
 import { coerceMeshRotation } from '../../../shared/mesh-rotation'
 import { coerceMeshOffset } from '../../../shared/mesh-offset'
 import { flattenPartPins } from '../../../shared/netlist'
@@ -2239,6 +2239,9 @@ export function normalisePart(part: PartDefinition): PartDefinition {
   // a zero one is dropped in both).
   const meshOffset = coerceMeshOffset(part.meshOffset)
   if (meshOffset) out.meshOffset = meshOffset
+  // The output shaft (servo horn): kept as written when well formed.
+  const horn = coerceHorn(part.horn)
+  if (horn) out.horn = horn
   // Mass (grams) + optional CoM (mm) (#554). A non-positive mass is dropped, so
   // "unset" and "zero" both mean fall back to a volume estimate downstream.
   if (typeof part.mass_g === 'number' && Number.isFinite(part.mass_g) && part.mass_g > 0) {

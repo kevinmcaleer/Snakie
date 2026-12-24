@@ -1,5 +1,5 @@
 import { showStatus } from '../lib/status-bar'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { RobotView } from './RobotView'
 import { SyncControl } from './SyncControl'
 import { dirname } from './robot-mesh'
@@ -88,19 +88,6 @@ export function RobotDockPanel({
       live = false
     }
   }, [currentFolder, reloadNonce, urdfNonce])
-
-  // "+ Printed part" pressed before the project had a robot file: once the new
-  // file has loaded into the view, carry on with the import it was waiting for.
-  const pendingImportRef = useRef(false)
-  useEffect(() => {
-    if (!urdfPath || !pendingImportRef.current) return
-    pendingImportRef.current = false
-    const t = window.setTimeout(
-      () => window.dispatchEvent(new CustomEvent('snakie:build-import-mesh')),
-      250
-    )
-    return () => window.clearTimeout(t)
-  }, [urdfPath])
 
   // Re-read the URDF when ANY window's placement bridge rewrites it on disk
   // (#716) — without this, a part added in Electronics reached an open Build
@@ -278,35 +265,6 @@ export function RobotDockPanel({
   // and the start card (which is about having nothing at all) steps aside.
   const shelfWaiting = shelf.items.filter((i) => !i.placed).length
 
-  /** "+ Printed part" on the shelf: the Build view's own STL / DAE import. A
-   *  project with no robot file yet gets an empty one first, since the import
-   *  copies the shape beside it; the printed part then becomes the base. */
-  const addPrintedPart = async (): Promise<void> => {
-    if (!urdfPath && currentFolder) {
-      const dir = currentFolder.replace(/[/\\]$/, '')
-      const name = 'robot.urdf'
-      const path = `${dir}/${name}`
-      try {
-        const exists = await window.api.fs.readFile(path).then(
-          () => true,
-          () => false
-        )
-        if (!exists) {
-          const content = blankUrdf('my_robot')
-          await window.api.fs.writeFile(path, content)
-          announceSaved('local', path, content)
-        }
-        await linkRobot(dir, name)
-        pendingImportRef.current = true
-        setReloadNonce((n) => n + 1)
-      } catch {
-        notify('Couldn’t start a robot file for the printed part')
-      }
-      return
-    }
-    window.dispatchEvent(new CustomEvent('snakie:build-import-mesh'))
-  }
-
   return (
     <div className={`robotdock${full ? ' robotdock--full' : ''}`}>
       {/* `full` (Build workspace): the URDF/pose editor fills the whole main area
@@ -329,12 +287,12 @@ export function RobotDockPanel({
             full && currentFolder ? (
               <BuildPartsShelf
                 shelf={shelf}
-                onAddPrinted={() => void addPrintedPart()}
                 onOpenElectronics={() => switchWorkspace('board')}
               />
             ) : undefined
           }
           onDropPart={full ? (id, at, onto) => shelf.place(id, at, onto) : undefined}
+          dropHint={full ? shelf.dropHint : undefined}
         />
       )}
       {/* No project robot yet in the Build workspace: the space is empty and full

@@ -15,14 +15,24 @@
  */
 import type { PartDefinition, PartLibraryWithParts } from '../../../shared/part'
 import type { RobotDefinition } from '../../../shared/robot'
-import { computeSyncPlan } from './sync-plan'
+import { computeSyncPlan, partBodyLinks } from './sync-plan'
+import { parseAssembly, readAllJoints } from './robot-assembly'
+import { isServoPart } from './servo-bind'
 
 /** The drag payload type a shelf card carries onto the 3-D space. */
 export const SHELF_DRAG_TYPE = 'application/x-snakie-build-part'
 
 export interface ShelfItem {
-  /** The Electronics part id ('board' for the microcontroller). */
+  /** 'part' comes from Electronics; 'printed' is a 3-D file in the project's
+   *  `meshes/` folder (an STL or DAE the user brought in). */
+  kind: 'part' | 'printed'
+  /** The Electronics part id ('board' for the microcontroller), or
+   *  `mesh:<path>` for a printed part. */
   id: string
+  /** The body's link on the robot, once placed. */
+  link?: string
+  /** A printed part's file, relative to the robot file's folder. */
+  meshRel?: string
   label: string
   /** The library the part came from ('' when it can't be found). */
   libraryId: string
@@ -47,12 +57,24 @@ function findPart(
   return { libraryId: lib ?? '', def: undefined }
 }
 
-/** Every part in the project, board first, each marked placed or waiting. Pure. */
+/** A file name as a part name: `left_leg-v2.stl` reads "left leg v2". */
+export function printedLabel(file: string): string {
+  return file.replace(/\.(stl|dae)$/i, '').replace(/[_-]+/g, ' ').trim() || file
+}
+
+/**
+ * Every part in the project, board first, each marked placed or waiting, then
+ * the printed parts: the 3-D files in `meshes/` (`meshFiles`, bare names) that
+ * are not an Electronics part's own model. A printed part is placed once any
+ * link shows it. Pure.
+ */
 export function shelfItems(
   robot: RobotDefinition,
   urdfText: string | null | undefined,
-  libraries: PartLibraryWithParts[]
+  libraries: PartLibraryWithParts[],
+  meshFiles: readonly string[] = []
 ): ShelfItem[] {
+  const bodies = partBodyLinks(robot, urdfText, libraries)
   const waiting = new Set<string>()
   for (const item of computeSyncPlan(robot, urdfText, libraries)) {
     if (item.kind === 'missing-body') waiting.add(item.partId)
@@ -61,6 +83,8 @@ export function shelfItems(
   if (robot.board) {
     const { libraryId, def } = findPart(libraries, undefined, robot.board)
     items.push({
+      kind: 'part',
+      link: bodies.board,
       id: 'board',
       label: def?.name || robot.board,
       libraryId,
@@ -71,6 +95,8 @@ export function shelfItems(
   for (const row of robot.parts) {
     const { libraryId, def } = findPart(libraries, row.lib, row.part)
     items.push({
+      kind: 'part',
+      link: bodies[row.id],
       id: row.id,
       label: row.label || def?.name || row.part,
       libraryId,
@@ -78,7 +104,46 @@ export function shelfItems(
       placed: !waiting.has(row.id)
     })
   }
+  const partLinks = new Set(Object.values(bodies))
+  const assembly = parseAssembly(urdfText ?? '')
+  for (const file of meshFiles) {
+    if (!/\.(stl|dae)$/i.test(file)) continue
+    const rel = `meshes/${file}`
+    const shownBy = assembly.filter(
+      (i) => i.kind === 'mesh' && !!i.mesh && (i.mesh === rel || i.mesh.endsWith(`/${rel}`))
+    )
+    // A library part's own model is that part's card, not a printed part.
+    if (shownBy.some((i) => partLinks.has(i.link))) continue
+    items.push({
+      kind: 'printed',
+      id: `mesh:${rel}`,
+      label: printedLabel(file),
+      libraryId: '',
+      def: undefined,
+      meshRel: rel,
+      link: shownBy[0]?.link,
+      placed: shownBy.length > 0
+    })
+  }
   return items
+}
+
+/**
+ * The servo a drop on `link` should go on the SHAFT of: the placed part that
+ * owns `link`, when it is a servo whose library part says where its shaft is
+ * and nothing is turning on that shaft yet. Otherwise null, and the drop is a
+ * plain join at the point it landed. Pure.
+ */
+export function hornUnder(
+  items: readonly ShelfItem[],
+  urdfText: string | null | undefined,
+  link: string | null | undefined
+): ShelfItem | null {
+  if (!link) return null
+  const servo = items.find((i) => i.kind === 'part' && i.link === link)
+  if (!servo?.def?.horn || !isServoPart(servo.def)) return null
+  const taken = readAllJoints(urdfText ?? '').some((j) => j.parent === link && j.type !== 'fixed')
+  return taken ? null : servo
 }
 
 /** "2 of 9 on the robot". Pure. */

@@ -48,6 +48,7 @@ import type {
   PartGroup,
   PartHeader,
   PartLabel,
+  PartHorn,
   PartLibrary,
   PartMount,
   PartPin,
@@ -590,6 +591,8 @@ export function partToYaml(part: PartDefinition): string {
     // zero or garbage offset never reaches the file. Millimetres, part frame,
     // applied AFTER the rotation.
     meshOffset: coerceMeshOffset(part.meshOffset),
+    // The output shaft (servo horn), dropped when malformed.
+    horn: coerceHorn(part.horn),
     // Mass in grams + optional CoM in mm (#554).
     mass_g: part.mass_g,
     com_xyz: part.com_xyz,
@@ -957,6 +960,8 @@ export function partFromYaml(text: string): PartDefinition {
   // The position correction (#788). Same rule: a malformed OR zero offset reads
   // back as "no translation", so `[0, 0, 0]` on disk means absence.
   assign('meshOffset', coerceMeshOffset(raw.meshOffset))
+  // The output shaft (servo horn). A malformed one reads back as absent.
+  assign('horn', coerceHorn(raw.horn))
   // Mass in grams (#554); ignore non-positive/garbage so a bad file doesn't
   // poison the CoM maths downstream.
   const massG = num(raw.mass_g)
@@ -1078,4 +1083,32 @@ export function libraryFromYaml(text: string): PartLibrary {
   if (str(raw.homepage)) lib.homepage = str(raw.homepage)
   if (str(raw.version)) lib.version = str(raw.version)
   return lib
+}
+
+/**
+ * A part's output shaft ({@link PartDefinition.horn}) from untrusted YAML: three
+ * finite numbers for the tip, a non-zero axis (normalised to the nearest whole
+ * direction is NOT done, a skewed shaft is legal), and an optional low/high
+ * range in degrees with low < high. Anything else is `undefined`.
+ */
+export function coerceHorn(raw: unknown): PartHorn | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const r = raw as { xyz?: unknown; axis?: unknown; range?: unknown }
+  const vec3 = (v: unknown): [number, number, number] | undefined =>
+    Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n))
+      ? [v[0], v[1], v[2]]
+      : undefined
+  const xyz = vec3(r.xyz)
+  const axis = vec3(r.axis)
+  if (!xyz || !axis || Math.hypot(...axis) < 1e-9) return undefined
+  const horn: PartHorn = { xyz, axis }
+  if (
+    Array.isArray(r.range) &&
+    r.range.length === 2 &&
+    r.range.every((n) => typeof n === 'number' && Number.isFinite(n)) &&
+    r.range[0] < r.range[1]
+  ) {
+    horn.range = [r.range[0], r.range[1]]
+  }
+  return horn
 }

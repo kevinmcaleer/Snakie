@@ -235,6 +235,45 @@ export function computeSyncPlan(
   return items
 }
 
+/**
+ * Which Build link each placed part owns right now: part id ('board' for the
+ * MCU) → link name. Parts with no body are absent. Resolved in the SAME trust
+ * order as {@link computeSyncPlan} (recorded links first, then name matches),
+ * so the parts shelf and the plan can never disagree about whose body is whose.
+ * Pure.
+ */
+export function partBodyLinks(
+  robot: RobotDefinition,
+  urdfText: string | null | undefined,
+  libraries: PartLibraryWithParts[]
+): Record<string, string> {
+  const links = new Set(parseAssembly(urdfText ?? '').map((i) => i.link))
+  const model = readRobotModel(robot)
+  const claimed = new Set<string>()
+  const out: Record<string, string> = {}
+  if (model?.boardLink && links.has(model.boardLink)) claimed.add(model.boardLink)
+  for (const row of robot.parts) {
+    if (row.urdfLink && links.has(row.urdfLink)) claimed.add(row.urdfLink)
+  }
+  if (robot.board) {
+    const def = resolveDef(libraries, undefined, robot.board)
+    const { link } = resolveBoardLink(links, claimed, def, robot.board, model?.boardLink)
+    if (link) {
+      claimed.add(link)
+      out.board = link
+    }
+  }
+  for (const row of robot.parts) {
+    const def = resolveDef(libraries, row.lib, row.part)
+    const { link } = resolvePartLink(links, claimed, def, row)
+    if (link) {
+      claimed.add(link)
+      out[row.id] = link
+    }
+  }
+  return out
+}
+
 /** The links the plan would flag red in the 3-D view (#626's orphan tint). */
 export function orphanTintLinks(plan: SyncItem[]): string[] {
   return plan.filter((i): i is Extract<SyncItem, { kind: 'orphan-link' }> => i.kind === 'orphan-link').map((i) => i.link)
