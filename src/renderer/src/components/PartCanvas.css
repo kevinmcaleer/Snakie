@@ -724,3 +724,16 @@
   font-family: var(--font-mono);
   font-weight: 600;
 }
+
+/* The background eraser's brush and the stroke being dragged (editor only). The
+   ring is light with a dark edge so it reads on a dark board and a pale backdrop. */
+.pcv__erase-trail {
+  fill: var(--panel);
+  opacity: 0.55;
+}
+.pcv__erase-brush {
+  fill: none;
+  stroke: var(--panel);
+  paint-order: stroke;
+  filter: drop-shadow(0 0 1px var(--head));
+}

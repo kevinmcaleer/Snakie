@@ -63,7 +63,7 @@ import {
   parseI2cAddress,
   partsClaimingAddress
 } from './i2c-known-devices'
-import { floodFillTransparent, removeBackgroundFromEdges, type RGBAImage } from './image-bg-remove'
+import { eraseStroke, floodFillTransparent, removeBackgroundFromEdges, type RGBAImage } from './image-bg-remove'
 import {
   cropFromSelection,
   cropPixels,
@@ -774,6 +774,9 @@ export function PartEditor({
   // photo's placement is kept with it, since a crop or a zoom-to-fit moves it, and
   // so is the face it belongs to: resetting must put back THAT face's photo.
   const [bgTol, setBgTol] = useState(32)
+  /** The eraser brush's radius as a fraction of the board's width; 0 = a tap only
+   *  clears the patch of matching colour under it. */
+  const [eraseRadius, setEraseRadius] = useState(0)
   const [imageOriginal, setImageOriginal] = useState<
     { side: PartSide; data: string; layer: ImageLayer } | undefined
   >(undefined)
@@ -1326,6 +1329,36 @@ export function PartEditor({
       const px = Math.min(img.width - 1, Math.max(0, Math.round(u * img.width)))
       const py = Math.min(img.height - 1, Math.max(0, Math.round(v * img.height)))
       floodFillTransparent(img, [[px, py]], bgTol)
+    })
+    if (out && panelMode === 'guide' && side === 'front') {
+      const known = cropSources.current.get(src)
+      if (known) cropSources.current.set(out, known)
+      setPart((d) => ({
+        ...d,
+        imageData: out,
+        layerVisibility: { ...DEFAULT_LAYERS, ...(d.layerVisibility ?? {}), pcb: false }
+      }))
+    } else if (out) patchFaceImage(out)
+  }
+  /** A finished eraser stroke: rub out a round brush along it. A single tap also
+   *  clears the matching patch under it, as the tool does with no brush. */
+  const eraseBgStroke = async (points: { nx: number; ny: number }[]): Promise<void> => {
+    const src = faceImageData
+    if (!src || !points.length) return
+    const layer = faceImageLayer(part, side)
+    keepOriginal()
+    const out = await processImage(src, (img) => {
+      const pts = points.map(
+        (q): [number, number] => [
+          ((q.nx - layer.x) / (layer.w || 1)) * img.width,
+          ((q.ny - layer.y) / (layer.h || 1)) * img.height
+        ]
+      )
+      if (pts.length === 1) {
+        const [x, y] = pts[0].map(Math.round)
+        if (x >= 0 && y >= 0 && x < img.width && y < img.height) floodFillTransparent(img, [[x, y]], bgTol)
+      }
+      eraseStroke(img, pts, (eraseRadius / (layer.w || 1)) * img.width)
     })
     if (out && panelMode === 'guide' && side === 'front') {
       const known = cropSources.current.get(src)
@@ -2903,6 +2936,8 @@ export function PartEditor({
                   }}
                   onNotify={(msg) => setStatus({ kind: 'info', text: msg })}
                   onEraseImageAt={eraseBgAt}
+                  eraseRadius={eraseRadius}
+                  onEraseStroke={(pts) => void eraseBgStroke(pts)}
                   onPickPoint={onWizardPoint}
                   guided={wizard}
                   onCropImage={(sel) => void cropImageTo(sel)}
@@ -3218,7 +3253,13 @@ export function PartEditor({
                           />
                           <StepAction
                             label="Erase a leftover patch"
-                            sub={tool === 'erasebg' ? 'Tap the patch on the photo' : 'Tap what should not be there'}
+                            sub={
+                              tool === 'erasebg'
+                                ? eraseRadius > 0
+                                  ? 'Tap or drag on the photo'
+                                  : 'Tap the patch on the photo'
+                                : 'Tap what should not be there'
+                            }
                             on={tool === 'erasebg'}
                             onClick={() => {
                               if (tool === 'erasebg') {
@@ -3247,6 +3288,33 @@ export function PartEditor({
                           <StepAction label="Turn left" sub="A quarter turn" onClick={() => void rotateBoard('ccw')} />
                           <StepAction label="Turn right" sub="A quarter turn" onClick={() => void rotateBoard('cw')} />
                         </div>
+                        {tool === 'erasebg' && (
+                          <label className="pw-label pw-erase">
+                            Eraser size
+                            <span className="pw-erase__row">
+                              <input
+                                type="range"
+                                min={0}
+                                max={0.16}
+                                step={0.005}
+                                value={eraseRadius}
+                                onChange={(e) => setEraseRadius(Number(e.target.value))}
+                              />
+                              <span className="pw-erase__value">
+                                {eraseRadius <= 0
+                                  ? 'Patch only'
+                                  : part.dimensions?.width
+                                    ? `${Math.round(eraseRadius * 2 * part.dimensions.width * 10) / 10} mm`
+                                    : `${Math.round(eraseRadius * 200)}%`}
+                              </span>
+                            </span>
+                            <span className="pw-erase__hint">
+                              {eraseRadius <= 0
+                                ? 'A tap clears the patch of one colour under it. Slide right for a round eraser.'
+                                : 'Tap a mounting hole to clear it, or drag around a rounded corner. Undo takes back a stroke.'}
+                            </span>
+                          </label>
+                        )}
                       </>
                     )}
                     <div className="pw-label">
