@@ -23,7 +23,7 @@ properties:
   interface: 'I²C 0x28 (ADR high: 0x29)'
   output: Euler, quaternion, linear accel, gravity
   note: Uses I²C clock stretching
-version: 0.1.0
+version: 0.1.1
 pcbColor: '#1a5fb4'
 aspect: 0.76
 dimensions:
@@ -161,3 +161,7 @@ layerVisibility:
   holes: true
   pins: true
   components: true
+drivers:
+  - source: module:bno055
+    target: lib/bno055.py
+    label: BNO055 IMU driver

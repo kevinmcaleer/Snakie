@@ -14,7 +14,7 @@ tags:
 package: THT
 pinSpacing: 2.54
 voltage: 3.0-5.5V
-version: 0.1.0
+version: 0.1.1
 mass_g: 6
 pcbColor: "#0f7a3e"
 dimensions:
@@ -23,6 +23,12 @@ dimensions:
 aspect: 2.222
 image: image.png
 imageLayer: { x: 0, y: 0, w: 1, h: 1 }
+library:
+  module: hcsr04
+drivers:
+  - source: module:hcsr04
+    target: lib/hcsr04.py
+    label: HC-SR04 ultrasonic driver
 help: help.md
 # Same order and function as the HC-SR04 — the whole point of the part. The
 # second and third pads carry alternate-mode silk (Trig/SCL/Rx, Echo/Tx/SDA);
