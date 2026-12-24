@@ -155,50 +155,70 @@
   color: var(--txt2);
 }
 
-/* Navigation zone — top-right of the stage: the ViewCube + a hover-revealed
-   Home button. */
-/* The cube sits tight in the top-right corner; the Home button + projection
-   dropdown are positioned around it so they don't push it down. */
+/* Navigation zone, top-right of the stage: the cube, with a button in three of
+   its corners. Home top-left, Zoom to fit bottom-left, the view menu bottom-right.
+   They appear when the pointer is over the cube's area, on keyboard focus, while
+   the menu is open, and always on a touch screen, which has no hover. */
 .robotview__navzone {
   position: absolute;
   right: 10px;
   top: calc(var(--rv-bar) + 10px);
   z-index: 30;
   width: 144px;
-  /* Taller than the 144px cube so the projection dropdown below it lives INSIDE
-     the hover box — otherwise moving the pointer down to click it exits the zone,
-     :hover drops, and the dropdown vanishes before the click lands. */
-  height: 178px;
+  /* Taller than the 144px cube so the buttons under it are INSIDE the hover box,
+     and don't vanish as the pointer moves down to them. */
+  height: 184px;
 }
-.robotview__home {
+.robotview__navbtn {
   position: absolute;
-  top: 3px;
-  left: 3px;
   z-index: 2; /* above the cube canvas, so clicks land on the button */
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
+  padding: 0;
   color: var(--head);
-  background: rgba(31, 32, 36, 0.92);
+  background: var(--panel);
   border: 1px solid var(--shellbd);
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   cursor: pointer;
-  /* Revealed + clickable only on nav-zone hover; click-through otherwise so it
-     doesn't block the cube corner it overlaps. */
+  /* Click-through while hidden, so it doesn't block the cube corner it overlaps. */
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s ease;
 }
-.robotview__navzone:hover .robotview__home {
+.robotview__navzone:hover .robotview__navbtn,
+.robotview__navzone.is-open .robotview__navbtn,
+.robotview__navzone:has(.robotview__navbtn:focus-visible) .robotview__navbtn {
   opacity: 1;
   pointer-events: auto;
 }
-.robotview__home:hover {
-  color: #c8a24a;
-  border-color: #5a606b;
+.robotview__navbtn:hover,
+.robotview__navbtn[aria-expanded='true'] {
+  color: var(--sel-ink);
+  background: var(--sel);
+  border-color: var(--sel-ring);
+}
+.robotview__home {
+  top: 4px;
+  left: 4px;
+}
+.robotview__cubefit {
+  top: 146px;
+  left: 4px;
+}
+.robotview__cubemenu {
+  top: 146px;
+  right: 4px;
+}
+@media (hover: none), (pointer: coarse) {
+  .robotview__navbtn {
+    width: 36px;
+    height: 36px;
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 /* Compact (mini dock) home button — top-right, clear of the New/Pop-out actions
    on the left. Always visible (the mini view has no hover nav zone). */
@@ -285,68 +305,6 @@
 .robotview__viewcube canvas {
   display: block;
 }
-/* Projection dropdown beneath the cube's bottom-right. Collapsed to just the ▾
-   arrow (the value text is clipped by the narrow width); revealed on nav-zone
-   hover like the Home button; clicking opens the full native option list. */
-.robotview__proj {
-  position: absolute;
-  /* Just below the 144px cube, but WITHIN the (178px) nav-zone box so the hover
-     region is continuous from cube → dropdown. */
-  top: 148px;
-  right: 0;
-  width: 30px;
-  font-family: inherit;
-  font-size: 0.6rem;
-  color: var(--head);
-  background: var(--panel);
-  border: 1px solid var(--shellbd);
-  border-radius: 6px;
-  padding: 0.22rem 0.15rem;
-  cursor: pointer;
-  box-shadow: 0 4px 12px var(--bv-shadow);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease;
-}
-.robotview__navzone:hover .robotview__proj,
-.robotview__proj:focus {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-/* 3-D glasses toggle (#521 / #622) — sits under the projection dropdown in the
-   nav zone; hidden until hover like its neighbour, but stays visible (accent) when
-   ON so it can be turned back off. */
-.robotview__glasses {
-  position: absolute;
-  top: 178px;
-  right: 0;
-  width: 30px;
-  height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--head);
-  background: var(--panel);
-  border: 1px solid var(--shellbd);
-  border-radius: 5px;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.12s ease;
-}
-.robotview__navzone:hover .robotview__glasses,
-.robotview__glasses:focus,
-.robotview__glasses.is-on {
-  opacity: 1;
-  pointer-events: auto;
-}
-.robotview__glasses.is-on {
-  color: var(--sel-ink);
-  border-color: var(--sel-ring);
-  background: var(--sel);
-}
-
 /* Bottom-right zoom cluster — identical to the node-graph viewport control
    (.boardgraph__viewport-ctl) so every zoom control in the app matches. */
 /* A floating cluster on theme tokens (warm parchment in the light skin, charcoal
@@ -491,6 +449,10 @@
   border-radius: 999px;
   padding: 0.15rem 0.5rem;
   backdrop-filter: blur(6px);
+}
+/* A sentence rather than a readout, so in the UI face. */
+.robotview__hud-pill--note {
+  font-family: var(--font-ui);
 }
 
 /* Exploded view (#499) — inline cluster on the zoom toolbar. Theme tokens only

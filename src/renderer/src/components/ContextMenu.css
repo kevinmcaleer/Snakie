@@ -53,6 +53,25 @@
   opacity: 0.6;
 }
 
+/* A dividing line in the gap above the row, clear of its hover colour. */
+.context-menu__item--divider {
+  position: relative;
+  margin-top: 8px;
+}
+.context-menu__item--divider::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -4px;
+  height: 1px;
+  background: var(--shellbd);
+}
+.context-menu__tick {
+  flex: none;
+  width: 20px;
+}
+
 .context-menu__item--danger {
   color: var(--danger-ink);
 }

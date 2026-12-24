@@ -124,6 +124,20 @@ export interface JointMate {
 export const FIXING_HEADS = ['socket', 'button', 'countersunk', 'pan', 'insert'] as const
 export type FixingHead = (typeof FIXING_HEADS)[number]
 
+/** The view the navigation cube's Home button goes to ({@link RobotModel.homeView}).
+ *  Angles and a span rather than a camera, so it holds in any window size and in
+ *  perspective or orthographic. */
+export interface HomeView {
+  /** Which way round we look from, degrees: 0 is the front, 90 the right side. */
+  azimuth: number
+  /** How far down from straight above, degrees: 0 is the top, 90 level. */
+  polar: number
+  /** The point in the middle of the view, metres (Y up). */
+  target: [number, number, number]
+  /** Metres shown above (and below) the middle. */
+  span: number
+}
+
 /** The screws holding one joint ({@link RobotModel.jointFixings}). `d`, `length`
  *  and `head` match a screw in kevsrobots Projects, so it can read them as they are. */
 export interface JointFixing {
@@ -179,6 +193,9 @@ export interface RobotModel {
   /** The screws (or inserts) that hold each joint together, keyed by joint name.
    *  Build only records them; placing them is the job of kevsrobots Projects. */
   jointFixings?: Record<string, JointFixing>
+  /** The home view the user chose for this robot. Absent: the standard corner
+   *  view, fitted to the robot. */
+  homeView?: HomeView
   /** The default pose applied on load: joint name → value (deg / mm). */
   defaultPose?: Record<string, number>
   /** Saved named poses (Phase 2). */
