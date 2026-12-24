@@ -127,7 +127,10 @@ export function registerLlmIpc(getWebContents: () => WebContents | undefined): v
       }
 
       const requestId = `req-${++requestCounter}`
-      push({ type: 'start', requestId })
+      const emit = (event: LlmStreamEvent): void => {
+        if (!req.silent) push(event)
+      }
+      emit({ type: 'start', requestId })
       try {
         const full = await provider.streamChat({
           apiKey,
@@ -136,13 +139,13 @@ export function registerLlmIpc(getWebContents: () => WebContents | undefined): v
           speed: req.speed,
           messages: req.messages,
           context: { activeFile: req.activeFile, consoleOutput: req.consoleOutput },
-          onDelta: (text) => push({ type: 'delta', requestId, text })
+          onDelta: (text) => emit({ type: 'delta', requestId, text })
         })
-        push({ type: 'done', requestId })
+        emit({ type: 'done', requestId })
         return full
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err)
-        push({ type: 'error', requestId, message })
+        emit({ type: 'error', requestId, message })
         throw err
       }
     })

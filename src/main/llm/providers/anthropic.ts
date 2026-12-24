@@ -42,6 +42,7 @@ import {
   usesServerFallback
 } from './anthropicInfo'
 import { anthropicModelsFrom } from './models'
+import { anthropicContent } from './images'
 
 export { ANTHROPIC_INFO, DEFAULT_COMPLETION_MODEL, DEFAULT_MODEL }
 
@@ -68,10 +69,10 @@ async function streamChat(args: StreamChatArgs): Promise<string> {
   const { apiKey, model, effort, messages, context, onDelta, signal } = args
   const client = new Anthropic({ apiKey })
 
-  const apiMessages: Anthropic.MessageParam[] = messages.map((m) => ({
+  const apiMessages = messages.map((m) => ({
     role: m.role,
-    content: m.content
-  }))
+    content: anthropicContent(m)
+  })) as Anthropic.MessageParam[]
 
   // Effort is applied via output_config with adaptive thinking — never
   // budget_tokens (see the claude-api skill). Only the supported levels.

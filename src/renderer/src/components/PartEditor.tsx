@@ -198,6 +198,10 @@ import {
 import { isPlaceholderPinName, partCompleteness } from '../../../shared/part-completeness'
 import { SuggestDetail } from './PartContribute'
 import { IS_WEB } from '../lib/env'
+import { useAiAccess } from '../lib/ai-access'
+import { photoForAi } from '../lib/ai-image'
+import { useChatProviders } from '../hooks/useChatProviders'
+import { draftSummary, parsePartDraft, partDraftPrompt } from '../../../shared/part-ai'
 import { MODEL_ITEM } from './part-contribute'
 import {
   applyPinRole,
@@ -2139,6 +2143,111 @@ export function PartEditor({
     // Once, on open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // --- AI drafts the part from its photo (only once someone has set AI up) ---
+  const aiAccess = useAiAccess()
+  const chat = useChatProviders()
+  const aiReady = aiAccess === 'on' && !!chat.keyStatus?.hasKey
+  const [aiBusy, setAiBusy] = useState(false)
+  // The steps the draft filled in, until the author says each looks right.
+  const [aiCheck, setAiCheck] = useState<ReadonlySet<WizardStep>>(new Set())
+  const draftWithAi = async (): Promise<void> => {
+    if (aiBusy) return
+    const photo = part.imageData
+    if (!photo) {
+      setStatus({ kind: 'info', text: 'Add a photo of the front first. AI reads the labels printed on the board.' })
+      return
+    }
+    setAiBusy(true)
+    setStatus({ kind: 'info', text: `Asking ${chat.provider?.label ?? 'AI'} to read the photo. This can take a minute.` })
+    try {
+      const image = await photoForAi(photo)
+      if (!image) throw new Error('That photo could not be read.')
+      const reply = await window.api.llm.sendMessage({
+        providerId: chat.providerId,
+        model: chat.model,
+        silent: true,
+        messages: [{ role: 'user', content: partDraftPrompt({ name: part.name }), images: [image] }]
+      })
+      const draft = parsePartDraft(reply)
+      if (!draft) {
+        setStatus({ kind: 'info', text: 'AI could not make out a part in that photo. You can add the pins by tapping them.' })
+        return
+      }
+      const layer = faceImageLayer(part, 'front')
+      const onBoard = (q: { x: number; y: number }): { x: number; y: number } => ({
+        x: Math.min(1, Math.max(0, layer.x + q.x * layer.w)),
+        y: Math.min(1, Math.max(0, layer.y + q.y * layer.h))
+      })
+      const keptPins = pinCount > 0
+      const keptSockets = sockets.length > 0
+      // Worked out from the part as it is now, not inside the update below.
+      const filled = new Set<WizardStep>()
+      if (
+        (!part.name?.trim() && draft.name) ||
+        (!part.description?.trim() && draft.description) ||
+        (!part.manufacturer?.trim() && draft.manufacturer)
+      )
+        filled.add('details')
+      if (!keptPins && draft.pins.length) filled.add('pins')
+      if (!keptSockets && draft.sockets.length) filled.add('sockets')
+      setPart((d) => {
+        const next: PartDefinition = { ...d }
+        if (!d.name?.trim() && draft.name) next.name = draft.name
+        if (!d.description?.trim() && draft.description) next.description = draft.description
+        if (!d.manufacturer?.trim() && draft.manufacturer) next.manufacturer = draft.manufacturer
+        if (!keptPins && draft.pins.length) {
+          const look = draft.pinLook
+          const pins = draft.pins.map((q, i) => {
+            const base: PartPin = {
+              name: `P${i + 1}`,
+              type: 'io',
+              capabilities: ['digital'],
+              number: i + 1,
+              ...onBoard(q),
+              ...(look ? lookPatch(look) : {})
+            }
+            return q.name === '?' ? base : renamePinWithGuess(base, q.name, false)
+          })
+          const headers = d.headers.length ? d.headers : [{ edge: 'left' as const, pins: [] }]
+          next.headers = headers.map((h, i) => (i === 0 ? { ...h, pins } : h))
+        }
+        if (!keptSockets && draft.sockets.length) {
+          next.connectors = draft.sockets.map((q, i) => {
+            const variant = q.kind === 'grove' ? ('i2c' as const) : undefined
+            return { kind: q.kind, variant, ...onBoard(q), pins: standardConnPins(q.kind, variant), z: nextItemZ(d) + i }
+          })
+        }
+        return next
+      })
+      if (!keptPins && draft.pinLook) setPinLook(draft.pinLook)
+      setAiCheck(filled)
+      stopPlacing()
+      setSelection(null)
+      setWizStep(filled.has('pins') ? 'pins' : filled.has('sockets') ? 'sockets' : 'details')
+      setStatus({
+        kind: 'ok',
+        text: draftSummary(draft) + (keptPins || keptSockets ? ' It kept the pins and sockets you had already added.' : '')
+      })
+    } catch (err) {
+      setStatus({ kind: 'error', text: `AI could not draft this part: ${err instanceof Error ? err.message : String(err)}` })
+    } finally {
+      setAiBusy(false)
+    }
+  }
+  const aiCheckNote = aiCheck.has(wizStep) ? (
+    <div className="pw-aicheck" role="note">
+      <span className="pw-aicheck__chip">Check</span>
+      <span className="pw-aicheck__text">AI drafted this step. Compare it with your board before you share.</span>
+      <button
+        type="button"
+        className="pg-btn"
+        onClick={() => setAiCheck((s) => new Set([...s].filter((x) => x !== wizStep)))}
+      >
+        Looks right
+      </button>
+    </div>
+  ) : null
+
   const stopPlacing = (): void => {
     setPhotoPins(false)
     setRow(null)
@@ -2832,6 +2941,7 @@ export function PartEditor({
                     </div>
                   </div>
                 )}
+                {aiCheckNote}
                 {wizStep === 'photo' && (
                   <>
                     <StepHead
@@ -2849,6 +2959,13 @@ export function PartEditor({
                         sub="Optional"
                         onClick={() => pickFacePhoto('rear')}
                       />
+                      {aiReady && (
+                        <StepAction
+                          label={aiBusy ? 'Reading the photo…' : 'Let AI draft it'}
+                          sub="Pins, sockets and details from the photo"
+                          onClick={() => void draftWithAi()}
+                        />
+                      )}
                       <StepAction label="Turn left" sub="A quarter turn" onClick={() => void rotateBoard('ccw')} />
                       <StepAction label="Turn right" sub="A quarter turn" onClick={() => void rotateBoard('cw')} />
                     </div>

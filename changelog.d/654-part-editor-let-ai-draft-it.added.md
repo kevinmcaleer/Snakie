@@ -1,0 +1,1 @@
+- **Part editor: Let AI draft it reads the board photo with your own AI key and suggests pins, sockets and details (#654).** 
