@@ -1,0 +1,1 @@
+- **Electronics: double-click a part's name in the Browser's Components list to rename it in place.** 

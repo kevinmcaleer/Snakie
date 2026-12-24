@@ -4038,6 +4038,7 @@ export function WiringCanvas({ robot, onChange, history, folder, joints = [], jo
           onCompOpenChange={setCompOpen}
           selectedKey={selectedKey}
           onRemovePart={removePart}
+          onRenamePart={renamePart}
           warnings={partWarnings}
           open={browserOpen}
           onOpenChange={setBrowserOpen}
@@ -4104,6 +4105,7 @@ function BoardBrowser({
   onCompOpenChange,
   selectedKey,
   onRemovePart,
+  onRenamePart,
   warnings,
   open,
   onOpenChange,
@@ -4125,6 +4127,8 @@ function BoardBrowser({
   /** The shared selection key, mirrored as a highlighted row (#648/#718). */
   selectedKey?: string | null
   onRemovePart: (id: string) => void
+  /** Give a placed part a new label (double-click its name in the tree). */
+  onRenamePart: (id: string, label: string) => void
   warnings?: Record<string, RowWarning[]>
   /** Open state (lifted to WiringCanvas so the fit can inset for the browser). */
   open: boolean
@@ -4216,6 +4220,10 @@ function BoardBrowser({
           open={compOpen}
           onToggleOpen={() => onCompOpenChange(!compOpen)}
           onRemove={(node) => onRemovePart(node.key)}
+          // Rename in place, as in Build: a placed part takes a new label. The
+          // board shows the board's own name, and Build-only rows live in Build.
+          onRename={(node, to) => onRenamePart(node.key, to)}
+          renameText={(node) => (node.kind === 'part' ? node.label : null)}
           warnings={warnings}
           coverage={projectMeta ? coverage : null}
           emptyHint="No components yet — pick a board + add parts."
