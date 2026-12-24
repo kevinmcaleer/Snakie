@@ -1,0 +1,1 @@
+- **Bus servo adapter ships the same sts_servo driver as the STS3215 again, so moves are reported to Build whichever part installs it.** 
