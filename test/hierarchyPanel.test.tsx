@@ -1,3 +1,4 @@
+import { baseLinkUrdf } from './helpers/base-link-urdf'
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { HierarchyPanel } from '../src/renderer/src/components/HierarchyPanel'
@@ -6,7 +7,7 @@ import {
   type HierarchyNode,
   type HierarchyWorkspace
 } from '../src/renderer/src/components/hierarchy-tree'
-import { addBoxLink, blankUrdf, setInertial } from '../src/renderer/src/components/robot-assembly'
+import { addBoxLink, setInertial } from '../src/renderer/src/components/robot-assembly'
 
 /**
  * The shared hierarchy panel (#718) rendered to static markup — the same check
@@ -21,7 +22,7 @@ import { addBoxLink, blankUrdf, setInertial } from '../src/renderer/src/componen
 
 /** A model with a base, a jointed part body, a spare structural link. */
 function fixtureNodes(): HierarchyNode[] {
-  let urdf = blankUrdf('bot')
+  let urdf = baseLinkUrdf('bot')
   urdf = addBoxLink(urdf, { linkBase: 'SG90', size: [0.02, 0.02, 0.01] }).urdf
   urdf = addBoxLink(urdf, { linkBase: 'bracket', size: [0.02, 0.02, 0.01] }).urdf
   urdf = setInertial(urdf, 'SG90', { mass: 0.009, com: [0, 0, 0] })

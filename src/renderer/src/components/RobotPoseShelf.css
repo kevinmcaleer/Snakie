@@ -179,12 +179,6 @@
 .poseshelf__save:hover {
   filter: brightness(1.08);
 }
-.poseshelf__save kbd {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 400;
-  opacity: 0.85;
-}
 .poseshelf__apply:focus-visible,
 .poseshelf__name:focus-visible,
 .poseshelf__more:focus-visible,

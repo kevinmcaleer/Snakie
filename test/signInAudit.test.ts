@@ -45,6 +45,7 @@ describe('where Snakie can ask someone to sign in', () => {
       'components/GithubProject.tsx',
       'components/GithubSaveOffer.tsx',
       'components/PartContribute.tsx',
+      'components/PartShare.tsx',
       'components/PublishCourseDialog.tsx',
       'components/SuiteBar.tsx'
     ])

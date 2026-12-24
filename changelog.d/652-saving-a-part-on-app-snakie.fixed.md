@@ -1,0 +1,1 @@
+- **Saving a part on app.snakie.org failed; your own parts are now kept in the browser (#652).** 

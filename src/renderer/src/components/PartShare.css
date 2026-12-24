@@ -1,0 +1,89 @@
+/* Share a part with the community (#1442). Flat: a card, no shadow. */
+.pshare {
+  margin: 8px 16px 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 10px;
+  font-size: var(--d-btn-font);
+}
+.pshare__title { margin: 0; font: 700 var(--d-btn-font) var(--font-ui); color: var(--head); }
+.pshare__sub { margin: 0; color: var(--txt2); font-size: var(--d-btn-sm-font); line-height: 1.45; }
+.pshare__agree {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-height: var(--d-control-h);
+  padding: 4px 0;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.pshare__agree input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--green); }
+.pshare__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pshare__step { display: flex; gap: 8px; align-items: center; color: var(--head); }
+.pshare__step--later { color: var(--txt2); }
+.pshare__mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--fl-border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--d-status-font);
+  font-weight: 700;
+}
+.pshare__step--done .pshare__mark { background: var(--head); border-color: var(--head); color: var(--panel); }
+.pshare__step--now .pshare__mark {
+  border-width: 2.5px;
+  border-top-color: var(--green);
+  animation: pshare-spin 0.9s linear infinite;
+}
+.pshare__step--stuck .pshare__mark { border-color: var(--danger); color: var(--danger); }
+@keyframes pshare-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pshare__step--now .pshare__mark { animation: none; } }
+.pshare__code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  background: var(--sel);
+  border: 1px solid var(--sel-ring);
+  border-radius: 8px;
+  color: var(--sel-ink);
+  font-size: var(--d-btn-sm-font);
+}
+.pshare__code b { font-family: var(--font-mono); font-size: var(--d-btn-font); letter-spacing: 0.1em; }
+.pshare__problems,
+.pshare__notes { margin: 0; padding: 0 0 0 16px; font-size: var(--d-btn-sm-font); line-height: 1.45; }
+.pshare__problems { color: var(--danger); }
+.pshare__notes { color: var(--txt2); }
+.pshare__row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.pshare__btn {
+  min-height: var(--d-control-h);
+  padding: 0 16px;
+  border: 1.5px solid var(--green);
+  border-radius: 8px;
+  background: none;
+  color: var(--green);
+  font: 700 var(--d-btn-font) var(--font-ui);
+  cursor: pointer;
+}
+.pshare__btn:focus-visible,
+.pshare__link:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.pshare__busy { color: var(--txt2); }
+.pshare__link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--head);
+  font: 600 var(--d-btn-sm-font) var(--font-ui);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

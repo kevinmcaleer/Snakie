@@ -18,6 +18,7 @@
  * it finishes the board is sitting at the REPL rather than back in `code.py`.
  */
 import type { Dialect } from '../../../shared/dialect'
+import { withKeys } from '../lib/command-title'
 
 /** Everything the Run button's tooltip depends on. */
 export interface RunTitleState {
@@ -27,6 +28,8 @@ export interface RunTitleState {
   connecting: boolean
   /** Which Python the board runs — absent until the connect probe answers. */
   dialect?: Dialect
+  /** The key that does the same, where there is one (desktop only). */
+  keys?: string
 }
 
 /** Everything the Stop/Reset button's tooltip depends on. */
@@ -35,6 +38,8 @@ export interface StopTitleState {
   /** True while a program Snakie started is still going. */
   running: boolean
   dialect?: Dialect
+  /** The key that does the same, where there is one (desktop only). */
+  keys?: string
 }
 
 /**
@@ -46,11 +51,14 @@ export interface StopTitleState {
 export function runTitle(s: RunTitleState): string {
   if (!s.activeFileName) return 'Open a file to run'
   if (s.connecting) return 'Connecting…'
-  if (!s.connected) return 'Run: connects your board, or asks which board to use'
+  if (!s.connected) return withKeys('Run: connects your board, or asks which board to use', s.keys)
   if (s.dialect === 'circuitpython') {
-    return `Run ${s.activeFileName} on the board. It takes over from code.py, and the board stays at the REPL afterwards rather than going back to it — press Reset to run code.py again.`
+    return withKeys(
+      `Run ${s.activeFileName} on the board. It takes over from code.py, and the board stays at the REPL afterwards rather than going back to it — press Reset to run code.py again.`,
+      s.keys
+    )
   }
-  return `Run ${s.activeFileName} on the device`
+  return withKeys(`Run ${s.activeFileName} on the device`, s.keys)
 }
 
 /**
@@ -62,7 +70,7 @@ export function runTitle(s: RunTitleState): string {
  */
 export function stopTitle(s: StopTitleState): string {
   if (!s.connected) return 'Connect to a device to stop'
-  if (s.running) return 'Interrupt the running program (Ctrl-C)'
+  if (s.running) return withKeys('Stop the running program', s.keys)
   if (s.dialect === 'circuitpython') {
     return 'Reset the board (soft reboot) — CircuitPython runs code.py again from the start'
   }

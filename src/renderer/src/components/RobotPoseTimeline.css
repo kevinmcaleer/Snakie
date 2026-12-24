@@ -77,12 +77,6 @@
 .posetl__btn--primary:hover {
   filter: brightness(1.08);
 }
-.posetl__btn kbd {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  opacity: 0.8;
-}
 .posetl__icon--danger:hover:not(:disabled) {
   color: var(--danger-ink);
   border-color: var(--danger-ink);

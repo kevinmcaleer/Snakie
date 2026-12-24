@@ -1,5 +1,7 @@
 import { Fragment } from 'react'
 import { useWorkspaceLayout, WORKSPACE_IDS, WORKSPACE_INFO, WORKSPACE_PICK_EVENT } from '../store/layout'
+import { commandTitle } from '../lib/command-title'
+import { workspaceMenuCommand } from '../../../shared/menu-commands'
 import './WorkspaceSwitcher.css'
 
 /**
@@ -48,7 +50,7 @@ export function WorkspaceSwitcher(): JSX.Element {
                   : ''
               }`}
               aria-pressed={layout.active === id || (both && (id === 'blocks' || id === 'code'))}
-              title={WORKSPACE_INFO[id].hint}
+              title={commandTitle(WORKSPACE_INFO[id].hint, workspaceMenuCommand(id))}
               onClick={() => {
                 picked()
                 layout.switchWorkspace(id)

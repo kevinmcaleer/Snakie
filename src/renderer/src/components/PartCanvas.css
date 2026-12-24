@@ -690,3 +690,50 @@
 .pcv__svg--zoomable:active {
   cursor: grabbing;
 }
+
+/* The magnifier shown above a finger that is dragging a pin. It floats, so it
+   keeps a shadow. */
+.pcv__loupe {
+  position: absolute;
+  z-index: 8;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--panel);
+  box-shadow: var(--fl-float-shadow);
+  pointer-events: none;
+}
+.pcv__loupe svg { display: block; }
+.pcv__loupe-ring { fill: none; stroke: var(--panel); }
+
+/* Millimetre rulers along the left and bottom edges of the board (editor only). */
+.pcv__ruler-band {
+  fill: var(--panel);
+  stroke: var(--shellbd);
+  stroke-width: 0.5px;
+  vector-effect: non-scaling-stroke;
+}
+.pcv__ruler-tick {
+  stroke: var(--txt2);
+}
+.pcv__ruler-num {
+  fill: var(--txt2);
+  font-family: var(--font-mono);
+}
+.pcv__ruler-total {
+  fill: var(--head);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+/* The background eraser's brush and the stroke being dragged (editor only). The
+   ring is light with a dark edge so it reads on a dark board and a pale backdrop. */
+.pcv__erase-trail {
+  fill: var(--panel);
+  opacity: 0.55;
+}
+.pcv__erase-brush {
+  fill: none;
+  stroke: var(--panel);
+  paint-order: stroke;
+  filter: drop-shadow(0 0 1px var(--head));
+}

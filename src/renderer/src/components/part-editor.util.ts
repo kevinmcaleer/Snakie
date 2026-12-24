@@ -68,6 +68,7 @@ import type { RobotPart } from '../../../shared/robot'
 import { coerceDisplay, coerceElectrical, coerceSockets3d } from '../../../shared/part-yaml'
 import { coerceMeshRotation } from '../../../shared/mesh-rotation'
 import { coerceMeshOffset } from '../../../shared/mesh-offset'
+import { coerceBasicModel } from '../../../shared/basic-model'
 import { flattenPartPins } from '../../../shared/netlist'
 
 
@@ -2239,6 +2240,8 @@ export function normalisePart(part: PartDefinition): PartDefinition {
   // a zero one is dropped in both).
   const meshOffset = coerceMeshOffset(part.meshOffset)
   if (meshOffset) out.meshOffset = meshOffset
+  const basicModel = coerceBasicModel(part.basicModel)
+  if (basicModel) out.basicModel = basicModel
   // Mass (grams) + optional CoM (mm) (#554). A non-positive mass is dropped, so
   // "unset" and "zero" both mean fall back to a volume estimate downstream.
   if (typeof part.mass_g === 'number' && Number.isFinite(part.mass_g) && part.mass_g > 0) {
@@ -3381,6 +3384,17 @@ export function withGroupName(part: PartDefinition, groupId: string, name: strin
 export const STANDARD_LIB_ID = 'snakie-standard'
 /** The auto-created library a user's own parts are saved into. */
 export const LOCAL_LIB_ID = 'my-parts'
+/** The catalogue's community parts (mirrors `COMMUNITY_LIBRARY_ID` in shared). */
+export const COMMUNITY_LIB_ID = 'snakie-community'
+
+/**
+ * Where the editor saves a part opened from `libraryId`. The Community library
+ * is a copy of the parts catalogue that every sync rewrites, so a part saved
+ * into it would vanish: an edit of a community part is saved as your own copy.
+ */
+export function saveLibraryFor(libraryId: string): string {
+  return !libraryId || libraryId === COMMUNITY_LIB_ID ? LOCAL_LIB_ID : libraryId
+}
 
 /**
  * The libraries offered as SAVE TARGETS in the Part Editor (#633).
@@ -3414,9 +3428,34 @@ export function saveTargets(
   add(LOCAL_LIB_ID, known.get(LOCAL_LIB_ID) ?? 'My Parts')
   for (const lib of libraries) {
     if (lib.id === STANDARD_LIB_ID && !isDev) continue
+    // A copy of the catalogue, rewritten on every sync: never a place to save.
+    if (lib.id === COMMUNITY_LIB_ID) continue
     add(lib.id, lib.name)
   }
   // Never let the picker misreport where a save is going.
-  add(currentLibId, known.get(currentLibId) ?? currentLibId)
+  if (currentLibId !== COMMUNITY_LIB_ID)
+    add(currentLibId, known.get(currentLibId) ?? currentLibId)
   return out
+}
+
+/**
+ * Is this item drawn MIRRORED on the face being edited?
+ *
+ * A mounting hole, and a through-hole pad that belongs to the other face, are one
+ * physical thing seen from both sides. Their position is stored as seen from the
+ * front, so on the far face they are drawn at the mirrored x, and anything that
+ * moves them from there (a drag, an arrow key) has to reverse its left and right.
+ */
+export function mirroredOnFace(
+  part: PartDefinition,
+  sel: { type: string; index?: number; hi?: number; pi?: number } | null | undefined,
+  side: 'front' | 'rear'
+): boolean {
+  if (!sel) return false
+  if (sel.type === 'hole') return side === 'rear'
+  if (sel.type === 'pin' && sel.hi !== undefined && sel.pi !== undefined) {
+    const pin = part.headers[sel.hi]?.pins[sel.pi]
+    return !!pin && (pin.side ?? 'front') !== side
+  }
+  return false
 }

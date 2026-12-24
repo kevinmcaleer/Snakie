@@ -10,23 +10,18 @@ import { isIdentityRotation, meshRotationRpy, type MeshRotation } from '../../..
 import { isZeroOffset, meshOffsetXyz, type MeshOffset } from '../../../shared/mesh-offset'
 
 /**
- * A minimal, VALID starter URDF: one `base_link` with a small box so the pose
- * tool renders something out of the box. Imported STLs come in as loose parts the
- * user joins explicitly. `name` is sanitised to a URDF-safe robot name.
+ * The starter URDF for a new robot: a named, EMPTY `<robot>`. There is no
+ * placeholder base block — the first part the user adds (a board from
+ * Electronics, an imported STL, a simple shape) has no parent, so it becomes the
+ * root and therefore the base; everything after it is joined to it. `name` is
+ * sanitised to a URDF-safe robot name.
  */
 export function blankUrdf(name = 'my_robot'): string {
   const safe = name.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'my_robot'
   return (
     `<?xml version="1.0"?>\n` +
-    `<!-- New robot — add links/joints, or import meshes from the Assembly panel. -->\n` +
+    `<!-- New robot: the first part you add becomes the base. -->\n` +
     `<robot name="${safe}">\n` +
-    `  <material name="steel"><color rgba="0.62 0.65 0.69 1"/></material>\n` +
-    `  <link name="base_link">\n` +
-    `    <visual>\n` +
-    `      <geometry><box size="0.08 0.08 0.02"/></geometry>\n` +
-    `      <material name="steel"/>\n` +
-    `    </visual>\n` +
-    `  </link>\n` +
     `</robot>\n`
   )
 }
@@ -194,6 +189,9 @@ export function addMeshLink(
      *  VISUAL's origin xyz (÷1000), applied AFTER the rotation, so a mesh whose
      *  origin was a build-plate corner lands where the part says. */
     offset?: MeshOffset | null
+    /** A colour for viewers that can't read the model's own (0..1 rgb). A DAE
+     *  carries its colours, so Build ignores this for one. */
+    rgb?: [number, number, number]
   }
 ): { urdf: string; link: string } {
   // Attach under the UI's chosen base if given (it can differ from the doc-first
@@ -217,6 +215,9 @@ export function addMeshLink(
     `    <visual>\n` +
     meshVisualOrigin(opts.rotation, '      ', opts.offset) +
     `      <geometry><mesh filename="${opts.meshRel}"${s}/></geometry>\n` +
+    (opts.rgb
+      ? `      <material name="${name}_color"><color rgba="${opts.rgb.map(fmtNum).join(' ')} 1"/></material>\n`
+      : '') +
     `    </visual>\n` +
     `  </link>\n` +
     joint
@@ -925,6 +926,14 @@ export function linkGeometryKind(urdf: string, link: string): 'box' | 'mesh' | '
   if (/<box\b/i.test(vis[1])) return 'box'
   if (/<mesh\b/i.test(vis[1])) return 'mesh'
   return 'other'
+}
+
+/** The file a link's first visual mesh names, or `null` when it has none. Pure. */
+export function linkMeshRef(urdf: string, link: string): string | null {
+  const span = linkSpan(urdf, link)
+  if (!span) return null
+  const vis = /<visual\b[\s\S]*?<\/visual>/i.exec(urdf.slice(span.bodyStart, span.bodyEnd))
+  return /<mesh\b[^>]*?\bfilename\s*=\s*"([^"]*)"/i.exec(vis?.[0] ?? '')?.[1] ?? null
 }
 
 /**

@@ -161,7 +161,10 @@ export function createWebLlmApi(deps: WebLlmDeps): Record<string, unknown> {
         throw new Error(`No API key set for ${provider.info.label}. Add your key in Settings, AI.`)
       }
       const requestId = `web-${++counter}`
-      push({ type: 'start', requestId })
+      const emit = (event: LlmStreamEvent): void => {
+        if (!req.silent) push(event)
+      }
+      emit({ type: 'start', requestId })
       try {
         const full = await provider.streamChat({
           apiKey,
@@ -170,13 +173,13 @@ export function createWebLlmApi(deps: WebLlmDeps): Record<string, unknown> {
           speed: req.speed,
           messages: req.messages,
           context: { activeFile: req.activeFile, consoleOutput: req.consoleOutput },
-          onDelta: (text) => push({ type: 'delta', requestId, text })
+          onDelta: (text) => emit({ type: 'delta', requestId, text })
         })
-        push({ type: 'done', requestId })
+        emit({ type: 'done', requestId })
         return full
       } catch (err) {
         const e = explainWebAiError(err, provider.info.label)
-        push({ type: 'error', requestId, message: e.message })
+        emit({ type: 'error', requestId, message: e.message })
         throw e
       }
     },

@@ -10,8 +10,8 @@
  *
  * This is what lets the board view resolve a placed part's shapes/pins — without
  * it, a wired-up servo renders as just its title. Only READ operations are real
- * (listLibraries + a no-op update check); authoring/registry writes stay stubbed
- * (no per-user library storage on the web yet).
+ * (listLibraries + a no-op update check), plus the user's own parts, which are
+ * kept in this browser by {@link ./web-my-parts} (#652).
  */
 import standardLibraries, {
   bundledHashes,
@@ -28,6 +28,7 @@ import {
   fetchVerifiedUpdates
 } from '../../../shared/part-community'
 import { communityPartDefinition } from './community-part'
+import { WEB_MY_PARTS_ID, createMyPartsStore, idbPartsBackend } from './web-my-parts'
 
 interface DriverSourceResult {
   ok: boolean
@@ -76,6 +77,10 @@ export function createWebPartsApi(): Record<string, unknown> {
   let syncing: Promise<{ ok: boolean; changed: boolean; count: number; error?: string }> | null =
     null
   const listeners = new Set<() => void>()
+  // The user's own parts, kept in this browser (#652).
+  const mine = createMyPartsStore(idbPartsBackend(), () => {
+    for (const cb of listeners) cb()
+  })
   // Verified parts the catalogue has changed since this build (#1436): the
   // catalogue's copy replaces the bundled one for this visit. Fixes there are
   // checked before they merge, so a merged fix shows here within minutes
@@ -153,8 +158,16 @@ export function createWebPartsApi(): Record<string, unknown> {
                   }
                 : lib
             )
-      return community ? [...shipped, community] : shipped
+      const own = await mine.library()
+      return [...shipped, ...(community ? [community] : []), ...(own ? [own] : [])]
     },
+    // Saving always lands in My Parts here: the Standard and Community
+    // libraries are copies of the catalogue, not somewhere to write.
+    savePart: (_libraryId: string | undefined, part: PartDefinition) => mine.save(part),
+    deletePart: async (libraryId: string, partId: string) =>
+      libraryId === WEB_MY_PARTS_ID
+        ? mine.remove(partId)
+        : { ok: false, error: 'Only your own parts can be deleted.' },
     catalogueIndex: async () => lastIndex,
     syncCommunity: () => {
       if (!syncing) syncing = sync().finally(() => (syncing = null))

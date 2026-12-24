@@ -14,6 +14,7 @@ import { deviceAtomicOps } from '../lib/folder-transfer'
 import { ContextMenu, type ContextMenuItem, type ContextMenuPosition } from './ContextMenu'
 import { usePrompt } from './PromptModal'
 import { iconProps, NewFileIcon, NewFolderIcon, RefreshIcon } from './file-tree-icons'
+import { commandTitle } from '../lib/command-title'
 import './LocalFileTree.css'
 
 /**
@@ -656,7 +657,7 @@ export function LocalFileTree(): JSX.Element {
           <button
             className="btn btn--ghost btn--icon"
             onClick={handleOpenFolder}
-            title="Open folder"
+            title={commandTitle('Open folder', 'file.openFolder')}
             aria-label="Open folder"
           >
             <OpenFolderIcon />

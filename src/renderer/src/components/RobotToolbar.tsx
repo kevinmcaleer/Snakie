@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { BuildTool, PrimitiveKind } from './robot-build'
 import { CylinderIcon } from './ui-icons'
 import type { BuildMode } from './robot-animate'
+import { modKeys, redoKeys, withKeys } from '../lib/command-title'
 import './RobotToolbar.css'
 
 /**
@@ -228,7 +229,7 @@ export function RobotToolbar({
           type="button"
           className="robottool__btn"
           disabled={!canUndo}
-          title="Undo the last pose change (⌘Z)"
+          title={withKeys('Undo the last pose change', modKeys('Z'))}
           aria-label="Undo pose change"
           onClick={onUndo}
         >
@@ -238,7 +239,7 @@ export function RobotToolbar({
           type="button"
           className="robottool__btn"
           disabled={!canRedo}
-          title="Redo the pose change (⇧⌘Z)"
+          title={withKeys('Redo the pose change', redoKeys())}
           aria-label="Redo pose change"
           onClick={onRedo}
         >
@@ -312,7 +313,7 @@ export function RobotToolbar({
         type="button"
         className="robottool__btn"
         disabled={!canUndo}
-        title="Undo (⌘Z)"
+        title={withKeys('Undo', modKeys('Z'))}
         aria-label="Undo"
         onClick={onUndo}
       >
@@ -322,7 +323,7 @@ export function RobotToolbar({
         type="button"
         className="robottool__btn"
         disabled={!canRedo}
-        title="Redo (⇧⌘Z)"
+        title={withKeys('Redo', redoKeys())}
         aria-label="Redo"
         onClick={onRedo}
       >

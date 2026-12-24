@@ -42,8 +42,8 @@ describe('urdf-export', () => {
     expect(urdfExportPath('', 'arm')).toBe('urdf/arm.urdf')
   })
 
-  it('re-loads unchanged: the bundled demo-arm URDF keeps all its tags + is idempotent', () => {
-    const src = readFileSync(resolve(__dirname, '../src/renderer/src/assets/demo-arm.urdf'), 'utf8')
+  it('re-loads unchanged: the example demo-arm URDF keeps all its tags + is idempotent', () => {
+    const src = readFileSync(resolve(__dirname, '../examples/demo-arm.urdf'), 'utf8')
     const out = prettyUrdf(src)
     const tags = (s: string): string[] => (s.match(/<\/?[A-Za-z][^>]*>/g) || []).map((t) => t.replace(/\s+/g, ' '))
     // Every tag in, every tag out (nothing dropped or duplicated) — so it re-loads

@@ -1,0 +1,1 @@
+- **Part editor: position and size of the photo layer, shapes, labels and outline points show in millimetres to one decimal place (#654).** 

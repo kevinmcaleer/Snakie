@@ -1,10 +1,11 @@
+import { baseLinkUrdf } from './helpers/base-link-urdf'
 import { describe, it, expect } from 'vitest'
-import { addPrimitive, blankUrdf, rootLink, readJoint, readAllJoints } from '../src/renderer/src/components/robot-assembly'
+import { addPrimitive, rootLink, readJoint, readAllJoints } from '../src/renderer/src/components/robot-assembly'
 import { reRoot, canReRoot } from '../src/renderer/src/components/robot-reroot'
 
 /** base_link → arm → hand (a 3-link chain of fixed joints). */
 function chain(): string {
-  let u = addPrimitive(blankUrdf('bot'), { kind: 'box', linkBase: 'arm', parent: 'base_link' }).urdf
+  let u = addPrimitive(baseLinkUrdf('bot'), { kind: 'box', linkBase: 'arm', parent: 'base_link' }).urdf
   u = addPrimitive(u, { kind: 'box', linkBase: 'hand', parent: 'arm' }).urdf
   return u
 }

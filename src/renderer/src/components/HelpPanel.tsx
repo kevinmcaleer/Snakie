@@ -617,9 +617,9 @@ export function HelpPanel({ target }: { target?: { id: string; nonce: number } }
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onSearchKey}
           placeholder="Search help"
+          title="Search help (/)"
           aria-label="Search help, parts and lessons"
         />
-        <kbd>{q ? 'Esc' : '/'}</kbd>
       </div>
       <div className="help-dialect">
         <span>{dialectLine}</span>{' '}

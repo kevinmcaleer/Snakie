@@ -113,7 +113,7 @@ import type {
   KrSignInOptions,
   KrSendWiring
 } from '../shared/kevsrobots-account'
-import type { GhCourseShare, GhPartFix, GithubApi } from '../shared/github-account'
+import type { GhCourseShare, GhNewPart, GhPartFix, GithubApi } from '../shared/github-account'
 import type { GithubOrigin, LocalChanges, SendChangesRequest } from '../shared/github-repo'
 
 /** The active-file snapshot the main renderer streams to the Board View window. */
@@ -1249,6 +1249,9 @@ export interface PartsWriteResult {
   /** The stamp of the file as just written: the caller's new baseline, so the
    *  next save in the same session isn't mistaken for a stale one (#750). */
   sourceHash?: string
+  /** Saved, with something the person should know (the web build: the browser
+   *  refused storage, so the part lasts only until the tab closes). */
+  note?: string
 }
 
 /**
@@ -1527,6 +1530,7 @@ const github: GithubApi = {
   kevsrobots: () => ipcRenderer.invoke('github:kevsrobots'),
   connectViaKevsrobots: () => ipcRenderer.invoke('github:connectViaKevsrobots'),
   sendPartFix: (fix: GhPartFix) => ipcRenderer.invoke('github:sendPartFix', fix),
+  sendNewPart: (share: GhNewPart) => ipcRenderer.invoke('github:sendNewPart', share),
   shareCourse: (share: GhCourseShare) => ipcRenderer.invoke('github:shareCourse', share),
   partSends: (partId: string) => ipcRenderer.invoke('github:partSends', partId),
   approvePartChange: (n: number) => ipcRenderer.invoke('github:approvePartChange', n),

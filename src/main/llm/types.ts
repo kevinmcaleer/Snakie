@@ -14,6 +14,14 @@
 export interface LlmMessage {
   role: 'user' | 'assistant'
   content: string
+  /** Pictures sent with a user turn (the part editor's board photo). */
+  images?: LlmImage[]
+}
+
+/** A picture on a chat turn: its type and its base64 bytes (no `data:` prefix). */
+export interface LlmImage {
+  mediaType: string
+  data: string
 }
 
 /**
@@ -95,6 +103,11 @@ export interface LlmSendRequest {
   effort?: string
   /** Speed/latency tier, when the provider declares `speeds`. */
   speed?: string
+  /**
+   * A background request (the part editor's draft): no stream events are sent,
+   * so its text never shows up in the Ask AI conversation.
+   */
+  silent?: boolean
 }
 
 /** A streamed chunk pushed to the renderer during a streaming completion. */

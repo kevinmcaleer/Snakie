@@ -1,3 +1,4 @@
+import { baseLinkUrdf } from './helpers/base-link-urdf'
 import { describe, it, expect } from 'vitest'
 import { safeUrdfName } from '../src/renderer/src/components/robot-part-mesh'
 
@@ -26,7 +27,6 @@ import {
 import {
   addBoxLink,
   addMeshLink,
-  blankUrdf,
   jointNames,
   movableJointNames,
   readInertial,
@@ -196,7 +196,7 @@ describe('canvasPxPerMm — the wiring canvas scale, shared (#716)', () => {
 
 describe('movableJointNames — servo pickers skip placement joints (#716)', () => {
   it('excludes fixed joints (every placed part now carries one)', () => {
-    const { urdf } = addBoxLink(blankUrdf('bot'), { linkBase: 'pico', size: [0.05, 0.02, 0.01] })
+    const { urdf } = addBoxLink(baseLinkUrdf('bot'), { linkBase: 'pico', size: [0.05, 0.02, 0.01] })
     const withServo =
       urdf.replace(
         '</robot>',
@@ -226,7 +226,7 @@ describe('partInertial — the library mass source, live (#716/#535)', () => {
 
 describe('addBoxLink — the footprint-box URDF body (#716)', () => {
   it('appends a box link + fixed joint at the given origin', () => {
-    const { urdf, link } = addBoxLink(blankUrdf('bot'), {
+    const { urdf, link } = addBoxLink(baseLinkUrdf('bot'), {
       linkBase: 'Pico 2 W',
       size: [0.051, 0.021, 0.012],
       rgb: [0.2, 0.4, 0.3],
@@ -242,12 +242,12 @@ describe('addBoxLink — the footprint-box URDF body (#716)', () => {
   })
 
   it('staggers along X when no origin is given (legacy behaviour)', () => {
-    const { urdf } = addBoxLink(blankUrdf('bot'), { linkBase: 'p', size: [0.01, 0.01, 0.01] })
+    const { urdf } = addBoxLink(baseLinkUrdf('bot'), { linkBase: 'p', size: [0.01, 0.01, 0.01] })
     expect(/<origin xyz="0\.08 0 0"/.test(urdf)).toBe(true)
   })
 
   it('composes with setInertial via readInertial round-trip', () => {
-    const { urdf, link } = addBoxLink(blankUrdf('bot'), { linkBase: 'servo', size: [0.02, 0.02, 0.02] })
+    const { urdf, link } = addBoxLink(baseLinkUrdf('bot'), { linkBase: 'servo', size: [0.02, 0.02, 0.02] })
     const spec = partInertial({ mass_g: 9 }, 0.02)!
     const withMass = setInertial(urdf, link, spec)
     expect(readInertial(withMass, link)).toEqual({ mass: 0.009, com: [0, 0, 0.01] })
@@ -256,7 +256,7 @@ describe('addBoxLink — the footprint-box URDF body (#716)', () => {
 
 describe('addMeshLink at-override (#716)', () => {
   it('places the mesh at the mirrored origin instead of the stagger', () => {
-    const { urdf } = addMeshLink(blankUrdf('bot'), {
+    const { urdf } = addMeshLink(baseLinkUrdf('bot'), {
       meshRel: 'meshes/sg90.stl',
       linkBase: 'sg90',
       at: [0.05, -0.02, 0]

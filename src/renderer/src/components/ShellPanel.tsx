@@ -17,12 +17,14 @@ import { TimingPanel } from './TimingPanel'
 import { hideTimingTab, showTimingTab, useHasTimings, useTimingTabShown } from '../lib/function-timing'
 import { AiBarSlot } from './AiBarSlot'
 import { ConsoleTabBadge } from './ConsoleTabBadge'
-import { askAiAboutError } from '../lib/ask-ai'
+import { askAiAboutError, askAiKeys } from '../lib/ask-ai'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { useDeviceStatus } from '../hooks/useDeviceStatus'
 import { useDiagnostics } from '../store/diagnostics'
 import { useConsole } from '../store/console'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { withKeys } from '../lib/command-title'
+import { isMac } from '../lib/platform'
 import './RunControls.css'
 import './ShellPanel.css'
 
@@ -296,7 +298,7 @@ export function ShellPanel({
                     onShowBoard?.(false)
                     onTabPick?.()
                   }}
-                  title="Ask AI about your code"
+                  title={withKeys('Ask AI about your code', askAiKeys(isMac()))}
                 >
                   <span className="shell-toggle__spark" aria-hidden="true">
                     ✦

@@ -1,0 +1,1 @@
+- **Part editor: the photo crop is a frame with handles that can be reopened and adjusted; pins and sockets follow the crop (#654).** 

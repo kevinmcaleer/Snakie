@@ -31,6 +31,7 @@
 import * as Blockly from 'blockly/core'
 import { arrangeWorkspaceRoots, separateWorkspaceRoots } from '../blocks/arrange'
 import { blocksDocumentFor, documentFromCode } from '../blocks/document'
+import { loadWorkspace } from '../blocks/load-workspace'
 import { ensureBlocklyLocale } from '../blocks/locale'
 import { installCorePalette } from '../blocks/palette'
 import { installBlockDefinitions } from '../blocks/registry'
@@ -145,7 +146,7 @@ export function offscreenBlocksSource(input: BlocksSourceInput): BlocksSource {
     // nobody's document.
     Blockly.Events.disable()
     try {
-      Blockly.serialization.workspaces.load(doc.workspace, ws)
+      loadWorkspace(doc.workspace, ws)
       // Laid out the way the canvas would lay it out: a derived document's
       // roots are only numbered, and a page of them a gutter apart is a page
       // of blocks drawn over each other.

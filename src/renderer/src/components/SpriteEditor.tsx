@@ -54,6 +54,7 @@ import {
 } from './sprite-image-io'
 import { seedSprite } from './sprite-seed'
 import { invalidateSpriteThumb } from './sprite-thumb-cache'
+import { modKeys, redoKeys, withKeys } from '../lib/command-title'
 import {
   EMPTY_SCAN,
   bufferSources,
@@ -788,10 +789,10 @@ export function SpriteEditor({ onClose, openPath = null }: SpriteEditorProps): J
           />
         </label>
         <span className="spred__spacer" />
-        <button type="button" className="spred__btn" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
+        <button type="button" className="spred__btn" onClick={undo} disabled={!canUndo} title={withKeys('Undo', modKeys('Z'))}>
           ↶
         </button>
-        <button type="button" className="spred__btn" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">
+        <button type="button" className="spred__btn" onClick={redo} disabled={!canRedo} title={withKeys('Redo', redoKeys())}>
           ↷
         </button>
         <button type="button" className="spred__btn" onClick={onNew} disabled={busy} title="Start a blank sprite">

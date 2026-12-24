@@ -52,6 +52,7 @@ import {
   type ProgramRunDetail
 } from './editorBridge'
 import { blockForLine, friendlyError, isRealError, TracebackWatcher } from '../lib/blocks/traceback'
+import { loadWorkspace } from '../lib/blocks/load-workspace'
 import { ensureBlocklyLocale } from '../lib/blocks/locale'
 import { useBlocksLanguage } from '../lib/blocks/use-blocks-language'
 import { advancedBlockTypes, unknownBlockTypes } from '../lib/blocks/workspace-check'
@@ -1023,7 +1024,7 @@ export function BlocksCanvas({
     // first ⌘Z undoes the user's first action rather than the file opening.
     Blockly.Events.disable()
     try {
-      Blockly.serialization.workspaces.load(workspace, ws)
+      loadWorkspace(workspace, ws)
       // Back where they were. Only roots: everything else is positioned by the
       // block it is connected to, and moving those would be a fight with
       // Blockly's own layout rather than a courtesy.

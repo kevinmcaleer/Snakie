@@ -1,0 +1,1 @@
+- **Part editor: bigger tap targets in the Shape and layers lists on touch screens, and its back button says Back to steps (#654).** 

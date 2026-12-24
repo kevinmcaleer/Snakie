@@ -6,13 +6,27 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type JSX
+  type JSX,
+  type ReactNode
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useHistory } from './use-history'
 import { PartSchematicView } from './PartSchematicView'
 import { partMeshRef } from './part-details'
 import { meshImportScale } from './robot-assembly'
+import { placeholderBoxSpec } from './robot-part-mesh'
+import { useBasicBoard } from '../hooks/useBasicBoard'
+import {
+  BLOCK_HEIGHT_MAX_MM,
+  BLOCK_HEIGHT_MIN_MM,
+  PCB_THICKNESS_MAX_MM,
+  PCB_THICKNESS_MIN_MM,
+  PCB_THICKNESS_MM,
+  basicModelKind,
+  boardThicknessMm,
+  hasBasicBoard,
+  type PartBasicModel
+} from '../../../shared/basic-model'
 import { inferMeshUnits } from '../../../shared/part-mesh-file'
 import { sortByName } from '../../../shared/sort-by-name'
 import {
@@ -62,7 +76,7 @@ import {
   parseI2cAddress,
   partsClaimingAddress
 } from './i2c-known-devices'
-import { floodFillTransparent, removeBackgroundFromEdges, type RGBAImage } from './image-bg-remove'
+import { eraseStroke, floodFillTransparent, removeBackgroundFromEdges, type RGBAImage } from './image-bg-remove'
 import {
   cropFromSelection,
   cropPixels,
@@ -74,6 +88,7 @@ import { rotateImage90 } from './image-rotate'
 import { opposite, rotateBreaksMesh, rotatePart, type RotateDir } from './part-rotate'
 import { bumpPatch } from '../../../shared/part-registry'
 import {
+  allConnectors,
   CAPABILITIES,
   CAPABILITY_LABEL,
   COMPONENT_SHAPES,
@@ -121,6 +136,7 @@ import {
   withShapesFromFeatures,
   type HierItem,
   type LayerBucket,
+  saveLibraryFor,
   saveTargets,
   type ResolvedPin,
   type LayerNode,
@@ -136,7 +152,8 @@ import {
   moduleDriverRow,
   moveDriver,
   removeDriver,
-  updateDriver
+  updateDriver,
+  mirroredOnFace
 } from './part-editor.util'
 import { MODULES, moduleById } from '../../../shared/modules-catalog'
 import {
@@ -147,6 +164,8 @@ import {
   TERMINAL_MIN,
   coerceGroveVariant,
   coerceJstFamily,
+  holeDiameterMm,
+  holeOfDiameter,
   itemLocked
 } from '../../../shared/part'
 import type {
@@ -187,7 +206,6 @@ import { Markdown } from './Markdown'
 import { LockIcon, UnlockIcon, TrashIcon } from './ui-icons'
 import {
   CoachHint,
-  GuidePanel,
   PartStartSheet,
   PinCard,
   PinNamesPanel,
@@ -197,16 +215,42 @@ import {
 import { isPlaceholderPinName, partCompleteness } from '../../../shared/part-completeness'
 import { SuggestDetail } from './PartContribute'
 import { IS_WEB } from '../lib/env'
+import { PhotoCropper } from './PhotoCropper'
+import { FULL_CROP, cropPixelRect, isFullCrop, recropPoint, type CropRect } from './photo-crop'
+import { useAiAccess } from '../lib/ai-access'
+import { photoForAi } from '../lib/ai-image'
+import { useChatProviders } from '../hooks/useChatProviders'
+import { draftSummary, parsePartDraft, partDraftPrompt } from '../../../shared/part-ai'
 import { MODEL_ITEM } from './part-contribute'
 import {
   applyPinRole,
   boardSizeForPins,
   headersFromPins,
+  parsePinNames,
   renamePinWithGuess,
   type PinRowPlacement
 } from '../../../shared/pin-guess'
 import type { ProductPageResult } from '../../../shared/product-page-fetch'
 import { registerPaletteSource } from '../lib/command-palette'
+import { PartShare } from './PartShare'
+import { modKeys, redoKeys, withKeys } from '../lib/command-title'
+import {
+  PinList,
+  PinLookPicker,
+  SocketPicker,
+  StepAction,
+  StepHead,
+  WIZARD_STEPS,
+  WIZARD_STEP_LABEL,
+  WizardPanel,
+  firstOpenStep,
+  guessRowCount,
+  rowOfPins,
+  sharedPinLook,
+  socketName,
+  type RowPoint,
+  type WizardStep
+} from './PartWizard'
 import './PartEditor.css'
 
 /** The 3-D view (#741) — lazy, so three.js and the STL/DAE parsers only load for
@@ -427,7 +471,30 @@ interface Status {
 }
 
 /** Inline pixel-ish toolbar icons (currentColor, crisp). */
+/** "Tap" on a touch screen, "Click" with a mouse. */
+const tapWord =
+  typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches ? 'Tap' : 'Click'
+
 const ICON: Record<string, JSX.Element> = {
+  pin: (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="8" cy="8" r="2" fill="currentColor" />
+    </svg>
+  ),
+  row: (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <circle cx="2.5" cy="8" r="1.8" fill="currentColor" />
+      <circle cx="8" cy="8" r="1.8" fill="currentColor" />
+      <circle cx="13.5" cy="8" r="1.8" fill="currentColor" />
+    </svg>
+  ),
+  socket: (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <rect x="1.5" y="4" width="13" height="8" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M5 7v3M8 7v3M11 7v3" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  ),
   select: (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
       <path d="M3 2l9 4.5-3.6 1.1L7 12z" fill="currentColor" />
@@ -665,7 +732,11 @@ export function PartEditor({
   // `features` doesn't spuriously bump its version (#172).
   const initialSeedRef = useRef<PartDefinition | null>(null)
   if (!initialSeedRef.current) {
-    initialSeedRef.current = withShapesFromFeatures(withPinPositions(initial ?? blankPart()))
+    // A brand-new part starts EMPTY behind the start sheet: no made-up name or
+    // pins, so the steps never show progress nobody made.
+    initialSeedRef.current = withShapesFromFeatures(
+      withPinPositions(initial ?? { ...blankPart(), name: '', headers: [] })
+    )
   }
   // The editable part lives in an undo/redo history (#187). EVERY edit routes
   // through `setPart` (incl. `patch` and the canvas's drag commits), so wrapping
@@ -681,7 +752,7 @@ export function PartEditor({
     canUndo,
     canRedo
   } = useHistory<PartDefinition>(initialSeedRef.current as PartDefinition)
-  const [libId, setLibId] = useState<string>(libraryId)
+  const [libId, setLibId] = useState<string>(() => saveLibraryFor(libraryId))
   // Where parts land on disk, so "My Parts" is a place rather than an abstraction
   // (#633). Empty on the web, which has no filesystem — the hint is then hidden.
   const [partsFolder, setPartsFolder] = useState('')
@@ -720,6 +791,9 @@ export function PartEditor({
   // photo's placement is kept with it, since a crop or a zoom-to-fit moves it, and
   // so is the face it belongs to: resetting must put back THAT face's photo.
   const [bgTol, setBgTol] = useState(32)
+  /** The eraser brush's radius as a fraction of the board's width; 0 = a tap only
+   *  clears the patch of matching colour under it. */
+  const [eraseRadius, setEraseRadius] = useState(0)
   const [imageOriginal, setImageOriginal] = useState<
     { side: PartSide; data: string; layer: ImageLayer } | undefined
   >(undefined)
@@ -1047,6 +1121,107 @@ export function PartEditor({
     })
   }
 
+  // --- The crop frame (guided steps) -----------------------------------------
+  // `cropEdit` is the frame while it is open. `cropSources` remembers, for each
+  // cropped photo, the uncropped photo it came from and where the frame was, so
+  // pressing Crop again reopens the same frame on the whole photo. It is keyed
+  // by the photo itself, which keeps it right through Undo and Redo.
+  interface CropSource {
+    src: string
+    rect: CropRect
+    /** The background was removed, so a new crop removes it again. */
+    bg: boolean
+  }
+  const [cropEdit, setCropEdit] = useState<(CropSource & { from: CropRect }) | null>(null)
+  const cropSources = useRef(new Map<string, CropSource>())
+  const round1 = (v: number): number => Math.round(v * 10) / 10
+  /** Cut `c.src` to `c.rect` and make it the front of the board. Pins and sockets
+   *  stay on the same spot of the photo, and the size in millimetres keeps its
+   *  scale. One edit, so one Undo puts everything back. */
+  const applyCropWith = async (c: CropSource & { from: CropRect }): Promise<boolean> => {
+    const pixels = await loadPixels(c.src)
+    if (!pixels) {
+      setStatus({ kind: 'error', text: 'Could not process that image.' })
+      return false
+    }
+    const px = cropPixelRect(c.rect, pixels.width, pixels.height)
+    const kept = cropPixels(pixels, px)
+    if (c.bg) removeBackgroundFromEdges(kept, bgTol)
+    const out = pixelsToDataUrl(kept)
+    if (!out) {
+      setStatus({ kind: 'error', text: 'Could not process that image.' })
+      return false
+    }
+    keepOriginal()
+    cropSources.current.set(out, { src: c.src, rect: c.rect, bg: c.bg })
+    // The size is the BOARD's. Cutting the backdrop off the whole photo (or going
+    // back to it) leaves the width alone: the 25 mm start, or what was typed, was
+    // never the width of the backdrop. Only adjusting an existing crop rescales,
+    // so a board measured after its first crop stays true (sockets draw to scale).
+    const scale =
+      isFullCrop(c.from) || isFullCrop(c.rect) ? 1 : (c.rect.x1 - c.rect.x0) / (c.from.x1 - c.from.x0 || 1)
+    const moved = <P extends { x?: number; y?: number; side?: PartSide }>(q: P): P =>
+      q.x === undefined || q.y === undefined || q.side === 'rear'
+        ? q
+        : { ...q, ...recropPoint({ x: q.x, y: q.y }, c.from, c.rect) }
+    setPart((d) => {
+      const width = round1(Math.max(1, (d.dimensions?.width || 25) * scale))
+      return {
+        ...d,
+        imageData: out,
+        imageLayer: { ...faceImageLayer(d, 'front'), x: 0, y: 0, w: 1, h: 1 },
+        dimensions: { ...(d.dimensions ?? {}), width, height: round1(Math.max(1, (width * px.h) / px.w)) },
+        headers: d.headers.map((h) => ({ ...h, pins: h.pins.map(moved) })),
+        ...(d.connectors ? { connectors: d.connectors.map(moved) } : {})
+      }
+    })
+    setSelection(null)
+    setFitSignal((n) => n + 1)
+    return true
+  }
+  const cancelCrop = (): void => {
+    setCropEdit(null)
+    setCoach(null)
+  }
+  const applyCrop = async (): Promise<void> => {
+    const c = cropEdit
+    if (!c) return
+    cancelCrop()
+    const same = (['x0', 'y0', 'x1', 'y1'] as const).every((k) => Math.abs(c.rect[k] - c.from[k]) < 0.0005)
+    if (same) return
+    if (await applyCropWith(c))
+      setStatus({
+        kind: 'ok',
+        text: isFullCrop(c.rect)
+          ? 'Showing the whole photo again.'
+          : 'Cropped. Press Crop to the board again any time to adjust it.'
+      })
+  }
+  /** In the guided steps, until a pin or socket is placed, the board takes the
+   *  photo's shape, so cropping or trimming never leaves the photo off-centre. */
+  const boardFollowsPhoto = (): boolean =>
+    panelMode === 'guide' &&
+    side === 'front' &&
+    part.headers.every((h) => h.pins.length === 0) &&
+    (part.connectors ?? []).length === 0
+  /** Make `data` (w x h pixels) the whole front of the board, keeping the board's
+   *  width in millimetres and taking the height from the photo's shape. One edit. */
+  const boardFromPhoto = (data: string, w: number, h: number, cutOut = false): void => {
+    setPart((d) => {
+      const width = d.dimensions?.width || 25
+      const height = w > 0 ? Math.round(((width * h) / w) * 10) / 10 : (d.dimensions?.height ?? 25)
+      return {
+        ...d,
+        imageData: data,
+        imageLayer: { ...faceImageLayer(d, 'front'), x: 0, y: 0, w: 1, h: 1 },
+        dimensions: { ...(d.dimensions ?? {}), width, height },
+        // A cut-out photo shows the bench through its gaps, not a green board.
+        ...(cutOut ? { layerVisibility: { ...DEFAULT_LAYERS, ...(d.layerVisibility ?? {}), pcb: false } } : {})
+      }
+    })
+    setSelection(null)
+    setFitSignal((n) => n + 1)
+  }
   /** Crop: keep only the part of the photo inside the box dragged on the canvas,
    *  left where it was on the board, then (optionally) remove its background. */
   const cropImageTo = async (sel: NormSelection): Promise<void> => {
@@ -1058,6 +1233,17 @@ export function PartEditor({
     if (!crop)
       return setStatus({ kind: 'info', text: 'Drag the box over the photo itself to crop it.' })
     const kept = cropPixels(pixels, crop.px)
+    if (boardFollowsPhoto()) {
+      // Guided steps, nothing placed yet: the cropped photo IS the board.
+      const out = pixelsToDataUrl(kept)
+      if (!out) return setStatus({ kind: 'error', text: 'Could not process that image.' })
+      keepOriginal()
+      boardFromPhoto(out, kept.width, kept.height)
+      setTool('select')
+      setCoach(null)
+      setStatus({ kind: 'ok', text: 'Cropped. The board now matches the photo: check its size, then go to Pins.' })
+      return
+    }
     if (cropRemovesBg) removeBackgroundFromEdges(kept, bgTol)
     const out = pixelsToDataUrl(kept)
     if (!out) return setStatus({ kind: 'error', text: 'Could not process that image.' })
@@ -1109,6 +1295,33 @@ export function PartEditor({
   const autoRemoveBg = async (): Promise<void> => {
     if (!faceImageData) return
     keepOriginal()
+    if (panelMode === 'guide' && side === 'front') {
+      // Guided steps: knock the background out and show the bench through it.
+      const current = faceImageData
+      const pixels = await loadPixels(current)
+      if (!pixels) return setStatus({ kind: 'error', text: 'Could not process that image.' })
+      removeBackgroundFromEdges(pixels, bgTol)
+      const bounds = opaqueBounds(pixels)
+      if (!bounds || bounds.w < pixels.width * 0.2 || bounds.h < pixels.height * 0.2)
+        return setStatus({
+          kind: 'info',
+          text: 'That would remove most of the photo, so nothing was changed. Crop to the board instead.'
+        })
+      const cut = pixelsToDataUrl(pixels)
+      if (!cut) return setStatus({ kind: 'error', text: 'Could not process that image.' })
+      const known = cropSources.current.get(current)
+      cropSources.current.set(cut, { src: known?.src ?? current, rect: known?.rect ?? FULL_CROP, bg: true })
+      setPart((d) => ({
+        ...d,
+        imageData: cut,
+        layerVisibility: { ...DEFAULT_LAYERS, ...(d.layerVisibility ?? {}), pcb: false }
+      }))
+      setStatus({
+        kind: 'ok',
+        text: 'Removed the background. Tap any leftover patch with "Erase a leftover patch", or press Undo.'
+      })
+      return
+    }
     const out = await processImage(faceImageData, (img) => removeBackgroundFromEdges(img, bgTol))
     if (out) {
       patchFaceImage(out)
@@ -1134,12 +1347,65 @@ export function PartEditor({
       const py = Math.min(img.height - 1, Math.max(0, Math.round(v * img.height)))
       floodFillTransparent(img, [[px, py]], bgTol)
     })
-    if (out) patchFaceImage(out)
+    if (out && panelMode === 'guide' && side === 'front') {
+      const known = cropSources.current.get(src)
+      if (known) cropSources.current.set(out, known)
+      setPart((d) => ({
+        ...d,
+        imageData: out,
+        layerVisibility: { ...DEFAULT_LAYERS, ...(d.layerVisibility ?? {}), pcb: false }
+      }))
+    } else if (out) patchFaceImage(out)
+  }
+  /** A finished eraser stroke: rub out a round brush along it. A single tap also
+   *  clears the matching patch under it, as the tool does with no brush. */
+  const eraseBgStroke = async (points: { nx: number; ny: number }[]): Promise<void> => {
+    const src = faceImageData
+    if (!src || !points.length) return
+    const layer = faceImageLayer(part, side)
+    keepOriginal()
+    const out = await processImage(src, (img) => {
+      const pts = points.map(
+        (q): [number, number] => [
+          ((q.nx - layer.x) / (layer.w || 1)) * img.width,
+          ((q.ny - layer.y) / (layer.h || 1)) * img.height
+        ]
+      )
+      if (pts.length === 1) {
+        const [x, y] = pts[0].map(Math.round)
+        if (x >= 0 && y >= 0 && x < img.width && y < img.height) floodFillTransparent(img, [[x, y]], bgTol)
+      }
+      eraseStroke(img, pts, (eraseRadius / (layer.w || 1)) * img.width)
+    })
+    if (out && panelMode === 'guide' && side === 'front') {
+      const known = cropSources.current.get(src)
+      if (known) cropSources.current.set(out, known)
+      setPart((d) => ({
+        ...d,
+        imageData: out,
+        layerVisibility: { ...DEFAULT_LAYERS, ...(d.layerVisibility ?? {}), pcb: false }
+      }))
+    } else if (out) patchFaceImage(out)
   }
   /** Restore the pristine image captured on load/upload. */
   const resetBg = (): void => {
+    const known = side === 'front' && part.imageData ? cropSources.current.get(part.imageData) : undefined
+    if (known && panelMode === 'guide') {
+      // Back to the whole photo, with pins and size following it.
+      void applyCropWith({ src: known.src, rect: FULL_CROP, from: known.rect, bg: false }).then((ok) => {
+        if (ok) setStatus({ kind: 'info', text: 'Back to the photo you chose.' })
+      })
+      return
+    }
     if (imageOriginal && imageOriginal.side === side) {
-      setFaceImageAndLayer(imageOriginal.data, imageOriginal.layer)
+      if (boardFollowsPhoto()) {
+        // The board took the cropped photo's shape, so give it the original's back.
+        const original = imageOriginal.data
+        void imageSize(original).then((size) => {
+          if (size) boardFromPhoto(original, size.w, size.h)
+          else setFaceImageAndLayer(original, imageOriginal.layer)
+        })
+      } else setFaceImageAndLayer(imageOriginal.data, imageOriginal.layer)
       setStatus({ kind: 'info', text: 'Restored the original image.' })
     }
   }
@@ -1467,7 +1733,8 @@ export function PartEditor({
         const step = e.shiftKey ? 0.02 : 0.005
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
-        nudgeSelection(dx, dy)
+        // Left is left on screen, also for what the back view draws mirrored.
+        nudgeSelection(mirroredOnFace(part, selection, side) ? -dx : dx, dy)
         return
       }
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
@@ -1488,20 +1755,6 @@ export function PartEditor({
   })
 
   // --- persistence ----------------------------------------------------------
-  const newPart = (): void => {
-    const seed = withShapesFromFeatures(withPinPositions(blankPart()))
-    setRoleChosen(new Set())
-    resetHistory(seed) // a new part starts a fresh undo history
-    setPropRows([])
-    setOpenedId(null)
-    setSelection(null)
-    // Reset the version baseline so the fresh part's first save keeps its version (#172).
-    lastSavedRef.current = { content: partContentKey(seed), version: seed.version }
-    // A blank part came from no file, so it has no stamp to present (#750).
-    sourceHashRef.current = undefined
-    setStatus({ kind: 'info', text: 'Started a new blank part.' })
-  }
-
   /**
    * Re-read the opened part from disk and make it the editor's part (#750). The
    * way out of a refused save: the file changed under us, so the only safe next
@@ -1546,11 +1799,11 @@ export function PartEditor({
     }
   }
 
-  const save = async (): Promise<void> => {
+  const save = async (): Promise<boolean> => {
     const err = validatePart(part)
     if (err) {
       setStatus({ kind: 'error', text: err })
-      return
+      return false
     }
     const clean = normalisePart(part)
     // Check the id collision against the destination library's CURRENT parts,
@@ -1572,7 +1825,7 @@ export function PartEditor({
         kind: 'error',
         text: `A part with id "${clean.id}" already exists in this library. Rename it, or open it to edit.`
       })
-      return
+      return false
     }
     // Auto-bump the PATCH version when an EDIT changed the content (#172), so the
     // update is detectable — unless the user manually changed the version this
@@ -1620,6 +1873,10 @@ export function PartEditor({
         // the pre-save one and be refused as stale (#750).
         sourceHashRef.current = res.sourceHash
         if (nextVersion !== part.version) patch({ version: nextVersion }) // reflect the bump in the field
+        // Say the library's name, not its folder ("My Parts", not "my-parts").
+        const savedLib = res.libraryId ?? libId
+        const savedTo = targets.find((t) => t.id === savedLib)?.name ?? savedLib
+        if (savedLib !== libId) setLibId(savedLib)
         // A part whose `mesh:` names a file that isn't beside it is broken, and
         // nothing downstream can tell that from "no model" (#787). The save DID
         // work, so this is a warning on a success — not an error.
@@ -1627,14 +1884,17 @@ export function PartEditor({
           res.missingMesh
             ? {
                 kind: 'error',
-                text: `Saved "${clean.name}" to ${res.libraryId ?? libId} (v${nextVersion}) — but its 3-D model "${res.missingMesh}" is not in the part folder. Re-link it in the 3-D tab, or it will show as a plain block in Build.`
+                text: `Saved "${clean.name}" to ${savedTo} (v${nextVersion}) — but its 3-D model "${res.missingMesh}" is not in the part folder. Re-link it in the 3-D tab, or it will show as a plain block in Build.`
               }
-            : {
-                kind: 'ok',
-                text: `Saved "${clean.name}" to ${res.libraryId ?? libId} (v${nextVersion}).`
-              }
+            : res.note
+              ? { kind: 'error', text: `Saved "${clean.name}" to ${savedTo}. ${res.note}` }
+              : {
+                  kind: 'ok',
+                  text: `Saved "${clean.name}" to ${savedTo} (v${nextVersion}).`
+                }
         )
         onSaved(res.libraryId ?? libId, res.id ?? clean.id)
+        return true
       } else if (res?.conflict) {
         // Not a broken save — a refused one. The file moved under us, so the
         // only safe next step is to look at what is actually on disk (#750).
@@ -1652,6 +1912,7 @@ export function PartEditor({
       // Never let a thrown IPC error fail silently (the button would look dead).
       setStatus({ kind: 'error', text: `Save failed: ${(e as Error)?.message ?? 'unknown error'}` })
     }
+    return false
   }
 
   // --- Guided editor (Part editor redesign) ---------------------------------
@@ -1716,6 +1977,31 @@ export function PartEditor({
     setCoach(null)
     setStatus({ kind: 'info', text: 'Pins placed. The checklist shows what to add next.' })
   }
+  /** Crop mode with a hint saying what to drag. */
+  /** Open the crop frame on the front photo (`fresh` when it was only just loaded). */
+  const startCrop = (fresh?: string): void => {
+    const current = fresh ?? part.imageData
+    setPhotoPins(false)
+    setSelection(null)
+    if (!current) {
+      setStatus({ kind: 'info', text: 'Choose a photo first, then crop it to the board.' })
+      return
+    }
+    const layer = fresh ? { x: 0, y: 0, w: 1, h: 1 } : faceImageLayer(part, 'front')
+    const fills =
+      Math.abs(layer.x) < 0.005 && Math.abs(layer.y) < 0.005 && Math.abs(layer.w - 1) < 0.005 && Math.abs(layer.h - 1) < 0.005
+    if (!fills || side !== 'front') {
+      // A photo placed by hand in Shape and layers: crop it with a dragged box.
+      setTool('crop')
+      setCoach({ text: 'Drag a box around the part of the photo to keep.' })
+      return
+    }
+    setTool('select')
+    const known = fresh ? undefined : cropSources.current.get(current)
+    const rect = known?.rect ?? FULL_CROP
+    setCropEdit({ src: known?.src ?? current, rect, from: rect, bg: known?.bg ?? false })
+    setCoach({ text: 'Drag the handles to frame the board, then press Use this crop.' })
+  }
   const beginPhotoPins = (): void => {
     setPanelMode('guide')
     setSide('front')
@@ -1723,7 +2009,7 @@ export function PartEditor({
     setPhotoPins(true)
     setCoach({
       step: '1',
-      text: 'Click each pin on the photo, then type its name.',
+      text: `${tapWord} each pin on the photo, then type its name.`,
       action: { label: 'That’s all the pins', run: finishPhotoPins }
     })
   }
@@ -1752,7 +2038,11 @@ export function PartEditor({
     setStartOpen(false)
     setFitSignal((n) => n + 1)
     if (base.headers?.length) return
-    beginPhotoPins()
+    // First tidy the photo: crop it to the board, then the pins.
+    setPanelMode('guide')
+    setSide('front')
+    setWizStep('photo')
+    startCrop(flat)
   }
   const copyFromPart = (sp: StartPart): void => {
     const { mesh: _mesh, sourceHash: _hash, ...rest } = sp.part
@@ -1844,7 +2134,7 @@ export function PartEditor({
       setTool('pin')
       setCoach({
         step: String(pinOrder.length + 1),
-        text: 'Click the next pin on the photo.',
+        text: `${tapWord} the next pin on the photo.`,
         action: { label: 'That’s all the pins', run: finishPhotoPins }
       })
       return
@@ -2048,12 +2338,328 @@ export function PartEditor({
     {
       id: 'model-3d',
       label: '3D model',
-      sub: has('model-3d') ? 'Model linked' : 'For the Build view',
+      sub: has('model-3d')
+        ? 'Model linked'
+        : hasBasicBoard(part)
+          ? 'A basic board, made from your drawing'
+          : 'For the Build view',
       done: has('model-3d'),
       optional: true,
       action: { label: has('model-3d') ? 'Open' : 'Add', run: () => setView('model') }
     }
   ]
+
+  // --- The five guided steps (Photo, Pins, Sockets, Details, Share) -----------
+  const [wizStep, setWizStep] = useState<WizardStep>(() =>
+    isNew || !initial ? 'photo' : 'pins'
+  )
+  // The author said "no sockets" (or walked past the step), so it reads as done.
+  const [socketsSeen, setSocketsSeen] = useState(false)
+  // A socket kind waiting for a tap on the board.
+  const [pendingSocket, setPendingSocket] = useState<PartConnectorKind | null>(null)
+  // A row of pins being laid out: its two ends, then how many and their names.
+  const [row, setRow] = useState<{
+    a?: RowPoint
+    b?: RowPoint
+    count: number
+    names: string
+    /** Where the row's pins start in the first header. */
+    start: number
+  } | null>(null)
+  // The look picked for all pins: pins added later get it too.
+  const [pinLook, setPinLook] = useState<PartPinShape | null>(null)
+  const allPins = pinOrder.map(({ hi, pi }) => part.headers[hi].pins[pi])
+  const sockets = part.connectors ?? []
+  const wizDone: Record<WizardStep, boolean> = {
+    photo: has('photo-front'),
+    pins: pinCount > 0 && named === pinCount,
+    sockets: sockets.length > 0 || socketsSeen,
+    details:
+      !!part.name.trim() &&
+      has('description') &&
+      has('manufacturer') &&
+      has('dimensions') &&
+      (!applies('driver') || has('driver')),
+    share: false
+  }
+  // An existing part opens on the first step with something left to do.
+  const openedStepRef = useRef(false)
+  useEffect(() => {
+    if (openedStepRef.current || isNew || !initial) return
+    openedStepRef.current = true
+    setSocketsSeen(true)
+    setWizStep(firstOpenStep({ ...wizDone, sockets: true }))
+    // Once, on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  // --- AI drafts the part from its photo (only once someone has set AI up) ---
+  const aiAccess = useAiAccess()
+  const chat = useChatProviders()
+  const aiReady = aiAccess === 'on' && !!chat.keyStatus?.hasKey
+  const [aiBusy, setAiBusy] = useState(false)
+  // The steps the draft filled in, until the author says each looks right.
+  const [aiCheck, setAiCheck] = useState<ReadonlySet<WizardStep>>(new Set())
+  const draftWithAi = async (): Promise<void> => {
+    if (aiBusy) return
+    const photo = part.imageData
+    if (!photo) {
+      setStatus({ kind: 'info', text: 'Add a photo of the front first. AI reads the labels printed on the board.' })
+      return
+    }
+    setAiBusy(true)
+    setStatus({ kind: 'info', text: `Asking ${chat.provider?.label ?? 'AI'} to read the photo. This can take a minute.` })
+    try {
+      const image = await photoForAi(photo)
+      if (!image) throw new Error('That photo could not be read.')
+      const reply = await window.api.llm.sendMessage({
+        providerId: chat.providerId,
+        model: chat.model,
+        silent: true,
+        messages: [{ role: 'user', content: partDraftPrompt({ name: part.name }), images: [image] }]
+      })
+      const draft = parsePartDraft(reply)
+      if (!draft) {
+        setStatus({ kind: 'info', text: 'AI could not make out a part in that photo. You can add the pins by tapping them.' })
+        return
+      }
+      const layer = faceImageLayer(part, 'front')
+      const onBoard = (q: { x: number; y: number }): { x: number; y: number } => ({
+        x: Math.min(1, Math.max(0, layer.x + q.x * layer.w)),
+        y: Math.min(1, Math.max(0, layer.y + q.y * layer.h))
+      })
+      const keptPins = pinCount > 0
+      const keptSockets = sockets.length > 0
+      // Worked out from the part as it is now, not inside the update below.
+      const filled = new Set<WizardStep>()
+      if (
+        (!part.name?.trim() && draft.name) ||
+        (!part.description?.trim() && draft.description) ||
+        (!part.manufacturer?.trim() && draft.manufacturer)
+      )
+        filled.add('details')
+      if (!keptPins && draft.pins.length) filled.add('pins')
+      if (!keptSockets && draft.sockets.length) filled.add('sockets')
+      setPart((d) => {
+        const next: PartDefinition = { ...d }
+        if (!d.name?.trim() && draft.name) next.name = draft.name
+        if (!d.description?.trim() && draft.description) next.description = draft.description
+        if (!d.manufacturer?.trim() && draft.manufacturer) next.manufacturer = draft.manufacturer
+        if (!keptPins && draft.pins.length) {
+          const look = draft.pinLook
+          const pins = draft.pins.map((q, i) => {
+            const base: PartPin = {
+              name: `P${i + 1}`,
+              type: 'io',
+              capabilities: ['digital'],
+              number: i + 1,
+              ...onBoard(q),
+              ...(look ? lookPatch(look) : {})
+            }
+            return q.name === '?' ? base : renamePinWithGuess(base, q.name, false)
+          })
+          const headers = d.headers.length ? d.headers : [{ edge: 'left' as const, pins: [] }]
+          next.headers = headers.map((h, i) => (i === 0 ? { ...h, pins } : h))
+        }
+        if (!keptSockets && draft.sockets.length) {
+          next.connectors = draft.sockets.map((q, i) => {
+            const variant = q.kind === 'grove' ? ('i2c' as const) : undefined
+            return { kind: q.kind, variant, ...onBoard(q), pins: standardConnPins(q.kind, variant), z: nextItemZ(d) + i }
+          })
+        }
+        return next
+      })
+      if (!keptPins && draft.pinLook) setPinLook(draft.pinLook)
+      setAiCheck(filled)
+      stopPlacing()
+      setSelection(null)
+      setWizStep(filled.has('pins') ? 'pins' : filled.has('sockets') ? 'sockets' : 'details')
+      setStatus({
+        kind: 'ok',
+        text: draftSummary(draft) + (keptPins || keptSockets ? ' It kept the pins and sockets you had already added.' : '')
+      })
+    } catch (err) {
+      setStatus({ kind: 'error', text: `AI could not draft this part: ${err instanceof Error ? err.message : String(err)}` })
+    } finally {
+      setAiBusy(false)
+    }
+  }
+  const aiCheckNote = aiCheck.has(wizStep) ? (
+    <div className="pw-aicheck" role="note">
+      <span className="pw-aicheck__chip">Check</span>
+      <span className="pw-aicheck__text">AI drafted this step. Compare it with your board before you share.</span>
+      <button
+        type="button"
+        className="pg-btn"
+        onClick={() => setAiCheck((s) => new Set([...s].filter((x) => x !== wizStep)))}
+      >
+        Looks right
+      </button>
+    </div>
+  ) : null
+
+  const stopPlacing = (): void => {
+    setPhotoPins(false)
+    setRow(null)
+    setPendingSocket(null)
+    setCoach(null)
+    setTool('select')
+  }
+  const goStep = (next: WizardStep): void => {
+    if (next === wizStep) return
+    if (wizStep === 'sockets') setSocketsSeen(true)
+    stopPlacing()
+    setCropEdit(null)
+    if (tool === 'crop' || tool === 'erasebg') setTool('select')
+    setSelection(null)
+    setPanelMode('guide')
+    setView('breadboard')
+    setWizStep(next)
+    if (next === 'pins' && pinCount === 0 && part.imageData) beginPhotoPins()
+  }
+  // Selecting a pin or a socket on the photo brings up the step that edits it.
+  useEffect(() => {
+    if (panelMode !== 'guide') return
+    if (selection?.type === 'pin' && wizStep !== 'pins') setWizStep('pins')
+    if (selection?.type === 'connector' && wizStep !== 'sockets') setWizStep('sockets')
+    // Only when the selection changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection])
+  const lookPatch = (shape: PartPinShape): Pick<PartPin, 'shape' | 'castellated'> => ({
+    shape,
+    castellated: shape === 'castellated' ? true : undefined
+  })
+  const setAllPinLooks = (shape: PartPinShape): void => {
+    setPinLook(shape)
+    setPart((d) => ({
+      ...d,
+      headers: d.headers.map((h) => ({ ...h, pins: h.pins.map((p) => ({ ...p, ...lookPatch(shape) })) }))
+    }))
+  }
+  // A pin tapped onto the photo after a look was picked for all gets that look.
+  useEffect(() => {
+    if (!pinLook) return
+    if (!allPins.some((p) => p.shape === undefined)) return
+    setPart((d) => ({
+      ...d,
+      headers: d.headers.map((h) => ({
+        ...h,
+        pins: h.pins.map((p) => (p.shape === undefined ? { ...p, ...lookPatch(pinLook) } : p))
+      }))
+    }))
+    // Runs when a pin is added.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinCount, pinLook])
+
+  /** The row's pins, named and given a job from their names. */
+  const rowPins = (r: { a: RowPoint; b: RowPoint; count: number; names: string; start: number }): PartPin[] => {
+    const typed = parsePinNames(r.names)
+    return rowOfPins(r.a, r.b, r.count).map((pt, i) => {
+      const number = r.start + i + 1
+      const base: PartPin = {
+        name: `P${number}`,
+        type: 'io',
+        capabilities: ['digital'],
+        number,
+        x: pt.x,
+        y: pt.y,
+        ...(pinLook ? lookPatch(pinLook) : {}),
+        ...(side === 'rear' ? { side: 'rear' as const } : {})
+      }
+      return typed[i] ? renamePinWithGuess(base, typed[i], false) : base
+    })
+  }
+  /** Put the row on the board, replacing the pins its last version made. */
+  const writeRow = (
+    next: { a: RowPoint; b: RowPoint; count: number; names: string; start: number },
+    hadCount: number
+  ): void => {
+    const pins = rowPins(next)
+    setPart((d) => {
+      const headers = d.headers.length ? d.headers : [{ edge: 'left' as const, pins: [] }]
+      return {
+        ...d,
+        headers: headers.map((h, i) =>
+          i !== 0
+            ? h
+            : { ...h, pins: [...h.pins.slice(0, next.start), ...pins, ...h.pins.slice(next.start + hadCount)] }
+        )
+      }
+    })
+    setRow(next)
+  }
+  const startRow = (): void => {
+    stopPlacing()
+    setSelection(null)
+    setWizStep('pins')
+    setRow({ count: 0, names: '', start: part.headers[0]?.pins.length ?? 0 })
+    setCoach({ step: '1', text: 'Tap the first pin of the row on the board.' })
+  }
+  const changeRow = (change: { count?: number; names?: string }): void => {
+    if (!row?.a || !row.b) return
+    const names = change.names ?? row.names
+    const typed = parsePinNames(names).length
+    // Typing more names than there are pins grows the row to fit them.
+    const count = Math.max(1, Math.min(60, change.count ?? Math.max(row.count, typed)))
+    writeRow({ a: row.a, b: row.b, count, names, start: row.start }, row.count)
+  }
+  const addSocketAt = (kind: PartConnectorKind, x: number, y: number): void => {
+    const variant = kind === 'grove' ? ('i2c' as const) : undefined
+    const next = [
+      ...sockets,
+      {
+        kind,
+        variant,
+        x,
+        y,
+        pins: standardConnPins(kind, variant),
+        z: nextItemZ(part),
+        ...(side === 'rear' ? { side: 'rear' as const } : {})
+      }
+    ]
+    patch({ connectors: next })
+    setSelection({ type: 'connector', index: next.length - 1 })
+    setPendingSocket(null)
+    setTool('select')
+    setCoach({ text: 'Drag it to line it up with the photo. Pick a kind to add another.' })
+  }
+  /** A tap on the board while a step is waiting for a point. */
+  const onWizardPoint = (x: number, y: number): boolean => {
+    if (panelMode !== 'guide') return false
+    if (pendingSocket) {
+      addSocketAt(pendingSocket, x, y)
+      return true
+    }
+    if (row && !row.a) {
+      setRow({ ...row, a: { x, y } })
+      setCoach({ step: '2', text: 'Now tap the last pin of the row.' })
+      return true
+    }
+    if (row?.a && !row.b) {
+      const b = { x, y }
+      const count = guessRowCount(row.a, b, {
+        width: part.dimensions?.width ?? 0,
+        height: part.dimensions?.height ?? 0
+      })
+      writeRow({ a: row.a, b, count, names: row.names, start: row.start }, 0)
+      setCoach(null)
+      return true
+    }
+    return false
+  }
+  const expandOf = (id: string): ReactNode => guideItems.find((i) => i.id === id)?.expand
+  const stepOfItem = (id: string): WizardStep =>
+    id === 'photo-front' || id === 'photo-back'
+      ? 'photo'
+      : id === 'pins' || id === 'pin-names'
+        ? 'pins'
+        : 'details'
+  const missing = guideItems.filter((i) => !i.done && !i.optional)
+  const unsaved =
+    openedId === null || partContentKey(normalisePart(part)) !== lastSavedRef.current.content
+  const wizIndex = WIZARD_STEPS.indexOf(wizStep)
+  const prevStep = wizIndex > 0 ? WIZARD_STEPS[wizIndex - 1] : null
+  const nextStep = wizIndex < WIZARD_STEPS.length - 1 ? WIZARD_STEPS[wizIndex + 1] : null
+  const wizard = panelMode === 'guide' && view === 'breadboard'
 
   // "Shape and layers" is also in the command palette while the editor is open.
   useEffect(
@@ -2141,7 +2747,7 @@ export function PartEditor({
             </button>
           )}
         </div>
-        <div className="pe__viewtabs" role="tablist" aria-label="Editor view">
+        <div className="pe__viewtabs" role="tablist" aria-label="Editor view" hidden={wizard}>
           <button
             type="button"
             role="tab"
@@ -2181,9 +2787,32 @@ export function PartEditor({
           >
             New
           </button>
+          {wizard && (
+            <>
+              <button
+                type="button"
+                className="pe__btn pe__btn--undo"
+                onClick={undo}
+                aria-disabled={!canUndo}
+                title="Undo"
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                className="pe__btn pe__btn--undo"
+                onClick={redo}
+                aria-disabled={!canRedo}
+                title="Redo"
+              >
+                Redo
+              </button>
+            </>
+          )}
+          {/* In the steps the green button is the step's own Next, so Save is plain. */}
           <button
             type="button"
-            className="pe__btn pe__btn--primary"
+            className={`pe__btn${wizard ? ' pe__btn--save' : ' pe__btn--primary'}`}
             onClick={save}
             title="Save this part"
           >
@@ -2208,7 +2837,7 @@ export function PartEditor({
           <>
             {/* Canvas takes the lion's share on the LEFT */}
             <div className="pe__canvaspane">
-              <div className="pe__toolbar">
+              <div className="pe__toolbar" hidden={wizard}>
                 <button
                   type="button"
                   className={`pe__iconbtn${tool === 'select' ? ' is-active' : ''}`}
@@ -2261,7 +2890,7 @@ export function PartEditor({
                   className="pe__iconbtn"
                   onClick={undo}
                   disabled={!canUndo}
-                  title="Undo (Ctrl+Z)"
+                  title={withKeys('Undo', modKeys('Z'))}
                   aria-label="Undo"
                 >
                   {ICON.undo}
@@ -2271,7 +2900,7 @@ export function PartEditor({
                   className="pe__iconbtn"
                   onClick={redo}
                   disabled={!canRedo}
-                  title="Redo (Ctrl+Shift+Z)"
+                  title={withKeys('Redo', redoKeys())}
                   aria-label="Redo"
                 >
                   {ICON.redo}
@@ -2312,6 +2941,7 @@ export function PartEditor({
                   visible={visible}
                   locked={locked}
                   showGrid={showGrid}
+                  showRulers
                   snap={snap}
                   lockAspect={lockImageAspect}
                   imageNativeAspect={imageNativeAspect}
@@ -2328,6 +2958,10 @@ export function PartEditor({
                   }}
                   onNotify={(msg) => setStatus({ kind: 'info', text: msg })}
                   onEraseImageAt={eraseBgAt}
+                  eraseRadius={eraseRadius}
+                  onEraseStroke={(pts) => void eraseBgStroke(pts)}
+                  onPickPoint={onWizardPoint}
+                  guided={wizard}
                   onCropImage={(sel) => void cropImageTo(sel)}
                   onToggleGrid={() => setShowGrid((g) => !g)}
                   onToggleSnap={() => setSnap((s) => !s)}
@@ -2396,6 +3030,61 @@ export function PartEditor({
                     <span>{side === 'front' ? 'Flip to back' : 'Flip to front'}</span>
                   </button>
                 }
+                {wizard && cropEdit && (
+                  <PhotoCropper
+                    src={cropEdit.src}
+                    rect={cropEdit.rect}
+                    onChange={(rect) => setCropEdit((c) => (c ? { ...c, rect } : c))}
+                  />
+                )}
+                {wizard && !cropEdit && (
+                  <div className="pw-tools" role="toolbar" aria-label="Tools">
+                    {(
+                      [
+                        ['select', 'Select', ICON.select],
+                        ['move', 'Move', ICON.pan],
+                        ['pin', 'Pin', ICON.pin],
+                        ['hole', 'Hole', ICON.hole],
+                        ['text', 'Label', ICON.text]
+                      ] as [CanvasTool, string, JSX.Element][]
+                    ).map(([t, label, icon]) => (
+                      <button
+                        key={t}
+                        type="button"
+                        className={`pw-tool${tool === t && !row && !pendingSocket ? ' is-on' : ''}`}
+                        aria-pressed={tool === t}
+                        onClick={() => {
+                          setRow(null)
+                          setPendingSocket(null)
+                          if (t !== 'pin') {
+                            setPhotoPins(false)
+                            setCoach(null)
+                          }
+                          setTool(t)
+                        }}
+                      >
+                        {icon}
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                    <button type="button" className={`pw-tool${row ? ' is-on' : ''}`} onClick={startRow}>
+                      {ICON.row}
+                      <span>Row of pins</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`pw-tool${wizStep === 'sockets' ? ' is-on' : ''}`}
+                      onClick={() => goStep('sockets')}
+                    >
+                      {ICON.socket}
+                      <span>Socket</span>
+                    </button>
+                    <button type="button" className="pw-tool" onClick={() => setFitSignal((n) => n + 1)}>
+                      {ICON.fit}
+                      <span>Fit</span>
+                    </button>
+                  </div>
+                )}
                 {coach && (
                   <CoachHint
                     step={coach.step}
@@ -2404,7 +3093,7 @@ export function PartEditor({
                     action={coach.action}
                   />
                 )}
-                {selPin && selection?.type === 'pin' && panelMode !== 'advanced' && (
+                {selPin && selection?.type === 'pin' && panelMode === 'pins' && (
                   <PinCard
                     pin={selPin}
                     index={selPinIndex}
@@ -2449,8 +3138,48 @@ export function PartEditor({
             {/* The right panel: Make it better (default), Type the pin names, or the
                 full Shape and layers stack. */}
             {panelMode === 'guide' && (
-              <GuidePanel items={guideItems} onShapeAndLayers={() => setPanelMode('advanced')}>
-                {selection && selection.type !== 'pin' && (
+              <WizardPanel
+                step={wizStep}
+                done={wizDone}
+                onStep={goStep}
+                footer={
+                  cropEdit ? (
+                    <>
+                      <button type="button" className="pg-btn" onClick={cancelCrop}>
+                        Cancel
+                      </button>
+                      <span className="pw-nav__grow" />
+                      <button type="button" className="pg-btn pg-btn--go" onClick={() => void applyCrop()}>
+                        Use this crop
+                      </button>
+                    </>
+                  ) : (
+                  <>
+                    {prevStep && (
+                      <button type="button" className="pg-btn" onClick={() => goStep(prevStep)}>
+                        ← Back
+                      </button>
+                    )}
+                    {wizStep === 'sockets' && sockets.length === 0 && (
+                      <button type="button" className="pg-link" onClick={() => goStep('details')}>
+                        No sockets
+                      </button>
+                    )}
+                    <span className="pw-nav__grow" />
+                    {nextStep ? (
+                      <button type="button" className="pg-btn pg-btn--go" onClick={() => goStep(nextStep)}>
+                        Next: {WIZARD_STEP_LABEL[nextStep]} →
+                      </button>
+                    ) : (
+                      <button type="button" className="pg-btn pg-btn--go" onClick={() => void save()}>
+                        {unsaved ? 'Save' : 'Saved'}
+                      </button>
+                    )}
+                  </>
+                  )
+                }
+              >
+                {selection && selection.type !== 'pin' && !(selection.type === 'connector' && wizStep === 'sockets') && (
                   <div className="pg-selected">
                     <div className="pg-panel__back">
                       <strong>Selected</strong>
@@ -2486,7 +3215,494 @@ export function PartEditor({
                     </div>
                   </div>
                 )}
-              </GuidePanel>
+                {aiCheckNote}
+                {wizStep === 'photo' && (
+                  <>
+                    <StepHead
+                      title={has('photo-front') ? 'The photo' : 'Add a photo'}
+                      lead="A photo taken straight on, filling the frame, works best. No photo? Skip this and draw the pins on a plain board."
+                    />
+                    <div className="pw-actions">
+                      <StepAction
+                        label={has('photo-front') ? 'Replace the photo' : 'Choose a photo'}
+                        sub="The front of the board"
+                        onClick={() => pickFacePhoto('front')}
+                      />
+                      <StepAction
+                        label={has('photo-back') ? 'Replace the back' : 'Add the back'}
+                        sub="Optional"
+                        onClick={() => pickFacePhoto('rear')}
+                      />
+                      {aiReady && (
+                        <StepAction
+                          label={aiBusy ? 'Reading the photo…' : 'Let AI draft it'}
+                          sub="Pins, sockets and details from the photo"
+                          onClick={() => void draftWithAi()}
+                        />
+                      )}
+                    </div>
+                    {has('photo-front') && (
+                      <>
+                        <div className="pw-q">Tidy the photo</div>
+                        <div className="pw-actions">
+                          <StepAction
+                            label="Crop to the board"
+                            sub={
+                              cropEdit || tool === 'crop'
+                                ? 'Drag the handles on the photo'
+                                : part.imageData && cropSources.current.has(part.imageData)
+                                  ? 'Change the crop'
+                                  : 'Cut away what is around it'
+                            }
+                            on={!!cropEdit || tool === 'crop'}
+                            onClick={() => {
+                              if (cropEdit) cancelCrop()
+                              else if (tool === 'crop') {
+                                setTool('select')
+                                setCoach(null)
+                              } else startCrop()
+                            }}
+                          />
+                          <StepAction
+                            label="Remove the background"
+                            sub="For a photo on a plain backdrop"
+                            onClick={() => {
+                              setCropEdit(null)
+                              setTool('select')
+                              setCoach(null)
+                              void autoRemoveBg()
+                            }}
+                          />
+                          <StepAction
+                            label="Erase a leftover patch"
+                            sub={
+                              tool === 'erasebg'
+                                ? eraseRadius > 0
+                                  ? 'Tap or drag on the photo'
+                                  : 'Tap the patch on the photo'
+                                : 'Tap what should not be there'
+                            }
+                            on={tool === 'erasebg'}
+                            onClick={() => {
+                              if (tool === 'erasebg') {
+                                setTool('select')
+                                setCoach(null)
+                              } else {
+                                setCropEdit(null)
+                                setPhotoPins(false)
+                                setTool('erasebg')
+                                setCoach({ text: `${tapWord} a patch of background on the photo to erase it.` })
+                              }
+                            }}
+                          />
+                          {canResetBg && (
+                            <StepAction
+                              label="Start again"
+                              sub="Back to the photo you chose"
+                              onClick={() => {
+                                setCropEdit(null)
+                                setTool('select')
+                                setCoach(null)
+                                resetBg()
+                              }}
+                            />
+                          )}
+                          <StepAction label="Turn left" sub="A quarter turn" onClick={() => void rotateBoard('ccw')} />
+                          <StepAction label="Turn right" sub="A quarter turn" onClick={() => void rotateBoard('cw')} />
+                        </div>
+                        {tool === 'erasebg' && (
+                          <label className="pw-label pw-erase">
+                            Eraser size
+                            <span className="pw-erase__row">
+                              <input
+                                type="range"
+                                min={0}
+                                max={0.16}
+                                step={0.005}
+                                value={eraseRadius}
+                                onChange={(e) => setEraseRadius(Number(e.target.value))}
+                              />
+                              <span className="pw-erase__value">
+                                {eraseRadius <= 0
+                                  ? 'Patch only'
+                                  : part.dimensions?.width
+                                    ? `${Math.round(eraseRadius * 2 * part.dimensions.width * 10) / 10} mm`
+                                    : `${Math.round(eraseRadius * 200)}%`}
+                              </span>
+                            </span>
+                            <span className="pw-erase__hint">
+                              {eraseRadius <= 0
+                                ? 'A tap clears the patch of one colour under it. Slide right for a round eraser.'
+                                : 'Tap a mounting hole to clear it, or drag around a rounded corner. Undo takes back a stroke.'}
+                            </span>
+                          </label>
+                        )}
+                      </>
+                    )}
+                    <div className="pw-label">
+                      Size in millimetres
+                      {expandOf('dimensions')}
+                    </div>
+                    <p className="pw-note">
+                      Measure the board and type its real width. Sockets and pins are drawn to scale
+                      from it.
+                    </p>
+                    <p className="pw-note">
+                      Pins are easiest to read with the main rows down the left and right sides.
+                    </p>
+                  </>
+                )}
+                {wizStep === 'pins' && row && (
+                  <>
+                    <StepHead
+                      title="A row of pins"
+                      lead={
+                        row.b
+                          ? 'Set how many there are and type their names in order.'
+                          : 'Tap the first pin and the last pin on the board. Snakie spaces the rest evenly.'
+                      }
+                    />
+                    {row.b && (
+                      <>
+                        <div className="pw-label">
+                          How many pins
+                          <div className="pw-count">
+                            <button
+                              type="button"
+                              className="pg-btn"
+                              aria-label="One fewer"
+                              onClick={() => changeRow({ count: row.count - 1 })}
+                            >
+                              −
+                            </button>
+                            <input
+                              className="pg-input"
+                              type="number"
+                              min={1}
+                              max={60}
+                              value={row.count}
+                              aria-label="How many pins"
+                              onChange={(e) => changeRow({ count: Number(e.target.value) || 1 })}
+                            />
+                            <button
+                              type="button"
+                              className="pg-btn"
+                              aria-label="One more"
+                              onClick={() => changeRow({ count: row.count + 1 })}
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                        <label className="pw-label">
+                          Names, in order
+                          <input
+                            className="pg-input"
+                            value={row.names}
+                            placeholder="VIN GND SCL SDA"
+                            spellCheck={false}
+                            autoCapitalize="characters"
+                            onChange={(e) => changeRow({ names: e.target.value })}
+                          />
+                        </label>
+                        <PinList
+                          pins={(part.headers[0]?.pins ?? []).slice(row.start, row.start + row.count)}
+                          selected={-1}
+                          onPick={(i) => {
+                            setRow(null)
+                            setSelection({ type: 'pin', hi: 0, pi: row.start + i })
+                          }}
+                        />
+                      </>
+                    )}
+                    <div className="pw-row">
+                      <button
+                        type="button"
+                        className="pg-btn pg-btn--next"
+                        onClick={() => {
+                          setRow(null)
+                          setCoach(null)
+                        }}
+                      >
+                        {row.b ? 'Done with this row' : 'Cancel'}
+                      </button>
+                      {row.b && (
+                        <button type="button" className="pg-btn" onClick={startRow}>
+                          Add another row
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+                {wizStep === 'pins' && !row && selPin && selection?.type === 'pin' && (
+                  <>
+                    <PinCard
+                      pin={selPin}
+                      index={selPinIndex}
+                      total={pinOrder.length}
+                      roleChosen={roleChosen.has(pinKey(selection.hi, selection.pi))}
+                      onRename={(name) =>
+                        updatePin(selection.hi, selection.pi, (p) => {
+                          const next = renamePinWithGuess(
+                            p,
+                            name,
+                            roleChosen.has(pinKey(selection.hi, selection.pi))
+                          )
+                          if (!photoPins) return next
+                          // A pin clicked onto a photo is numbered by click order, not
+                          // given a made-up GPIO (a sensor's VIN is not GPIO 0).
+                          const { gpio: _gpio, ...rest } = next
+                          void _gpio
+                          return { ...rest, number: selPinIndex + 1 }
+                        })
+                      }
+                      onRole={(role) => {
+                        const key = pinKey(selection.hi, selection.pi)
+                        setRoleChosen((s) => new Set(s).add(key))
+                        updatePin(selection.hi, selection.pi, (p) => applyPinRole(p, role))
+                      }}
+                      onPrev={() => stepPin(-1)}
+                      onNext={() => stepPin(1)}
+                      onClose={() => setSelection(null)}
+                      onMore={() => setPanelMode('advanced')}
+                    />
+                    <PinLookPicker
+                      value={selPin.shape ?? (selPin.castellated ? 'castellated' : 'square')}
+                      onPick={(shape) =>
+                        updatePin(selection.hi, selection.pi, (p) => ({ ...p, ...lookPatch(shape) }))
+                      }
+                    />
+                    {pinCount > 1 && (
+                      <button
+                        type="button"
+                        className="pg-link"
+                        onClick={() =>
+                          setAllPinLooks(selPin.shape ?? (selPin.castellated ? 'castellated' : 'square'))
+                        }
+                      >
+                        Use this look for all {pinCount} pins
+                      </button>
+                    )}
+                    <div className="pw-row">
+                      <button type="button" className="pg-btn" onClick={() => stepPin(-1)}>
+                        ← Pin before
+                      </button>
+                      <button type="button" className="pg-btn pg-btn--next" onClick={() => stepPin(1)}>
+                        {photoPins ? 'Tap the next pin' : selPinIndex === pinOrder.length - 1 ? 'Done' : 'Next pin →'}
+                      </button>
+                      <span className="pw-nav__grow" />
+                      <button type="button" className="pg-link" onClick={deleteSelection}>
+                        Remove pin
+                      </button>
+                    </div>
+                    <p className="pw-note pw-keys">Enter or Tab moves to the next pin.</p>
+                  </>
+                )}
+                {wizStep === 'pins' && !row && !(selPin && selection?.type === 'pin') && (
+                  <>
+                    <StepHead
+                      title={pinCount ? `${pinCount} pin${pinCount === 1 ? '' : 's'}` : 'Add the pins'}
+                      lead={
+                        pinCount
+                          ? 'Tap a pin to name it and say what it does.'
+                          : 'Tap each pin on the board, add a whole row at once, or type the names.'
+                      }
+                    />
+                    <div className="pw-actions">
+                      <StepAction
+                        label="Tap each pin"
+                        sub="One at a time"
+                        on={photoPins}
+                        onClick={() => (photoPins ? finishPhotoPins() : beginPhotoPins())}
+                      />
+                      <StepAction label="A row of pins" sub="First and last, then how many" onClick={startRow} />
+                      <StepAction
+                        label="Type the names"
+                        sub="Or paste a pinout"
+                        onClick={() => {
+                          setPinsDraft(allPins.map((p) => p.name).join(', '))
+                          setPanelMode('pins')
+                        }}
+                      />
+                    </div>
+                    {pinCount > 0 && (
+                      <>
+                        <PinLookPicker
+                          label="What do the pins look like?"
+                          value={sharedPinLook(allPins)}
+                          onPick={setAllPinLooks}
+                        />
+                        <PinList
+                          pins={allPins}
+                          selected={-1}
+                          onPick={(i) => setSelection({ type: 'pin', ...pinOrder[i] })}
+                        />
+                      </>
+                    )}
+                  </>
+                )}
+                {wizStep === 'sockets' && (
+                  <>
+                    <StepHead
+                      title="Any sockets?"
+                      lead="Plug-in sockets wire up in one go. Pick the kind, then tap where it is on the board. Its pins are filled in for you."
+                    />
+                    <SocketPicker
+                      pending={pendingSocket}
+                      onPick={(kind) => {
+                        setSelection(null)
+                        setPhotoPins(false)
+                        setRow(null)
+                        setTool('select')
+                        if (pendingSocket === kind) {
+                          setPendingSocket(null)
+                          setCoach(null)
+                          return
+                        }
+                        setPendingSocket(kind)
+                        setCoach({ text: 'Tap where the socket is on the board.' })
+                      }}
+                    />
+                    {sockets.length > 0 && (
+                      <>
+                        <div className="pw-q">On this part</div>
+                        <ul className="pw-list" aria-label="Sockets on this part">
+                          {sockets.map((c, i) => (
+                            <li key={i} className="pw-list__item">
+                              <button
+                                type="button"
+                                className={`pw-list__row${selection?.type === 'connector' && selection.index === i ? ' is-on' : ''}`}
+                                onClick={() => setSelection({ type: 'connector', index: i })}
+                              >
+                                <span className="pw-list__name">{socketName(c)}</span>
+                                <span className="pw-list__sub">{c.pins.map((x) => x.name).join(' · ')}</span>
+                              </button>
+                              <span className="pw-list__tools">
+                                <button
+                                  type="button"
+                                  className="pg-btn"
+                                  onClick={() =>
+                                    patch({
+                                      connectors: sockets.map((x, j) =>
+                                        j === i ? { ...x, rotation: ((x.rotation ?? 0) + 90) % 360 } : x
+                                      )
+                                    })
+                                  }
+                                >
+                                  Turn
+                                </button>
+                                <button
+                                  type="button"
+                                  className="pg-btn"
+                                  onClick={() => {
+                                    setSelection(null)
+                                    patch({ connectors: sockets.filter((_, j) => j !== i) })
+                                  }}
+                                >
+                                  Remove
+                                </button>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </>
+                )}
+                {wizStep === 'details' && (
+                  <>
+                    <StepHead title="About this part" />
+                    <label className="pw-label">
+                      Name
+                      <input
+                        className="pg-input"
+                        value={part.name}
+                        placeholder="What is printed on it, or what the shop calls it"
+                        onChange={(e) =>
+                          patch({ name: e.target.value, id: sanitisePartId(e.target.value) || part.id })
+                        }
+                      />
+                    </label>
+                    <div className="pw-label">
+                      What it does
+                      {expandOf('description')}
+                    </div>
+                    <div className="pw-label">
+                      Who makes it
+                      {expandOf('manufacturer')}
+                    </div>
+                    {applies('driver') && (
+                      <div className="pw-label">
+                        How to code it
+                        {expandOf('driver')}
+                      </div>
+                    )}
+                    <div className="pw-actions">
+                      <StepAction
+                        label={has('help') ? 'Edit the how-to notes' : 'Write how-to notes'}
+                        sub="Optional"
+                        onClick={() => {
+                          setDetailsOpen(true)
+                          setPanelMode('advanced')
+                        }}
+                      />
+                      <StepAction
+                        label={
+                          has('model-3d')
+                            ? 'Open the 3D model'
+                            : hasBasicBoard(part)
+                              ? 'See it in 3D'
+                              : 'Add a 3D model'
+                        }
+                        sub={hasBasicBoard(part) ? 'Made from your drawing' : 'Optional, for Build'}
+                        onClick={() => setView('model')}
+                      />
+                    </div>
+                  </>
+                )}
+                {wizStep === 'share' && (
+                  <>
+                    <StepHead
+                      title={missing.length === 0 ? 'Ready to use' : 'Nearly there'}
+                      lead={
+                        missing.length === 0
+                          ? unsaved
+                            ? 'Everything is there. Save it to keep it in My Parts.'
+                            : 'Saved in My Parts. Place it from the parts catalogue in Electronics.'
+                          : 'You can save and use it now. These would help other people use it without guessing.'
+                      }
+                    />
+                    {missing.length > 0 && (
+                      <ul className="pw-list" aria-label="Still to add">
+                        {missing.map((m) => (
+                          <li key={m.id}>
+                            <button
+                              type="button"
+                              className="pw-list__row"
+                              onClick={() => goStep(stepOfItem(m.id))}
+                            >
+                              <span className="pw-list__name">{m.label}</span>
+                              <span className="pw-list__sub">Add</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <PartShare
+                      part={part}
+                      libraryId={openedLibId || libId}
+                      unsaved={unsaved}
+                      onSave={save}
+                    />
+                    <p className="pw-note">
+                      Layers, corner radius, the schematic and the 3D view are in{' '}
+                      <button type="button" className="pg-link" onClick={() => setPanelMode('advanced')}>
+                        Shape and layers
+                      </button>
+                    </p>
+                  </>
+                )}
+              </WizardPanel>
             )}
             {panelMode === 'pins' && (
               <PinNamesPanel
@@ -2501,7 +3717,7 @@ export function PartEditor({
               <div className="pg-panel__back">
                 <strong>Shape and layers</strong>
                 <button type="button" className="pg-btn" onClick={() => setPanelMode('guide')}>
-                  ← Checklist
+                  ← Back to steps
                 </button>
               </div>
               <DetailsSection
@@ -2616,6 +3832,7 @@ export function PartEditor({
             libraryId={openedLibId || libId}
             partsFolder={partsFolder}
             onNotify={setStatus}
+            onEditPicture={() => setView('breadboard')}
           />
         )}
       </div>
@@ -2641,9 +3858,13 @@ export function PartEditor({
             setPanelMode('pins')
           }}
           onBlank={() => {
-            newPart()
+            loadSeed(
+              withShapesFromFeatures(withPinPositions({ ...blankPart(), name: '', headers: [] }))
+            )
             setStartOpen(false)
             setPanelMode('guide')
+            setWizStep('pins')
+            setFitSignal((n) => n + 1)
           }}
           onClose={() => setStartOpen(false)}
           fetchProductPage={window.api.parts.fetchProductPage}
@@ -3188,7 +4409,7 @@ function LayersPanel({
         >
           <span className="pe__item-name">Hole {index + 1}</span>
         </button>
-        <span className="pe__flathelp">⌀{h?.diameter}mm</span>
+        <span className="pe__flathelp">⌀{h ? holeDiameterMm(h) : ''}mm</span>
       </li>
     )
   }
@@ -4493,9 +5714,8 @@ function I2cSection({
  * A PCB is specified in millimetres — that's the number on the drawing and on
  * the fabricator's order — so a part that knows its physical size should be
  * able to say "2 mm" rather than a fraction someone reverse-engineered from it.
- * The normalised slider stays for parts with no declared dimensions (and for
- * eyeballing), and the hint always says which of the two is actually drawing,
- * because two fields for one visual property is otherwise a guessing game.
+ * It is one control: millimetres when the board has a size, and the normalised
+ * fraction only for parts with no declared dimensions.
  */
 function CornerRadiusFields({
   part,
@@ -4508,7 +5728,6 @@ function CornerRadiusFields({
   const minSideMm = dims ? Math.min(dims.width, dims.height) : 0
   const mm = part.shape?.cornerRadiusMm
   const mmSet = typeof mm === 'number' && Number.isFinite(mm)
-  const mmApplies = mmSet && minSideMm > 0
 
   // `patch` REPLACES `shape` wholesale, so carry the other field through or
   // editing one silently wipes the other.
@@ -4520,6 +5739,23 @@ function CornerRadiusFields({
     patch({ shape: next })
   }
 
+  // One control. With a board size it is in millimetres (what a PCB drawing
+  // gives) and stores `cornerRadiusMm`; without one it is the old fraction.
+  if (minSideMm > 0) {
+    const frac = part.shape?.cornerRadius ?? 0.04
+    const shown = Math.round((mmSet ? (mm as number) : frac * minSideMm) * 10) / 10
+    const maxMm = Math.round((minSideMm / 2) * 10) / 10
+    return (
+      <SliderField
+        label="Corner radius (mm)"
+        value={Math.min(maxMm, shown)}
+        min={0}
+        max={maxMm}
+        step={0.1}
+        onChange={(v) => patchShape({ cornerRadiusMm: Math.round(v * 10) / 10 })}
+      />
+    )
+  }
   return (
     <>
       <SliderField
@@ -4530,36 +5766,8 @@ function CornerRadiusFields({
         step={0.01}
         onChange={(v) => patchShape({ cornerRadius: v })}
       />
-      <label className="pe__field">
-        <span>Corner radius (mm)</span>
-        <input
-          type="number"
-          min={0}
-          step="0.1"
-          value={mmSet ? mm : ''}
-          placeholder={dims ? 'e.g. 2' : 'needs board dimensions'}
-          onChange={(e) =>
-            patchShape({
-              cornerRadiusMm:
-                e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0)
-            })
-          }
-        />
-      </label>
       <p className="pe__hint pe__hint--muted">
-        {mmApplies ? (
-          <>
-            Drawing at <strong>{mm} mm</strong> — the slider above is ignored while this is set.
-            Clear it to go back to the fraction.
-          </>
-        ) : mmSet ? (
-          <span className="pe__addr-warn">
-            Set the board&rsquo;s dimensions for millimetres to apply — drawing at the slider value
-            meanwhile.
-          </span>
-        ) : (
-          <>A PCB is specified in millimetres; set that and it wins over the slider.</>
-        )}
+        Set the board&rsquo;s size above to give this in millimetres.
       </p>
     </>
   )
@@ -5362,8 +6570,8 @@ function SelectionInspector({
     onNorm: (n: number) => void
   ): JSX.Element =>
     dimMm && dimMm > 0
-      ? num(`${label} (mm)`, Math.round(norm * dimMm * 10) / 10, (mm) => onNorm(mm / dimMm), 0.5)
-      : num(label, norm, onNorm)
+      ? num(`${label} (mm)`, Math.round(norm * dimMm * 10) / 10 || 0, (mm) => onNorm(mm / dimMm), 0.5)
+      : num(label, Math.round(norm * 1000) / 1000, onNorm)
 
   let body: JSX.Element = <></>
   let title = 'Inspector'
@@ -5679,9 +6887,9 @@ function SelectionInspector({
         })
       body = (
         <div className="pe__row">
-          {num('x', hole.x, (v) => upd({ x: v }))}
-          {num('y', hole.y, (v) => upd({ y: v }))}
-          {num('⌀mm', hole.diameter, (v) => upd({ diameter: v }), 0.1)}
+          {mmSize('x', hole.x, part.dimensions?.width, (v) => upd({ x: v }))}
+          {mmSize('y', hole.y, part.dimensions?.height, (v) => upd({ y: v }))}
+          {num('⌀mm', holeDiameterMm(hole), (v) => upd(holeOfDiameter(v)), 0.1)}
         </div>
       )
     }
@@ -6224,8 +7432,8 @@ function SelectionInspector({
             </label>
           </div>
           <div className="pe__row">
-            {num('x', shp.x, (v) => upd({ x: v }))}
-            {num('y', shp.y, (v) => upd({ y: v }))}
+            {mmSize('x', shp.x, part.dimensions?.width, (v) => upd({ x: v }))}
+            {mmSize('y', shp.y, part.dimensions?.height, (v) => upd({ y: v }))}
             {/* Size shown in mm (a fraction of the board's real dimensions) so equal
                 w/h is a true square; falls back to the raw fraction with no board size. */}
             {shp.kind === 'rect' &&
@@ -6297,8 +7505,8 @@ function SelectionInspector({
             <input type="text" value={lbl.text} onChange={(e) => upd({ text: e.target.value })} />
           </label>
           <div className="pe__row">
-            {num('x', lbl.x, (v) => upd({ x: v }))}
-            {num('y', lbl.y, (v) => upd({ y: v }))}
+            {mmSize('x', lbl.x, part.dimensions?.width, (v) => upd({ x: v }))}
+            {mmSize('y', lbl.y, part.dimensions?.height, (v) => upd({ y: v }))}
             {num('size', lbl.fontSize ?? 12, (v) => upd({ fontSize: v }), 1)}
           </div>
           {/* Colour + swatches in their own full-width row (like the Board's
@@ -6345,8 +7553,8 @@ function SelectionInspector({
         })
       body = (
         <div className="pe__row">
-          {num('x', v.x, (val) => upd({ x: val }))}
-          {num('y', v.y, (val) => upd({ y: val }))}
+          {mmSize('x', v.x, part.dimensions?.width, (val) => upd({ x: val }))}
+          {mmSize('y', v.y, part.dimensions?.height, (val) => upd({ y: val }))}
         </div>
       )
     }
@@ -6356,12 +7564,12 @@ function SelectionInspector({
     body = (
       <>
         <div className="pe__row">
-          {num('x', layer.x, (v) => setImageLayer({ x: v }))}
-          {num('y', layer.y, (v) => setImageLayer({ y: v }))}
+          {mmSize('x', layer.x, part.dimensions?.width, (v) => setImageLayer({ x: v }))}
+          {mmSize('y', layer.y, part.dimensions?.height, (v) => setImageLayer({ y: v }))}
         </div>
         <div className="pe__row">
-          {num('w', layer.w, (v) => setImageLayer({ w: v }))}
-          {num('h', layer.h, (v) => setImageLayer({ h: v }))}
+          {mmSize('w', layer.w, part.dimensions?.width, (v) => setImageLayer({ w: v }))}
+          {mmSize('h', layer.h, part.dimensions?.height, (v) => setImageLayer({ h: v }))}
         </div>
         <SliderField
           label="Opacity"
@@ -6866,6 +8074,149 @@ function mm(n: number): string {
   return (Math.round(n * 10) / 10).toString()
 }
 
+/** What the empty 3-D stage says, when there is neither a model nor a made board. */
+function noBoardHint(part: PartDefinition): string {
+  if (part.mesh) return 'This model can’t be shown here. See the note on the left.'
+  const d = part.dimensions
+  if (basicModelKind(part) === 'board' && !(d && d.width > 0 && d.height > 0))
+    return 'Set the board’s size in Picture, and Snakie makes a 3-D board from your drawing.'
+  return 'Build shows this part as a plain block of its real size. Choose Circuit board on the left if it is one, or add a model of your own.'
+}
+
+/** `1 mounting hole`, `4 mounting holes`. */
+function count(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
+/**
+ * THE BASIC BOARD — what a part looks like in 3-D before anyone adds a model.
+ *
+ * Made from the drawing, so there is nothing to file or keep in step: the panel
+ * only holds the few things a drawing can't say (how thick, and whether the
+ * photo goes on top). Whatever the drawing is missing is offered as the next
+ * step rather than left as a gap.
+ */
+function BasicModelPanel({
+  part,
+  patch,
+  onEditPicture
+}: {
+  part: PartDefinition
+  patch: (p: Partial<PartDefinition>) => void
+  onEditPicture: () => void
+}): JSX.Element {
+  const kind = basicModelKind(part)
+  const set = (p: Partial<PartBasicModel>): void =>
+    patch({ basicModel: { ...part.basicModel, ...p } })
+  const d = part.dimensions
+  const sized = !!d && d.width > 0 && d.height > 0
+  const holes = part.mountingHoles?.length ?? 0
+  const pins = part.headers.reduce((n, h) => n + h.pins.length, 0)
+  const sockets = allConnectors(part).length
+  const thickness = boardThicknessMm(part)
+  const height = Math.round(placeholderBoxSpec(part).size[2] * 10000) / 10
+  return (
+    <section className="pe__section">
+      <h3 className="pe__h">Basic 3-D model</h3>
+      <p className="pe__hint">
+        {kind === 'board'
+          ? 'Made from your drawing, and it changes when the drawing does. Build uses it until you add a model of your own.'
+          : 'Build shows this part as a block of its real size until you add a model of your own.'}
+      </p>
+      <div className="pe__row">
+        <div className="pe__seg" role="group" aria-label="What the part is">
+          {(['board', 'block'] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={`pe__seg-btn${kind === k ? ' is-active' : ''}`}
+              aria-pressed={kind === k}
+              onClick={() => set({ kind: k })}
+            >
+              {k === 'board' ? 'Circuit board' : 'Plain block'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!sized && (
+        <>
+          <p className="pe__hint">Snakie needs the part’s size to make this.</p>
+          <div className="pe__row">
+            <button type="button" className="pe__btn" onClick={onEditPicture}>
+              Set the size
+            </button>
+          </div>
+        </>
+      )}
+      {kind === 'board' ? (
+        <>
+          <label className="pe__num">
+            <span>Board thickness: {thickness} mm</span>
+            <input
+              type="range"
+              min={PCB_THICKNESS_MIN_MM}
+              max={PCB_THICKNESS_MAX_MM}
+              step={0.1}
+              value={thickness}
+              aria-label="Board thickness in millimetres"
+              onChange={(e) => set({ thicknessMm: Number(e.target.value) })}
+            />
+          </label>
+          <p className="pe__hint">Most boards are {PCB_THICKNESS_MM} mm thick.</p>
+          {part.imageData ? (
+            <label className="pe__check">
+              <input
+                type="checkbox"
+                checked={part.basicModel?.photo !== false}
+                onChange={(e) => set({ photo: e.target.checked })}
+              />
+              Show my photo on top
+            </label>
+          ) : (
+            <div className="pe__row">
+              <span className="pe__grow pe__hint">Add a photo and it goes on top.</span>
+              <button type="button" className="pe__btn" onClick={onEditPicture}>
+                Add a photo
+              </button>
+            </div>
+          )}
+          {sized && (
+            <p className="pe__hint">
+              {mm(d.width)} × {mm(d.height)} mm, {count(holes, 'mounting hole')},{' '}
+              {count(pins, 'pin')}, {count(sockets, 'socket')}
+            </p>
+          )}
+          {holes === 0 && (
+            <div className="pe__row">
+              <span className="pe__grow pe__hint">
+                If the board has mounting holes, draw them so other parts can line up on them.
+              </span>
+              <button type="button" className="pe__btn" onClick={onEditPicture}>
+                Add holes
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <label className="pe__num">
+          <span>height in mm</span>
+          <input
+            type="number"
+            min={BLOCK_HEIGHT_MIN_MM}
+            max={BLOCK_HEIGHT_MAX_MM}
+            step={0.5}
+            value={height}
+            onChange={(e) => {
+              const n = Number(e.target.value)
+              set({ heightMm: n > 0 ? n : undefined })
+            }}
+          />
+        </label>
+      )}
+    </section>
+  )
+}
+
 /**
  * THE PART'S 3-D MODEL — link it, size it, stand it up (#741).
  *
@@ -6898,7 +8249,8 @@ function ModelView({
   patch,
   libraryId,
   partsFolder,
-  onNotify
+  onNotify,
+  onEditPicture
 }: {
   part: PartDefinition
   patch: (p: Partial<PartDefinition>) => void
@@ -6906,6 +8258,8 @@ function ModelView({
   libraryId: string
   partsFolder: string
   onNotify: (s: Status) => void
+  /** Go to the Picture tab, where the board's size, holes and photo are set. */
+  onEditPicture: () => void
 }): JSX.Element {
   const [measured, setMeasured] = useState<MeshMeasurement | null>(null)
   const [fitSignal, setFitSignal] = useState(0)
@@ -7018,6 +8372,9 @@ function ModelView({
 
   const declared = part.dimensions
   const size = measured?.sizeMm
+  // No model linked: the board Snakie makes from the drawing stands in (or a
+  // plain block, for something that isn't a board).
+  const board = useBasicBoard(part)
   // A model whose footprint is wildly unlike the part's declared one is the
   // wrong-units (or wrong-file) case this view exists to make obvious.
   const mismatch =
@@ -7033,8 +8390,11 @@ function ModelView({
   return (
     <>
       <div className="pe__panels">
+        {!part.mesh && (
+          <BasicModelPanel part={part} patch={patch} onEditPicture={onEditPicture} />
+        )}
         <section className="pe__section">
-          <h3 className="pe__h">3-D model</h3>
+          <h3 className="pe__h">{part.mesh ? '3-D model' : 'Use your own model'}</h3>
           {part.mesh ? (
             <>
               <div className="pe__row pe__subitem">
@@ -7074,7 +8434,7 @@ function ModelView({
           ) : (
             <>
               <p className="pe__hint">
-                No model linked. Picking one <strong>copies it into this part’s own folder</strong>,
+                Have a detailed model? Picking one <strong>copies it into this part’s own folder</strong>,
                 so the model travels with the part when it is zipped, committed or published.
               </p>
               <div className="pe__row">
@@ -7091,6 +8451,10 @@ function ModelView({
           )}
         </section>
 
+        {/* These correct a linked file. A made board is already the right size
+            and the right way up. */}
+        {part.mesh && (
+          <>
         <section className="pe__section">
           <h3 className="pe__h">Size</h3>
           <div className="pe__row">
@@ -7334,11 +8698,15 @@ function ModelView({
             </button>
           </div>
         </section>
+          </>
+        )}
       </div>
 
       <div className="pe__preview">
         <div className="pe__preview-head">
-          <span className="pe__preview-title">3-D model</span>
+          <span className="pe__preview-title">
+            {part.mesh ? '3-D model' : board !== null ? 'Basic board' : 'Plain block'}
+          </span>
           <button
             type="button"
             className="pe__btn"
@@ -7362,11 +8730,21 @@ function ModelView({
                 fitSignal={fitSignal}
               />
             </Suspense>
+          ) : board ? (
+            <Suspense fallback={<div className="pe__hint">Loading the 3-D view…</div>}>
+              <PartMeshStage
+                path="board.dae"
+                bytes={board}
+                scaleMm={1000}
+                dimensions={declared}
+                label={part.name || part.id}
+                fitSignal={fitSignal}
+              />
+            </Suspense>
+          ) : board === undefined ? (
+            <div className="pe__hint">Making the board from your drawing…</div>
           ) : (
-            <p className="pe__hint">
-              Link an STL (or DAE) on the left to see it here, at its real size against the part’s
-              footprint.
-            </p>
+            <p className="pe__hint">{noBoardHint(part)}</p>
           )}
         </div>
       </div>

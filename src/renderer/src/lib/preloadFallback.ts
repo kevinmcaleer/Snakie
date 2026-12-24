@@ -294,6 +294,7 @@ if (!w.api) {
       finishSignIn: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       signOut: P(undefined),
       sendPartFix: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
+      sendNewPart: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       shareCourse: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       partSends: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
       approvePartChange: P({ ok: false, error: 'Sign in with GitHub is unavailable here.' }),
@@ -314,7 +315,10 @@ if (!w.api) {
     parts: {
       listLibraries: P([]),
       openPartsFolder: P(undefined),
-      savePart: P({ ok: false, error: 'window.api is unavailable (preload not loaded).' }),
+      savePart: P({
+        ok: false,
+        error: 'Snakie has not finished loading, so the part was not saved. Reload the page and save again.'
+      }),
       deletePart: P({ ok: false }),
       promoteToStandard: P({ ok: false }),
       publishStandard: P({ ok: false }),

@@ -1798,7 +1798,7 @@ body {
   border-color: var(--gold);
 }
 /* Brief loading state shown while the project URDF resolves — replaces the old
-   demo-arm flash when a project has a linked model (#…). */
+   empty-space flash when a project has a linked model (#…). */
 .robotdock__loading {
   position: absolute;
   inset: 0;

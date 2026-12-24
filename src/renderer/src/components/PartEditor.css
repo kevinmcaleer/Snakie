@@ -733,6 +733,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 0.4rem;
   border-bottom: var(--border-w) solid var(--shellbd);
   background: var(--panel);
@@ -2569,5 +2570,36 @@
     white-space: nowrap;
     left: 10px;
     transform: none;
+  }
+}
+
+/* --- The five guided steps: a calmer top bar and no icon strip ----------------- */
+.pe__toolbar[hidden],
+.pe__viewtabs[hidden] {
+  display: none;
+}
+@media (max-width: 700px) {
+  /* Undo and Redo stay within reach of a thumb; "New" is in the start sheet. */
+  .pe__bar-actions .pe__btn.pe__btn--undo,
+  .pe__bar-actions .pe__btn.pe__btn--save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* Fingers need bigger targets than a mouse: the small eye, lock, add and remove
+   buttons in the Shape and layers lists grow on touch screens. */
+@media (pointer: coarse) {
+  .pe__panels--right .pe__flatrow,
+  .pe__panels--right .pe__layer {
+    min-height: 44px;
+  }
+  .pe__panels--right .pe__flatrow button,
+  .pe__panels--right .pe__layer button {
+    min-height: 36px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
   }
 }

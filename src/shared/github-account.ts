@@ -131,6 +131,8 @@ export interface GithubApi {
   /** Sign in to kevsrobots, connecting GitHub on the way, and use that from now on. */
   connectViaKevsrobots?(): Promise<GhResult<GhStatus>>
   sendPartFix(fix: GhPartFix): Promise<GhResult<GhSent>>
+  /** Share a whole part with the community, as a pull request on the catalogue (#1442). */
+  sendNewPart(share: GhNewPart): Promise<GhResult<GhSent>>
   /** Put a course's pupil zip in the teacher's snakie-courses repository (#1562). */
   shareCourse(share: GhCourseShare): Promise<GhResult<GhCourseShared>>
   /** What has been sent for a part lately, and where each send is (#1450). */
@@ -713,6 +715,132 @@ export async function sendPartFix(
   return { url: pr.html_url, kind: 'pull' }
 }
 
+// --- Sharing a whole part (#1442) -------------------------------------------
+
+/** A part to share: its catalogue id, its name and its folder's files. */
+export interface GhNewPart {
+  partId: string
+  partName: string
+  files: { path: string; bytes: Uint8Array }[]
+  /** One line for the pull request: what the part is. */
+  description?: string
+}
+
+/**
+ * Share a part with the community: put its whole folder on a branch of the
+ * person's own copy of the catalogue, in one commit, and open a pull request.
+ * Sharing the same part again while that pull request is still open replaces
+ * what it holds instead of opening a second one. The catalogue's own job
+ * checks it and merges it, or says what to fix ({@link partSends} reads that).
+ */
+export async function sendNewPart(
+  fetchFn: FetchFn,
+  token: string,
+  share: GhNewPart,
+  opts: { pauseMs?: number } = {}
+): Promise<GhSent> {
+  const gh = client(fetchFn, token)
+  const pause = opts.pauseMs ?? 1500
+  const upstream = `${PARTS_OWNER}/${PARTS_REPO}`
+  const folder = `parts/${share.partId}`
+  if (!share.files.some((f) => f.path === 'parts.yml')) throw new Error('The part has no parts.yml to send.')
+
+  const me = await githubUser(fetchFn, token)
+  const own = me.login.toLowerCase() === PARTS_OWNER.toLowerCase()
+  let repo = upstream
+  if (!own) {
+    const fork = await gh<{ full_name: string }>('POST', `/repos/${upstream}/forks`, {
+      default_branch_only: true
+    })
+    repo = fork.full_name
+    for (let i = 0; i < 10; i++) {
+      try {
+        await gh('GET', `/repos/${repo}/branches/main`)
+        break
+      } catch {
+        await sleep(pause)
+      }
+    }
+    await gh('POST', `/repos/${repo}/merge-upstream`, { branch: 'main' }).catch(() => undefined)
+  }
+
+  // Is it already in the catalogue? Then this is an update to it.
+  let exists = false
+  try {
+    await gh('GET', `/repos/${upstream}/contents/${folder}/parts.yml`)
+    exists = true
+  } catch (err) {
+    if (!(err instanceof GhHttpError && err.status === 404)) throw err
+  }
+
+  // One commit holding the whole folder, on top of the catalogue's main.
+  const head = await gh<{ object: { sha: string } }>('GET', `/repos/${upstream}/git/ref/heads/main`)
+  const base = await gh<{ tree: { sha: string } }>('GET', `/repos/${upstream}/git/commits/${head.object.sha}`)
+  const tree: { path: string; mode: '100644'; type: 'blob'; sha: string }[] = []
+  for (const f of share.files) {
+    const blob = await gh<{ sha: string }>('POST', `/repos/${repo}/git/blobs`, {
+      content: base64(f.bytes),
+      encoding: 'base64'
+    })
+    tree.push({ path: `${folder}/${f.path}`, mode: '100644', type: 'blob', sha: blob.sha })
+  }
+  const title = exists ? `Update ${share.partName}` : `Add ${share.partName}`
+  let made: { sha: string }
+  try {
+    const t = await gh<{ sha: string }>('POST', `/repos/${repo}/git/trees`, { base_tree: base.tree.sha, tree })
+    made = await gh<{ sha: string }>('POST', `/repos/${repo}/git/commits`, {
+      message: title,
+      tree: t.sha,
+      parents: [head.object.sha]
+    })
+  } catch (err) {
+    if (err instanceof GhHttpError && (err.status === 404 || err.status === 422)) {
+      throw new Error(
+        'Your copy of the parts catalogue on GitHub is out of date. Open it on GitHub, press “Sync fork”, then share again.'
+      )
+    }
+    throw err
+  }
+
+  // Already waiting? Replace what that pull request holds.
+  const prefix = `snakie/${share.partId}-part-`
+  const open = await gh<PullSummary[]>('GET', `/repos/${upstream}/pulls?state=open&per_page=100`).catch(
+    () => [] as PullSummary[]
+  )
+  const waiting = (Array.isArray(open) ? open : []).find(
+    (p) =>
+      p.user?.login?.toLowerCase() === me.login.toLowerCase() && String(p.head?.ref ?? '').startsWith(prefix)
+  )
+  if (waiting?.head?.ref) {
+    try {
+      await gh('PATCH', `/repos/${repo}/git/refs/heads/${waiting.head.ref}`, { sha: made.sha, force: true })
+      return { url: waiting.html_url, kind: 'pull' }
+    } catch (err) {
+      // Its branch went (it merged while we were sending): open a new one.
+      if (!(err instanceof GhHttpError && (err.status === 404 || err.status === 422))) throw err
+    }
+  }
+
+  const branch = `${prefix}${Date.now().toString(36)}`
+  await gh('POST', `/repos/${repo}/git/refs`, { ref: `refs/heads/${branch}`, sha: made.sha })
+  const about = share.description?.trim()
+  const pr = await gh<{ html_url: string }>('POST', `/repos/${upstream}/pulls`, {
+    title,
+    head: own ? branch : `${me.login}:${branch}`,
+    base: 'main',
+    maintainer_can_modify: true,
+    body: [
+      exists
+        ? `Updates **${share.partName}** (\`${share.partId}\`).`
+        : `Adds a new part: **${share.partName}** (\`${share.partId}\`).`,
+      about ? `\n${about}` : '',
+      `\n${share.files.length} file${share.files.length === 1 ? '' : 's'}: ${share.files.map((f) => `\`${f.path}\``).join(', ')}`,
+      '\n---\nShared from Snakie’s part editor.'
+    ].join('\n')
+  })
+  return { url: pr.html_url, kind: 'pull' }
+}
+
 // --- Where sends are, held changes, Verified (#1450, #1451, #1452) -------------
 
 /** The catalogue merge job's own comment marker (snakie-parts tools/merge-part.mjs). */
@@ -1020,6 +1148,10 @@ export class GithubSession {
 
   async sendPartFix(fix: GhPartFix): Promise<GhResult<GhSent>> {
     return this.withToken((token) => sendPartFix(this.fetchFn, token, fix))
+  }
+
+  async sendNewPart(share: GhNewPart): Promise<GhResult<GhSent>> {
+    return this.withToken((token) => sendNewPart(this.fetchFn, token, share))
   }
 
   async shareCourse(share: GhCourseShare): Promise<GhResult<GhCourseShared>> {

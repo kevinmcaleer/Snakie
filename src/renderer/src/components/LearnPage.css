@@ -65,14 +65,6 @@
   border-bottom: 1px solid var(--line);
   background: var(--shell);
 }
-.lp__kbd {
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  color: var(--txt3);
-  font-family: var(--font-mono);
-  font-size: var(--lp-fs-xs);
-}
 
 /* "‹ Back to Blocks": the one way back, on Learn and the course builder. */
 .lp-back {

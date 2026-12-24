@@ -8,12 +8,12 @@ export const BUILD_EMPTY_COLLAPSED_KEY = 'snakie.build.emptyState.collapsed'
 
 /**
  * BUILD EMPTY STATE — what the Build workspace shows over the stage when the
- * project has no robot model of its own, so the bundled demo arm is standing in.
+ * project has no robot model of its own, so the space is empty.
  *
- * It names the three ways to get a robot: build one from blocks here (New robot),
- * open a URDF you already have, or design it in BetterCAD by kevsrobots and
- * bring the exported URDF back. An unobtrusive card rather than a modal: the
- * demo arm stays explorable behind it, and × tucks it into a small pill.
+ * It names the three ways to get a robot: start an empty one here and bring the
+ * parts in (New robot), open a URDF you already have, or design it in BetterCAD
+ * by kevsrobots and bring the exported URDF back. An unobtrusive card rather
+ * than a modal, and × tucks it into a small pill.
  *
  * The BetterCAD hand-off is a plain link for now (export URDF → open it here).
  * When BetterCAD can send a URDF straight back (BetterCad#505), only the copy
@@ -38,9 +38,9 @@ export function BuildEmptyState({
         type="button"
         className="buildempty__pill"
         onClick={() => setCollapsed(false)}
-        title="This is the demo arm, not your robot. Show the ways to start one"
+        title="This project has no robot yet. Show the ways to start one"
       >
-        <RobotIcon size={14} /> Demo arm · Start your robot
+        <RobotIcon size={14} /> Start your robot
       </button>
     )
   }
@@ -58,11 +58,11 @@ export function BuildEmptyState({
       </button>
       <p className="buildempty__eyebrow">No robot in this project yet</p>
       <h2 id="buildempty-title" className="buildempty__title">
-        Start your own robot
+        Start your robot
       </h2>
       <p className="buildempty__body">
-        This is the demo arm. Build a robot from blocks here, open a URDF you already have, or
-        design one in BetterCAD.
+        Start with an empty space and bring your parts in. The first part you add becomes the
+        base. Or open a URDF you already have, or design one in BetterCAD.
       </p>
       <div className="buildempty__actions">
         <button type="button" className="buildempty__btn buildempty__btn--primary" onClick={onNewRobot}>

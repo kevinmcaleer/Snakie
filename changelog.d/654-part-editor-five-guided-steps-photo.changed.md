@@ -1,0 +1,1 @@
+- **Part editor: five guided steps (Photo, Pins, Sockets, Details, Share) with pin looks, a row-of-pins tool and plug-in sockets (#654).** 
