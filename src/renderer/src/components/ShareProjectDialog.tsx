@@ -6,6 +6,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useWorkspaceLayout } from '../store/layout'
 import { announceAccountChange } from './SuiteBar'
 import { IS_WEB } from '../lib/env'
+import { projectGithubUrl, requestPublishToGithub } from '../lib/github-publish'
 import { joinPath } from '../lib/demo-project'
 import { displayPath, type ProjectSummary } from '../lib/project-model'
 import { hasShareCapture, shareCapture, waitForShareCapture, type ShareCaptureKind } from '../lib/share-captures'
@@ -95,7 +96,7 @@ export function ShareProjectDialog({ folder, summary, onClose, onSaveAsProject }
   useEffect(() => {
     let alive = true
     void (async () => {
-      const origin = githubWebUrl(await window.api.git?.originUrl?.().catch(() => null))
+      const origin = dir ? await projectGithubUrl(dir) : null
       if (!alive) return
       setRemote(origin)
       setRepoUrl((current) => current || origin || '')
@@ -108,7 +109,7 @@ export function ShareProjectDialog({ folder, summary, onClose, onSaveAsProject }
     return () => {
       alive = false
     }
-  }, [api, loadProjects])
+  }, [api, dir, loadProjects])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -277,6 +278,10 @@ export function ShareProjectDialog({ folder, summary, onClose, onSaveAsProject }
 
   const publishCode = (): void => {
     onClose()
+    if (IS_WEB) {
+      requestPublishToGithub()
+      return
+    }
     switchWorkspace('code')
     setActivityView('source-control')
   }
@@ -525,21 +530,6 @@ export function ShareProjectDialog({ folder, summary, onClose, onSaveAsProject }
                 <div className="share__actions">
                   <button type="button" className="gh-pub__btn" onClick={() => void window.api.openExternal(remote)}>
                     Open on GitHub ↗
-                  </button>
-                </div>
-              </>
-            ) : IS_WEB ? (
-              <>
-                <p className="gh-pub__help">
-                  Put your code in a GitHub repository, then paste its link in the kevsrobots box above.
-                </p>
-                <div className="share__actions">
-                  <button
-                    type="button"
-                    className="gh-pub__btn"
-                    onClick={() => void window.api.openExternal('https://github.com/new')}
-                  >
-                    New GitHub repository ↗
                   </button>
                 </div>
               </>

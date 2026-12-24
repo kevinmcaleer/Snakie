@@ -45,6 +45,13 @@ import {
   type SendChangesResult
 } from './github-repo'
 
+import {
+  publishRepo,
+  type PublishProgress,
+  type PublishRepoRequest,
+  type PublishRepoResult
+} from './github-publish'
+
 export const GH_CLIENT_ID = 'Ov23liG6eIhOo4IoN8MZ'
 /** Where the sign-in helper Worker (`workers/github-auth`) runs. */
 export const GH_AUTH_WORKER = 'https://snakie-github-auth.kevinmcaleer.workers.dev'
@@ -151,6 +158,11 @@ export interface GithubApi {
   repoFile(owner: string, name: string, commit: string, path: string): Promise<GhResult<Uint8Array>>
   /** Send changes from a copy back to its repo (needs sign-in). */
   sendRepoChanges(req: SendChangesRequest): Promise<GhResult<SendChangesResult>>
+  /** Web only: put a project in a new public repository (the desktop publishes with Git and `gh`). */
+  publishRepo?(
+    req: PublishRepoRequest,
+    onProgress?: PublishProgress
+  ): Promise<GhResult<PublishRepoResult>>
   /** Desktop only: the folder Snakie keeps a copy of owner/name in (made if missing). */
   copyFolderFor?(owner: string, name: string): Promise<string>
 }
@@ -1207,6 +1219,13 @@ export class GithubSession {
 
   async sendRepoChanges(req: SendChangesRequest): Promise<GhResult<SendChangesResult>> {
     return this.withToken((token) => sendRepoChanges(this.fetchFn, token, req))
+  }
+
+  async publishRepo(
+    req: PublishRepoRequest,
+    onProgress?: PublishProgress
+  ): Promise<GhResult<PublishRepoResult>> {
+    return this.withToken((token) => publishRepo(this.fetchFn, token, req, onProgress))
   }
 
   /**
