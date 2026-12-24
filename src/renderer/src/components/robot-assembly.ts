@@ -497,6 +497,32 @@ export function setLinkColor(urdf: string, link: string, hex: string): string {
   return urdf.slice(0, span.bodyStart) + nextBody + urdf.slice(span.bodyEnd)
 }
 
+/** The text inside a robot-scope `<material name>` definition, or null if there is none.
+ *  It must be a real open+close block (not self-closing, `(?<!/)>`), and the capture
+ *  stops at that block's OWN `</material>`, so a colourless definition can't grab a
+ *  later link's colour. */
+function materialDefinition(urdf: string, name: string): string | null {
+  return (
+    new RegExp(
+      `<material\\b[^>]*\\bname\\s*=\\s*"${escapeRe(name)}"[^>]*(?<!/)>([\\s\\S]*?)</material>`,
+      'i'
+    ).exec(urdf)?.[1] ?? null
+  )
+}
+
+const RGBA_RE = /<color\b[^>]*\brgba\s*=\s*"([^"]+)"/i
+
+/** The `rgba` text a `<visual>` is coloured with: its inline `<color>`, or the
+ *  robot-scope material it references. Null when it has no colour of its own. */
+function visualRgba(urdf: string, visual: string): string | null {
+  const block = /<material\b[^>]*(?<!\/)>([\s\S]*?)<\/material>/i.exec(visual)
+  const inline = block && RGBA_RE.exec(block[1])?.[1]
+  if (inline) return inline
+  const ref = /<material\b[^>]*\bname\s*=\s*"([^"]+)"/i.exec(visual)?.[1]
+  const def = ref ? materialDefinition(urdf, ref) : null
+  return (def && RGBA_RE.exec(def)?.[1]) || null
+}
+
 /** A link's visual colour as `#rrggbb` — its inline `<color>`, or the robot-scope
  *  `<material name>` it references — or null when it has no visual / no colour. */
 export function readLinkColor(urdf: string, link: string): string | null {
@@ -505,24 +531,51 @@ export function readLinkColor(urdf: string, link: string): string | null {
   const body = urdf.slice(span.bodyStart, span.bodyEnd)
   const vs = visualSlice(body)
   if (!vs) return null
-  const visual = body.slice(vs.start, vs.end)
-  const block = /<material\b[^>]*>([\s\S]*?)<\/material>/i.exec(visual)
-  const inline = block && /<color\b[^>]*\brgba\s*=\s*"([^"]+)"/i.exec(block[1])?.[1]
-  if (inline) return rgbaToHex(inline)
-  const ref = /<material\b[^>]*\bname\s*=\s*"([^"]+)"/i.exec(visual)?.[1]
-  if (ref) {
-    // Resolve the robot-scope definition: it must be a real open+close `<material>`
-    // block (not self-closing, `(?<!/)>`) — an unresolved or self-closing reference has
-    // no colour of its own. Bound the colour search to that block's OWN `</material>`
-    // so a colourless definition yields null instead of grabbing a later link's colour.
-    const def = new RegExp(
-      `<material\\b[^>]*\\bname\\s*=\\s*"${escapeRe(ref)}"[^>]*(?<!/)>([\\s\\S]*?)</material>`,
-      'i'
-    ).exec(urdf)?.[1]
-    const rc = def ? /<color\b[^>]*\brgba\s*=\s*"([^"]+)"/i.exec(def)?.[1] : undefined
-    if (rc) return rgbaToHex(rc)
+  const rgba = visualRgba(urdf, body.slice(vs.start, vs.end))
+  return rgba ? rgbaToHex(rgba) : null
+}
+
+/** Whether a visual takes its colour from the URDF: a primitive or an STL. Collada
+ *  meshes bring their own materials. */
+const takesUrdfColor = (visual: string): boolean =>
+  /<(box|cylinder|sphere)\b/i.test(visual) || /\bfilename\s*=\s*"[^"]*\.stl"/i.test(visual)
+
+/** Every link whose colour can be repainted on a model that is already on screen,
+ *  with the colour it should have now (null = none given). */
+export function linkPaints(urdf: string): { link: string; hex: string | null }[] {
+  const out: { link: string; hex: string | null }[] = []
+  for (const m of urdf.matchAll(LINK_BLOCK_RE)) {
+    const link = /\bname\s*=\s*"([^"]+)"/i.exec(m[1])?.[1]
+    const vs = visualSlice(m[2])
+    if (!link || !vs) continue
+    const visual = m[2].slice(vs.start, vs.end)
+    if (!takesUrdfColor(visual)) continue
+    const rgba = visualRgba(urdf, visual)
+    out.push({ link, hex: rgba ? rgbaToHex(rgba) : null })
   }
-  return null
+  return out
+}
+
+const LINK_BLOCK_RE = /<link\b([^>]*)(?<!\/)>([\s\S]*?)<\/link>/gi
+
+/** The document with every repaintable link's colour taken out. Two versions of a
+ *  robot that differ only in part colours give the same text, so the 3-D view can
+ *  repaint the parts in place instead of loading the whole model again. Anything a
+ *  repaint can't reproduce (see-through or textured materials) is left in. */
+export function withoutLinkColors(urdf: string): string {
+  return urdf.replace(LINK_BLOCK_RE, (whole: string, attrs: string, body: string) => {
+    const vs = visualSlice(body)
+    if (!vs) return whole
+    const visual = body.slice(vs.start, vs.end)
+    if (!takesUrdfColor(visual)) return whole
+    const mat = /<material\b[^>]*\/>|<material\b[^>]*>[\s\S]*?<\/material>/i.exec(visual)?.[0] ?? ''
+    const ref = /\bname\s*=\s*"([^"]+)"/i.exec(mat)?.[1]
+    const source = mat + ((ref && materialDefinition(urdf, ref)) || '')
+    const alpha = Number((visualRgba(urdf, visual) ?? '').trim().split(/\s+/)[3] ?? 1)
+    if (/<texture\b/i.test(source) || alpha !== 1) return whole
+    const plain = visual.replace(mat, '').replace(/>\s+</g, '><')
+    return `<link${attrs}>${body.slice(0, vs.start)}${plain}${body.slice(vs.end)}</link>`
+  })
 }
 
 /** Distinct link colours in the model, for the quick-pick swatches (#405).

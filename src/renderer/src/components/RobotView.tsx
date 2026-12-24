@@ -105,12 +105,15 @@ import {
   setLinkColor,
   readLinkColor,
   collectLinkColors,
+  linkPaints,
+  withoutLinkColors,
   setVisualOrigin,
   type JointDef,
   type JointSpec,
   type PrimitiveGeom,
   meshImportScale
 } from './robot-assembly'
+import { paintLink } from './robot-link-paint'
 import { canReRoot, reRoot } from './robot-reroot'
 import { resolveUrdfWriteTarget } from './urdf-target'
 import { writeUrdfDocument } from './robot-part-mesh'
@@ -624,6 +627,11 @@ export function RobotView({
   const measureActiveRef = useRef(false)
   const measureApiRef = useRef<{ clear: () => void } | null>(null)
   const highlightApiRef = useRef<{ apply: (link: string | null) => void } | null>(null)
+  // Recolours parts of the model on screen, without loading it again.
+  const paintApiRef = useRef<{ paint: (paints: { link: string; hex: string | null }[]) => void } | null>(null)
+  // The selected part while its colour is being chosen: shown in its real colour,
+  // because the blue selection tint would hide what is being picked.
+  const trueColorLinkRef = useRef<string | null>(null)
   // Imperative zoom API (the buttons live in React; the ortho camera lives in the
   // three.js effect) + the live zoom % for the readout.
   const zoomApiRef = useRef<{
@@ -1587,9 +1595,18 @@ export function RobotView({
   }, [editLink, dialogCtx, contacts])
 
   // Colour a link (#405) — an inline URDF <material>, so it round-trips + undoes like
-  // any other build edit; urdf-loader renders it, recolouring only this link.
+  // any other build edit. The model on screen is repainted, not reloaded.
   const handleSetColor = (link: string, hex: string): void => {
+    // The picker saves a half-finished drag as it closes. If another file has been
+    // opened by then, that colour isn't for the document now on screen.
+    if (content !== contentRef.current) return
+    trueColorLinkRef.current = link
     commitUrdf(setLinkColor(content, link, hex))
+  }
+  // Every step of a drag in the colour picker: show it, but don't save it yet.
+  const handlePreviewColor = (link: string, hex: string): void => {
+    trueColorLinkRef.current = link
+    paintApiRef.current?.paint([{ link, hex }])
   }
   const handleSetJoint = (link: string, spec: JointSpec): void => {
     const j = readJoint(content, link)
@@ -3809,6 +3826,10 @@ export function RobotView({
     ikApiRef.current?.setArmed(ikGoal)
   }, [ikGoal])
 
+  // What the 3-D scene is built from. Part colours are left out, so changing one
+  // doesn't tear the whole view down and load every mesh again.
+  const sceneContent = useMemo(() => withoutLinkColors(content), [content])
+
   useEffect(() => {
     const mount = mountRef.current
     if (!mount) return
@@ -5291,9 +5312,9 @@ export function RobotView({
     const finalize = (): void => {
       if (disposed || !ready || pending > 0 || !robot) return
       framePreservingCamera(robot)
-      // A mesh that finished loading async isn't outlined yet — re-apply the
-      // selection highlight now that its geometry exists.
-      highlightApiRef.current?.apply(selectedLinkRef.current)
+      // Meshes that finished loading async carry the colours the file had when the
+      // load began, and aren't outlined yet: this catches both up.
+      paintApiRef.current?.paint(linkPaints(contentRef.current))
       if (failed.length) {
         const shown = failed.slice(0, 3).join(', ')
         const more = failed.length > 3 ? ` +${failed.length - 3} more` : ''
@@ -5302,6 +5323,18 @@ export function RobotView({
         )
       } else {
         setMeshNote(null)
+      }
+    }
+    paintApiRef.current = {
+      paint: (paints) => {
+        if (!robot) return
+        // The selection tint swaps materials and Bone Mode fades them, so both step
+        // aside while the real materials change.
+        highlightApiRef.current?.apply(null)
+        if (boneModeRef.current) boneApiRef.current?.setEnabled(false)
+        for (const { link, hex } of paints) paintLink(robot, link, hex)
+        if (boneModeRef.current) boneApiRef.current?.setEnabled(true)
+        highlightApiRef.current?.apply(selectedLinkRef.current)
       }
     }
     const settle = (): void => {
@@ -5612,7 +5645,7 @@ export function RobotView({
           const applyHighlight = (link: string | null): void => {
             clearHighlight()
             const r = robotRef.current
-            if (!link || !r || !r.links[link]) return
+            if (!link || !r || !r.links[link] || link === trueColorLinkRef.current) return
             const entries: {
               mesh: THREE.Mesh
               origMat: THREE.Material | THREE.Material[]
@@ -5628,8 +5661,7 @@ export function RobotView({
                 const c = m.clone() as THREE.MeshStandardMaterial
                 // A real TINT (lerp the block's own colour 60% toward blue), not a flat
                 // replace — so a link's custom colour still reads through the highlight.
-                // That's what lets a live colour edit be visible while the part is still
-                // selected (#405), and is truer to "keep the material's shading". A subtle
+                // It is truer to "keep the material's shading". A subtle
                 // emissive blue glow keeps the selection legible even when the custom
                 // colour is ALREADY near HL_BLUE (where the lerp alone barely moves it).
                 if ('color' in c && c.color) c.color.lerp(HL_BLUE, 0.6)
@@ -7085,6 +7117,7 @@ export function RobotView({
       stopExplodeAnim()
       zoomApiRef.current = null
       boneApiRef.current = null
+      paintApiRef.current = null
       boneModeApi.dispose()
       comOverlayApi.dispose()
       ikApiRef.current = null
@@ -7109,7 +7142,12 @@ export function RobotView({
       renderer.dispose()
       if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement)
     }
-  }, [content, effectiveBase, isEmpty, poseUI, compact, currentFolder, activeFile?.id, projection]) // eslint-disable-line react-hooks/exhaustive-deps -- loadSettled only reads refs and currentFolder
+  }, [sceneContent, effectiveBase, isEmpty, poseUI, compact, currentFolder, activeFile?.id, projection]) // eslint-disable-line react-hooks/exhaustive-deps -- loadSettled only reads refs and currentFolder; a change to `content` that leaves `sceneContent` alone is only colours, repainted below
+
+  // Colours changed (picked, undone, redone or typed in the file): repaint in place.
+  useEffect(() => {
+    paintApiRef.current?.paint(linkPaints(content))
+  }, [content])
 
   // Not while a point is being picked: a tag would sit on what needs clicking.
   jointTagsRef.current =
@@ -7180,6 +7218,7 @@ export function RobotView({
 
   // Re-apply the selection outline when the picked block changes (no re-parse).
   useEffect(() => {
+    trueColorLinkRef.current = null
     highlightApiRef.current?.apply(selectedLink)
   }, [selectedLink])
 
@@ -7746,6 +7785,7 @@ export function RobotView({
             colorable={editColorable}
             usedColors={usedLinkColors}
             onSetColor={handleSetColor}
+            onPreviewColor={handlePreviewColor}
             onRenameJoint={handleRenameJoint}
             isBase={editLink === effectiveBaseLink}
             onOpenJoint={handleOpenJoint}
