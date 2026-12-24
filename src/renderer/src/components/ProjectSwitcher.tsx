@@ -17,6 +17,7 @@ import {
 } from '../lib/project-model'
 import { NewProjectDialog, type NewProjectMode } from './NewProjectDialog'
 import { ShareProjectDialog } from './ShareProjectDialog'
+import { SendToBettercadDialog } from './SendToBettercadDialog'
 import { GithubMark, OpenFromGithubHost } from './GithubProject'
 import { PublishToGithubHost } from './PublishToGithub'
 import { requestOpenFromGithub } from '../lib/github-project'
@@ -71,6 +72,8 @@ export function ProjectSwitcher(): JSX.Element {
   const [open, setOpen] = useState(false)
   const [dialog, setDialog] = useState<NewProjectMode | null>(null)
   const [sharing, setSharing] = useState(false)
+  /** The robot Send to BetterCAD is open for. */
+  const [bettercad, setBettercad] = useState<{ urdf: string; base: string } | null>(null)
   const [summary, setSummary] = useState<ProjectSummary | null>(null)
   const [scratch, setScratch] = useState<RobotDefinition | null>(null)
   const [recent, setRecent] = useState<string[]>([])
@@ -441,6 +444,18 @@ export function ProjectSwitcher(): JSX.Element {
           summary={summary}
           onClose={() => setSharing(false)}
           onSaveAsProject={() => setDialog(unsaved ? 'save' : 'new')}
+          onSendToBettercad={(robot) => {
+            setSharing(false)
+            setBettercad(robot)
+          }}
+        />
+      )}
+      {bettercad && (
+        <SendToBettercadDialog
+          folder={currentFolder}
+          urdf={bettercad.urdf}
+          base={bettercad.base}
+          onClose={() => setBettercad(null)}
         />
       )}
 

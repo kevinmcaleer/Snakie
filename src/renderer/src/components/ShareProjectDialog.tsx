@@ -18,6 +18,7 @@ import {
   rememberedProject,
   urdfWithStl
 } from '../lib/share-project'
+import { dirname } from './robot-mesh'
 import { bettercadNewRobotUrl } from '../../../shared/links'
 import { githubWebUrl, type KrFile, type KrProject, type KrStatus } from '../../../shared/kevsrobots-account'
 
@@ -30,8 +31,8 @@ import { githubWebUrl, type KrFile, type KrProject, type KrStatus } from '../../
  * - **kevsrobots**: a project page with the wiring, the parts, the robot model
  *   Build shows (URDF + STL meshes) and a cover picture of it. With no page yet
  *   the sheet makes one (a private draft). Sending again updates the same page.
- * - **BetterCAD**: keep designing the robot's parts; its URDF export comes back
- *   to Build.
+ * - **BetterCAD**: the robot model, each part a component of its own, to design
+ *   around; its URDF export comes back to Build.
  * - **GitHub**: where the code lives. kevsrobots never stores code; the page
  *   links to the repo.
  *
@@ -48,6 +49,8 @@ interface ShareProjectDialogProps {
   onClose: () => void
   /** "Save as project…", for work not in a folder yet. */
   onSaveAsProject: () => void
+  /** Send the project's robot model to BetterCAD (opens its own sheet). */
+  onSendToBettercad: (robot: { urdf: string; base: string }) => void
 }
 
 type Phase = 'loading' | 'signed-out' | 'ready' | 'sending' | 'sent'
@@ -63,7 +66,13 @@ interface Result {
 const fsx = (): { showInFolder?: (p: string) => Promise<void> } =>
   IS_WEB ? {} : (window.api.fs as unknown as { showInFolder?: (p: string) => Promise<void> })
 
-export function ShareProjectDialog({ folder, summary, onClose, onSaveAsProject }: ShareProjectDialogProps): JSX.Element {
+export function ShareProjectDialog({
+  folder,
+  summary,
+  onClose,
+  onSaveAsProject,
+  onSendToBettercad
+}: ShareProjectDialogProps): JSX.Element {
   const api = window.api.kevsrobots
   const { active, switchWorkspace, setActivityView } = useWorkspaceLayout()
   const dialogRef = useFocusTrap<HTMLDivElement>(true)
@@ -290,6 +299,17 @@ export function ShareProjectDialog({ folder, summary, onClose, onSaveAsProject }
     void window.api.openExternal(bettercadNewRobotUrl())
   }
 
+  const [bcError, setBcError] = useState<string | null>(null)
+  const sendToBetterCad = async (): Promise<void> => {
+    if (!dir || !model) return
+    const { path } = modelFiles(dir, model, '').files[0]
+    try {
+      onSendToBettercad({ urdf: await window.api.fs.readFile(path), base: dirname(path) })
+    } catch {
+      setBcError(`Couldn’t read ${model}. Open Build to check the robot, then try again.`)
+    }
+  }
+
   const showPrintFiles = (): void => {
     if (!dir) return
     const show = fsx().showInFolder
@@ -494,21 +514,34 @@ export function ShareProjectDialog({ folder, summary, onClose, onSaveAsProject }
               Keep designing in BetterCAD
             </h3>
             <p className="gh-pub__help">
-              {summary?.print.length
+              {dir && model
+                ? 'Send the robot over, each part as its own component, and design around it. '
+                : summary?.print.length
                 ? `Open your ${summary.print.length} STL file${summary.print.length === 1 ? '' : 's'} from the stl folder in BetterCAD. `
                 : 'Design the robot’s parts in BetterCAD. '}
               Export a URDF into this project&apos;s urdf folder and Build picks it up.
             </p>
             <div className="share__actions">
-              <button type="button" className="gh-pub__btn" onClick={openBetterCad}>
-                Open BetterCAD ↗
-              </button>
+              {dir && model ? (
+                <button type="button" className="gh-pub__btn" onClick={() => void sendToBetterCad()}>
+                  Send to BetterCAD…
+                </button>
+              ) : (
+                <button type="button" className="gh-pub__btn" onClick={openBetterCad}>
+                  Open BetterCAD ↗
+                </button>
+              )}
               {dir && fsx().showInFolder && (
                 <button type="button" className="gh-pub__btn" onClick={showPrintFiles}>
                   Show STL files
                 </button>
               )}
             </div>
+            {bcError && (
+              <p className="gh-pub__error" role="alert">
+                {bcError}
+              </p>
+            )}
           </div>
         </section>
 

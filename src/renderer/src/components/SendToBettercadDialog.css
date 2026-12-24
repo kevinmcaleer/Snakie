@@ -1,0 +1,44 @@
+/*
+ * Send to BetterCAD. Built on the Publish to GitHub and Share project styles
+ * (`gh-pub__*`, `share`); this adds the list of parts that will go.
+ */
+.send-bc {
+  font-family: var(--font-ui);
+}
+
+.send-bc__parts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+
+.send-bc__parts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--d-control-h, 32px);
+  padding: 0 12px;
+  border: var(--border-w) solid var(--shellbd);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.send-bc__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.send-bc__tag {
+  flex: none;
+  font: 600 var(--fs-xs) / 1.6 var(--font-ui);
+  color: var(--txt2);
+}
+
+.send-bc__actions {
+  flex-wrap: wrap;
+}

@@ -225,6 +225,7 @@ import {
   type MassEstimate
 } from './robot-mass'
 import { useHierarchy } from './use-hierarchy'
+import { SendToBettercadDialog } from './SendToBettercadDialog'
 import { useHierarchySelection } from './hierarchy-selection'
 import { findHierarchyNode, flattenHierarchy } from './hierarchy-tree'
 import type { MassEditorProps, ContactsEditorProps } from './RobotPropertiesDialog'
@@ -3463,6 +3464,7 @@ export function RobotView({
   // Export a clean, tidy copy of the current URDF into the project's `urdf/`
   // folder (#315). Re-loads unchanged in the viewer; just consistently formatted.
   const canExport = !!docPath && !!content.trim()
+  const [sendingToBettercad, setSendingToBettercad] = useState(false)
   const handleExportUrdf = async (): Promise<void> => {
     if (!docPath) return
     const name = robotNameOf(content)
@@ -7090,6 +7092,14 @@ export function RobotView({
         {/* The build toolbar stays available even when the hierarchy panel is
             hidden (#…) — its tools (add primitive/joint, measure, undo/redo) act on
             the viewport, not the tree. */}
+        {sendingToBettercad && (
+          <SendToBettercadDialog
+            folder={currentFolder || null}
+            urdf={content}
+            base={effectiveBase}
+            onClose={() => setSendingToBettercad(false)}
+          />
+        )}
         {showPanel && nextStep && (
           <RobotNextStep
             step={nextStep}
@@ -7204,6 +7214,7 @@ export function RobotView({
             canImport={!!canImport}
             onExportUrdf={() => (canExport ? void handleExportUrdf() : explainNeedsFile('export it'))}
             canExport={canExport}
+            onSendToBettercad={() => setSendingToBettercad(true)}
             onAddJoint={handleAddJoint}
             onMakeCode={handleExport}
             importing={importing}
