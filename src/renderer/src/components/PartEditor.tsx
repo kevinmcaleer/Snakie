@@ -5606,9 +5606,8 @@ function I2cSection({
  * A PCB is specified in millimetres — that's the number on the drawing and on
  * the fabricator's order — so a part that knows its physical size should be
  * able to say "2 mm" rather than a fraction someone reverse-engineered from it.
- * The normalised slider stays for parts with no declared dimensions (and for
- * eyeballing), and the hint always says which of the two is actually drawing,
- * because two fields for one visual property is otherwise a guessing game.
+ * It is one control: millimetres when the board has a size, and the normalised
+ * fraction only for parts with no declared dimensions.
  */
 function CornerRadiusFields({
   part,
@@ -5621,7 +5620,6 @@ function CornerRadiusFields({
   const minSideMm = dims ? Math.min(dims.width, dims.height) : 0
   const mm = part.shape?.cornerRadiusMm
   const mmSet = typeof mm === 'number' && Number.isFinite(mm)
-  const mmApplies = mmSet && minSideMm > 0
 
   // `patch` REPLACES `shape` wholesale, so carry the other field through or
   // editing one silently wipes the other.
@@ -5633,6 +5631,23 @@ function CornerRadiusFields({
     patch({ shape: next })
   }
 
+  // One control. With a board size it is in millimetres (what a PCB drawing
+  // gives) and stores `cornerRadiusMm`; without one it is the old fraction.
+  if (minSideMm > 0) {
+    const frac = part.shape?.cornerRadius ?? 0.04
+    const shown = Math.round((mmSet ? (mm as number) : frac * minSideMm) * 10) / 10
+    const maxMm = Math.round((minSideMm / 2) * 10) / 10
+    return (
+      <SliderField
+        label="Corner radius (mm)"
+        value={Math.min(maxMm, shown)}
+        min={0}
+        max={maxMm}
+        step={0.1}
+        onChange={(v) => patchShape({ cornerRadiusMm: Math.round(v * 10) / 10 })}
+      />
+    )
+  }
   return (
     <>
       <SliderField
@@ -5643,36 +5658,8 @@ function CornerRadiusFields({
         step={0.01}
         onChange={(v) => patchShape({ cornerRadius: v })}
       />
-      <label className="pe__field">
-        <span>Corner radius (mm)</span>
-        <input
-          type="number"
-          min={0}
-          step="0.1"
-          value={mmSet ? mm : ''}
-          placeholder={dims ? 'e.g. 2' : 'needs board dimensions'}
-          onChange={(e) =>
-            patchShape({
-              cornerRadiusMm:
-                e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0)
-            })
-          }
-        />
-      </label>
       <p className="pe__hint pe__hint--muted">
-        {mmApplies ? (
-          <>
-            Drawing at <strong>{mm} mm</strong> — the slider above is ignored while this is set.
-            Clear it to go back to the fraction.
-          </>
-        ) : mmSet ? (
-          <span className="pe__addr-warn">
-            Set the board&rsquo;s dimensions for millimetres to apply — drawing at the slider value
-            meanwhile.
-          </span>
-        ) : (
-          <>A PCB is specified in millimetres; set that and it wins over the slider.</>
-        )}
+        Set the board&rsquo;s size above to give this in millimetres.
       </p>
     </>
   )
@@ -6475,8 +6462,8 @@ function SelectionInspector({
     onNorm: (n: number) => void
   ): JSX.Element =>
     dimMm && dimMm > 0
-      ? num(`${label} (mm)`, Math.round(norm * dimMm * 10) / 10, (mm) => onNorm(mm / dimMm), 0.5)
-      : num(label, norm, onNorm)
+      ? num(`${label} (mm)`, Math.round(norm * dimMm * 10) / 10 || 0, (mm) => onNorm(mm / dimMm), 0.5)
+      : num(label, Math.round(norm * 1000) / 1000, onNorm)
 
   let body: JSX.Element = <></>
   let title = 'Inspector'
@@ -7337,8 +7324,8 @@ function SelectionInspector({
             </label>
           </div>
           <div className="pe__row">
-            {num('x', shp.x, (v) => upd({ x: v }))}
-            {num('y', shp.y, (v) => upd({ y: v }))}
+            {mmSize('x', shp.x, part.dimensions?.width, (v) => upd({ x: v }))}
+            {mmSize('y', shp.y, part.dimensions?.height, (v) => upd({ y: v }))}
             {/* Size shown in mm (a fraction of the board's real dimensions) so equal
                 w/h is a true square; falls back to the raw fraction with no board size. */}
             {shp.kind === 'rect' &&
@@ -7410,8 +7397,8 @@ function SelectionInspector({
             <input type="text" value={lbl.text} onChange={(e) => upd({ text: e.target.value })} />
           </label>
           <div className="pe__row">
-            {num('x', lbl.x, (v) => upd({ x: v }))}
-            {num('y', lbl.y, (v) => upd({ y: v }))}
+            {mmSize('x', lbl.x, part.dimensions?.width, (v) => upd({ x: v }))}
+            {mmSize('y', lbl.y, part.dimensions?.height, (v) => upd({ y: v }))}
             {num('size', lbl.fontSize ?? 12, (v) => upd({ fontSize: v }), 1)}
           </div>
           {/* Colour + swatches in their own full-width row (like the Board's
@@ -7458,8 +7445,8 @@ function SelectionInspector({
         })
       body = (
         <div className="pe__row">
-          {num('x', v.x, (val) => upd({ x: val }))}
-          {num('y', v.y, (val) => upd({ y: val }))}
+          {mmSize('x', v.x, part.dimensions?.width, (val) => upd({ x: val }))}
+          {mmSize('y', v.y, part.dimensions?.height, (val) => upd({ y: val }))}
         </div>
       )
     }
@@ -7469,12 +7456,12 @@ function SelectionInspector({
     body = (
       <>
         <div className="pe__row">
-          {num('x', layer.x, (v) => setImageLayer({ x: v }))}
-          {num('y', layer.y, (v) => setImageLayer({ y: v }))}
+          {mmSize('x', layer.x, part.dimensions?.width, (v) => setImageLayer({ x: v }))}
+          {mmSize('y', layer.y, part.dimensions?.height, (v) => setImageLayer({ y: v }))}
         </div>
         <div className="pe__row">
-          {num('w', layer.w, (v) => setImageLayer({ w: v }))}
-          {num('h', layer.h, (v) => setImageLayer({ h: v }))}
+          {mmSize('w', layer.w, part.dimensions?.width, (v) => setImageLayer({ w: v }))}
+          {mmSize('h', layer.h, part.dimensions?.height, (v) => setImageLayer({ h: v }))}
         </div>
         <SliderField
           label="Opacity"
