@@ -147,6 +147,7 @@ import {
 } from './robot-build'
 import { RobotBuildPanel } from './RobotBuildPanel'
 import { detectSnapCentres, type SnapCentre } from './robot-holes'
+import { faceBox, isBoxRole, withBoxPoints, type FaceBox } from './face-box'
 import { faceRpy, snapToHole } from './build-snap'
 import {
   changeChild,
@@ -5761,6 +5762,9 @@ export function RobotView({
           const squareGeo = new THREE.PlaneGeometry(1.6, 1.6)
           const diamondGeo = new THREE.PlaneGeometry(1.6, 1.6)
           diamondGeo.rotateZ(Math.PI / 4)
+          const boxGeo = new THREE.BufferGeometry().setFromPoints(
+            [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, y]) => new THREE.Vector3(x, y, 0))
+          )
           const ringPts: THREE.Vector3[] = []
           for (let a = 0; a < 32; a++) {
             const t = (a / 32) * Math.PI * 2
@@ -5819,14 +5823,17 @@ export function RobotView({
             pts: THREE.Vector3[],
             roles: string[],
             activeIdx: number,
-            normal?: THREE.Vector3
+            normal?: THREE.Vector3 | THREE.Vector3[]
           ): void => {
             snapGroup.clear()
+            // Pale blue shows on the dark view and disappears on the white one.
+            const light = themeIsLight()
+            for (const m of [handleMat, ringMat]) m.color.set(light ? 0x2f6db5 : 0xbfe0ff)
+            for (const m of [handleMatOn, ringMatOn]) m.color.set(light ? 0x174a86 : 0xffffff)
             const r = halfView * 0.025
-            const q = normal
-              ? new THREE.Quaternion().setFromUnitVectors(zAxis, normal.clone().normalize())
-              : null
             pts.forEach((p, i) => {
+              const n = Array.isArray(normal) ? normal[i] : normal
+              const q = n ? new THREE.Quaternion().setFromUnitVectors(zAxis, n.clone().normalize()) : null
               const role = roles[i] ?? 'point'
               const active = i === activeIdx
               const g = glyphFor(role, active)
@@ -5834,7 +5841,7 @@ export function RobotView({
               if (q) g.quaternion.copy(q) // lie flat on the face
               else g.quaternion.copy(camera.quaternion) // billboard fallback
               // A centre 'dot' is smaller so it doesn't read like the 'outline' disc.
-              const base = role === 'centre' ? r * 0.6 : r
+              const base = role === 'centre' || isBoxRole(role) ? r * 0.6 : r
               g.scale.setScalar(active ? base * 1.8 : base)
               g.renderOrder = 998
               g.raycast = () => {}
@@ -5911,7 +5918,8 @@ export function RobotView({
               if (d < best.distPx) best = { index: i, distPx: d }
               if (roles[i] === 'hole' && d < hole.distPx) hole = { index: i, distPx: d }
             })
-            return hole.index >= 0 && hole.distPx <= SNAP_PX.hole ? hole : best
+            // Pointing right at another point still means that one.
+            return hole.index >= 0 && hole.distPx <= SNAP_PX.hole && best.distPx > SNAP_PX.move / 2 ? hole : best
           }
 
           // ── Resize (push/pull tool) ──
@@ -6480,42 +6488,172 @@ export function RobotView({
           // Detect hole / loop / edge snap centres on the face of a MESH the pointer
           // hit (an STL has no primitive face handles). Cached per mesh+plane — a
           // pass over the triangles is cheap but not per-hover-pixel cheap.
-          const holeCache = new Map<string, { pts: THREE.Vector3[]; roles: string[] }>()
-          const meshSnapCentres = (hit: THREE.Intersection): { pts: THREE.Vector3[]; roles: string[] } => {
+          type FaceSnaps = { pts: THREE.Vector3[]; roles: string[]; box: FaceBox | null }
+          const holeCache = new Map<string, SnapCentre[]>()
+          const boxCache = new Map<string, FaceBox | null>()
+          const meshSnapCentres = (hit: THREE.Intersection): FaceSnaps => {
             const mesh = hit.object as THREE.Mesh
             const geo = mesh.geometry as THREE.BufferGeometry
             const posAttr = geo.attributes.position
-            if (!hit.face || !posAttr) return { pts: [], roles: [] }
+            if (!hit.face || !posAttr) return { pts: [], roles: [], box: null }
             const nLocal = hit.face.normal.clone().normalize()
             const pLocal = mesh.worldToLocal(hit.point.clone())
-            const key = `${mesh.uuid}:${Math.round(nLocal.x * 50)},${Math.round(nLocal.y * 50)},${Math.round(nLocal.z * 50)}:${Math.round(pLocal.dot(nLocal) * 2000)}`
-            const cached = holeCache.get(key)
-            if (cached) return cached
-            const centres = detectSnapCentres(
-              posAttr.array as ArrayLike<number>,
-              geo.index ? (geo.index.array as ArrayLike<number>) : null,
-              { point: [pLocal.x, pLocal.y, pLocal.z], normal: [nLocal.x, nLocal.y, nLocal.z] }
-            )
-            const result = {
-              pts: centres.map((c) => mesh.localToWorld(new THREE.Vector3(c.p[0], c.p[1], c.p[2]))),
-              roles: centres.map((c) => c.kind)
+            const positions = posAttr.array as ArrayLike<number>
+            const index = geo.index ? (geo.index.array as ArrayLike<number>) : null
+            const normal: Vec3 = [nLocal.x, nLocal.y, nLocal.z]
+            // Millimetre meshes are scaled on the object: keep tolerances real-sized.
+            const sc = mesh.getWorldScale(new THREE.Vector3())
+            const perUnit = Math.max(1e-9, (Math.abs(sc.x) + Math.abs(sc.y) + Math.abs(sc.z)) / 3)
+            const planeEps = 5e-5 / perUnit
+            const key = `${mesh.uuid}:${Math.round(nLocal.x * 50)},${Math.round(nLocal.y * 50)},${Math.round(nLocal.z * 50)}:${Math.round(pLocal.dot(nLocal) * perUnit * 20000)}`
+            let centres = holeCache.get(key)
+            if (!centres) {
+              centres = detectSnapCentres(positions, index, { point: [pLocal.x, pLocal.y, pLocal.z], normal }, { planeEps })
+              holeCache.set(key, centres)
             }
-            holeCache.set(key, result)
-            return result
+            // The box is named for the way the part sits now, so posing it renews it.
+            const toLocal = mesh.getWorldQuaternion(new THREE.Quaternion()).invert()
+            const dir = (x: number, y: number, z: number): Vec3 => {
+              const d = new THREE.Vector3(x, y, z).applyQuaternion(toLocal)
+              return [d.x, d.y, d.z]
+            }
+            const tri = hit.faceIndex ?? -1
+            const boxKey = `${mesh.uuid}:${tri}:${toLocal.toArray().map((q) => q.toFixed(3)).join()}`
+            let box = boxCache.get(boxKey)
+            if (box === undefined) {
+              if (boxCache.size > 500) boxCache.clear()
+              const view = { up: dir(0, 1, 0), right: dir(1, 0, 0), front: dir(0, 0, 1) }
+              box = faceBox(positions, index, tri, normal, view, { planeEps, minSize: 2e-3 / perUnit })
+              boxCache.set(boxKey, box)
+            }
+            const all = withBoxPoints(centres, box, 2e-4 / perUnit)
+            return {
+              pts: all.map((c) => mesh.localToWorld(new THREE.Vector3(c.p[0], c.p[1], c.p[2]))),
+              roles: all.map((c) => c.role),
+              box
+            }
           }
 
           // The snap candidates on the surface under a hit: primitive face handles
-          // or mesh hole/loop/edge centres, plus the (world) face normal shared by
-          // all of them. Used by hover + pick + the SHIFT-lock.
-          type Snaps = { link: string; pts: THREE.Vector3[]; roles: string[]; worldNormal: THREE.Vector3 }
-          const computeSnaps = (hit: THREE.Intersection): Snaps | null => {
+          // or mesh hole/loop/edge centres and the points of the box around the face,
+          // each with its part and the (world) way its face looks. Used by hover +
+          // pick + the SHIFT-lock.
+          type Snaps = { pts: THREE.Vector3[]; roles: string[]; links: string[]; normals: THREE.Vector3[] }
+          /** A face whose box is still open to pick from, and where that box is. */
+          type HeldFace = Snaps & { centre: THREE.Vector3; u: THREE.Vector3; v: THREE.Vector3 }
+          const computeSnaps = (hit: THREE.Intersection): { snaps: Snaps; held: HeldFace | null } | null => {
             const link = ownerLinkName(hit.object)
             if (!link || !robotRef.current?.links[link] || !hit.face) return null
             const mesh = hit.object as THREE.Mesh
             const worldNormal = hit.face.normal.clone().transformDirection(mesh.matrixWorld).normalize()
             const geom = readPrimitive(contentRef.current, link)
-            const th = geom ? hitToHandles(hit, link, geom) : meshSnapCentres(hit)
-            return { link, pts: th.pts, roles: th.roles, worldNormal }
+            const th = geom ? { ...hitToHandles(hit, link, geom), box: null } : meshSnapCentres(hit)
+            const snaps: Snaps = {
+              pts: th.pts,
+              roles: th.roles,
+              links: th.pts.map(() => link),
+              normals: th.pts.map(() => worldNormal)
+            }
+            if (!th.box) return { snaps, held: null }
+            const { centre, u, v } = th.box
+            const c = mesh.localToWorld(new THREE.Vector3(...centre))
+            const side = (d: Vec3): THREE.Vector3 =>
+              mesh.localToWorld(new THREE.Vector3(centre[0] + d[0], centre[1] + d[1], centre[2] + d[2])).sub(c)
+            return { snaps, held: { ...snaps, centre: c, u: side(u), v: side(v) } }
+          }
+          // The face last pointed at. Its box stays on offer while the cursor crosses
+          // the opening it surrounds, even with something else showing through behind.
+          let heldFace: HeldFace | null = null
+          /** How far along the cursor's ray the held face's box is, or null when the
+           *  cursor isn't over it (or near enough to one of its points). */
+          const overHeldFace = (e: PointerEvent): number | null => {
+            if (!heldFace) return null
+            const { centre, u, v, normals } = heldFace
+            const at = buildRay.ray.intersectPlane(
+              new THREE.Plane().setFromNormalAndCoplanarPoint(normals[0], centre),
+              new THREE.Vector3()
+            )
+            if (!at) return null
+            const d = at.clone().sub(centre)
+            const inside = Math.abs(d.dot(u)) <= u.lengthSq() && Math.abs(d.dot(v)) <= v.lengthSq()
+            if (!inside && nearestScreen(heldFace.pts, e).distPx > SNAP_PX.keepAlive / 2) return null
+            return at.distanceTo(buildRay.ray.origin)
+          }
+          /** What a fingertip is on. It covers a thin rim and the walls beside it, so a
+           *  face at least twice the size right next to the exact spot wins. */
+          const fingerHit = (e: PointerEvent): THREE.Intersection | undefined => {
+            const reach = 10
+            let best: THREE.Intersection | undefined
+            let bestSize = 0
+            for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) {
+              buildNdcFrom({ clientX: e.clientX + dx * reach, clientY: e.clientY + dy * reach } as PointerEvent)
+              buildRay.setFromCamera(buildNdc, camera)
+              const hit = jointRayHit()
+              if (!hit) continue
+              const held = computeSnaps(hit)?.held
+              const size = held ? held.u.length() * held.v.length() : 0
+              if (!best || size > bestSize * 2) {
+                best = hit
+                bestSize = size
+              }
+            }
+            buildNdcFrom(e)
+            buildRay.setFromCamera(buildNdc, camera)
+            return best
+          }
+          /** Work out what the pointer can snap to from here. */
+          const aimSnaps = (e: PointerEvent, keepFar: boolean): void => {
+            const hit = e.pointerType === 'touch' ? fingerHit(e) : jointRayHit() // never the already-picked block
+            const heldAt = overHeldFace(e)
+            if (hit) {
+              const s = computeSnaps(hit)
+              if (!s) return
+              if (heldFace && heldAt !== null && heldAt < hit.distance - 1e-4) {
+                // Looking through the held face's opening: offer both, its box first.
+                const add = s.snaps
+                const keep = heldFace.roles.map((role, i) => ({ role, i })).filter(({ role }) => isBoxRole(role))
+                const inner = add.roles.map((role, i) => ({ role, i })).filter(({ role }) => !isBoxRole(role))
+                const join = <T,>(a: T[], b: T[]): T[] => [...keep.map((k) => a[k.i]), ...inner.map((k) => b[k.i])]
+                hoverSnaps = {
+                  pts: join(heldFace.pts, add.pts),
+                  roles: join(heldFace.roles, add.roles),
+                  links: join(heldFace.links, add.links),
+                  normals: join(heldFace.normals, add.normals)
+                }
+              } else {
+                heldFace = s.held
+                hoverSnaps = s.snaps
+              }
+            } else if (heldFace && heldAt !== null) {
+              hoverSnaps = heldFace
+            } else if (hoverSnaps && hoverSnaps.pts.length) {
+              // Over empty space (e.g. inside a hole). Keep the last surface's snaps
+              // while one is still near the cursor so the target stays put — and stays
+              // clickable — as you move onto it. SHIFT keeps them at any distance.
+              const near = nearestScreen(hoverSnaps.pts, e)
+              if (!keepFar && (near.index < 0 || near.distPx > SNAP_PX.keepAlive)) dropSnaps()
+            }
+          }
+          const dropSnaps = (): void => {
+            hoverSnaps = null
+            heldFace = null
+            lockedIndex = null
+          }
+          /** Draw the points on offer, with the armed one marked. */
+          const showAim = (s: Snaps, armed: number): void => {
+            showHandles(s.pts, s.roles, armed, s.normals)
+            if (heldFace && isBoxRole(s.roles[armed] ?? '')) {
+              // The box itself, so a point in empty space has something to belong to.
+              const { centre, u, v } = heldFace
+              const frame = new THREE.LineLoop(boxGeo, ringMat)
+              frame.matrixAutoUpdate = false
+              frame.matrix.makeBasis(u, v, s.normals[armed]).setPosition(centre)
+              frame.renderOrder = 997
+              frame.raycast = () => {}
+              snapGroup.add(frame)
+            }
+            if (armed >= 0) setHoverMarker(s.pts[armed], s.normals[armed], s.roles[armed])
+            else clearHoverMarker()
           }
           // The last surface snaps — kept so SHIFT can LOCK them, letting the pick
           // land on a hole centre (empty space, no surface to raycast).
@@ -6585,7 +6723,7 @@ export function RobotView({
               seg(new THREE.Vector3(), new THREE.Vector3(0, ax, 0), axisMatY),
               seg(new THREE.Vector3(), new THREE.Vector3(0, 0, ax), axisMatZ)
             )
-            if (role === 'hole' || role === 'outline') {
+            if (role === 'hole' || role === 'outline' || isBoxRole(role)) {
               // Cross-hair through a hole / loop centre (in the face plane).
               const c = r * 1.5
               g.add(
@@ -6597,6 +6735,17 @@ export function RobotView({
             g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal.clone().normalize())
             scene.add(g)
             hoverMarker = g
+          }
+
+          /** Name a tapped point beside it: there is no cursor to put the name at. */
+          const labelPoint = (s: Snaps, i: number): void => {
+            const rect = mount.getBoundingClientRect()
+            const v = s.pts[i].clone().project(camera)
+            setBuildDim({
+              x: Math.max(8, Math.min((v.x * 0.5 + 0.5) * rect.width + 14, rect.width - 220)), // room for the words
+              y: (-v.y * 0.5 + 0.5) * rect.height + 14,
+              text: `${snapRoleLabel(s.roles[i])}, tap it to use it`
+            })
           }
 
           const pickJointPoint = (e: PointerEvent): void => {
@@ -6612,15 +6761,38 @@ export function RobotView({
             // on-surface target — including a hole centre drawn over empty space —
             // directly clickable, with no pixel-threshold gap. Holding SHIFT commits the
             // LOCKED snap regardless of where the cursor now sits (e.g. over the hole).
-            if (hoverSnaps && hoverSnaps.pts.length && robot.links[hoverSnaps.link]) {
+            // A finger can't hover, so its first tap shows the points and the next one
+            // on a point takes it.
+            let touchAt = -1
+            if (e.pointerType === 'touch') {
+              const near = hoverSnaps ? nearestSnap(hoverSnaps.pts, hoverSnaps.roles, e) : null
+              if (near && near.index >= 0 && near.distPx <= SNAP_PX.touch) touchAt = near.index
+              else {
+                buildNdcFrom(e)
+                buildRay.setFromCamera(buildNdc, camera)
+                aimSnaps(e, false)
+                if (hoverSnaps?.pts.length) {
+                  const aim = nearestSnap(hoverSnaps.pts, hoverSnaps.roles, e).index
+                  showAim(hoverSnaps, aim)
+                  if (aim >= 0) labelPoint(hoverSnaps, aim)
+                  return
+                }
+                clearHandles()
+                clearHoverMarker()
+                setBuildDim(null)
+              }
+            }
+            if (hoverSnaps && hoverSnaps.pts.length) {
               const locked =
-                e.shiftKey && lockedIndex !== null && lockedIndex < hoverSnaps.pts.length
+                touchAt >= 0
+                  ? touchAt
+                  : e.shiftKey && lockedIndex !== null && lockedIndex < hoverSnaps.pts.length
                   ? lockedIndex
                   : nearestSnap(hoverSnaps.pts, hoverSnaps.roles, e).index
               if (locked >= 0) {
-                link = hoverSnaps.link
+                link = hoverSnaps.links[locked]
                 world = hoverSnaps.pts[locked].clone()
-                worldNormal = hoverSnaps.worldNormal.clone()
+                worldNormal = hoverSnaps.normals[locked].clone()
                 role = hoverSnaps.roles[locked]
               }
             }
@@ -6653,12 +6825,12 @@ export function RobotView({
             const linkNormal = worldNormal.clone().applyQuaternion(lq.invert()) // face normal, link-local
             setJointMarker(world, worldNormal, jr.step === 'child')
             clearHoverMarker()
+            if (e.pointerType === 'touch') clearHandles() // no hover will come to redraw them
             setBuildDim(null) // the pick consumed the armed target — drop its "snap ✓" label (#411)
             // Drop the consumed snaps so the NEXT pick (e.g. the child after the
             // parent) can't reuse this surface's stale snap without a fresh hover —
             // absent a new hover it falls through to the raycast under the cursor.
-            hoverSnaps = null
-            lockedIndex = null
+            dropSnaps()
             onJointPickRef.current?.(
               link,
               [local.x, local.y, local.z],
@@ -6775,6 +6947,15 @@ export function RobotView({
             // if measuring (that tool consumes the click via its own handler).
             if (jointPickRef.current.active) {
               if (!measureActiveRef.current && Math.hypot(e.clientX - bDownX, e.clientY - bDownY) <= 4) {
+                // The joint panel opens under the finger that made the last pick, and the
+                // click the browser sends after a tap would land on whatever is there.
+                // (On its own listener: the pick can rebuild the view before `touchend`.)
+                if (e.pointerType === 'touch') {
+                  const noClick = (t: TouchEvent): void => {
+                    if (t.cancelable) t.preventDefault()
+                  }
+                  renderer.domElement.addEventListener('touchend', noClick, { once: true, passive: false })
+                }
                 pickJointPoint(e)
               }
               return
@@ -6830,9 +7011,14 @@ export function RobotView({
             if (!buildActive() || !wantHandles || !robotRef.current) {
               clearHandles()
               clearHoverMarker()
-              hoverSnaps = null
-              lockedIndex = null
+              dropSnaps()
               setBuildDim(null)
+              return
+            }
+            if (jointActive && e.pointerType === 'touch') {
+              // A finger dragging turns the view: its points stay, but the name beside
+              // one would be left behind.
+              if (Math.hypot(e.clientX - bDownX, e.clientY - bDownY) > 4) setBuildDim(null)
               return
             }
             buildNdcFrom(e)
@@ -6845,8 +7031,7 @@ export function RobotView({
               // slide the cursor over the hole (empty space) and click the locked centre.
               if (shift && lockedIndex !== null && hoverSnaps && lockedIndex < hoverSnaps.pts.length) {
                 const role = hoverSnaps.roles[lockedIndex]
-                showHandles(hoverSnaps.pts, hoverSnaps.roles, lockedIndex, hoverSnaps.worldNormal)
-                setHoverMarker(hoverSnaps.pts[lockedIndex], hoverSnaps.worldNormal, role)
+                showAim(hoverSnaps, lockedIndex)
                 const rect = mount.getBoundingClientRect()
                 setBuildDim({
                   x: e.clientX - rect.left + 14,
@@ -6861,19 +7046,7 @@ export function RobotView({
               }
               if (!shift) lockedIndex = null // released → the target follows the cursor again
 
-              const hit = jointRayHit() // never the already-picked block
-              if (hit) {
-                const s = computeSnaps(hit)
-                if (s) hoverSnaps = s
-              } else if (hoverSnaps && hoverSnaps.pts.length) {
-                // Over empty space (e.g. inside a hole). Keep the last surface's snaps
-                // while one is still near the cursor so the target stays put — and stays
-                // clickable — as you move onto it. SHIFT keeps them at any distance.
-                const near = nearestScreen(hoverSnaps.pts, e)
-                if (!shift && (near.index < 0 || near.distPx > SNAP_PX.keepAlive)) hoverSnaps = null
-              } else {
-                hoverSnaps = null
-              }
+              aimSnaps(e, shift)
               if (!hoverSnaps || !hoverSnaps.pts.length) {
                 clearHandles()
                 clearHoverMarker()
@@ -6887,10 +7060,9 @@ export function RobotView({
               if (shift && near.index >= 0) lockedIndex = near.index
               const armed =
                 lockedIndex !== null && lockedIndex < hoverSnaps.pts.length ? lockedIndex : near.index
-              showHandles(hoverSnaps.pts, hoverSnaps.roles, armed, hoverSnaps.worldNormal)
+              showAim(hoverSnaps, armed)
               if (armed >= 0) {
                 const role = hoverSnaps.roles[armed]
-                setHoverMarker(hoverSnaps.pts[armed], hoverSnaps.worldNormal, role)
                 // Name the armed target BEFORE the click (WYSIWYG); SHIFT shows it's locked.
                 const rect = mount.getBoundingClientRect()
                 setBuildDim({
@@ -6906,7 +7078,6 @@ export function RobotView({
                     )
                 })
               } else {
-                clearHoverMarker()
                 setBuildDim(null)
               }
               return
@@ -6932,11 +7103,15 @@ export function RobotView({
 
           // A cancelled/interrupted drag must never strand OrbitControls disabled
           // or leave a half-applied preview.
-          const onBuildCancel = (): void => {
+          const onBuildCancel = (e?: PointerEvent): void => {
             held = null
             controls.enabled = true
-            setBuildDim(null)
-            clearHandles()
+            // Every tap ends by giving up its pointer. While picking there is nothing
+            // to undo, and the points it just brought up are there for the next tap.
+            if (!(e?.type === 'lostpointercapture' && jointPickRef.current.active)) {
+              setBuildDim(null)
+              clearHandles()
+            }
             if (grab) finishGrab() // keep the live pose; sync it into `values` + restore controls
             if (drag) {
               applyPreview(drag.kind, drag.mesh, drag.group, drag.dims0, drag.origin0)
@@ -7005,7 +7180,9 @@ export function RobotView({
           renderer.domElement.addEventListener('pointerup', onUp)
           renderer.domElement.addEventListener('pointerdown', onBuildDown)
           renderer.domElement.addEventListener('pointermove', onBuildMove)
-          const onHoverLeave = (): void => {
+          const onHoverLeave = (e: PointerEvent): void => {
+            // Lifting a finger "leaves" too: keep the points it just brought up.
+            if (e.pointerType === 'touch' && jointPickRef.current.active) return
             clearHandles()
             clearHoverMarker()
             setBuildDim(null) // don't strand an armed "snap ✓ …" label off-canvas (#411)
@@ -7052,6 +7229,7 @@ export function RobotView({
             maskMats.forEach((m) => m.dispose())
             scene.remove(snapGroup)
             discGeo.dispose()
+            boxGeo.dispose()
             squareGeo.dispose()
             diamondGeo.dispose()
             ringGeo.dispose()
@@ -7864,7 +8042,10 @@ export function RobotView({
             <span>
               {pickTitle(jointPick.step, jointPick.edit ?? jointPick.child?.link ?? null)}
               <small>
-                Points snap to hole centres, corners and edges.
+                <span className="robotview__picktip-touch">Tap a face to see its points, then tap one.</span>
+                <span className="robotview__picktip-keys">
+                  Points snap to holes, edges, and the middle, sides and corners of a face, even where it&apos;s open.
+                </span>
                 <span className="robotview__picktip-keys"> Hold Shift to keep one.</span>
               </small>
             </span>
