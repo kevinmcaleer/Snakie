@@ -152,7 +152,8 @@ import {
   moduleDriverRow,
   moveDriver,
   removeDriver,
-  updateDriver
+  updateDriver,
+  mirroredOnFace
 } from './part-editor.util'
 import { MODULES, moduleById } from '../../../shared/modules-catalog'
 import {
@@ -1732,7 +1733,8 @@ export function PartEditor({
         const step = e.shiftKey ? 0.02 : 0.005
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
-        nudgeSelection(dx, dy)
+        // Left is left on screen, also for what the back view draws mirrored.
+        nudgeSelection(mirroredOnFace(part, selection, side) ? -dx : dx, dy)
         return
       }
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
@@ -6885,8 +6887,8 @@ function SelectionInspector({
         })
       body = (
         <div className="pe__row">
-          {num('x', hole.x, (v) => upd({ x: v }))}
-          {num('y', hole.y, (v) => upd({ y: v }))}
+          {mmSize('x', hole.x, part.dimensions?.width, (v) => upd({ x: v }))}
+          {mmSize('y', hole.y, part.dimensions?.height, (v) => upd({ y: v }))}
           {num('⌀mm', holeDiameterMm(hole), (v) => upd(holeOfDiameter(v)), 0.1)}
         </div>
       )

@@ -42,7 +42,8 @@ import {
   type GroupMemberRef,
   type PartStyleClipboard,
   type ResolvedPin,
-  type StyleTarget
+  type StyleTarget,
+  mirroredOnFace
 } from './part-editor.util'
 import {
   cornerRadiusFraction,
@@ -1003,7 +1004,16 @@ export function PartCanvas({
       return
     }
     const n = pins.length
-    const newPin = onFace({ name: `P${n}`, type: 'io' as const, gpio: n, capabilities: ['digital' as const], x: sx, y: sy })
+    // The guided steps make sensors and modules as often as boards, and a sensor's
+    // SCL is not "GPIO 2": only the full editor numbers new pins as GPIOs.
+    const newPin = onFace({
+      name: `P${n}`,
+      type: 'io' as const,
+      ...(guided ? {} : { gpio: n }),
+      capabilities: ['digital' as const],
+      x: sx,
+      y: sy
+    })
     const headers = part.headers.length ? part.headers : [{ edge: 'left' as const, pins: [] }]
     commit({ ...part, headers: headers.map((h, i) => (i === 0 ? { ...h, pins: [...h.pins, newPin] } : h)) })
     onSelect?.({ type: 'pin', hi: 0, pi: headers[0].pins.length })
@@ -1016,7 +1026,7 @@ export function PartCanvas({
     const newPins = valid.map((p, i) => ({
       name: `P${n0 + i}`,
       type: 'io' as const,
-      gpio: n0 + i,
+      ...(guided ? {} : { gpio: n0 + i }),
       capabilities: ['digital' as const],
       x: p.x,
       y: p.y
@@ -2085,11 +2095,11 @@ export function PartCanvas({
     }
     if (sel?.type === 'hole') {
       const h = holes[sel.index]
-      return h ? { nx: h.x, ny: h.y - holeR(h.diameter) / box.h } : null
+      return h ? { nx: side === 'rear' ? mirrorX(h.x) : h.x, ny: h.y - holeR(h.diameter) / box.h } : null
     }
     if (sel?.type === 'pin') {
       const rp = pins.find((p) => p.hi === sel.hi && p.pi === sel.pi)
-      return rp ? { nx: rp.x, ny: rp.y - 6 / box.h } : null
+      return rp ? { nx: itemSide(rp.pin) === (side ?? 'front') ? rp.x : mirrorX(rp.x), ny: rp.y - 6 / box.h } : null
     }
     if (sel?.type === 'connector') {
       const c = connectors[sel.index]
@@ -2177,7 +2187,9 @@ export function PartCanvas({
   }, [part.id])
 
   const addHole = (nx: number, ny: number): void => {
-    const sx = snapX(nx)
+    // Stored as seen from the front, so a hole placed on the back goes where it
+    // was tapped rather than at the mirror image of it.
+    const sx = side === 'rear' ? mirrorX(snapX(nx)) : snapX(nx)
     const sy = snapY(ny)
     if (onPin(sx, sy, holeR(NEW_HOLE.diameter))) {
       onNotify?.("Can't place a mounting hole on a pin.")
@@ -2799,7 +2811,10 @@ export function PartCanvas({
       return
     }
     const { nx, ny } = toNorm(e)
-    const dx = nx - d.startNX
+    // A hole, or a through pad seen from its far side, is drawn mirrored: its
+    // stored x runs the other way, so the drag has to as well or it goes backwards.
+    const flipped = d.kind === 'move-obj' && mirroredOnFace(part, d.sel, side ?? 'front')
+    const dx = (flipped ? -1 : 1) * (nx - d.startNX)
     const dy = ny - d.startNY
     // Only count a real drag (so a click on a vertex stays a click → delete).
     if (Math.abs(dx) > 0.004 || Math.abs(dy) > 0.004) d.moved = true
@@ -3398,20 +3413,48 @@ export function PartCanvas({
     const hMm = part.dimensions.height
     const xs = rulerTicks(wMm, box.w / wMm / k)
     const ys = rulerTicks(hMm, box.h / hMm / k)
-    const by = box.y + box.h + gap // top of the bottom ruler
-    const lx = box.x - gap // right side of the left ruler
+    // The rulers sit on the left and bottom edges unless that edge is busier with
+    // pin and socket labels than the one opposite, in which case they move across
+    // so the numbers and the labels don't sit on top of each other.
+    const busy = { left: 0, right: 0, top: 0, bottom: 0 }
+    const nearest = (x: number, y: number): keyof typeof busy => {
+      const d: [keyof typeof busy, number][] = [['left', x], ['right', 1 - x], ['top', y], ['bottom', 1 - y]]
+      return d.reduce((a, b) => (b[1] < a[1] ? b : a))[0]
+    }
+    for (const rp of pins) {
+      const f = padOnFace(rp.pin, rp.x)
+      if (f.show && shown(rp.pin)) busy[nearest(f.x, rp.y)]++
+    }
+    for (const c of connectors) if (faces(c) && shown(c)) busy[nearest(c.x, c.y)]++
+    const atTop = busy.bottom > busy.top
+    const atRight = busy.left > busy.right
+    const hy = atTop ? box.y - gap - band : box.y + box.h + gap // top of the horizontal band
+    const hEdge = atTop ? hy + band : hy // the side of it that faces the board
+    const hDir = atTop ? -1 : 1
+    const hText = atTop ? hy + font : hy + band - 2.5 * k
+    const vx = atRight ? box.x + box.w + gap : box.x - gap - band // left of the vertical band
+    const vEdge = atRight ? vx : vx + band
+    const vDir = atRight ? 1 : -1
+    const vText = atRight ? vx + band - font : vx + 2.5 * k // top of the rotated text
     const endGap = 58 * k // a number this close to the end would touch the total
     rulers = (
       <g className="pcv__ruler" aria-hidden="true" style={{ pointerEvents: 'none' }}>
-        <rect className="pcv__ruler-band" x={box.x} y={by} width={box.w} height={band} rx={2 * k} />
-        <rect className="pcv__ruler-band" x={lx - band} y={box.y} width={band} height={box.h} rx={2 * k} />
+        <rect className="pcv__ruler-band" x={box.x} y={hy} width={box.w} height={band} rx={2 * k} />
+        <rect className="pcv__ruler-band" x={vx} y={box.y} width={band} height={box.h} rx={2 * k} />
         {xs.map((t) => {
           const x = box.x + (t.mm / wMm) * box.w
           return (
             <g key={`rx${t.mm}`}>
-              <line className="pcv__ruler-tick" x1={x} y1={by} x2={x} y2={by + (t.major ? 6 : 3) * k} strokeWidth={k} />
+              <line
+                className="pcv__ruler-tick"
+                x1={x}
+                y1={hEdge}
+                x2={x}
+                y2={hEdge + hDir * (t.major ? 6 : 3) * k}
+                strokeWidth={k}
+              />
               {t.major && t.mm > 0 && box.x + box.w - x > endGap && (
-                <text className="pcv__ruler-num" x={x} y={by + band - 2.5 * k} fontSize={font} textAnchor="middle">
+                <text className="pcv__ruler-num" x={x} y={hText} fontSize={font} textAnchor="middle">
                   {t.mm}
                 </text>
               )}
@@ -3422,15 +3465,22 @@ export function PartCanvas({
           const y = box.y + (t.mm / hMm) * box.h
           return (
             <g key={`ry${t.mm}`}>
-              <line className="pcv__ruler-tick" x1={lx} y1={y} x2={lx - (t.major ? 6 : 3) * k} y2={y} strokeWidth={k} />
+              <line
+                className="pcv__ruler-tick"
+                x1={vEdge}
+                y1={y}
+                x2={vEdge + vDir * (t.major ? 6 : 3) * k}
+                y2={y}
+                strokeWidth={k}
+              />
               {t.major && t.mm > 0 && box.y + box.h - y > endGap && (
                 <text
                   className="pcv__ruler-num"
-                  x={lx - band + 2.5 * k}
+                  x={vText}
                   y={y}
                   fontSize={font}
                   textAnchor="middle"
-                  transform={`rotate(-90 ${lx - band + 2.5 * k} ${y})`}
+                  transform={`rotate(-90 ${vText} ${y})`}
                   dominantBaseline="hanging"
                 >
                   {t.mm}
@@ -3439,16 +3489,16 @@ export function PartCanvas({
             </g>
           )
         })}
-        <text className="pcv__ruler-total" x={box.x + box.w} y={by + band - 2.5 * k} fontSize={font} textAnchor="end">
+        <text className="pcv__ruler-total" x={box.x + box.w} y={hText} fontSize={font} textAnchor="end">
           {rulerLength(wMm)}
         </text>
         <text
           className="pcv__ruler-total"
-          x={lx - band + 2.5 * k}
+          x={vText}
           y={box.y + box.h}
           fontSize={font}
           textAnchor="start"
-          transform={`rotate(-90 ${lx - band + 2.5 * k} ${box.y + box.h})`}
+          transform={`rotate(-90 ${vText} ${box.y + box.h})`}
           dominantBaseline="hanging"
         >
           {rulerLength(hMm)}
