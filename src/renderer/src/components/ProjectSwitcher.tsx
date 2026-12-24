@@ -18,7 +18,9 @@ import {
 import { NewProjectDialog, type NewProjectMode } from './NewProjectDialog'
 import { ShareProjectDialog } from './ShareProjectDialog'
 import { GithubMark, OpenFromGithubHost } from './GithubProject'
+import { PublishToGithubHost } from './PublishToGithub'
 import { requestOpenFromGithub } from '../lib/github-project'
+import { requestPublishToGithub } from '../lib/github-publish'
 import { commandTitle } from '../lib/command-title'
 import './ProjectSwitcher.css'
 
@@ -352,6 +354,16 @@ export function ProjectSwitcher(): JSX.Element {
           )}
           {currentFolder && <div className="projsw__sep" />}
           {currentFolder && shareAction}
+          {currentFolder && IS_WEB && (
+            <Action
+              glyph={<GithubMark />}
+              label="Publish to GitHub…"
+              onClick={() => {
+                setOpen(false)
+                requestPublishToGithub()
+              }}
+            />
+          )}
           {unsaved && (
             <Action
               glyph="↓"
@@ -433,6 +445,12 @@ export function ProjectSwitcher(): JSX.Element {
       )}
 
       <OpenFromGithubHost />
+      {IS_WEB && (
+        <PublishToGithubHost
+          projectName={summary?.name ?? null}
+          onSaveAsProject={() => setDialog(unsaved ? 'save' : 'new')}
+        />
+      )}
 
       {dialog && (
         <NewProjectDialog

@@ -116,6 +116,7 @@ export function createWebGithubApi(kevsrobots: Pick<KevsrobotsApi, 'signIn'>): G
     repoArchive: (owner, name, ref) =>
       session.repoArchive(workerZipUrl(GH_AUTH_WORKER, owner, name, ref), owner, name, ref),
     repoFile: (owner, name, commit, path) => session.repoFile(owner, name, commit, path),
-    sendRepoChanges: (req) => session.sendRepoChanges(req)
+    sendRepoChanges: (req) => session.sendRepoChanges(req),
+    publishRepo: (req, onProgress) => session.publishRepo(req, onProgress)
   }
 }

@@ -14,6 +14,8 @@
 import type { PaletteCommand } from './command-palette'
 import { requestLibraryCatalog } from '../components/libraries/library-markers'
 import { requestOpenFromGithub } from './github-project'
+import { requestPublishToGithub } from './github-publish'
+import { IS_WEB } from './env'
 import type { HelpNode } from '../components/help-content'
 import type { InstrumentDef } from '../components/instruments-registry'
 
@@ -149,7 +151,19 @@ export function shellPaletteCommands(d: ShellPaletteDeps): PaletteCommand[] {
       category: 'Project',
       keywords: ['github', 'repo', 'repository', 'clone', 'download', 'link', 'open project'],
       run: () => requestOpenFromGithub()
-    }
+    },
+    // The desktop publishes with Git, from the Source Control panel.
+    ...(IS_WEB
+      ? [
+          {
+            id: 'project.publish-github',
+            title: 'Publish to GitHub…',
+            category: 'Project' as const,
+            keywords: ['github', 'repo', 'repository', 'upload', 'push', 'share project', 'back up'],
+            run: () => requestPublishToGithub()
+          }
+        ]
+      : [])
   ]
 
   const articles: PaletteCommand[] = helpArticles(d.help).map((a) => ({

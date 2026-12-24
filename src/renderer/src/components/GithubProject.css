@@ -134,6 +134,10 @@
   color: var(--txt2);
   font-size: var(--fs-sm);
 }
+/* Nothing to say: only push the buttons right, never onto a second row. */
+.ghp__hint:empty {
+  flex-basis: 0;
+}
 .ghp-note {
   margin: 0;
   color: var(--txt2);
@@ -209,6 +213,26 @@
 .ghp-ta:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
+}
+.ghp-in--text input {
+  font-family: var(--font-ui);
+}
+.ghp-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.ghp-check input {
+  accent-color: var(--green);
+}
+.ghp-warn {
+  margin: 0;
+  padding: 12px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--warn);
+  color: var(--head);
+  font-size: var(--fs-sm);
 }
 .ghp-link {
   padding: 0;
@@ -347,6 +371,7 @@
   }
   .ghp .btn,
   .ghp-card__b,
+  .ghp-check,
   .ghp-opt {
     min-height: 44px;
   }

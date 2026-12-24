@@ -20,7 +20,7 @@ properties:
   host: USB-C (CH343) or TX/RX UART header
   servo ports: 2× 5264-3P (D V G)
   jumpers: A = UART ↔ servo, B = USB ↔ servo
-version: 0.1.1
+version: 0.1.2
 pcbColor: '#111111'
 aspect: 1.233
 dimensions:

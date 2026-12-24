@@ -225,7 +225,7 @@ function headers(
   return h
 }
 
-async function apiJson<T>(
+export async function apiJson<T>(
   fetchFn: FetchLike,
   token: string | null,
   url: string,
@@ -577,6 +577,8 @@ export interface GithubOrigin {
   files: Record<string, string>
   /** When the copy was made (ISO). */
   openedAt: string
+  /** The project started here and was published from Snakie, rather than opened from GitHub. */
+  published?: boolean
 }
 
 export function originFromSnapshot(snap: RepoSnapshot, now = new Date()): GithubOrigin {
@@ -728,7 +730,7 @@ export interface SendChangesResult {
   fork: boolean
 }
 
-function b64(bytes: Uint8Array): string {
+export function b64(bytes: Uint8Array): string {
   let s = ''
   for (let i = 0; i < bytes.length; i += 0x8000)
     s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))

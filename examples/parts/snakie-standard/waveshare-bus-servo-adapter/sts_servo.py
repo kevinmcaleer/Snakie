@@ -142,9 +142,12 @@ class ServoBus:
     baudrate:   the servos' baud rate (STS3215 default 1,000,000). The UART is
                 switched to it; pass None to leave the UART as it is.
     timeout_ms: how long to wait for an answer.
+    report:     tell Snakie where each servo is sent, so the robot in Build
+                moves with your code (one short line per move, hidden from the
+                console). Pass False to switch it off.
     """
 
-    def __init__(self, uart, baudrate=1000000, tx=None, rx=None, timeout_ms=20, big_endian=False):
+    def __init__(self, uart, baudrate=1000000, tx=None, rx=None, timeout_ms=20, big_endian=False, report=True):
         if isinstance(uart, int):
             from machine import UART, Pin
 
@@ -162,6 +165,18 @@ class ServoBus:
         self.uart = uart
         self.timeout_ms = timeout_ms
         self.big_endian = big_endian
+        self.report = report
+        self._told = {}
+
+    def _tell(self, servo_id, position, steps=4096):
+        """Report a move to Snakie: SNK SERVO bus<id> <degrees>. Only when the
+        whole degree changes, so a tight loop doesn't flood the serial line."""
+        if not self.report:
+            return
+        deg = round(position * 360 / steps)
+        if self._told.get(servo_id) != deg:
+            self._told[servo_id] = deg
+            print("SNK SERVO bus%d %d" % (servo_id, deg))
 
     # --- packets -------------------------------------------------------------
 
@@ -338,6 +353,8 @@ class ServoBus:
             params += self._bytes(0)
             params += self._bytes(_unsigned(int(speed), 15))
         self._send(BROADCAST, SYNC_WRITE, params)
+        for sid, pos in targets.items():
+            self._tell(sid, int(pos))
 
 
 class STS3215:
@@ -374,6 +391,7 @@ class STS3215:
         acc 0-254 (0 = no ramp). wait=True blocks until it stops."""
         data = bytes((acc & 0xFF,)) + self.bus._bytes(_unsigned(int(position), 15)) + self.bus._bytes(0) + self.bus._bytes(_unsigned(int(speed), 15))
         self.bus.write(self.id, ADDR_ACC, data)
+        self.bus._tell(self.id, int(position), self.STEPS)
         if wait:
             self.wait()
 
