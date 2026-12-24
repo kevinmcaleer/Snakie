@@ -269,59 +269,47 @@
   min-height: var(--bm-tap);
   font-size: 0.85rem;
 }
-/* ── The properties dialog: a sheet too ──────────────────────────────────── */
+/* ── The properties panel: a sheet too ───────────────────────────────────── */
 .shell[data-size='phone'] .robotdock--full .robotprops {
-  /* !important: dragging the desktop dialog writes left/top inline. A sheet
-     does not move. */
-  top: auto !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0;
+  --rp-h: var(--bm-tap);
+  top: auto;
+  left: 0;
   width: auto;
   max-height: min(70%, 34rem);
-  font-size: 0.85rem;
   border-width: 1px 0 0;
+  border-style: solid;
   border-radius: 14px 14px 0 0;
   padding-bottom: env(safe-area-inset-bottom);
-}
-.shell[data-size='phone'] .robotdock--full .robotprops__head {
-  min-height: var(--bm-tap);
-  box-sizing: border-box;
-  cursor: default;
-  font-size: 0.95rem;
-}
-.shell[data-size='phone'] .robotdock--full .robotprops__grip {
-  display: none;
+  font-size: var(--fs-lg);
 }
 .shell[data-size='phone'] .robotdock--full .robotprops__body {
   overscroll-behavior: contain;
 }
-.shell[data-size='phone'] .robotdock--full .robotprops__btn,
-.shell[data-size='phone'] .robotdock--full .robotprops__minibtn,
-.shell[data-size='phone'] .robotdock--full .robotprops__chip,
-.shell[data-size='phone'] .robotdock--full .robotprops__savepose {
-  min-height: 36px;
-  padding-inline: 12px;
-  font-size: 0.85rem;
+/* Picking a point needs the robot: the sheet folds to its title until it's done. */
+.shell[data-size='phone'] .robotdock--full .robotprops.is-picking :is(.robotprops__body, .robotprops__foot) {
+  display: none;
 }
-.shell[data-size='phone'] .robotdock--full .robotprops__btn {
-  min-height: var(--bm-tap);
-  min-width: 5.5rem;
+.shell[data-size='phone'] .robotdock--full .robotview__stage:has(> .robotprops.is-picking) :is(.robotbuild__dock, .robotfloat) {
+  display: none;
+}
+.shell[data-size='phone'] .robotdock--full .robotprops :is(.robotprops__textbtn, .robotprops__chip) {
+  min-height: 36px;
 }
 /* 16px inputs: anything smaller makes iOS zoom the whole page on focus. */
-.shell[data-size='phone'] .robotdock--full .robotprops input,
-.shell[data-size='phone'] .robotdock--full .robotprops select {
+.shell[data-size='phone'] .robotdock--full .robotprops :is(input, select) {
   font-size: var(--fs-xl);
-  min-height: 36px;
-  box-sizing: border-box;
 }
 .shell[data-size='phone'] .robotdock--full .robotprops input[type='checkbox'] {
   width: 20px;
   height: 20px;
-  min-height: 0;
 }
 .shell[data-size='phone'] .robotdock--full .robotprops input[type='range'] {
   min-height: var(--bm-tap);
+}
+.shell[data-size='phone'] .robotdock--full .robotview__picktip {
+  top: calc(var(--rv-bar) + 12px);
+  width: calc(100% - 24px);
+  justify-content: space-between;
 }
 
 /* ── The "no robot yet" card: off the cube, onto the bottom edge ─────────── */
@@ -499,9 +487,8 @@
     transform: none; /* ‹ is right again: the panel slides away to the left */
   }
   .shell[data-size='phone'] .robotdock--full .robotprops {
-    top: 0 !important;
-    left: auto !important;
-    right: 0 !important;
+    top: 0;
+    left: auto;
     width: min(21rem, 48%);
     max-height: none;
     border-width: 0 0 0 1px;

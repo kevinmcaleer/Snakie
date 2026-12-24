@@ -19,7 +19,11 @@
  */
 import {
   blankRobot,
+  FIXING_HEADS,
+  type FixingHead,
   type JointConfig,
+  type JointFixing,
+  type JointMate,
   type LinkMassSpec,
   type MassSource,
   type MirrorPair,
@@ -213,6 +217,36 @@ function sanitiseVec3Map(raw: unknown): Record<string, [number, number, number]>
   return out
 }
 
+/** Per-joint line-up notes; a record with nothing usable in it is dropped. */
+function sanitiseMates(raw: unknown): Record<string, JointMate> {
+  const out: Record<string, JointMate> = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const m = (v ?? {}) as Record<string, unknown>
+    const mate: JointMate = {}
+    if (isStr(m.parent) && m.parent) mate.parent = m.parent
+    if (isStr(m.child) && m.child) mate.child = m.child
+    if (isFiniteNum(m.gap) && m.gap !== 0) mate.gap = m.gap
+    if (Object.keys(mate).length) out[k] = mate
+  }
+  return out
+}
+
+/** Per-joint screws; anything without a sensible count, size and length is dropped. */
+function sanitiseFixings(raw: unknown): Record<string, JointFixing> {
+  const out: Record<string, JointFixing> = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const f = (v ?? {}) as Record<string, unknown>
+    if (!isFiniteNum(f.count) || !isFiniteNum(f.d) || !isFiniteNum(f.length)) continue
+    const count = Math.round(f.count)
+    if (count < 1 || f.d <= 0 || f.length <= 0) continue
+    const head = FIXING_HEADS.includes(f.head as FixingHead) ? (f.head as FixingHead) : 'socket'
+    out[k] = { count, d: f.d, length: f.length, head }
+  }
+  return out
+}
+
 /** A map of key → LIST of vec3s (e.g. per-link ground-contact points, #557).
  *  Drops malformed points, and keys whose list ends up empty. */
 function sanitiseVec3ListMap(raw: unknown): Record<string, [number, number, number][]> {
@@ -272,6 +306,12 @@ export function sanitiseRobotModel(raw: unknown): RobotModel | undefined {
 
   const normals = sanitiseVec3Map(r.jointNormal)
   if (Object.keys(normals).length) model.jointNormal = normals
+
+  const mates = sanitiseMates(r.jointMate)
+  if (Object.keys(mates).length) model.jointMate = mates
+
+  const fixings = sanitiseFixings(r.jointFixings)
+  if (Object.keys(fixings).length) model.jointFixings = fixings
 
   if (r.linkMass && typeof r.linkMass === 'object') {
     const SOURCES: readonly MassSource[] = ['measured', 'library', 'estimated', 'none']

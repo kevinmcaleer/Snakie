@@ -16,6 +16,8 @@
   --rv-bar: 0px;
   /* The Build panel's width: the bottom-left readout starts beside it. */
   --rv-dock: 300px;
+  /* The Properties panel's width: the 3-D view stops where it starts. */
+  --rv-props: 336px;
 
   /* SOFT SHELL restyle (#580, epic #573) — the Build (Robot) workspace. Every
      nested Build panel (build dock, pose studio, timeline, sequencer, properties,
@@ -69,6 +71,29 @@
 }
 .robotview__canvas canvas {
   display: block;
+}
+
+/* The Properties panel is open: everything keeps to the left of it. A narrow
+   window lets it lie over the view instead, or there would be no view left. */
+@media (min-width: 901px) {
+  .robotview__stage:has(> .robotprops) .robotview__canvas {
+    right: var(--rv-props);
+  }
+  .robotview__stage:has(> .robotprops) .robotview__navzone {
+    right: calc(var(--rv-props) + 10px);
+  }
+  .robotview__stage:has(> .robotprops) .robotview__zoom {
+    right: calc(var(--rv-props) + 16px);
+  }
+  /* The tip keeps clear of the cube, and the save note of the zoom buttons. */
+  .robotview__stage:has(> .robotprops) .robotview__picktip {
+    left: calc((100% + var(--rv-dock) - var(--rv-props) - 160px) / 2);
+    max-width: calc(100% - var(--rv-dock) - var(--rv-props) - 184px);
+  }
+  .robotview__stage:has(> .robotprops) .robotview__hud-status {
+    left: calc((100% + var(--rv-dock) - var(--rv-props)) / 2);
+    bottom: 68px;
+  }
 }
 
 /* Centred overlay: empty-state prompt or an error. */

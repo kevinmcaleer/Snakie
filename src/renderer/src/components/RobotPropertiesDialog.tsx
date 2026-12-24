@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { JointDef, JointType, JointSpec, PrimitiveGeom } from './robot-assembly'
+import type { JointFull, JointType, PrimitiveGeom } from './robot-assembly'
 import type { ServoJointBinding } from '../../../shared/robot'
 import { servoPinLabel } from './servo-bind'
 import {
@@ -11,7 +11,8 @@ import {
   type NamedPoseLike,
   type JointMeta
 } from './robot-pose'
-import { SizeForm, JointForm } from './RobotBuildPanel'
+import { JointBody, JOINT_KINDS, NumField, type JointEditorProps } from './RobotJointPanel'
+import { friendlyJointName } from './robot-animate'
 import { SwatchPicker } from './SwatchPicker'
 import { MATERIAL_NAMES, sourceLabel } from './robot-mass'
 import type { MassSource } from '../../../shared/robot'
@@ -30,18 +31,17 @@ export type PropsContext =
   | { kind: 'pose'; name: string }
   | { kind: 'addjoint' }
 
-/** A short human title for the dialog header, per context. */
+/** A short human title for the panel's header, per context. */
 function contextTitle(ctx: PropsContext): string {
   switch (ctx.kind) {
     case 'link':
-      return ctx.link
+      return friendlyJointName(ctx.link)
     case 'joint':
-      // Named for the part that moves, in the user's words, not the joint's id.
-      return `How ${ctx.child.replace(/_/g, ' ')} is joined`
+      return `${friendlyJointName(ctx.joint)} joint`
     case 'servo':
-      return `Servo: ${servoPinLabel(ctx.pin)}`
+      return `Servo on ${servoPinLabel(ctx.pin)}`
     case 'pose':
-      return `Pose — ${ctx.name}`
+      return ctx.name ? `Pose: ${ctx.name}` : 'New pose'
     case 'addjoint':
       return 'Join two parts'
   }
@@ -91,8 +91,10 @@ export interface RobotPropertiesDialogProps {
   context: PropsContext
   // link / joint
   geom: PrimitiveGeom | null
-  joint: JointDef | null
-  jointNames: string[]
+  /** Every joint, so a part can list the ones it is in. */
+  joints: JointFull[]
+  /** The joint being edited or made (joint + addjoint contexts). */
+  jointEditor: JointEditorProps | null
   onSetSize: (link: string, dims: number[]) => void
   /** Mass editor for the open link (#555), or null when not applicable. */
   massEditor?: MassEditorProps | null
@@ -106,25 +108,18 @@ export interface RobotPropertiesDialogProps {
   usedColors: string[]
   /** Set a link's colour (#rrggbb) — recolours only that link, live + persisted. */
   onSetColor: (link: string, hex: string) => void
-  onSetJoint: (link: string, spec: JointSpec) => void
-  /** Rename the open joint — cascades the servo map + poses (#). */
+  /** Rename the open joint: cascades to the servo map and poses. */
   onRenameJoint: (oldName: string, newName: string) => void
-  /** Reposition the joint origin (offset, mm→m) and set its ABSOLUTE roll about its
-   *  own normal axis (deg) — both applied live as the field changes. */
-  onSetJointOrigin: (child: string, xyz: [number, number, number]) => void
-  onRollJoint: (child: string, absDeg: number) => void
-  /** The open joint's current absolute roll (deg), for seeding the Roll field. */
-  jointRoll?: number
-  /** Valid parents for the open part (every link except itself + its descendants). */
-  parentOptions: string[]
-  /** The part's current parent link (null for the base / a loose root). */
-  currentParent: string | null
-  /** True when the open part is the base (no parent — the picker is hidden). */
+  /** True when the open part is the base. */
   isBase: boolean
-  /** Re-home the part under a new parent — keeps it where it is, only moves it in the chain. */
-  onSetParent: (child: string, parent: string) => void
+  /** Open one of the part's joints. */
+  onOpenJoint: (child: string, joint: string) => void
+  /** Start joining two parts. */
+  onAddJoint: () => void
   /** Remove the joint whose child is this link (the block re-attaches to the base). */
   onDeleteJoint: (child: string) => void
+  /** Remove the open part. */
+  onDeleteLink: (link: string) => void
   // servo
   servo: ServoJointBinding | null
   movableJoints: string[]
@@ -152,50 +147,18 @@ export interface RobotPropertiesDialogProps {
    *  joints — a PARTIAL pose that leaves the rest untouched on recall (#414). */
   onSavePose: (name: string, include?: string[]) => void
   onResetPose: () => void
-  // addjoint (#354 — pick two points in 3-D)
-  /** The Add Joint pick state (which block/point is Component 1 / 2), driven by
-   *  clicks in the 3-D view. */
-  jointPick: JointPickView | null
-  /** Arm the picker for a component again (the next 3-D click re-picks it). */
-  onRepick: (step: 'parent' | 'child') => void
-  /** Swap which pick is the parent vs the child (flip the hierarchy). */
-  onSwapPicks: () => void
-  /** Create the joint from the two picks + chosen type + offset (mm) + a roll angle
-   *  (degrees) about the joint normal. Returns false (keeps the dialog open) if the
-   *  picks are incomplete / would loop. */
-  onConnectPicked: (
-    type: JointType,
-    offsetMm: [number, number, number],
-    rotation?: { minDeg: number; maxDeg: number; defaultDeg: number },
-    angleDeg?: number
-  ) => boolean
-  /** Live-preview the mate (same params) as soon as both points are picked / when they
-   *  change, so the user sees the result before Add. Reverted on Cancel. */
-  onPreview: (
-    type: JointType,
-    offsetMm: [number, number, number],
-    rotation: { minDeg: number; maxDeg: number; defaultDeg: number } | undefined,
-    angleDeg: number
-  ) => void
   // footer
   onOk: () => void
   onCancel: () => void
 }
 
-/** A component picked in 3-D for the Join tool: its link + the snap role. */
-export interface JointPickView {
-  step: 'parent' | 'child'
-  parent: { link: string; role: string } | null
-  child: { link: string; role: string } | null
-}
-
 /**
- * PROPERTIES DIALOG (#352 / #353, Fusion-style) — a floating, draggable dialog on
- * the RIGHT holding the properties of the hierarchy node being edited. For a
- * block/mesh/joint, edits apply live to the 3-D preview and the footer commits
- * (**OK**) or reverts (**Cancel**) via a URDF snapshot RobotView takes on open.
- * Servo + pose edits are held locally and only committed on **OK** (a `commitRef`
- * the body registers), so **Cancel** simply discards them.
+ * PROPERTIES PANEL (#352 / #353) — docked down the right of the 3-D view, holding
+ * whatever is being edited: a part, a joint, a servo or a pose. For a part or a
+ * joint, edits show in the 3-D view as they are made and the footer keeps them
+ * (**Done**) or puts everything back (**Cancel**) from the copy RobotView took on
+ * open. Servo + pose edits are held locally and only committed on **Done** (a
+ * `commitRef` the body registers), so **Cancel** simply discards them.
  *
  * Mounted with a per-node `key` so switching nodes gives fresh local state.
  */
@@ -233,19 +196,35 @@ function MassForm({ mass }: { mass: MassEditorProps }): JSX.Element {
 
   return (
     <section className="robotprops__section">
-      <div className="robotprops__label">
-        Mass
-        <span className={`robotprops__masssrc robotprops__masssrc--${source}`}>
-          {grams > 0 ? `${fmtGrams(grams)} g · ${sourceLabel(source)}` : 'not set'}
+      <h3 className="robotprops__label">
+        Weight
+        <span className="robotprops__aside">
+          {grams > 0 ? `${fmtGrams(grams)} g, ${sourceLabel(source).toLowerCase()}` : 'Not set'}
         </span>
-      </div>
-
+      </h3>
+      <label className="robotprops__line" title="Weighed on a scale. This beats the estimate">
+        <span>Weighed</span>
+        <span className="robotprops__num">
+          <input
+            type="number"
+            min={0}
+            step="0.1"
+            value={measured}
+            placeholder="Weigh it"
+            onChange={(e) => setMeasured(e.target.value)}
+            onBlur={commitMeasured}
+            onKeyDown={(e) => e.key === 'Enter' && commitMeasured()}
+            aria-label="Measured mass in grams"
+          />
+          <u>g</u>
+        </span>
+      </label>
       {estimateG !== undefined ? (
-        <div className="robotprops__massrow">
-          <label className="robotprops__masssub" title="What the print is made of">
+        <>
+          <label className="robotprops__line" title="What the print is made of">
             <span>Material</span>
             <select
-              className="robotprops__sel robotprops__sel--sm"
+              className="robotprops__sel"
               value={material}
               onChange={(e) => onSetMaterial(e.target.value)}
               aria-label="Material"
@@ -257,7 +236,7 @@ function MassForm({ mass }: { mass: MassEditorProps }): JSX.Element {
               ))}
             </select>
           </label>
-          <label className="robotprops__masssub" title="How solid the print is (a print is mostly air)">
+          <label className="robotprops__line" title="How solid the print is (a print is mostly air)">
             <span>Infill {Math.round(infill * 100)}%</span>
             <input
               type="range"
@@ -269,46 +248,21 @@ function MassForm({ mass }: { mass: MassEditorProps }): JSX.Element {
               aria-label="Infill"
             />
           </label>
-        </div>
+          <div className="robotprops__massest">
+            <span>The model suggests {fmtGrams(estimateG)} g.</span>
+            {source !== 'estimated' && (
+              <button type="button" className="robotprops__btn" onClick={onUseEstimate}>
+                Use {fmtGrams(estimateG)} g
+              </button>
+            )}
+          </div>
+        </>
       ) : (
-        <p className="robotprops__note">No mesh to estimate from — enter a measured weight below.</p>
+        <p className="robotprops__note">There’s no model to estimate from, so type in what it weighs.</p>
       )}
-
-      {estimateG !== undefined && (
-        <div className="robotprops__massest">
-          <span>Estimated {fmtGrams(estimateG)} g</span>
-          <button
-            type="button"
-            className="robotprops__minibtn"
-            onClick={onUseEstimate}
-            disabled={source === 'estimated'}
-          >
-            Use estimate
-          </button>
-        </div>
-      )}
-      {warning && <p className="robotprops__masswarn">⚠ {warning}</p>}
-
-      <label className="robotprops__masssub robotprops__masssub--wide" title="Weighed on a scale — beats the estimate">
-        <span>Measured (g)</span>
-        <input
-          className="robotprops__text robotprops__text--sm"
-          type="number"
-          min={0}
-          step="0.1"
-          value={measured}
-          placeholder="weigh it"
-          onChange={(e) => setMeasured(e.target.value)}
-          onBlur={commitMeasured}
-          onKeyDown={(e) => e.key === 'Enter' && commitMeasured()}
-          aria-label="Measured mass in grams"
-        />
-      </label>
-
+      {warning && <p className="robotprops__note robotprops__note--warn">{warning}</p>}
       {comMm && grams > 0 && (
-        <p className="robotprops__note">
-          Centre of mass: {comMm.map((n) => Math.round(n)).join(', ')} mm
-        </p>
+        <p className="robotprops__note">Balances at {comMm.map((n) => Math.round(n)).join(', ')} mm</p>
       )}
     </section>
   )
@@ -323,29 +277,24 @@ function ContactsForm({ contacts }: { contacts: ContactsEditorProps }): JSX.Elem
   const { pointsMm, onAdd, onRemove, onSet } = contacts
   return (
     <section className="robotprops__section">
-      <div className="robotprops__label">
-        Ground contacts
-        <span className="robotprops__masssrc">
-          {pointsMm.length ? `${pointsMm.length} pt${pointsMm.length === 1 ? '' : 's'}` : 'none'}
-        </span>
-      </div>
+      <h3 className="robotprops__label">Touches the floor</h3>
+      {pointsMm.length === 0 && (
+        <p className="robotprops__note">Mark the points where a foot or wheel meets the floor.</p>
+      )}
       {pointsMm.map((p, i) => (
         <div className="robotprops__contactrow" key={i}>
-          {(['x', 'y', 'z'] as const).map((axis, a) => (
-            <label key={axis} className="robotprops__contactaxis">
-              <span>{axis}</span>
-              <input
-                type="number"
-                step="1"
-                value={Math.round(p[a] * 10) / 10}
-                onChange={(e) => {
-                  const next: [number, number, number] = [...p]
-                  next[a] = Number(e.target.value)
-                  onSet(i, next)
-                }}
-                aria-label={`Contact ${i + 1} ${axis} (mm)`}
-              />
-            </label>
+          {(['X', 'Y', 'Z'] as const).map((axis, a) => (
+            <NumField
+              key={axis}
+              label={axis}
+              value={p[a]}
+              title={`Point ${i + 1}, ${axis} in mm`}
+              onCommit={(n) => {
+                const next: [number, number, number] = [...p]
+                next[a] = n
+                onSet(i, next)
+              }}
+            />
           ))}
           <button
             type="button"
@@ -358,12 +307,9 @@ function ContactsForm({ contacts }: { contacts: ContactsEditorProps }): JSX.Elem
           </button>
         </div>
       ))}
-      <button type="button" className="robotprops__minibtn" onClick={onAdd}>
-        + Add contact point
+      <button type="button" className="robotprops__btn" onClick={onAdd}>
+        Add a contact point
       </button>
-      {pointsMm.length === 0 && (
-        <p className="robotprops__note">Mark where this part touches the floor (a foot or wheel).</p>
-      )}
     </section>
   )
 }
@@ -376,35 +322,8 @@ export function RobotPropertiesDialog(props: RobotPropertiesDialogProps): JSX.El
   // dialog open instead of closing as if it succeeded.
   const commitRef = useRef<(() => void | boolean) | null>(null)
 
-  // Drag the dialog by its title bar. `pos` null = the default docked spot (CSS).
-  // `left`/`top` are relative to the dialog's positioned ancestor (the 3-D stage),
-  // NOT the viewport — so we convert the (viewport) pointer coords by the ancestor's
-  // offset; otherwise the dialog jumps by that offset on the first move.
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
-  const drag = useRef<{ dx: number; dy: number; ox: number; oy: number } | null>(null)
-  const onHeadDown = (e: React.PointerEvent): void => {
-    const aside = e.currentTarget.parentElement as HTMLElement
-    const rect = aside.getBoundingClientRect()
-    const parent = (aside.offsetParent as HTMLElement | null)?.getBoundingClientRect()
-    drag.current = {
-      dx: e.clientX - rect.left, // cursor offset within the dialog
-      dy: e.clientY - rect.top,
-      ox: parent?.left ?? 0, // the ancestor's viewport offset
-      oy: parent?.top ?? 0
-    }
-    ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
-  }
-  const onHeadMove = (e: React.PointerEvent): void => {
-    if (!drag.current) return
-    const d = drag.current
-    setPos({ x: e.clientX - d.dx - d.ox, y: e.clientY - d.dy - d.oy })
-  }
-  const onHeadUp = (e: React.PointerEvent): void => {
-    drag.current = null
-    ;(e.target as HTMLElement).releasePointerCapture?.(e.pointerId)
-  }
-
-  const style = pos ? { left: `${pos.x}px`, top: `${pos.y}px`, right: 'auto' } : undefined
+  // A joint's new name, typed in the header and kept until Done.
+  const [renaming, setRenaming] = useState<string | null>(null)
   const title = contextTitle(context)
   const handleOk = (): void => {
     if (commitRef.current?.() === false) return // invalid — keep the dialog open
@@ -412,23 +331,49 @@ export function RobotPropertiesDialog(props: RobotPropertiesDialogProps): JSX.El
   }
 
   return (
-    <aside className="robotprops" style={style} role="dialog" aria-label={`Properties — ${title}`}>
-      <div
-        className="robotprops__head"
-        onPointerDown={onHeadDown}
-        onPointerMove={onHeadMove}
-        onPointerUp={onHeadUp}
-      >
-        <span className="robotprops__grip" aria-hidden="true">
-          ⠿
-        </span>
-        <span className="robotprops__title" title={title}>
-          {title}
-        </span>
+    <aside
+      className={`robotprops${props.jointEditor?.picking ? ' is-picking' : ''}`}
+      role="dialog"
+      aria-label={title}
+    >
+      <div className="robotprops__head">
+        {context.kind === 'joint' && renaming !== null ? (
+          <input
+            className="robotprops__text"
+            value={renaming}
+            autoFocus
+            aria-label="Joint name"
+            title="The name your code and poses use for this joint"
+            onChange={(e) => setRenaming(e.target.value)}
+          />
+        ) : (
+          <h2 className="robotprops__title" title={title}>
+            {title}
+          </h2>
+        )}
+        {context.kind === 'joint' && renaming === null && (
+          <button
+            type="button"
+            className="robotprops__iconbtn"
+            onClick={() => setRenaming(context.joint)}
+            aria-label="Rename this joint"
+            title="Rename this joint"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20l1-4L16 5l3 3L8 19z" />
+            </svg>
+          </button>
+        )}
       </div>
       <div className="robotprops__body">
-        {(context.kind === 'link' || context.kind === 'joint') && (
-          <LinkBody {...props} context={context} />
+        {context.kind === 'link' && <LinkBody {...props} link={context.link} />}
+        {props.jointEditor && (
+          <JointBody
+            editor={props.jointEditor}
+            commitRef={commitRef}
+            renamed={renaming}
+            onRename={props.onRenameJoint}
+          />
         )}
         {context.kind === 'servo' && (
           <ServoBody {...props} pin={context.pin} commitRef={commitRef} />
@@ -436,20 +381,28 @@ export function RobotPropertiesDialog(props: RobotPropertiesDialogProps): JSX.El
         {context.kind === 'pose' && (
           <PoseBody {...props} name={context.name} commitRef={commitRef} />
         )}
-        {context.kind === 'addjoint' && <AddJointBody {...props} commitRef={commitRef} />}
       </div>
       <div className="robotprops__foot">
         {context.kind === 'joint' && (
           <button
             type="button"
             className="robotprops__btn robotprops__btn--danger"
-            title="Remove this joint — the part is freed and kept where it is"
+            title="Take the two parts apart. The one that moved is put beside the base"
             onClick={() => {
               props.onDeleteJoint(context.child)
               onOk()
             }}
           >
-            Delete
+            Remove joint
+          </button>
+        )}
+        {context.kind === 'link' && (
+          <button
+            type="button"
+            className="robotprops__btn robotprops__btn--danger"
+            onClick={() => props.onDeleteLink(context.link)}
+          >
+            Remove part
           </button>
         )}
         {context.kind === 'servo' && (
@@ -497,131 +450,122 @@ export function RobotPropertiesDialog(props: RobotPropertiesDialogProps): JSX.El
         <button type="button" className="robotprops__btn" onClick={onCancel}>
           Cancel
         </button>
-        <button type="button" className="robotprops__btn robotprops__btn--ok" onClick={handleOk}>
-          {context.kind === 'addjoint' ? 'Add' : 'OK'}
-        </button>
+        {context.kind !== 'addjoint' && (
+          <button type="button" className="robotprops__btn robotprops__btn--ok" onClick={handleOk}>
+            Done
+          </button>
+        )}
       </div>
     </aside>
   )
 }
 
-/** The block / mesh / joint body: size (primitives) + the joint form. Edits are
- *  applied live (URDF); RobotView reverts via snapshot on Cancel. */
+const SIZE_LABELS: Record<PrimitiveGeom['kind'], string[]> = {
+  box: ['Long', 'Wide', 'High'],
+  cylinder: ['Radius', 'Length'],
+  sphere: ['Radius']
+}
+
+/** A box, tube or ball's size in mm. Never under 1 mm, which would be invisible. */
+function SizeForm({ geom, onChange }: { geom: PrimitiveGeom; onChange: (dims: number[]) => void }): JSX.Element {
+  return (
+    <div className="robotprops__row">
+      {SIZE_LABELS[geom.kind].map((label, i) => (
+        <NumField
+          key={label}
+          label={label}
+          value={geom.dims[i] * 1000}
+          min={1}
+          title={`${label}, in mm`}
+          onCommit={(n) => onChange(geom.dims.map((d, k) => (k === i ? n / 1000 : d)))}
+        />
+      ))}
+    </div>
+  )
+}
+
+const JOINED: Partial<Record<JointType, { on: string; carries: string }>> = {
+  fixed: { on: 'Fixed to', carries: 'is fixed to it' },
+  revolute: { on: 'Hinges on', carries: 'hinges on it' },
+  continuous: { on: 'Turns on', carries: 'turns on it' },
+  prismatic: { on: 'Slides on', carries: 'slides on it' }
+}
+
+/** A part: the joints it is in, then its own size, weight and colour. Edits apply
+ *  live (URDF); RobotView reverts via snapshot on Cancel. */
 function LinkBody({
-  context,
+  link,
   geom,
-  joint,
-  jointNames,
+  joints,
+  isBase,
+  onOpenJoint,
+  onAddJoint,
   onSetSize,
   massEditor,
   contactsEditor,
-  onSetJoint,
-  onRenameJoint,
-  onSetJointOrigin,
-  onRollJoint,
-  jointRoll,
-  parentOptions,
-  currentParent,
-  isBase,
-  onSetParent,
   linkColor,
   colorable,
   usedColors,
   onSetColor
-}: RobotPropertiesDialogProps & { context: PropsContext }): JSX.Element {
-  // `link` = the block being edited, or the joint's child link (which carries it).
-  const link = context.kind === 'joint' ? context.child : context.kind === 'link' ? context.link : ''
+}: RobotPropertiesDialogProps & { link: string }): JSX.Element {
+  const mine = joints.filter((j) => !j.loose && (j.child === link || j.parent === link))
   return (
     <>
-      {context.kind === 'link' && (
-        <>
-          {geom && (
-            <section className="robotprops__section">
-              <div className="robotprops__label">Size (mm)</div>
-              <SizeForm geom={geom} onChange={(d) => onSetSize(link, d)} />
-            </section>
-          )}
-          {massEditor && <MassForm mass={massEditor} />}
-          {contactsEditor && <ContactsForm contacts={contactsEditor} />}
-          {colorable ? (
-            // Primitives + STL meshes recolour via the inline URDF <material>. (DAE/
-            // Collada meshes carry their own materials, so they fall through to the note.)
-            <section className="robotprops__section">
-              <div className="robotprops__label">Colour</div>
-              <SwatchPicker
-                value={linkColor}
-                fallback="#9ea6b0"
-                used={usedColors}
-                onChange={(c) => onSetColor(link, c)}
-                ariaLabel={`Colour of ${link}`}
-              />
-              {!geom && (
-                <p className="robotprops__note">Recolours the mesh — grab a face in 3-D to move it.</p>
-              )}
-            </section>
-          ) : (
-            !geom && (
-              <p className="robotprops__note">This is a mesh — grab a face in 3-D to move it.</p>
-            )
-          )}
-        </>
-      )}
-      {!isBase && parentOptions.length > 0 && (
+      <section className="robotprops__section">
+        <h3 className="robotprops__label">
+          Joints
+          <button type="button" className="robotprops__textbtn" onClick={onAddJoint}>
+            Join to a part
+          </button>
+        </h3>
+        {isBase && (
+          <p className="robotprops__note">This is the base: the rest of the robot is joined on to it.</p>
+        )}
+        {!isBase && !mine.some((j) => j.child === link) && (
+          <p className="robotprops__note">Not joined to anything yet, so it moves on its own.</p>
+        )}
+        {mine.map((j) => {
+          const words = JOINED[j.type] ?? JOINED.fixed!
+          return (
+            <button
+              key={j.name}
+              type="button"
+              className="robotprops__jointbtn"
+              onClick={() => onOpenJoint(j.child, j.name)}
+              title={`Edit the ${friendlyJointName(j.name)} joint`}
+            >
+              {JOINT_KINDS.find((k) => k.id === j.type)?.icon}
+              <span>
+                {j.child === link
+                  ? `${words.on} ${friendlyJointName(j.parent)}`
+                  : `${friendlyJointName(j.child)} ${words.carries}`}
+              </span>
+              <u>Edit</u>
+            </button>
+          )
+        })}
+      </section>
+      {geom && (
         <section className="robotprops__section">
-          <div className="robotprops__label" title="Which part this connects to in the chain">
-            Attaches to
-          </div>
-          <select
-            className="robotprops__sel"
-            value={currentParent ?? ''}
-            onChange={(e) => e.target.value && onSetParent(link, e.target.value)}
-          >
-            {currentParent === null && (
-              <option value="" disabled>
-                — choose a parent —
-              </option>
-            )}
-            {parentOptions.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-          <p className="robotprops__note">
-            {currentParent === null
-              ? 'This part isn’t in the chain yet — pick where it connects.'
-              : 'Changing the parent keeps this part where it is — it only moves it in the chain.'}
-          </p>
+          <h3 className="robotprops__label">Size (mm)</h3>
+          <SizeForm geom={geom} onChange={(d) => onSetSize(link, d)} />
         </section>
       )}
-      {joint ? (
+      {massEditor && <MassForm mass={massEditor} />}
+      {contactsEditor && <ContactsForm contacts={contactsEditor} />}
+      {/* Collada meshes carry their own materials, so there is nothing to recolour. */}
+      {colorable && (
         <section className="robotprops__section">
-          <div className="robotprops__label">Joint</div>
-          <input
-            key={joint.name}
-            className="robotprops__text robotprops__jname"
-            defaultValue={joint.name}
-            placeholder="joint name"
-            aria-label="Joint name"
-            title="The joint name — matches the Servos list and the pose editor"
-            onBlur={(e) => {
-              const v = e.target.value.trim()
-              if (v && v !== joint.name) onRenameJoint(joint.name, v)
-            }}
-            onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-          />
-          <JointForm
-            joint={joint}
-            names={jointNames}
-            jointRoll={jointRoll}
-            onChange={(spec) => onSetJoint(link, spec)}
-            onSetOrigin={(xyz) => onSetJointOrigin(link, xyz)}
-            onRoll={(absDeg) => onRollJoint(link, absDeg)}
+          <h3 className="robotprops__label">Colour</h3>
+          <SwatchPicker
+            value={linkColor}
+            fallback="#9ea6b0"
+            used={usedColors}
+            onChange={(c) => onSetColor(link, c)}
+            ariaLabel={`Colour of ${friendlyJointName(link)}`}
           />
         </section>
-      ) : isBase ? (
-        <p className="robotprops__note">This is the base — everything hangs off it.</p>
-      ) : null}
+      )}
     </>
   )
 }
@@ -668,7 +612,7 @@ function ServoBody({
   const options = !joint || movableJoints.includes(joint) ? movableJoints : [joint, ...movableJoints]
 
   const num = (label: string, key: keyof typeof fields): JSX.Element => (
-    <label className="robotprops__mm">
+    <label className="robotprops__num">
       <span>{label}</span>
       <input
         type="number"
@@ -681,33 +625,33 @@ function ServoBody({
   return (
     <>
       <section className="robotprops__section">
-        <div className="robotprops__label">Drives joint</div>
+        <h3 className="robotprops__label">Drives</h3>
         <select className="robotprops__sel" value={joint} onChange={(e) => setJoint(e.target.value)}>
-          {options.length === 0 && <option value="">— no movable joints —</option>}
+          {options.length === 0 && <option value="">Make a hinge, wheel or slider first</option>}
           {options.map((j) => (
             <option key={j} value={j}>
-              {j}
+              {friendlyJointName(j)}
             </option>
           ))}
         </select>
       </section>
       <section className="robotprops__section">
-        <div className="robotprops__label">Servo (°)</div>
+        <h3 className="robotprops__label">Servo angle (°)</h3>
         <div className="robotprops__row">
-          {num('min', 'servoMin')}
-          {num('max', 'servoMax')}
+          {num('From', 'servoMin')}
+          {num('To', 'servoMax')}
         </div>
       </section>
       <section className="robotprops__section">
-        <div className="robotprops__label">Joint range</div>
+        <h3 className="robotprops__label">Moves the joint</h3>
         <div className="robotprops__row">
-          {num('min', 'jointMin')}
-          {num('max', 'jointMax')}
+          {num('From', 'jointMin')}
+          {num('To', 'jointMax')}
         </div>
       </section>
       <label className="robotprops__check">
         <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
-        <span>Invert (servo min → joint max)</span>
+        <span>Turn the other way</span>
       </label>
     </>
   )
@@ -807,8 +751,15 @@ function PoseBody({
   // rename is a separate op via OK. For a NEW pose, Save creates it under the name.
   // Only the INCLUDED joints are written (a partial pose); when all are on we pass
   // no filter so the stored shape stays "full".
+  const [missing, setMissing] = useState<string | null>(null)
   const saveValues = (): void => {
-    if (name || trimmed) onSavePose(name || trimmed, allIncluded ? undefined : includedNames)
+    const need = !(name || trimmed)
+      ? 'Give the pose a name first, at the top.'
+      : includedNames.length === 0
+        ? 'Tick at least one joint to save.'
+        : null
+    setMissing(need)
+    if (!need) onSavePose(name || trimmed, allIncluded ? undefined : includedNames)
   }
   // Footer OK: save a NEW pose (else it'd discard silently), or rename an EXISTING
   // pose whose name was changed. (Editing an existing pose's values is the Save button.)
@@ -821,10 +772,10 @@ function PoseBody({
   return (
     <>
       <section className="robotprops__section">
-        <div className="robotprops__label">Name</div>
+        <h3 className="robotprops__label">Name</h3>
         <input
           className={`robotprops__text${clash ? ' is-invalid' : ''}`}
-          placeholder="name this pose"
+          placeholder="Name this pose"
           value={draftName}
           onChange={(e) => setDraftName(e.target.value)}
           onKeyDown={(e) => {
@@ -834,12 +785,12 @@ function PoseBody({
       </section>
       {clash && (
         <p className="robotprops__note robotprops__note--warn">
-          A pose named “{trimmed}” already exists — Save overwrites it.
+          A pose named “{trimmed}” already exists, so saving replaces it.
         </p>
       )}
       <section className="robotprops__section">
         <div className="robotprops__poserow">
-          <span className="robotprops__label">Joints — drag to pose</span>
+          <span className="robotprops__label">Drag to pose</span>
           {poseLive && (
             <span className="robotprops__live" title="A running program's servos are driving these joints — Capture reads the live posture">
               <span className="robotprops__live-dot" aria-hidden="true" />
@@ -943,236 +894,11 @@ function PoseBody({
             })}
           </div>
         )}
-        <button
-          type="button"
-          className="robotprops__btn robotprops__btn--ok robotprops__savepose"
-          disabled={!(name || trimmed) || includedNames.length === 0}
-          onClick={saveValues}
-          title={
-            includedNames.length === 0
-              ? 'Tick at least one joint to capture'
-              : name
-                ? `Capture the current posture into “${name}” (rename via OK)`
-                : trimmed
-                  ? 'Capture the current posture as this pose'
-                  : 'Name the pose first'
-          }
-        >
-          {name ? 'Capture Pose' : 'Capture new pose'}
+        <button type="button" className="robotprops__btn robotprops__savepose" onClick={saveValues}>
+          {name ? 'Save this position' : 'Save as a new pose'}
         </button>
+        {missing && <p className="robotprops__note robotprops__note--warn">{missing}</p>}
       </section>
-    </>
-  )
-}
-
-// Kid-friendly joint kinds offered by the Join tool (a subset of the URDF set).
-const ADDJOINT_KINDS: Array<{ id: JointType; label: string; hint: string }> = [
-  // The same words as the joint editor and BetterCAD, so a joint has one name.
-  { id: 'fixed', label: 'Fixed', hint: 'Glued in place, no movement' },
-  { id: 'revolute', label: 'Hinge', hint: 'Turns about an axis, within limits' },
-  { id: 'continuous', label: 'Wheel', hint: 'Spins freely, no limits' },
-  { id: 'prismatic', label: 'Slider', hint: 'Slides along an axis' }
-]
-
-/**
- * The Add Joint body (#354): pick a point on TWO blocks in the 3-D view (Component
- * 1 = parent, Component 2 = child), choose the joint type + an X/Y/Z offset, then
- * **Add**. The picks come from clicks in the 3-D stage (snapping to face
- * corners/edges/centres); this body just reflects them + collects type/offset.
- */
-function AddJointBody({
-  jointPick,
-  onRepick,
-  onSwapPicks,
-  onConnectPicked,
-  onPreview,
-  commitRef
-}: RobotPropertiesDialogProps & {
-  commitRef: React.MutableRefObject<(() => void | boolean) | null>
-}): JSX.Element {
-  const [type, setType] = useState<JointType>('fixed')
-  const [off, setOff] = useState<Record<'x' | 'y' | 'z', string>>({ x: '0', y: '0', z: '0' })
-  // Roll of the child ABOUT the joint normal (degrees) — for every joint type.
-  const [angle, setAngle] = useState('0')
-  // Rotation (revolute) limits + default angle, in DEGREES (raw strings).
-  const [rot, setRot] = useState<{ min: string; max: string; def: string }>({
-    min: '-90',
-    max: '90',
-    def: '0'
-  })
-  const [err, setErr] = useState<string | null>(null)
-  const parent = jointPick?.parent ?? null
-  const child = jointPick?.child ?? null
-  const step = jointPick?.step ?? 'parent'
-
-  commitRef.current = (): boolean => {
-    if (!parent || !child) {
-      setErr('Pick a point on both blocks first.')
-      return false
-    }
-    const mm = (s: string): number => {
-      const v = Number(s)
-      return Number.isFinite(v) ? v / 1000 : 0 // mm → m
-    }
-    const rotation =
-      type === 'revolute'
-        ? { minDeg: Number(rot.min) || 0, maxDeg: Number(rot.max) || 0, defaultDeg: Number(rot.def) || 0 }
-        : undefined
-    const ok = onConnectPicked(type, [mm(off.x), mm(off.y), mm(off.z)], rotation, Number(angle) || 0)
-    if (!ok) {
-      setErr('Can’t connect — that would form a loop (the parent hangs off the child).')
-      return false
-    }
-    return true
-  }
-  // Live preview: mate the child as soon as both points are picked, and re-mate whenever
-  // the type / offset / roll change — so the result is visible before Add. (onPreview is
-  // stable enough; excluded from deps so a preview commit doesn't re-trigger itself.)
-  useEffect(() => {
-    if (!parent || !child) return
-    const mm = (s: string): number => {
-      const v = Number(s)
-      return Number.isFinite(v) ? v / 1000 : 0
-    }
-    const rotation =
-      type === 'revolute'
-        ? { minDeg: Number(rot.min) || 0, maxDeg: Number(rot.max) || 0, defaultDeg: Number(rot.def) || 0 }
-        : undefined
-    onPreview(type, [mm(off.x), mm(off.y), mm(off.z)], rotation, Number(angle) || 0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parent, child, type, off.x, off.y, off.z, angle, rot.min, rot.max, rot.def])
-  const axis = (k: 'x' | 'y' | 'z'): JSX.Element => (
-    <label className="robotprops__mm">
-      <span>{k.toUpperCase()}</span>
-      <input
-        type="number"
-        value={off[k]}
-        onChange={(e) => setOff((o) => ({ ...o, [k]: e.target.value }))}
-      />
-    </label>
-  )
-  const slot = (which: 'parent' | 'child', pick: { link: string; role: string } | null): JSX.Element => {
-    const arming = step === which && !pick
-    return (
-      <button
-        type="button"
-        className={`robotprops__pick${arming ? ' is-arming' : ''}`}
-        onClick={() => {
-          onRepick(which)
-          setErr(null)
-        }}
-        title="Click, then pick a point on the block in the 3-D view"
-      >
-        {pick ? (
-          <>
-            <span className="robotprops__pick-link">{pick.link}</span>
-            <span className="robotprops__pick-role">{pick.role}</span>
-          </>
-        ) : (
-          <span className="robotprops__pick-hint">
-            {arming ? '● Click a point in 3-D…' : 'Click to pick'}
-          </span>
-        )}
-      </button>
-    )
-  }
-
-  return (
-    <>
-      <section className="robotprops__section">
-        <div className="robotprops__label">Part that stays put</div>
-        {slot('parent', parent)}
-      </section>
-      <div className="robotprops__swaprow">
-        <button
-          type="button"
-          className="robotprops__swap"
-          onClick={() => {
-            onSwapPicks()
-            setErr(null)
-          }}
-          disabled={!parent || !child}
-          title="Swap which part stays put and which joins on"
-        >
-          ⇅ swap
-        </button>
-      </div>
-      <section className="robotprops__section">
-        <div className="robotprops__label">Part that joins on to it</div>
-        {slot('child', child)}
-      </section>
-      <section className="robotprops__section">
-        <div className="robotprops__label">How it moves</div>
-        <div className="robotprops__row">
-          {ADDJOINT_KINDS.map((k) => (
-            <button
-              key={k.id}
-              type="button"
-              className={`robotprops__chip${type === k.id ? ' is-on' : ''}`}
-              title={k.hint}
-              onClick={() => setType(k.id)}
-            >
-              {k.label}
-            </button>
-          ))}
-        </div>
-      </section>
-      {type === 'revolute' && (
-        <section className="robotprops__section">
-          <div className="robotprops__label">Hinge limits (°)</div>
-          <div className="robotprops__row">
-            <label className="robotprops__mm">
-              <span>min</span>
-              <input
-                type="number"
-                value={rot.min}
-                onChange={(e) => setRot((r) => ({ ...r, min: e.target.value }))}
-              />
-            </label>
-            <label className="robotprops__mm">
-              <span>max</span>
-              <input
-                type="number"
-                value={rot.max}
-                onChange={(e) => setRot((r) => ({ ...r, max: e.target.value }))}
-              />
-            </label>
-            <label className="robotprops__mm">
-              <span>default</span>
-              <input
-                type="number"
-                value={rot.def}
-                onChange={(e) => setRot((r) => ({ ...r, def: e.target.value }))}
-              />
-            </label>
-          </div>
-        </section>
-      )}
-      <section className="robotprops__section">
-        <div className="robotprops__label">Offset (mm)</div>
-        <div className="robotprops__row">
-          {axis('x')}
-          {axis('y')}
-          {axis('z')}
-        </div>
-        <div className="robotprops__row">
-          <label className="robotprops__mm" title="Rotate the child about the joint's normal axis">
-            <span>roll °</span>
-            <input type="number" value={angle} onChange={(e) => setAngle(e.target.value)} />
-          </label>
-        </div>
-      </section>
-      {err ? (
-        <p className="robotprops__note robotprops__note--warn">{err}</p>
-      ) : (
-        <p className="robotprops__note">
-          {!parent || !child
-            ? 'Click a point on the part that stays put, then a point on the part that joins on. Points snap to corners, edges and hole centres. Hold Shift to keep the highlighted snap.'
-            : type === 'revolute' || type === 'continuous'
-              ? 'The second part turns about the point you picked. Press swap if they are the wrong way round.'
-              : 'The second part moves so its point meets the first. Press swap if they are the wrong way round.'}
-        </p>
-      )}
     </>
   )
 }

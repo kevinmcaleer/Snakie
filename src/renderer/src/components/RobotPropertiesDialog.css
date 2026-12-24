@@ -1,324 +1,499 @@
-/* Fusion-style floating Properties dialog (#352), docked top-right of the stage
-   by default, draggable by its title bar. Prefix robotprops__. */
+/* The Properties panel (#352): docked down the right of the 3-D view, below the
+   tool row, holding whatever is being edited. RobotView.css narrows the view beside
+   it. Every size comes from the density tokens; a phone only changes --rp-h. */
 .robotprops {
+  --rp-h: var(--d-control-h);
   position: absolute;
-  top: 190px; /* comfortably below the 144px nav cube + its projection dropdown */
-  right: 12px;
-  /* Above the zoom controls + nav cube (z-index 30): a tall dialog reaches the
-     bottom-right, and if it sat below them the zoom toolbar covered its Add/OK
-     button so clicks landed on "Zoom to fit" instead (a joint silently not added). */
+  top: var(--rv-bar);
+  right: 0;
+  bottom: 0;
   z-index: 40;
-  width: 13rem;
-  /* Never grow past the stage; scroll the body so the footer stays reachable. */
-  max-height: calc(100% - 202px);
+  width: var(--rv-props);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--shellbd);
-  border-radius: 8px;
+  border-left: 1px solid var(--shellbd);
   background: var(--panel);
-  box-shadow: var(--fl-float-shadow);
   color: var(--head);
   font-family: var(--font-ui);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-md);
+  line-height: 1.4;
+}
+.robotprops *,
+.robotprops *::before {
+  box-sizing: border-box;
+}
+.robotprops svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .robotprops__head {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.35rem 0.5rem;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 8px 4px 16px;
   border-bottom: 1px solid var(--shellbd);
-  cursor: grab;
-  user-select: none;
-}
-.robotprops__head:active {
-  cursor: grabbing;
-}
-.robotprops__grip {
-  color: var(--txt2);
-  letter-spacing: -1px;
 }
 .robotprops__title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+.robotprops__iconbtn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--rp-h);
+  height: var(--rp-h);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--txt2);
+  cursor: pointer;
+}
+.robotprops__iconbtn:hover {
+  background: var(--panel2);
+  color: var(--head);
+}
+.robotprops__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px;
+}
+.robotprops__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--shellbd);
+}
+.robotprops__section:last-child {
+  border-bottom: 0;
+}
+.robotprops__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--head);
+}
+.robotprops__aside {
+  margin-left: auto;
+  font-weight: 600;
+}
+.robotprops__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.robotprops__dot--child {
+  background: var(--rv-moves);
+}
+.robotprops__dot--parent {
+  background: var(--rv-stays);
+}
+.robotprops__note {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--txt2);
+}
+.robotprops__body > .robotprops__note {
+  margin-top: 12px;
+}
+.robotprops__note--warn {
+  color: var(--danger-ink);
+}
+/* What a change did beyond what was asked for. */
+.robotprops__said {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--panel2);
+}
+
+/* A label and its field, side by side. */
+.robotprops__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.robotprops__line > span:first-child {
+  flex: 0 0 76px;
+  color: var(--txt2);
+}
+.robotprops__line > :last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.robotprops__row {
+  display: flex;
+  gap: 8px;
+}
+.robotprops__row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.robotprops__sel,
+.robotprops__text,
+.robotprops__num,
+.robotprops__pick,
+.robotprops__jointbtn {
+  width: 100%;
+  height: var(--rp-h);
+  padding: 0 8px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--head);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+}
+.robotprops__text.is-invalid {
+  border-color: var(--danger);
+}
+/* A number with its name and unit inside the one box. */
+.robotprops__num {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.robotprops__num > span,
+.robotprops__num > u {
+  flex: none;
+  color: var(--txt2);
+  font-weight: 500;
+  text-decoration: none;
+}
+.robotprops__num input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  appearance: textfield;
+}
+.robotprops__num input::-webkit-inner-spin-button {
+  display: none;
+}
+.robotprops__sel:focus-visible,
+.robotprops__text:focus-visible,
+.robotprops__num:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.robotprops__pick,
+.robotprops__jointbtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.robotprops__pick > span,
+.robotprops__jointbtn > span {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 700;
+}
+.robotprops__pick svg {
   color: var(--txt2);
 }
-.robotprops__body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  max-height: 60vh;
-  overflow-y: auto;
-}
-.robotprops__section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-.robotprops__label {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--txt2);
-}
-.robotprops__note {
-  margin: 0;
-  font-size: 0.58rem;
-  color: var(--txt2);
-  font-style: italic;
-}
-.robotprops__note--warn {
-  color: var(--danger-ink);
-  font-style: normal;
-}
-.robotprops__text.is-invalid {
-  border-color: var(--danger);
-}
-/* Servo / pose form controls. */
-.robotprops__row {
-  display: flex;
-  gap: 0.4rem;
-}
-.robotprops__mm {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: 0.58rem;
-  color: var(--txt2);
-}
-.robotprops__mm input {
-  width: 3.2rem;
-  font-family: inherit;
-  font-size: 0.62rem;
-  color: var(--head);
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-  border-radius: 4px;
-  padding: 0.12rem 0.25rem;
-}
-.robotprops__sel,
-.robotprops__text {
-  width: 100%;
-  box-sizing: border-box;
-  font-family: inherit;
-  font-size: 0.64rem;
-  color: var(--head);
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-  border-radius: 5px;
-  padding: 0.2rem 0.3rem;
-}
-/* The joint-name field sits above the Joint form; a little gap below it. */
-.robotprops__jname {
-  margin-bottom: 0.35rem;
-}
-.robotprops__check {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.6rem;
-  color: var(--txt2);
-  cursor: pointer;
-}
-/* Add Joint — the pick slot for Component 1 / 2 (filled by a 3-D click). */
-.robotprops__pick {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.4rem;
-  width: 100%;
-  box-sizing: border-box;
-  font-family: inherit;
-  font-size: 0.64rem;
-  color: var(--head);
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-  border-radius: 5px;
-  padding: 0.2rem 0.4rem;
-  cursor: pointer;
-  text-align: left;
+.robotprops__pick:hover,
+.robotprops__jointbtn:hover {
+  border-color: var(--head);
 }
 .robotprops__pick.is-arming {
-  border-color: var(--sel-ring);
-  outline: 1px solid var(--sel-ring);
-  outline-offset: -2px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
 }
-.robotprops__pick-link {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
+.robotprops__jointbtn {
+  height: calc(var(--rp-h) + 4px);
 }
-.robotprops__pick-role {
-  flex: 0 0 auto;
-  font-size: 0.56rem;
-  color: var(--txt2);
+.robotprops__jointbtn > u {
+  color: var(--greentext);
+  text-decoration: none;
 }
-.robotprops__pick-hint {
-  color: var(--txt2);
-}
-/* Swap parent ↔ child — sits between the two pick slots. */
-.robotprops__swaprow {
+
+/* Choices side by side: how it moves, and which axis. */
+.robotprops__segs {
   display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--panel2);
+}
+.robotprops__seg {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  margin: -0.15rem 0;
-}
-.robotprops__swap {
-  font-family: inherit;
-  font-size: 0.58rem;
+  gap: 4px;
+  min-height: calc(var(--rp-h) - 8px);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
   color: var(--txt2);
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-  border-radius: 5px;
-  padding: 0.1rem 0.5rem;
-  cursor: pointer;
-}
-.robotprops__swap:hover:not(:disabled) {
-  color: var(--head);
-  border-color: var(--txt2);
-}
-.robotprops__swap:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-/* Joint-type chips (Static / Rotation / Linear). */
-.robotprops__chip {
-  flex: 1 1 auto;
   font-family: inherit;
-  font-size: 0.6rem;
-  color: var(--head);
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-  border-radius: 5px;
-  padding: 0.18rem 0.2rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
   cursor: pointer;
 }
-.robotprops__chip.is-on {
-  color: var(--sel-ink);
-  background: var(--sel);
-  border-color: var(--sel-ring);
-  font-weight: 700;
+.robotprops__segs--tall .robotprops__seg {
+  min-height: 52px;
 }
-.robotprops__foot {
+.robotprops__seg:hover {
+  color: var(--head);
+}
+.robotprops__seg.is-on {
+  background: var(--sel);
+  color: var(--sel-ink);
+  outline: 1px solid var(--sel-ring);
+}
+
+/* Numbers most people never need, one press away. */
+.robotprops__fold > summary {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.4rem;
-  padding: 0.4rem 0.5rem;
+  gap: 8px;
+  min-height: var(--rp-h);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.robotprops__fold > summary::-webkit-details-marker {
+  display: none;
+}
+.robotprops__fold > summary::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid var(--txt2);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.robotprops__fold[open] > summary::before {
+  transform: rotate(45deg);
+}
+.robotprops__fold > summary > span {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--txt2);
+}
+.robotprops__fold[open] > * + * {
+  margin-top: 8px;
+}
+
+/* Buttons. */
+.robotprops__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: var(--rp-h);
+  padding: 4px 12px;
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--head);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.robotprops__btn:hover {
+  border-color: var(--border-control);
+}
+.robotprops__btn--ok {
+  min-width: 76px;
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--fl-on-primary);
+}
+.robotprops__btn--danger {
+  padding-inline: 4px;
+  border-color: transparent;
+  background: none;
+  color: var(--danger-ink);
+}
+.robotprops__btn--danger:hover {
+  border-color: var(--danger);
+}
+.robotprops__textbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--greentext);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.robotprops__textbtn:hover {
+  text-decoration: underline;
+}
+.robotprops :is(button, summary):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.robotprops__foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
   border-top: 1px solid var(--shellbd);
 }
 .robotprops__foot-spacer {
   flex: 1 1 auto;
 }
-.robotprops__btn {
-  font-family: inherit;
-  font-size: 0.62rem;
-  color: var(--head);
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-  border-radius: 5px;
-  padding: 0.18rem 0.7rem;
+.robotprops__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--rp-h);
   cursor: pointer;
 }
-.robotprops__btn:hover {
-  border-color: var(--txt2);
-  color: var(--head);
-}
-.robotprops__btn--ok {
-  color: var(--fl-on-primary);
-  background: var(--green);
-  border-color: var(--green);
-  font-weight: 700;
-}
-.robotprops__btn--ok:hover {
-  color: var(--fl-on-primary);
-  filter: brightness(1.08);
-}
-.robotprops__btn--danger {
-  color: var(--danger-ink);
-}
-.robotprops__btn--danger:hover {
-  color: #fff;
-  background: var(--danger);
-  border-color: var(--danger);
+.robotprops input[type='checkbox'],
+.robotprops input[type='range'] {
+  accent-color: var(--green);
 }
 
-/* Pose editor (#312) — the retired sidebar's joint sliders live here now. */
-.robotprops__poserow {
+/* Weight (#555) and floor contacts (#557). */
+.robotprops__massest {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.4rem;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--txt2);
 }
-/* "Live ●" — a running program's servos are driving the joints (#414). Green
-   reads on both the dark and the parchment (light) theme. */
+.robotprops__contactrow {
+  display: flex;
+  gap: 4px;
+}
+.robotprops__contactdel {
+  flex: none;
+  width: var(--rp-h);
+  height: var(--rp-h);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--txt2);
+  cursor: pointer;
+}
+.robotprops__contactdel:hover {
+  color: var(--danger-ink);
+}
+
+/* Pose editor (#312): a slider for every joint. */
+.robotprops__poserow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.robotprops__chip {
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--shellbd);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--head);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* A running program's servos are driving the joints (#414). */
 .robotprops__live {
   display: inline-flex;
   align-items: center;
-  gap: 0.28rem;
-  font-size: 0.58rem;
+  gap: 4px;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: #2f9e5b;
+  color: var(--success);
 }
 .robotprops__live-dot {
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: #34c46b;
-  box-shadow: 0 0 0 2px rgba(52, 196, 107, 0.28);
+  background: currentColor;
   animation: robotprops-livepulse 1.1s ease-in-out infinite;
 }
 @keyframes robotprops-livepulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
   50% {
     opacity: 0.35;
   }
 }
-/* Per-joint include checkbox in the capture list (#414). */
-.robotprops__poj-inc {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-}
-.robotprops__poj-inc input {
-  margin: 0;
-  accent-color: var(--green);
-  cursor: pointer;
-}
-/* An excluded joint is dimmed — it won't be written to the pose. */
-.robotprops__poj--excluded {
-  opacity: 0.45;
+@media (prefers-reduced-motion: reduce) {
+  .robotprops__live-dot {
+    animation: none;
+  }
 }
 .robotprops__poses-joints {
   display: flex;
   flex-direction: column;
-  gap: 0.22rem;
-  max-height: 15rem;
-  overflow-y: auto;
-  margin: 0.15rem 0 0.35rem;
+  gap: 8px;
 }
-/* Each joint: a head row (name + editable value) then a FULL-WIDTH slider below, so
-   the slider isn't squashed into a sliver by the narrow dialog (#312). */
 .robotprops__poj {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.1rem 0;
+  gap: 4px;
+}
+/* A joint left out of the pose: its slider still works, it just isn't saved. */
+.robotprops__poj--excluded .robotprops__poj-name {
+  color: var(--txt2);
+  text-decoration: line-through;
 }
 .robotprops__poj-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.4rem;
+  align-items: center;
+  gap: 8px;
+}
+.robotprops__poj-inc {
+  flex: none;
+  display: inline-flex;
+}
+.robotprops__poj-inc input {
+  margin: 0;
 }
 .robotprops__poj-name {
   flex: 1 1 auto;
@@ -326,164 +501,105 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.62rem;
-  color: var(--head);
 }
 .robotprops__poj-slider {
   width: 100%;
-  accent-color: var(--green);
 }
 .robotprops__poj-valwrap {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: baseline;
-  gap: 0.15rem;
-}
-.robotprops__poj-num {
-  width: 3rem;
-  box-sizing: border-box;
-  text-align: right;
-  font-family: inherit;
-  font-size: 0.6rem;
-  color: var(--head);
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-  border-radius: 4px;
-  padding: 0.08rem 0.2rem;
-  font-variant-numeric: tabular-nums;
-}
-.robotprops__poj-unit {
-  font-size: 0.56rem;
-  color: var(--txt2);
-}
-.robotprops__poj-val {
-  flex: 0 0 auto;
-  text-align: right;
-  font-size: 0.6rem;
-  color: var(--txt2);
-  font-variant-numeric: tabular-nums;
-}
-.robotprops__poj--mimic .robotprops__poj-mimic {
-  font-size: 0.56rem;
-  color: var(--txt2);
-  font-style: italic;
-}
-.robotprops__savepose {
-  width: 100%;
-  margin-top: 0.15rem;
-}
-
-/* Mass section (#555) — estimate controls, source chip, measured override. */
-.robotprops__masssrc {
-  margin-left: 0.4rem;
-  padding: 0.02rem 0.3rem;
-  border-radius: 999px;
-  font-size: 0.54rem;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--head);
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-}
-.robotprops__masssrc--measured {
-  color: #b9f6c9;
-  border-color: #2f7d47;
-}
-.robotprops__masssrc--none {
-  color: var(--txt2);
-  font-style: italic;
-}
-.robotprops__massrow {
-  display: flex;
-  gap: 0.5rem;
-}
-.robotprops__masssub {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  flex: 1;
-  font-size: 0.56rem;
-  color: var(--txt2);
-}
-.robotprops__masssub--wide {
   flex: none;
-}
-.robotprops__masssub input[type='range'] {
-  width: 100%;
-}
-.robotprops__sel--sm {
-  font-size: 0.62rem;
-  padding: 0.12rem 0.2rem;
-}
-.robotprops__text--sm {
-  width: 5rem;
-}
-.robotprops__massest {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.6rem;
+  gap: 4px;
+}
+.robotprops__poj-num {
+  width: 60px;
+  height: 28px;
+  padding: 0 4px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  background: var(--card);
   color: var(--head);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-.robotprops__minibtn {
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  /* Dark ink on the gold fill (reads in both skins — the gold-ink label would be
-     pale-on-gold in the dark skin). */
-  color: var(--fl-on-primary);
-  background: var(--green);
-  border: none;
-  border-radius: 4px;
-  padding: 0.15rem 0.4rem;
-  cursor: pointer;
+.robotprops__poj-unit,
+.robotprops__poj-val,
+.robotprops__poj-mimic {
+  font-size: var(--fs-sm);
+  color: var(--txt2);
 }
-.robotprops__minibtn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.robotprops__masswarn {
-  margin: 0;
-  font-size: 0.56rem;
-  color: var(--danger-ink);
+.robotprops__savepose {
+  align-self: stretch;
 }
 
-/* Ground-contact rows (#557) — x/y/z mm inputs + delete. */
-.robotprops__contactrow {
+/* On the 3-D view: what the next click is for, and which part is which. */
+.robotview__picktip {
+  position: absolute;
+  /* Below the floating tools. */
+  top: calc(var(--rv-bar) + 64px);
+  left: 50%;
+  z-index: 35;
+  transform: translateX(-50%);
   display: flex;
-  align-items: flex-end;
-  gap: 0.3rem;
-}
-.robotprops__contactaxis {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  flex: 1;
-  font-size: 0.52rem;
-  color: var(--txt2);
-}
-.robotprops__contactaxis input {
-  width: 100%;
-  box-sizing: border-box;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100% - 24px);
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--shellbd);
+  border-radius: 8px;
+  background: var(--card);
   color: var(--head);
-  background: var(--panel2);
-  border: 1px solid var(--shellbd);
-  border-radius: 4px;
-  padding: 0.12rem 0.2rem;
+  box-shadow: var(--fl-float-shadow);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  font-weight: 600;
 }
-.robotprops__contactdel {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
+.robotview__picktip small {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 500;
   color: var(--txt2);
-  background: transparent;
-  border: 1px solid var(--shellbd);
-  border-radius: 4px;
-  padding: 0.12rem 0.3rem;
-  cursor: pointer;
 }
-.robotprops__contactdel:hover {
-  color: var(--danger-ink);
-  border-color: var(--danger);
+@media (hover: none) {
+  .robotview__picktip-keys {
+    display: none;
+  }
+}
+.robotview__tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--head);
+  box-shadow: var(--fl-float-shadow);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.robotview__tag::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--rv-stays);
+}
+.robotview__tag--moves::before {
+  background: var(--rv-moves);
+}
+
+/* Colours used on the robot, big enough to press. */
+.robotprops .swatchpick__row {
+  gap: 8px;
+}
+.robotprops .swatchpick__chip {
+  width: 24px;
+  height: 24px;
 }
