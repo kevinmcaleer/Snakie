@@ -295,9 +295,14 @@ export interface RobotViewProps {
   homeOnMount?: boolean
   /** The parts shelf (Build workspace): shown under the space while assembling. */
   shelf?: ReactNode
-  /** A shelf part was dropped on the space, at this point on the ground in the
-   *  robot's own frame (metres). */
-  onDropPart?: (partId: string, at: [number, number, number]) => void
+  /** A shelf part was dropped on the space. Dropped on a part, `onto` names it
+   *  and `at` is the point in THAT part's frame; dropped on the ground, `at` is
+   *  in the robot's own frame (metres). Resolves to the new body's link. */
+  onDropPart?: (
+    partId: string,
+    at: [number, number, number],
+    onto: string | null
+  ) => Promise<string | null>
 }
 
 /** A neutral material for a mesh (e.g. STL) that carries no URDF `<material>`. */
@@ -444,6 +449,11 @@ export function RobotView({
 }: RobotViewProps = {}): JSX.Element {
   const onDropPartRef = useRef(onDropPart)
   onDropPartRef.current = onDropPart
+  // While a shelf part is dragged over the space: what a drop here would do.
+  const [dropTarget, setDropTarget] = useState<string | null>(null)
+  const dropTargetRef = useRef<string | null>(null)
+  // A part just dropped on to another: open its joint once it is in the model.
+  const [pendingJoint, setPendingJoint] = useState<string | null>(null)
   // Read inside the once-per-mount 3-D effect without adding it to the deps.
   const homeOnMountRef = useRef(homeOnMount)
   homeOnMountRef.current = homeOnMount
@@ -1709,6 +1719,16 @@ export function RobotView({
     setSelectedLink(child) // highlight the joint's child block in 3-D
     openContext({ kind: 'joint', child, joint }, contentRef.current)
   }
+  // A shelf part dropped on to another part: once its body is in the model,
+  // open its joint so the user says how it moves (Fixed unless they change it).
+  useEffect(() => {
+    if (!pendingJoint) return
+    const j = readJoint(content, pendingJoint)
+    if (!j) return
+    setPendingJoint(null)
+    if (!buildOpen) setBuildOpen(true)
+    handleOpenJoint(pendingJoint, j.name)
+  }, [pendingJoint, content]) // eslint-disable-line react-hooks/exhaustive-deps
   const handleOpenServo = (pin: string): void => {
     openContext({ kind: 'servo', pin }, null) // servo edits are drafted, not URDF
   }
@@ -3625,32 +3645,64 @@ export function RobotView({
       new THREE.RingGeometry(0.008, 0.011, 40),
       new THREE.MeshBasicMaterial({ color: 0x1f8a55, side: THREE.DoubleSide, depthTest: false })
     )
-    dropRing.rotation.x = -Math.PI / 2
     dropRing.renderOrder = 5
     dropRing.visible = false
     scene.add(dropRing)
     const isShelfDrag = (e: DragEvent): boolean =>
       !!e.dataTransfer && Array.from(e.dataTransfer.types).includes(SHELF_DRAG_TYPE)
-    const groundPoint = (e: DragEvent): THREE.Vector3 | null => {
+    const aimDropRay = (e: DragEvent): boolean => {
       const rect = renderer.domElement.getBoundingClientRect()
-      if (rect.width === 0 || rect.height === 0) return null
+      if (rect.width === 0 || rect.height === 0) return false
       dropNdc.set(
         ((e.clientX - rect.left) / rect.width) * 2 - 1,
         -((e.clientY - rect.top) / rect.height) * 2 + 1
       )
       dropRay.setFromCamera(dropNdc, camera)
+      return true
+    }
+    const groundPoint = (e: DragEvent): THREE.Vector3 | null => {
+      if (!aimDropRay(e)) return null
       const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(gridParams?.minY ?? 0))
       return dropRay.ray.intersectPlane(ground, dropHit)
     }
+    /** The part under the pointer, with the point on its surface and which way
+     *  that surface faces: where a dropped part will join on. */
+    const partUnder = (
+      e: DragEvent
+    ): { link: string; point: THREE.Vector3; normal: THREE.Vector3 } | null => {
+      const robot = robotRef.current
+      if (!robot || !aimDropRay(e)) return null
+      for (const hit of dropRay.intersectObject(robot, true)) {
+        if (!(hit.object as THREE.Mesh).isMesh || !hit.object.visible) continue
+        const link = ownerLink(hit.object)
+        if (!link) continue
+        const normal = hit.face
+          ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
+          : new THREE.Vector3(0, 1, 0)
+        return { link, point: hit.point.clone(), normal }
+      }
+      return null
+    }
+    const UP = new THREE.Vector3(0, 0, 1)
     const onShelfDragOver = (e: DragEvent): void => {
       if (!isShelfDrag(e)) return
       e.preventDefault()
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
       mount.classList.add('is-shelf-drop')
-      const hit = groundPoint(e)
+      const on = partUnder(e)
+      const hit = on ? on.point : groundPoint(e)
       dropRing.visible = !!hit
+      // Say what letting go here will do, by name.
+      const target = on ? `Joins on to ${on.link.replace(/_/g, ' ')}` : null
+      if (dropTargetRef.current !== target) {
+        dropTargetRef.current = target
+        setDropTarget(target)
+      }
       if (hit) {
         dropRing.position.copy(hit)
+        // Lie flat on whatever it is over: the part's face, or the ground.
+        dropRing.quaternion.setFromUnitVectors(UP, on ? on.normal : new THREE.Vector3(0, 1, 0))
+        if (on) dropRing.position.addScaledVector(on.normal, 0.0005)
         // Keep the ring a steady size on screen whatever the zoom.
         const span =
           camera instanceof THREE.OrthographicCamera
@@ -3662,18 +3714,34 @@ export function RobotView({
     const endShelfDrag = (): void => {
       mount.classList.remove('is-shelf-drop')
       dropRing.visible = false
+      dropTargetRef.current = null
+      setDropTarget(null)
     }
     const onShelfDrop = (e: DragEvent): void => {
       if (!isShelfDrag(e)) return
       e.preventDefault()
       const partId = e.dataTransfer?.getData(SHELF_DRAG_TYPE)
-      const hit = groundPoint(e)
+      const on = partUnder(e)
+      const hit = on ? null : groundPoint(e)
       endShelfDrag()
       if (!partId) return
-      // Scene → robot frame: the robot is turned so URDF z points up the screen.
       const round = (m: number): number => Math.round(m * 1000) / 1000
-      const at: [number, number, number] = hit ? [round(hit.x), round(-hit.z), 0] : [0, 0, 0]
-      onDropPartRef.current?.(partId, at)
+      let at: [number, number, number] = [0, 0, 0]
+      let onto: string | null = null
+      const linkObj = on ? robotRef.current?.links[on.link] : null
+      if (on && linkObj) {
+        // Dropped on a part: join on to it, at that point in ITS frame.
+        const local = linkObj.worldToLocal(on.point.clone())
+        at = [round(local.x), round(local.y), round(local.z)]
+        onto = on.link
+      } else if (hit) {
+        // Scene → robot frame: the robot is turned so URDF z points up the screen.
+        at = [round(hit.x), round(-hit.z), 0]
+      }
+      void onDropPartRef.current?.(partId, at, onto)?.then((link) => {
+        // Joined on to a part: ask how it moves, straight away.
+        if (link && onto) setPendingJoint(link)
+      })
     }
     mount.addEventListener('dragover', onShelfDragOver)
     mount.addEventListener('dragleave', endShelfDrag)
@@ -6505,6 +6573,11 @@ export function RobotView({
       <div className="robotview__main">
       <div className="robotview__stage">
         <div className="robotview__canvas" ref={mountRef} />
+        {dropTarget && (
+          <div className="robotview__droptip" role="status">
+            {dropTarget}
+          </div>
+        )}
         {error ? (
           <div className="robotview__overlay robotview__overlay--error" role="alert">
             <p className="robotview__overlay-title">Couldn&apos;t show this robot</p>

@@ -20,7 +20,13 @@ export interface BuildShelf {
   /** Put a waiting part on the robot. `at` is where it was dropped, in metres
    *  in the robot's frame; without one it lands beside the base. The first part
    *  placed has no parent, so it becomes the base wherever it is dropped. */
-  place: (id: string, at?: [number, number, number] | null) => Promise<void>
+  place: (
+    id: string,
+    at?: [number, number, number] | null,
+    /** The part it was dropped on: the new part joins on to that one, and `at`
+     *  is then a point in that part's own frame. */
+    onto?: string | null
+  ) => Promise<string | null>
   /** The id of the part being placed right now, for the card's busy state. */
   placing: string | null
 }
@@ -62,15 +68,19 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
   const urdfName = readRobotModel(robot)?.urdf || 'robot.urdf'
 
   const place = useCallback(
-    async (id: string, at?: [number, number, number] | null): Promise<void> => {
+    async (
+      id: string,
+      at?: [number, number, number] | null,
+      onto?: string | null
+    ): Promise<string | null> => {
       const item = items.find((i) => i.id === id)
-      if (!folder || !item || item.placed) return
+      if (!folder || !item || item.placed) return null
       if (!item.def) {
         showStatus(
           `${item.label} isn't in your parts library, so it has no shape to place. Add it in Parts first.`,
           { priority: 5, clearAfterMs: 6000 }
         )
-        return
+        return null
       }
       setPlacing(id)
       try {
@@ -89,16 +99,18 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
         // The body is named for what the user called the part ("Left hip"), so
         // the robot tree reads in their words, not four "SG90 Micro Servo"s.
         const named = { ...item.def, name: item.label }
-        const body = await attachPartBody(folder, urdfName, item.libraryId, named, at ?? beside)
+        const body = await attachPartBody(folder, urdfName, item.libraryId, named, at ?? beside, onto)
         if (body.problem) reportError('build: part mesh', body.problem, { notify: body.problem })
-        if (!body.link) return
+        if (!body.link) return null
         if (id === 'board') {
           await window.api.robot.patchModel(folder, { boardLink: body.link }).catch(() => undefined)
         } else {
           await window.api.robot.patchPartLinks(folder, [{ partId: id, link: body.link }])
         }
+        return body.link
       } catch (err) {
         reportError('build: place part', err, { notify: errorMessage(err) })
+        return null
       } finally {
         setPlacing(null)
       }

@@ -18,8 +18,8 @@
   background: var(--panel);
   box-shadow: var(--fl-float-shadow);
   color: var(--head);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
 }
 .robotprops__head {
   display: flex;
@@ -60,9 +60,8 @@
   gap: 0.3rem;
 }
 .robotprops__label {
-  font-size: 0.56rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-xs);
+  font-weight: 600;
   color: var(--txt2);
 }
 .robotprops__note {

@@ -1,0 +1,1 @@
+- **Build: a part dragged from the shelf on to another part joins on to it at that point and opens its joint, which starts Fixed. The join dialog uses Fixed, Hinge, Wheel and Slider.** 
