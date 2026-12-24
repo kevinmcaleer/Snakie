@@ -269,19 +269,6 @@
   min-height: var(--bm-tap);
   font-size: 0.85rem;
 }
-.shell[data-size='phone'] .robotdock--full .robotbuild__foot {
-  gap: 8px;
-}
-.shell[data-size='phone'] .robotdock--full .robotbuild__open,
-.shell[data-size='phone'] .robotdock--full .robotbuild__stl {
-  flex: 1 1 0;
-  min-height: var(--bm-tap);
-  font-size: 0.8rem;
-}
-.shell[data-size='phone'] .robotdock--full .robotbuild__send {
-  flex-basis: 100%;
-}
-
 /* ── The properties dialog: a sheet too ──────────────────────────────────── */
 .shell[data-size='phone'] .robotdock--full .robotprops {
   /* !important: dragging the desktop dialog writes left/top inline. A sheet

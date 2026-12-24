@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PartLibraryWithParts } from '../src/shared/part'
 import type { RobotDefinition } from '../src/shared/robot'
-import { hornUnder, shelfItems, shelfSummary, takeOffPlan, type ShelfItem } from '../src/renderer/src/components/build-shelf'
+import { hornUnder, nextShelfStop, shelfItems, shelfRestAt, shelfSummary, takeOffPlan, type ShelfItem } from '../src/renderer/src/components/build-shelf'
 import { resolvePartLink } from '../src/renderer/src/components/sync-plan'
 import { addMeshLink, blankUrdf, setJoint } from '../src/renderer/src/components/robot-assembly'
 
@@ -105,6 +105,40 @@ describe('parts shelf', () => {
     expect(again.filter((i) => i.kind === 'printed').map((i) => [i.label, i.placed])).toEqual([
       ['model 1', true]
     ])
+  })
+
+  it('leaves the model of a part taken out of the project off the shelf too', () => {
+    // The Modulino was removed in Electronics; its model copies stay in meshes/.
+    const withGone = [
+      ...libs,
+      { ...libs[0], id: 'other', parts: [{ ...libs[0].parts![0], id: 'modulino', mesh: 'modulino.stl' }] }
+    ]
+    const items = shelfItems(robot, blankUrdf('walker'), withGone, [
+      'modulino.stl',
+      'modulino-1.stl',
+      'pico-duck.stl'
+    ])
+    expect(items.filter((i) => i.kind === 'printed').map((i) => i.label)).toEqual(['pico duck'])
+  })
+
+  it('rests the shelf sheet folded, on one row, or where it was let go', () => {
+    expect(shelfRestAt(30, 120, 400)).toEqual({ open: false, tall: null })
+    expect(shelfRestAt(100, 120, 400)).toEqual({ open: true, tall: null })
+    expect(shelfRestAt(140, 120, 400)).toEqual({ open: true, tall: null })
+    expect(shelfRestAt(260.4, 120, 400)).toEqual({ open: true, tall: 260 })
+    expect(shelfRestAt(900, 120, 400)).toEqual({ open: true, tall: 400 })
+    // No room above one row: it never goes tall.
+    expect(shelfRestAt(300, 120, 120)).toEqual({ open: true, tall: null })
+  })
+
+  it('steps the shelf sheet from its grip: folded, one row, tall, folded', () => {
+    const folded = { open: false, tall: null }
+    const row = nextShelfStop(folded, 120, 400)
+    expect(row).toEqual({ open: true, tall: null })
+    const tall = nextShelfStop(row, 120, 400)
+    expect(tall).toEqual({ open: true, tall: 400 })
+    expect(nextShelfStop(tall, 120, 400)).toEqual(folded)
+    expect(nextShelfStop(row, 120, 130)).toEqual(folded)
   })
 
   it('plans what comes off the robot: every body of a printed part, never the base alone', () => {

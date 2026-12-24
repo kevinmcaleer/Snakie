@@ -24,6 +24,12 @@ export interface RobotToolbarProps {
   onNothingToUndo?: (which: 'undo' | 'redo') => void
   /** Add part ▸ Printed part: bring in an STL / DAE. */
   onAddPrinted?: () => void
+  /** Import / Export ▸ Open a robot: another `.urdf` from the computer. */
+  onOpenRobot?: () => void
+  /** Import / Export ▸ Export URDF. */
+  onExportUrdf?: () => void
+  /** Import / Export ▸ Send to BetterCAD. */
+  onSendToBettercad?: () => void
   /** Add part ▸ From Electronics. */
   onOpenElectronics?: () => void
   /** Posing (the Grab/IK tool) only needs a loaded robot with movable joints —
@@ -162,18 +168,26 @@ export function RobotToolbar({
   onNeedsJoints,
   onNothingToUndo,
   onAddPrinted,
-  onOpenElectronics
+  onOpenElectronics,
+  onOpenRobot,
+  onExportUrdf,
+  onSendToBettercad
 }: RobotToolbarProps): JSX.Element {
   // The Add part menu. Fixed-positioned from its button, because on a phone the
   // tool row scrolls sideways and would clip a menu laid out inside it.
   const [menu, setMenu] = useState<{ left: number; top: number } | null>(null)
   const addBtnRef = useRef<HTMLButtonElement>(null)
+  // The Import / Export menu: files in and out of the robot, in one place.
+  const [fileMenu, setFileMenu] = useState<{ left: number; top: number } | null>(null)
+  const fileBtnRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (!menu) return
+    if (!menu && !fileMenu) return
     const close = (e: Event): void => {
       if (e instanceof KeyboardEvent && e.key !== 'Escape') return
       if (e.target instanceof Node && addBtnRef.current?.parentElement?.contains(e.target)) return
+      if (e.target instanceof Node && fileBtnRef.current?.parentElement?.contains(e.target)) return
       setMenu(null)
+      setFileMenu(null)
     }
     window.addEventListener('pointerdown', close)
     window.addEventListener('keydown', close)
@@ -183,14 +197,23 @@ export function RobotToolbar({
       window.removeEventListener('keydown', close)
       window.removeEventListener('resize', close)
     }
-  }, [menu])
+  }, [menu, fileMenu])
   const toggleMenu = (): void => {
+    setFileMenu(null)
     if (menu) return setMenu(null)
     const r = addBtnRef.current?.getBoundingClientRect()
     if (r) setMenu({ left: r.left, top: r.bottom + 4 })
   }
+  const toggleFileMenu = (): void => {
+    setMenu(null)
+    if (fileMenu) return setFileMenu(null)
+    const r = fileBtnRef.current?.getBoundingClientRect()
+    // Kept on screen: the button sits towards the right end of the row.
+    if (r) setFileMenu({ left: Math.max(8, Math.min(r.left, window.innerWidth - 268)), top: r.bottom + 4 })
+  }
   const pick = (run: () => void): void => {
     setMenu(null)
+    setFileMenu(null)
     run()
   }
   /** Editing tools stay pressable without a saved robot: they say what's needed. */
@@ -322,7 +345,7 @@ export function RobotToolbar({
             {onAddPrinted && (
               <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onAddPrinted)}>
                 <span className="robottool__item-name">Printed part</span>
-                <span className="robottool__item-hint">An STL or DAE file you designed or downloaded.</span>
+                <span className="robottool__item-hint">An STL, 3MF or DAE file you designed or downloaded.</span>
               </button>
             )}
             <div className="robottool__group" role="group" aria-label="Simple shape">
@@ -403,6 +426,57 @@ export function RobotToolbar({
       >
         {REDO_ICON}
       </button>
+      {(onOpenRobot || onExportUrdf || onSendToBettercad) && (
+        <>
+          <span className="robottool__sep" aria-hidden="true" />
+          <span className="robottool__addwrap">
+            <button
+              ref={fileBtnRef}
+              type="button"
+              className={`robottool__text robottool__text--icon${fileMenu ? ' is-on' : ''}`}
+              aria-haspopup="menu"
+              aria-expanded={!!fileMenu}
+              title="Bring a robot or a printed part in, or send this robot out"
+              onClick={toggleFileMenu}
+            >
+              Import / Export <span aria-hidden="true">▾</span>
+            </button>
+            {fileMenu && (
+              <div
+                className="robottool__menu"
+                role="menu"
+                aria-label="Import and export"
+                style={{ left: fileMenu.left, top: fileMenu.top }}
+              >
+                {onOpenRobot && (
+                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onOpenRobot)}>
+                    <span className="robottool__item-name">Open a robot…</span>
+                    <span className="robottool__item-hint">A robot file (.urdf) from your computer.</span>
+                  </button>
+                )}
+                {onAddPrinted && (
+                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onAddPrinted)}>
+                    <span className="robottool__item-name">Import a printed part…</span>
+                    <span className="robottool__item-hint">An STL, 3MF or DAE file. It waits on the shelf.</span>
+                  </button>
+                )}
+                {onExportUrdf && (
+                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onExportUrdf)}>
+                    <span className="robottool__item-name">Export URDF</span>
+                    <span className="robottool__item-hint">A tidy copy of this robot in the project&apos;s urdf folder.</span>
+                  </button>
+                )}
+                {onSendToBettercad && (
+                  <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onSendToBettercad)}>
+                    <span className="robottool__item-name">Send to BetterCAD ↗</span>
+                    <span className="robottool__item-hint">Each part as its own component, to design around.</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </span>
+        </>
+      )}
     </div>
   )
 }

@@ -902,7 +902,7 @@ export function RobotView({
   const dupJointNames = useMemo(() => duplicateNames(jointNames(content)), [content])
   // Import is only possible for a saved local `.urdf` (a file we can edit).
   const canImport = poseUI && !!docPath
-  const [importing, setImporting] = useState(false)
+  const [, setImporting] = useState(false)
   // Meshes this URDF points at that live OUTSIDE the project folder (#407) — they
   // load now but go missing if the project is moved/shared. Offer to copy them in.
   const externalMeshRefs = useMemo(
@@ -7168,6 +7168,9 @@ export function RobotView({
               onAddPrinted ??
               (() => (canImport ? void handleImportStl() : explainNeedsFile('import a 3-D shape')))
             }
+            onOpenRobot={() => void handleOpenRobotFile()}
+            onExportUrdf={() => (canExport ? void handleExportUrdf() : explainNeedsFile('export it'))}
+            onSendToBettercad={() => setSendingToBettercad(true)}
             onOpenElectronics={onOpenElectronics}
             mode={animating ? 'animate' : 'assemble'}
             onSetMode={onSetMode}
@@ -7236,19 +7239,9 @@ export function RobotView({
             onRename={handleRenameLink}
             onDelete={handleDeleteLink}
             onDeleteMany={handleDeleteLinks}
-            onImportStl={
-              onAddPrinted ??
-              (() => (canImport ? void handleImportStl() : explainNeedsFile('import a 3-D shape')))
-            }
-            canImport={!!canImport}
-            onExportUrdf={() => (canExport ? void handleExportUrdf() : explainNeedsFile('export it'))}
-            canExport={canExport}
-            onSendToBettercad={() => setSendingToBettercad(true)}
             onAddJoint={handleAddJoint}
             onMakeCode={handleExport}
-            importing={importing}
             canEdit={canEdit}
-            onOpenRobot={() => void handleOpenRobotFile()}
           />
         )}
         {showPanel && dialogCtx && (

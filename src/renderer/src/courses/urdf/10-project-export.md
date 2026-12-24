@@ -15,7 +15,7 @@ Before exporting, give things good names so future-you understands them:
 1. Open the **Robot View** and select your robot's root (base) part.
 2. In the build panel, tidy the part and joint names.
 3. Drag a posing slider to confirm each joint still moves nicely.
-4. Press **Export URDF**.
+4. In the tool row, open **Import / Export** and choose **Export URDF**.
 5. Watch the console — Snakie saves a clean `.urdf` into your `urdf/` folder.
 
 ### Now you
