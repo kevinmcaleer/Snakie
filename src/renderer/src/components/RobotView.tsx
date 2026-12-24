@@ -7197,7 +7197,10 @@ export function RobotView({
             onMakeBase={handleMakeBase}
             onRename={handleRenameLink}
             onDelete={handleDeleteLink}
-            onImportStl={() => (canImport ? void handleImportStl() : explainNeedsFile('import a 3-D shape'))}
+            onImportStl={
+              onAddPrinted ??
+              (() => (canImport ? void handleImportStl() : explainNeedsFile('import a 3-D shape')))
+            }
             canImport={!!canImport}
             onExportUrdf={() => (canExport ? void handleExportUrdf() : explainNeedsFile('export it'))}
             canExport={canExport}

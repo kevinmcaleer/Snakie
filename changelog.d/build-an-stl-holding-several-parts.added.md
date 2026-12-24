@@ -1,0 +1,1 @@
+- **Build: an STL holding several parts becomes separate printed parts, each with a picture, and lands where it is dropped.** 

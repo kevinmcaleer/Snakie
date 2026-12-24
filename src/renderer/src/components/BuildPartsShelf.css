@@ -189,3 +189,10 @@
 .partshelf.is-lit {
   box-shadow: inset 0 0 0 2px var(--sel-ring);
 }
+
+/* A printed part's own shape, drawn from its file. */
+.partshelf__shape {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
