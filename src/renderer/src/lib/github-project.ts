@@ -42,6 +42,7 @@ import {
   type SendChangesResult
 } from '../../../shared/github-repo'
 import type { GhResult } from '../../../shared/github-account'
+import { leftOutBy } from '../../../shared/github-publish'
 import { IS_WEB } from './env'
 
 export type CopyKind = 'download' | 'clone'
@@ -139,7 +140,7 @@ async function localHashes(folder: string): Promise<Map<string, { abs: string; s
   return out
 }
 
-async function pool<T>(items: T[], n: number, run: (item: T) => Promise<void>): Promise<void> {
+export async function pool<T>(items: T[], n: number, run: (item: T) => Promise<void>): Promise<void> {
   let i = 0
   await Promise.all(
     Array.from({ length: Math.min(n, items.length) }, async () => {
@@ -148,14 +149,14 @@ async function pool<T>(items: T[], n: number, run: (item: T) => Promise<void>): 
   )
 }
 
-async function writeBytes(folder: string, rel: string, bytes: Uint8Array): Promise<void> {
+export async function writeBytes(folder: string, rel: string, bytes: Uint8Array): Promise<void> {
   const parts = rel.split('/')
   if (!IS_WEB && parts.length > 1)
     await window.api.fs.mkdir(inFolder(folder, parts.slice(0, -1).join('/')))
   await window.api.fs.writeFileBytes(inFolder(folder, rel), bytes)
 }
 
-async function writeOrigin(folder: string, origin: GithubOrigin): Promise<void> {
+export async function writeOrigin(folder: string, origin: GithubOrigin): Promise<void> {
   if (!IS_WEB) await window.api.fs.mkdir(inFolder(folder, ORIGIN_DIR))
   await window.api.fs.writeFile(
     inFolder(folder, ORIGIN_PATH),
@@ -163,12 +164,16 @@ async function writeOrigin(folder: string, origin: GithubOrigin): Promise<void> 
   )
 }
 
-async function readOriginFile(folder: string): Promise<GithubOrigin | null> {
+export async function readOriginFile(folder: string): Promise<GithubOrigin | null> {
   try {
     return parseOrigin(await window.api.fs.readFile(inFolder(folder, ORIGIN_PATH)))
   } catch {
     return null
   }
+}
+
+export async function readGitignore(folder: string): Promise<string | null> {
+  return window.api.fs.readFile(inFolder(folder, '.gitignore')).catch(() => null)
 }
 
 /** The GitHub copy open in `folder`, or null when it isn't one. Counts what changed. */
@@ -183,7 +188,15 @@ export async function readCopy(folder: string): Promise<GithubCopy | null> {
   const local = await localHashes(folder)
   const shas: Record<string, string> = {}
   for (const [rel, v] of local) shas[rel] = v.sha
-  return { folder, kind: 'download', origin, changes: localChanges(origin, shas) }
+  const changes = localChanges(origin, shas)
+  // New files the project's .gitignore keeps off GitHub aren't changes to send.
+  const leaveOut = leftOutBy(await readGitignore(folder))
+  return {
+    folder,
+    kind: 'download',
+    origin,
+    changes: { ...changes, added: changes.added.filter((p) => !leaveOut(p)) }
+  }
 }
 
 // --- Making the copy ---------------------------------------------------------------

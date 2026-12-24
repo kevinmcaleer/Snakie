@@ -31,6 +31,7 @@ import {
   type RepoInfo,
   type RepoLink
 } from '../../../shared/github-repo'
+import { isSecretFile } from '../../../shared/github-publish'
 import type { GhDeviceCode, GhStatus } from '../../../shared/github-account'
 import { githubStep, signInToGithub, type GithubStep } from '../lib/github-sign-in'
 import { GithubSaveOffer } from './GithubSaveOffer'
@@ -51,7 +52,7 @@ import './GithubProject.css'
  *    request from your fork, so the owner decides.
  */
 
-const APP_ORIGIN = 'https://app.snakie.org'
+export const APP_ORIGIN = 'https://app.snakie.org'
 
 const GH_MARK = (
   <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
@@ -64,7 +65,7 @@ const open = (url: string): void => {
   void window.api.openExternal?.(url)
 }
 
-function Overlay(props: {
+export function Overlay(props: {
   onClose: () => void
   busy?: boolean
   label: string
@@ -395,13 +396,15 @@ export function GithubCopyCard(): JSX.Element | null {
       <div className="ghp-card__t">
         {GH_MARK}
         <span>
-          From {origin.owner}/{origin.name}
+          {origin.published ? 'On GitHub at' : 'From'} {origin.owner}/{origin.name}
         </span>
       </div>
       <div className="ghp-card__s">
         {origin.ref === 'HEAD' ? 'Default branch' : `Branch ${origin.ref}`} ·{' '}
         {n === 0
-          ? `your copy${copy.kind === 'clone' ? ' (a Git clone)' : ''}, no changes yet`
+          ? origin.published
+            ? 'everything is up to date'
+            : `your copy${copy.kind === 'clone' ? ' (a Git clone)' : ''}, no changes yet`
           : `${n} file${n === 1 ? '' : 's'} changed by you`}
       </div>
       <div className="ghp-card__a">
@@ -494,7 +497,7 @@ export function GithubCopyCard(): JSX.Element | null {
 
 // --- Share a link ----------------------------------------------------------------------
 
-function CopyRow({ text, label }: { text: string; label: string }): JSX.Element {
+export function CopyRow({ text, label }: { text: string; label: string }): JSX.Element {
   const [done, setDone] = useState(false)
   return (
     <div className="ghp-code">
@@ -569,7 +572,10 @@ function SendChangesDialog({
     ...changes.added.map((p) => [p, 'new'] as const),
     ...changes.removed.map((p) => [p, 'deleted'] as const)
   ]
-  const [pick, setPick] = useState<Set<string>>(() => new Set(rows.map(([p]) => p)))
+  // A new secrets.py or .env usually holds a password: sending it is a deliberate tick.
+  const [pick, setPick] = useState<Set<string>>(
+    () => new Set(rows.filter(([p, kind]) => kind !== 'new' || !isSecretFile(p)).map(([p]) => p))
+  )
   const [message, setMessage] = useState('')
   const [gh, setGh] = useState<GhStatus | null>(null)
   const [canPush, setCanPush] = useState<boolean | null>(null)
@@ -748,7 +754,7 @@ function SendChangesDialog({
               }}
             />
             <code>{p}</code>
-            <span>{kind}</span>
+            <span>{kind === 'new' && isSecretFile(p) ? 'new, usually holds passwords' : kind}</span>
           </label>
         ))}
       </div>
