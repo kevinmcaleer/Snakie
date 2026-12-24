@@ -1134,7 +1134,12 @@ export function PartEditor({
     }
     keepOriginal()
     cropSources.current.set(out, { src: c.src, rect: c.rect, bg: c.bg })
-    const scale = (c.rect.x1 - c.rect.x0) / (c.from.x1 - c.from.x0 || 1)
+    // The size is the BOARD's. Cutting the backdrop off the whole photo (or going
+    // back to it) leaves the width alone: the 25 mm start, or what was typed, was
+    // never the width of the backdrop. Only adjusting an existing crop rescales,
+    // so a board measured after its first crop stays true (sockets draw to scale).
+    const scale =
+      isFullCrop(c.from) || isFullCrop(c.rect) ? 1 : (c.rect.x1 - c.rect.x0) / (c.from.x1 - c.from.x0 || 1)
     const moved = <P extends { x?: number; y?: number; side?: PartSide }>(q: P): P =>
       q.x === undefined || q.y === undefined || q.side === 'rear'
         ? q
@@ -3247,6 +3252,10 @@ export function PartEditor({
                       Size in millimetres
                       {expandOf('dimensions')}
                     </div>
+                    <p className="pw-note">
+                      Measure the board and type its real width. Sockets and pins are drawn to scale
+                      from it.
+                    </p>
                     <p className="pw-note">
                       Pins are easiest to read with the main rows down the left and right sides.
                     </p>
