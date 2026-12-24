@@ -31,9 +31,15 @@ It acts like the board picked in the board card (a Raspberry Pi Pico unless you 
 ## What it can't do
 
 - **Wi-Fi and Bluetooth.** There is no `network` or `bluetooth` module.
-- **Real sensors and buses.** `I2C.scan()` finds nothing, and reads come back as zeros. Instruments show made-up practice values.
+- **Real sensors and buses.** `I2C.scan()` finds nothing, and reads come back as zeros. Instruments wait until your program sends them a reading; Snakie never makes one up.
 - **`rp2` (PIO) and threads.** `rp2` and `_thread` are not there.
 - **Exact timing.** Loops without a sleep run at the computer's pace, and `Timer` callbacks don't fire.
 - **Running out of memory** the way a real board does. The memory setting changes where the first big allocation fails, not a hard limit.
+
+## Changing its memory
+
+Press the **Virtual** badge and pick a **Starting memory**, from very tight (like an ESP8266) to roomy. Your choice is kept for next time. If the board is already running, press **Restart** to use it now, which clears the files on the virtual board.
+
+## Moving to a real board
 
 When the code works, press the **Virtual** badge and choose **Connect a real board**.

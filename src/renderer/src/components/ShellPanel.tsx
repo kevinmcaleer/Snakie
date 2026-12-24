@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { PanelHeader } from './PanelHeader'
 import { Terminal, type TerminalHandle } from './Terminal'
 import { Problems } from './Problems'
-import { ConnectionControl, OPEN_SIM_MEMORY_EVENT } from './ConnectionControl'
+import { ConnectionControl } from './ConnectionControl'
 import { ContextMenu, type ContextMenuItem, type ContextMenuPosition } from './ContextMenu'
 import { ErrorCard } from './ErrorCard'
 import { showLastError, useLastError } from '../lib/error-card-store'
@@ -158,9 +158,8 @@ export function ShellPanel({
 
   const problemsLabel = diagnostics.length > 0 ? `Problems (${diagnostics.length})` : 'Problems'
 
-  // Phones: the ⋯ menu that holds Clear / Lint / device memory.
+  // Phones: the ⋯ menu that holds Clear / Lint.
   const phone = useViewportSize() === 'phone'
-  const [simSelected, setSimSelected] = useState(false)
   const [menuAt, setMenuAt] = useState<ContextMenuPosition | null>(null)
   // The console's right-click menu, when a Run has stopped with an error (#1409).
   const lastError = useLastError()
@@ -188,16 +187,7 @@ export function ShellPanel({
             label: lintingEnabled ? 'Turn linting off' : 'Turn linting on',
             onSelect: () => setLintingEnabled(!lintingEnabled)
           }
-        ]),
-    ...(simSelected
-      ? [
-          {
-            key: 'memory',
-            label: 'Simulated device memory…',
-            onSelect: () => window.dispatchEvent(new CustomEvent(OPEN_SIM_MEMORY_EVENT))
-          }
-        ]
-      : [])
+        ])
   ]
 
   return (
@@ -370,11 +360,7 @@ export function ShellPanel({
               </button>
             )}
             <div className={view === 'ai' ? 'shell-actions__hidden' : 'shell-actions__conn'}>
-            <ConnectionControl
-              status={status}
-              cogInMenu={phone}
-              onSimSelectedChange={setSimSelected}
-            />
+            <ConnectionControl status={status} />
             </div>
             {/* Phones: the header's smaller actions fold into one ⋯ menu so the
                 Console / Problems toggle keeps its full labels. */}

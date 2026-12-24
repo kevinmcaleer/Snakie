@@ -33,7 +33,7 @@ are the ones `npm run design:rendered` visits.
 | | Plugins *(desktop only)* | `PluginsPanel.css` | not in web build |
 | | Chat | `ChatPanel.css`, `ChatSettings.css` | not yet |
 | Floating | Settings dialog (Appearance, Editor, Chat) | settings sheet | `settings`, `settings-editor` |
-| | Simulated device memory | `SimMemoryDialog.css` | `device-memory` |
+| | Virtual board pop-up and settings | `VirtualBadge.css`, `VirtualBoardSettings.css` | `virtual-board` |
 | | Flash firmware | `FirmwareFlasher.css`, `BoardFinder.css` | `flash-firmware` |
 | | Project menu | `ProjectSwitcher.css` | `project` |
 | | Add-instrument palette | `InstrumentHost.css` | `add-instrument` |
