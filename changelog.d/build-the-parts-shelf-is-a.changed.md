@@ -1,1 +1,1 @@
-- **Build: the parts shelf is a resizable dark sheet with a grip, and Open, Printed part, Export URDF and Send to BetterCAD move into an Import / Export menu in the tool row.** 
+- **Build: the parts shelf is a resizable dark sheet with a grip, and Open, Export URDF and Send to BetterCAD move into an Import / Export menu in the tool row.** 
