@@ -198,6 +198,8 @@ import {
 import { isPlaceholderPinName, partCompleteness } from '../../../shared/part-completeness'
 import { SuggestDetail } from './PartContribute'
 import { IS_WEB } from '../lib/env'
+import { PhotoCropper } from './PhotoCropper'
+import { FULL_CROP, cropPixelRect, isFullCrop, recropPoint, type CropRect } from './photo-crop'
 import { useAiAccess } from '../lib/ai-access'
 import { photoForAi } from '../lib/ai-image'
 import { useChatProviders } from '../hooks/useChatProviders'
@@ -1098,6 +1100,77 @@ export function PartEditor({
     })
   }
 
+  // --- The crop frame (guided steps) -----------------------------------------
+  // `cropEdit` is the frame while it is open. `cropSources` remembers, for each
+  // cropped photo, the uncropped photo it came from and where the frame was, so
+  // pressing Crop again reopens the same frame on the whole photo. It is keyed
+  // by the photo itself, which keeps it right through Undo and Redo.
+  interface CropSource {
+    src: string
+    rect: CropRect
+    /** The background was removed, so a new crop removes it again. */
+    bg: boolean
+  }
+  const [cropEdit, setCropEdit] = useState<(CropSource & { from: CropRect }) | null>(null)
+  const cropSources = useRef(new Map<string, CropSource>())
+  const round1 = (v: number): number => Math.round(v * 10) / 10
+  /** Cut `c.src` to `c.rect` and make it the front of the board. Pins and sockets
+   *  stay on the same spot of the photo, and the size in millimetres keeps its
+   *  scale. One edit, so one Undo puts everything back. */
+  const applyCropWith = async (c: CropSource & { from: CropRect }): Promise<boolean> => {
+    const pixels = await loadPixels(c.src)
+    if (!pixels) {
+      setStatus({ kind: 'error', text: 'Could not process that image.' })
+      return false
+    }
+    const px = cropPixelRect(c.rect, pixels.width, pixels.height)
+    const kept = cropPixels(pixels, px)
+    if (c.bg) removeBackgroundFromEdges(kept, bgTol)
+    const out = pixelsToDataUrl(kept)
+    if (!out) {
+      setStatus({ kind: 'error', text: 'Could not process that image.' })
+      return false
+    }
+    keepOriginal()
+    cropSources.current.set(out, { src: c.src, rect: c.rect, bg: c.bg })
+    const scale = (c.rect.x1 - c.rect.x0) / (c.from.x1 - c.from.x0 || 1)
+    const moved = <P extends { x?: number; y?: number; side?: PartSide }>(q: P): P =>
+      q.x === undefined || q.y === undefined || q.side === 'rear'
+        ? q
+        : { ...q, ...recropPoint({ x: q.x, y: q.y }, c.from, c.rect) }
+    setPart((d) => {
+      const width = round1(Math.max(1, (d.dimensions?.width || 25) * scale))
+      return {
+        ...d,
+        imageData: out,
+        imageLayer: { ...faceImageLayer(d, 'front'), x: 0, y: 0, w: 1, h: 1 },
+        dimensions: { ...(d.dimensions ?? {}), width, height: round1(Math.max(1, (width * px.h) / px.w)) },
+        headers: d.headers.map((h) => ({ ...h, pins: h.pins.map(moved) })),
+        ...(d.connectors ? { connectors: d.connectors.map(moved) } : {})
+      }
+    })
+    setSelection(null)
+    setFitSignal((n) => n + 1)
+    return true
+  }
+  const cancelCrop = (): void => {
+    setCropEdit(null)
+    setCoach(null)
+  }
+  const applyCrop = async (): Promise<void> => {
+    const c = cropEdit
+    if (!c) return
+    cancelCrop()
+    const same = (['x0', 'y0', 'x1', 'y1'] as const).every((k) => Math.abs(c.rect[k] - c.from[k]) < 0.0005)
+    if (same) return
+    if (await applyCropWith(c))
+      setStatus({
+        kind: 'ok',
+        text: isFullCrop(c.rect)
+          ? 'Showing the whole photo again.'
+          : 'Cropped. Press Crop to the board again any time to adjust it.'
+      })
+  }
   /** In the guided steps, until a pin or socket is placed, the board takes the
    *  photo's shape, so cropping or trimming never leaves the photo off-centre. */
   const boardFollowsPhoto = (): boolean =>
@@ -1196,9 +1269,10 @@ export function PartEditor({
   const autoRemoveBg = async (): Promise<void> => {
     if (!faceImageData) return
     keepOriginal()
-    if (boardFollowsPhoto()) {
-      // Guided steps: knock the background out, then trim the board to what is left.
-      const pixels = await loadPixels(faceImageData)
+    if (panelMode === 'guide' && side === 'front') {
+      // Guided steps: knock the background out and show the bench through it.
+      const current = faceImageData
+      const pixels = await loadPixels(current)
       if (!pixels) return setStatus({ kind: 'error', text: 'Could not process that image.' })
       removeBackgroundFromEdges(pixels, bgTol)
       const bounds = opaqueBounds(pixels)
@@ -1207,9 +1281,15 @@ export function PartEditor({
           kind: 'info',
           text: 'That would remove most of the photo, so nothing was changed. Crop to the board instead.'
         })
-      const trimmed = pixelsToDataUrl(cropPixels(pixels, bounds))
-      if (!trimmed) return setStatus({ kind: 'error', text: 'Could not process that image.' })
-      boardFromPhoto(trimmed, bounds.w, bounds.h, true)
+      const cut = pixelsToDataUrl(pixels)
+      if (!cut) return setStatus({ kind: 'error', text: 'Could not process that image.' })
+      const known = cropSources.current.get(current)
+      cropSources.current.set(cut, { src: known?.src ?? current, rect: known?.rect ?? FULL_CROP, bg: true })
+      setPart((d) => ({
+        ...d,
+        imageData: cut,
+        layerVisibility: { ...DEFAULT_LAYERS, ...(d.layerVisibility ?? {}), pcb: false }
+      }))
       setStatus({
         kind: 'ok',
         text: 'Removed the background. Tap any leftover patch with "Erase a leftover patch", or press Undo.'
@@ -1241,16 +1321,26 @@ export function PartEditor({
       const py = Math.min(img.height - 1, Math.max(0, Math.round(v * img.height)))
       floodFillTransparent(img, [[px, py]], bgTol)
     })
-    if (out && panelMode === 'guide' && side === 'front')
+    if (out && panelMode === 'guide' && side === 'front') {
+      const known = cropSources.current.get(src)
+      if (known) cropSources.current.set(out, known)
       setPart((d) => ({
         ...d,
         imageData: out,
         layerVisibility: { ...DEFAULT_LAYERS, ...(d.layerVisibility ?? {}), pcb: false }
       }))
-    else if (out) patchFaceImage(out)
+    } else if (out) patchFaceImage(out)
   }
   /** Restore the pristine image captured on load/upload. */
   const resetBg = (): void => {
+    const known = side === 'front' && part.imageData ? cropSources.current.get(part.imageData) : undefined
+    if (known && panelMode === 'guide') {
+      // Back to the whole photo, with pins and size following it.
+      void applyCropWith({ src: known.src, rect: FULL_CROP, from: known.rect, bg: false }).then((ok) => {
+        if (ok) setStatus({ kind: 'info', text: 'Back to the photo you chose.' })
+      })
+      return
+    }
     if (imageOriginal && imageOriginal.side === side) {
       if (boardFollowsPhoto()) {
         // The board took the cropped photo's shape, so give it the original's back.
@@ -1831,11 +1921,29 @@ export function PartEditor({
     setStatus({ kind: 'info', text: 'Pins placed. The checklist shows what to add next.' })
   }
   /** Crop mode with a hint saying what to drag. */
-  const startCrop = (): void => {
+  /** Open the crop frame on the front photo (`fresh` when it was only just loaded). */
+  const startCrop = (fresh?: string): void => {
+    const current = fresh ?? part.imageData
     setPhotoPins(false)
     setSelection(null)
-    setTool('crop')
-    setCoach({ text: 'Drag a box around the board to cut away the background. Already fills the frame? Go to Next.' })
+    if (!current) {
+      setStatus({ kind: 'info', text: 'Choose a photo first, then crop it to the board.' })
+      return
+    }
+    const layer = fresh ? { x: 0, y: 0, w: 1, h: 1 } : faceImageLayer(part, 'front')
+    const fills =
+      Math.abs(layer.x) < 0.005 && Math.abs(layer.y) < 0.005 && Math.abs(layer.w - 1) < 0.005 && Math.abs(layer.h - 1) < 0.005
+    if (!fills || side !== 'front') {
+      // A photo placed by hand in Shape and layers: crop it with a dragged box.
+      setTool('crop')
+      setCoach({ text: 'Drag a box around the part of the photo to keep.' })
+      return
+    }
+    setTool('select')
+    const known = fresh ? undefined : cropSources.current.get(current)
+    const rect = known?.rect ?? FULL_CROP
+    setCropEdit({ src: known?.src ?? current, rect, from: rect, bg: known?.bg ?? false })
+    setCoach({ text: 'Drag the handles to frame the board, then press Use this crop.' })
   }
   const beginPhotoPins = (): void => {
     setPanelMode('guide')
@@ -1877,7 +1985,7 @@ export function PartEditor({
     setPanelMode('guide')
     setSide('front')
     setWizStep('photo')
-    startCrop()
+    startCrop(flat)
   }
   const copyFromPart = (sp: StartPart): void => {
     const { mesh: _mesh, sourceHash: _hash, ...rest } = sp.part
@@ -2339,6 +2447,7 @@ export function PartEditor({
     if (next === wizStep) return
     if (wizStep === 'sockets') setSocketsSeen(true)
     stopPlacing()
+    setCropEdit(null)
     if (tool === 'crop' || tool === 'erasebg') setTool('select')
     setSelection(null)
     setPanelMode('guide')
@@ -2857,7 +2966,14 @@ export function PartEditor({
                     <span>{side === 'front' ? 'Flip to back' : 'Flip to front'}</span>
                   </button>
                 }
-                {wizard && (
+                {wizard && cropEdit && (
+                  <PhotoCropper
+                    src={cropEdit.src}
+                    rect={cropEdit.rect}
+                    onChange={(rect) => setCropEdit((c) => (c ? { ...c, rect } : c))}
+                  />
+                )}
+                {wizard && !cropEdit && (
                   <div className="pw-tools" role="toolbar" aria-label="Tools">
                     {(
                       [
@@ -2963,6 +3079,17 @@ export function PartEditor({
                 done={wizDone}
                 onStep={goStep}
                 footer={
+                  cropEdit ? (
+                    <>
+                      <button type="button" className="pg-btn" onClick={cancelCrop}>
+                        Cancel
+                      </button>
+                      <span className="pw-nav__grow" />
+                      <button type="button" className="pg-btn pg-btn--go" onClick={() => void applyCrop()}>
+                        Use this crop
+                      </button>
+                    </>
+                  ) : (
                   <>
                     {prevStep && (
                       <button type="button" className="pg-btn" onClick={() => goStep(prevStep)}>
@@ -2985,6 +3112,7 @@ export function PartEditor({
                       </button>
                     )}
                   </>
+                  )
                 }
               >
                 {selection && selection.type !== 'pin' && !(selection.type === 'connector' && wizStep === 'sockets') && (
@@ -3055,10 +3183,17 @@ export function PartEditor({
                         <div className="pw-actions">
                           <StepAction
                             label="Crop to the board"
-                            sub={tool === 'crop' ? 'Drag a box on the photo' : 'Cut away what is around it'}
-                            on={tool === 'crop'}
+                            sub={
+                              cropEdit || tool === 'crop'
+                                ? 'Drag the handles on the photo'
+                                : part.imageData && cropSources.current.has(part.imageData)
+                                  ? 'Change the crop'
+                                  : 'Cut away what is around it'
+                            }
+                            on={!!cropEdit || tool === 'crop'}
                             onClick={() => {
-                              if (tool === 'crop') {
+                              if (cropEdit) cancelCrop()
+                              else if (tool === 'crop') {
                                 setTool('select')
                                 setCoach(null)
                               } else startCrop()
@@ -3068,6 +3203,7 @@ export function PartEditor({
                             label="Remove the background"
                             sub="For a photo on a plain backdrop"
                             onClick={() => {
+                              setCropEdit(null)
                               setTool('select')
                               setCoach(null)
                               void autoRemoveBg()
@@ -3082,6 +3218,7 @@ export function PartEditor({
                                 setTool('select')
                                 setCoach(null)
                               } else {
+                                setCropEdit(null)
                                 setPhotoPins(false)
                                 setTool('erasebg')
                                 setCoach({ text: `${tapWord} a patch of background on the photo to erase it.` })
@@ -3093,6 +3230,7 @@ export function PartEditor({
                               label="Start again"
                               sub="Back to the photo you chose"
                               onClick={() => {
+                                setCropEdit(null)
                                 setTool('select')
                                 setCoach(null)
                                 resetBg()

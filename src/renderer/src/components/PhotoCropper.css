@@ -1,0 +1,60 @@
+/* The crop frame over the whole photo. Flat: a ring, square handles, no gloss. */
+.pcrop {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  background: var(--bc-mat, var(--panel2));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pcrop__img { position: absolute; display: block; max-width: none; pointer-events: none; }
+.pcrop__fade { position: absolute; background: var(--bc-mat, var(--panel2)); opacity: 0.72; pointer-events: none; }
+.pcrop__frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--head);
+  outline: 1px solid var(--panel);
+  cursor: move;
+  touch-action: none;
+}
+/* A 44px touch area with a small square drawn in its middle. */
+.pcrop__handle {
+  position: absolute;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: none;
+}
+.pcrop__handle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  border: 2px solid var(--head);
+  border-radius: 4px;
+  background: var(--panel);
+}
+.pcrop__handle:focus-visible { outline: none; }
+.pcrop__handle:focus-visible::after { outline: 2px solid var(--green); outline-offset: 2px; }
+.pcrop__handle--nw { left: 0; top: 0; cursor: nwse-resize; }
+.pcrop__handle--n { left: 50%; top: 0; cursor: ns-resize; }
+.pcrop__handle--ne { left: 100%; top: 0; cursor: nesw-resize; }
+.pcrop__handle--e { left: 100%; top: 50%; cursor: ew-resize; }
+.pcrop__handle--se { left: 100%; top: 100%; cursor: nwse-resize; }
+.pcrop__handle--s { left: 50%; top: 100%; cursor: ns-resize; }
+.pcrop__handle--sw { left: 0; top: 100%; cursor: nesw-resize; }
+.pcrop__handle--w { left: 0; top: 50%; cursor: ew-resize; }
