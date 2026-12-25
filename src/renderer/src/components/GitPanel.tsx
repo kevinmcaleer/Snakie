@@ -16,7 +16,7 @@ import type {
 } from '../../../preload/index.d'
 import { GitPublishDialog } from './GitPublishDialog'
 import { modKeys, withKeys } from '../lib/command-title'
-import { updateProjectFiles } from '../lib/project-refresh'
+import { discardProjectFile, updateProjectFiles } from '../lib/project-refresh'
 
 /**
  * SOURCE CONTROL TAB (issue #15)
@@ -388,7 +388,11 @@ export function GitPanel(): JSX.Element {
                 className="git__icon-btn"
                 title="Discard changes"
                 disabled={busy}
-                onClick={() => void run(() => window.api.git.discard(f.path))}
+                onClick={() =>
+                  void run(() =>
+                    discardProjectFile(f.path, () => window.api.git.discard(f.path))
+                  )
+                }
               >
                 ⨯
               </button>

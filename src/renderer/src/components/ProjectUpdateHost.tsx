@@ -39,10 +39,10 @@ export function ProjectUpdateHost(): JSX.Element | null {
         () => false
       )
 
-    const offSettle = onSettleProject(async () => {
+    const offSettle = onSettleProject(async (saveTab) => {
       const { currentFolder, saveFile } = latest.current
       for (const f of tabs()) {
-        if (!f.dirty || !isInside(currentFolder, f.path)) continue
+        if (!f.dirty || !isInside(currentFolder, f.path) || !saveTab(f.path)) continue
         try {
           await saveFile(f.id)
         } catch (err) {
@@ -58,7 +58,7 @@ export function ProjectUpdateHost(): JSX.Element | null {
     const offReload = onReloadProject(async () => {
       const { currentFolder, reloadContent, closeFile } = latest.current
       for (const f of tabs()) {
-        if (f.dirty) continue // outside the project, and still the user's
+        if (f.dirty) continue // not saved above, so still the user's
         const text = f.binary ? null : await window.api.fs.readFile(f.path).catch(() => null)
         if (text !== null) {
           if (text !== f.content) reloadContent(f.id, text)
