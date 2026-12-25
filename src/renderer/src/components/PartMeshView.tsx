@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import * as THREE from 'three'
+import { releaseRenderer } from '../lib/release-webgl'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import {
   loadMeshObject,
@@ -222,7 +223,7 @@ export function PartMeshView({
         if (Array.isArray(mat)) mat.forEach((x) => x.dispose())
         else mat?.dispose?.()
       })
-      renderer.dispose()
+      releaseRenderer(renderer)
       renderer.domElement.remove()
     }
   }, [path, rx, ry, rz, ox, oy, oz, bytes])

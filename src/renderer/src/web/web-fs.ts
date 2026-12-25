@@ -32,6 +32,8 @@ import {
   saveRecentHandle,
   loadRecentHandle
 } from './web-idb'
+import { heldProject, LAST_FOLDER_KEY } from '../lib/crash-start'
+import { findCopy, forgetLastPlace, lastPlace, recentPlace, rememberPlace } from './web-places'
 
 interface FsEntry {
   name: string
@@ -89,15 +91,12 @@ export function opfsFallbackAvailable(): boolean {
   )
 }
 
-/** True when a handle is inside this origin's private storage (no permission needed). */
-async function isOpfsHandle(h: unknown): Promise<boolean> {
+/** The root folder of the project Snakie had open last, by name. */
+function lastFolderName(): string {
   try {
-    const opfs = (await navigator.storage.getDirectory()) as unknown as {
-      resolve?: (h: unknown) => Promise<string[] | null>
-    }
-    return !!opfs.resolve && (await opfs.resolve(h)) !== null
+    return splitRootName(window.localStorage.getItem(LAST_FOLDER_KEY) ?? '')
   } catch {
-    return false
+    return ''
   }
 }
 
@@ -145,10 +144,28 @@ export function createWebFsApi(): Record<string, unknown> {
   // can promote it to `root` without re-navigating the picker.
   let pending: DirHandle | null = null
 
+  /** Open a folder in browser storage. It is remembered by WHERE it is, never by
+   *  its handle: Safari can't keep one of those in IndexedDB (see web-places). */
+  const adoptPlace = (handle: DirHandle, segments: string[]): string => {
+    root = handle
+    rootPath = handle.name
+    pending = null
+    rememberPlace(segments)
+    return rootPath
+  }
+
+  /** The browser-storage folder at `segments`; rejects when it isn't there. */
+  const placeAt = async (segments: string[]): Promise<DirHandle> => {
+    let h = (await navigator.storage.getDirectory()) as unknown as DirHandle
+    for (const seg of segments) h = await h.getDirectoryHandle(seg)
+    return h
+  }
+
   const adopt = (handle: DirHandle): string => {
     root = handle
     rootPath = handle.name
     pending = null
+    forgetLastPlace(handle.name)
     // Loose handles survive Open Folder — clearing them silently re-pointed
     // open tabs' saves at `<newRoot>/<name>` instead of the picked file (#511).
     void saveFolderHandle(handle) // persist for next visit
@@ -166,11 +183,13 @@ export function createWebFsApi(): Record<string, unknown> {
       try {
         // A copy opened from GitHub lives in its own OPFS folder: come back
         // to it rather than to Projects/.
-        const last = (await loadFolderHandle().catch(() => null)) as DirHandle | null
-        if (last && (await isOpfsHandle(last))) {
-          root = last
-          rootPath = last.name
-          return
+        if (!heldProject()) {
+          const place = lastPlace() ?? (await findCopy(lastFolderName()))
+          const last = place && (await placeAt(place).catch(() => null))
+          if (last && place) {
+            adoptPlace(last, place)
+            return
+          }
         }
         root = await opfsProjects()
         rootPath = root.name
@@ -179,7 +198,15 @@ export function createWebFsApi(): Record<string, unknown> {
       }
       return
     }
+    // Held back after a crash: the notice opens it with openRecent.
+    if (heldProject()) return
     try {
+      const place = lastPlace()
+      const kept = place && (await placeAt(place).catch(() => null))
+      if (kept && place) {
+        adoptPlace(kept, place)
+        return
+      }
       const handle = (await loadFolderHandle()) as DirHandle | null
       if (!handle) return
       // No queryPermission (e.g. always-usable handles) → treat as granted.
@@ -265,7 +292,7 @@ export function createWebFsApi(): Record<string, unknown> {
       let h = (await navigator.storage.getDirectory()) as unknown as DirHandle
       void navigator.storage.persist?.().catch(() => undefined)
       for (const seg of segments) h = await h.getDirectoryHandle(seg, { create: true })
-      return adopt(h)
+      return adoptPlace(h, segments)
     },
     openFolderDialog: async (): Promise<string | null> => {
       if (!w.showDirectoryPicker) {
@@ -274,9 +301,7 @@ export function createWebFsApi(): Record<string, unknown> {
         if (!opfsFallbackAvailable()) return null
         try {
           await ready // don't race the silent re-adopt above
-          root = await opfsProjects()
-          rootPath = root.name
-          return rootPath
+          return adoptPlace(await opfsProjects(), [OPFS_PROJECTS_DIR])
         } catch {
           return null
         }
@@ -300,10 +325,23 @@ export function createWebFsApi(): Record<string, unknown> {
           await dirAt(path)
           return path
         }
+        // Browser-storage folders (iPad projects, GitHub copies) need no permission.
+        const noPicker = opfsFallbackAvailable()
+        const place =
+          recentPlace(name) ??
+          (noPicker && name === OPFS_PROJECTS_DIR
+            ? [OPFS_PROJECTS_DIR]
+            : noPicker
+              ? await findCopy(name)
+              : null)
+        if (place) {
+          adoptPlace(await placeAt(place), place)
+          await dirAt(path)
+          return path
+        }
+        if (noPicker) return null
         const handle = (await loadRecentHandle(name)) as DirHandle | null
         if (!handle) return null
-        // Browser-storage folders (iPad projects, GitHub copies) need no permission.
-        if (opfsFallbackAvailable() && !(await isOpfsHandle(handle))) return null
         const perm =
           (await handle.queryPermission?.({ mode: 'readwrite' })) === 'granted'
             ? 'granted'
