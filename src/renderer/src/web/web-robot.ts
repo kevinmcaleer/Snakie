@@ -383,6 +383,11 @@ export function createWebRobotApi(
       return () => subs.delete(cb)
     },
 
+    // Get latest replaced robot.yml. `web-board.ts` wraps this to reach the pop-out.
+    notifyChanged: (): void => {
+      for (const cb of subs) cb()
+    },
+
     // #716: single-window on the web, so the URDF-changed bus is a local fanout
     // exactly like onChanged above.
     notifyUrdfChanged: (): void => {

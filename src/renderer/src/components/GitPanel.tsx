@@ -16,6 +16,7 @@ import type {
 } from '../../../preload/index.d'
 import { GitPublishDialog } from './GitPublishDialog'
 import { modKeys, withKeys } from '../lib/command-title'
+import { updateProjectFiles } from '../lib/project-refresh'
 
 /**
  * SOURCE CONTROL TAB (issue #15)
@@ -487,7 +488,16 @@ export function GitPanel(): JSX.Element {
               className="git__icon-btn"
               title="Pull"
               disabled={busy}
-              onClick={() => void run(async () => void (await window.api.git.pull()), 'Pulled.')}
+              onClick={() =>
+                void run(
+                  () =>
+                    updateProjectFiles(
+                      'Pulling…',
+                      async () => void (await window.api.git.pull())
+                    ),
+                  'Pulled.'
+                )
+              }
             >
               ↓
             </button>
@@ -528,7 +538,13 @@ export function GitPanel(): JSX.Element {
             onChange={(e) => {
               const next = e.target.value
               if (next && next !== branches.current) {
-                void run(() => window.api.git.checkout(next), `Switched to ${next}`)
+                void run(
+                  () =>
+                    updateProjectFiles(`Switching to ${next}…`, () =>
+                      window.api.git.checkout(next)
+                    ),
+                  `Switched to ${next}`
+                )
               }
             }}
           >

@@ -33,6 +33,7 @@ import {
 import { isAbsolutePath } from './robot-mesh'
 import { isUrdfPath } from './urdf-target'
 import { errorMessage } from '../lib/report-error'
+import { onSettleProject } from '../lib/project-refresh'
 
 /**
  * Serialise ALL part-body drops. Each does a read-modify-write of a `.urdf` through the
@@ -41,6 +42,8 @@ import { errorMessage } from '../lib/report-error'
  * clobber the first's link. Chaining makes each read-modify-write atomic vs. the others.
  */
 let chain: Promise<void> = Promise.resolve()
+// Get latest and Git wait for these writes before they replace the project's files.
+onSettleProject(() => chain)
 
 /**
  * Whether a URDF filename from `robot.yml` is safe to write to: a bare in-project

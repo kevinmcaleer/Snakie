@@ -37,6 +37,7 @@ import {
   FILE_SAVED_EVENT,
   type FileSavedDetail
 } from '../store/workspace'
+import { onSettleProject } from '../lib/project-refresh'
 
 /** `parent/of/file.ext` → `parent/of` (empty for a bare name); keeps `\` paths. */
 function dirOf(path: string): string {
@@ -110,6 +111,7 @@ export function useSkeletonSync(currentFolder: string | null): void {
 
   // Regenerate on save of a .urdf (or a hand-edited robot.yml).
   useEffect(() => {
+    let running: Promise<unknown> = Promise.resolve()
     const handler = (e: Event): void => {
       const detail = (e as CustomEvent<FileSavedDetail>).detail
       if (!detail || detail.source !== 'local' || !detail.path) return
@@ -119,10 +121,15 @@ export function useSkeletonSync(currentFolder: string | null): void {
         : /(^|[/\\])robot\.yml$/.test(lower)
           ? regenerateFromRobotYml(detail.path, detail.content)
           : null
-      run?.catch(() => undefined) // best-effort: never let regen break a save
+      // best-effort: never let regen break a save
+      if (run) running = run.catch(() => undefined)
     }
     window.addEventListener(FILE_SAVED_EVENT, handler)
-    return () => window.removeEventListener(FILE_SAVED_EVENT, handler)
+    const offSettle = onSettleProject(() => running)
+    return () => {
+      window.removeEventListener(FILE_SAVED_EVENT, handler)
+      offSettle()
+    }
   }, [])
 
   // Connect-time staleness check: the board's copy vs the project's.
