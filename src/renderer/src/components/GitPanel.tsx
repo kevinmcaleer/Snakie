@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import './GitPanel.css'
 import { useWorkspace } from '../store/workspace'
 import {
@@ -17,6 +17,8 @@ import type {
 import { GitPublishDialog } from './GitPublishDialog'
 import { modKeys, withKeys } from '../lib/command-title'
 import { updateProjectFiles } from '../lib/project-refresh'
+import { requestOpenFromGithub } from '../lib/github-project'
+import { GithubMark } from './GithubProject'
 
 /**
  * SOURCE CONTROL TAB (issue #15)
@@ -44,15 +46,26 @@ import { updateProjectFiles } from '../lib/project-refresh'
  * which has no filesystem and no local `git` to run.
  */
 
-/** A short glyph + label for each file-status kind, for the row marker. */
-const KIND_MARK: Record<GitFileStatus['kind'], { mark: string; title: string }> = {
-  modified: { mark: 'M', title: 'Modified' },
-  added: { mark: 'A', title: 'Added' },
-  deleted: { mark: 'D', title: 'Deleted' },
-  renamed: { mark: 'R', title: 'Renamed' },
-  conflicted: { mark: '!', title: 'Conflicted' },
-  untracked: { mark: 'U', title: 'Untracked' },
-  unknown: { mark: '?', title: 'Changed' }
+/** The word beside each file, the same ones the web panel's "Your changes" uses. */
+const KIND_WORD: Record<GitFileStatus['kind'], string> = {
+  modified: 'changed',
+  added: 'new',
+  deleted: 'deleted',
+  renamed: 'renamed',
+  conflicted: 'conflict',
+  untracked: 'new',
+  unknown: 'changed'
+}
+
+export interface GitPanelProps {
+  /**
+   * The GitHub card sits above this panel (the project is a copy Snakie made
+   * from GitHub). The card already has Get latest and, when there are changes,
+   * the green Send changes, so this panel offers neither a second time.
+   */
+  underGithubCard?: boolean
+  /** Shown in place of "start keeping history" when the folder isn't a Git one. */
+  whenNotRepo?: ReactNode
 }
 
 /** Render a single colorized unified diff, line by line. */
@@ -85,7 +98,10 @@ function DiffView({ diff }: { diff: string }): JSX.Element {
   )
 }
 
-export function GitPanel(): JSX.Element {
+export function GitPanel({
+  underGithubCard = false,
+  whenNotRepo
+}: GitPanelProps = {}): JSX.Element {
   // Source control follows the app's shared working folder (chosen in Files /
   // the toolbar). Opening a folder here delegates to the same store action.
   const { currentFolder, openFolder: openWorkspaceFolder } = useWorkspace()
@@ -99,6 +115,7 @@ export function GitPanel(): JSX.Element {
   const [openDiff, setOpenDiff] = useState<GitDiff | null>(null)
   const [loading, setLoading] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
+  const messageBox = useRef<HTMLTextAreaElement>(null)
 
   /** Reload status (and branches) for the open repo. */
   const refresh = useCallback(async (): Promise<void> => {
@@ -269,30 +286,44 @@ export function GitPanel(): JSX.Element {
 
   const commit = useCallback(async (): Promise<void> => {
     const msg = message.trim()
+    // The button is always live (never greyed out): say what comes next instead.
+    const nothing =
+      !!status && status.staged.length + status.changed.length + status.untracked.length === 0
+    if (nothing) {
+      setError(null)
+      setNotice('There is nothing to commit yet.')
+      return
+    }
     if (!msg) {
-      setError('Enter a commit message first.')
+      setError(null)
+      setNotice('Say what you changed in the box above, then press Commit.')
+      messageBox.current?.focus()
       return
     }
     await run(async () => {
       await window.api.git.commit(msg, true)
       setMessage('')
     }, 'Committed.')
-  }, [message, run])
+  }, [message, run, status])
 
   // --- Render: no folder picked -------------------------------------------
   if (!repoPath) {
     return (
-      <div className="git git--empty">
-        <p className="git__empty-note">
-          Open a folder (in the Files panel or below) to manage it with Git.
-          Source control runs on your machine using the system <code>git</code>.
+      <div className="srcpanel__empty">
+        <h3 className="srcpanel__title">Open a project to see its changes</h3>
+        <p className="srcpanel__note">
+          Source control keeps a history of your project and sends it to GitHub. It uses the Git
+          installed on this computer.
         </p>
         <button
           type="button"
-          className="git__btn git__btn--primary"
+          className="btn btn--primary"
           onClick={() => void openWorkspaceFolder()}
         >
-          Open Folder…
+          Open folder…
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={() => requestOpenFromGithub()}>
+          <GithubMark /> Open from GitHub…
         </button>
       </div>
     )
@@ -300,44 +331,41 @@ export function GitPanel(): JSX.Element {
 
   // --- Render: folder picked but not a git repo ---------------------------
   if (status && !status.isRepo) {
+    // A copy downloaded from GitHub without Git: the card above does the work.
+    if (whenNotRepo !== undefined) return <>{whenNotRepo}</>
     return (
-      <div className="git git--empty">
-        <p className="git__empty-note">
-          <code>{repoPath}</code> is not a Git repository.
+      <div className="srcpanel__empty">
+        <h3 className="srcpanel__title">This project has no history yet</h3>
+        <p className="srcpanel__note">
+          Start keeping its history on this computer. After that you can commit your changes and
+          publish the project to GitHub from here.
         </p>
-        <p className="git__empty-note">
-          Initialising one adds a <code>.git</code> folder here — and a starter{' '}
-          <code>.gitignore</code> if this folder doesn&apos;t already have one. Nothing is
-          committed: your files show up as <em>Untracked</em> so you can pick what goes into
-          the first commit.
-        </p>
-        <div className="git__empty-actions">
-          <button
-            type="button"
-            className="git__btn git__btn--primary"
-            disabled={busy}
-            title={`Run git init in ${repoPath}`}
-            onClick={() => void initRepo()}
-          >
-            {busy ? 'Initialising…' : 'Initialise Repository'}
-          </button>
-          <button
-            type="button"
-            className="git__btn"
-            disabled={busy}
-            onClick={() => void openWorkspaceFolder()}
-          >
-            Open a different folder…
-          </button>
-          <button
-            type="button"
-            className="git__btn"
-            disabled={busy}
-            onClick={() => void refresh()}
-          >
-            Re-check
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn btn--primary"
+          disabled={busy}
+          title={`Run git init in ${repoPath}`}
+          onClick={() => void initRepo()}
+        >
+          {busy ? 'Starting…' : 'Start keeping history'}
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          disabled={busy}
+          onClick={() => void openWorkspaceFolder()}
+        >
+          Open a different folder…
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          disabled={busy}
+          title="Look again for a Git repository in this folder"
+          onClick={() => void refresh()}
+        >
+          Check again
+        </button>
         {error && (
           <p className="git__error" role="alert">
             {error}
@@ -348,12 +376,15 @@ export function GitPanel(): JSX.Element {
             {notice}
           </p>
         )}
+        <p className="git__where" title={repoPath}>
+          {repoPath}
+        </p>
       </div>
     )
   }
 
   const fileRow = (f: GitFileStatus, group: 'staged' | 'changed' | 'untracked'): JSX.Element => {
-    const meta = KIND_MARK[f.kind]
+    const word = KIND_WORD[f.kind]
     const name = f.path.split('/').pop() ?? f.path
     const dir = f.path.slice(0, f.path.length - name.length)
     return (
@@ -361,14 +392,12 @@ export function GitPanel(): JSX.Element {
         <button
           type="button"
           className="git__file-main"
-          title={`${meta.title} — click to view diff`}
+          title={`${f.path}: see what changed`}
           onClick={() => void showDiff(f.path, group === 'staged')}
         >
-          <span className={`git__mark git__mark--${f.kind}`} aria-hidden="true">
-            {meta.mark}
-          </span>
           <span className="git__file-name">{name}</span>
           {dir && <span className="git__file-dir">{dir}</span>}
+          <span className={`git__kind git__kind--${f.kind}`}>{word}</span>
         </button>
         <span className="git__file-actions">
           {group === 'staged' ? (
@@ -376,6 +405,7 @@ export function GitPanel(): JSX.Element {
               type="button"
               className="git__icon-btn"
               title="Unstage"
+              aria-label={`Unstage ${f.path}`}
               disabled={busy}
               onClick={() => void run(() => window.api.git.unstage(f.path))}
             >
@@ -387,6 +417,7 @@ export function GitPanel(): JSX.Element {
                 type="button"
                 className="git__icon-btn"
                 title="Discard changes"
+                aria-label={`Discard changes to ${f.path}`}
                 disabled={busy}
                 onClick={() => void run(() => window.api.git.discard(f.path))}
               >
@@ -396,6 +427,7 @@ export function GitPanel(): JSX.Element {
                 type="button"
                 className="git__icon-btn"
                 title="Stage"
+                aria-label={`Stage ${f.path}`}
                 disabled={busy}
                 onClick={() => void run(() => window.api.git.stage(f.path))}
               >
@@ -415,6 +447,9 @@ export function GitPanel(): JSX.Element {
   // No remote at all is the state Publish exists for; anything configured means
   // the repo already lives somewhere and Push is the right button (#795).
   const hasRemote = (status?.remotes.length ?? 0) > 0
+  // One green button a view. With changes waiting, Commit is the next step,
+  // unless the GitHub card above is already offering its green Send changes.
+  const commitIsNext = hasChanges && !underGithubCard
 
   // How many files each group's bulk-stage button would actually stage. Same
   // helper the main process uses to build the `git add` list (#794), so the
@@ -444,97 +479,18 @@ export function GitPanel(): JSX.Element {
 
   return (
     <div className="git">
-      {/* Toolbar: branch indicator + repo actions */}
-      <div className="git__toolbar">
-        <span className="git__branch" title={status?.tracking ?? 'No upstream'}>
-          <span className="git__branch-icon" aria-hidden="true">
-            ⎇
-          </span>
-          {status?.branch ?? 'detached'}
-          {/* A repo that has just been initialised has an unborn HEAD: the
-              branch exists only as a name until the first commit creates it.
-              Say so, rather than letting the toolbar imply a history. (#783) */}
-          {status?.isRepo && !status.hasCommits && (
-            <span
-              className="git__unborn"
-              title={`${status.branch ?? 'This branch'} doesn't exist yet — your first commit creates it.`}
-            >
-              no commits yet
-            </span>
-          )}
-          {status && (status.ahead > 0 || status.behind > 0) && (
-            <span className="git__sync-counts">
-              {status.ahead > 0 && <span title="Ahead">↑{status.ahead}</span>}
-              {status.behind > 0 && <span title="Behind">↓{status.behind}</span>}
-            </span>
-          )}
-        </span>
-        <span className="git__toolbar-spacer" />
-        <button
-          type="button"
-          className="git__icon-btn"
-          title="Refresh"
-          disabled={loading || busy}
-          onClick={() => void refresh()}
-        >
-          ⟳
-        </button>
-        {/* With no remote, Push and Pull have nowhere to go — offer the one
-            button that fixes that instead of two that cannot work (#795). */}
-        {hasRemote ? (
-          <>
-            <button
-              type="button"
-              className="git__icon-btn"
-              title="Pull"
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  () =>
-                    updateProjectFiles(
-                      'Pulling…',
-                      async () => void (await window.api.git.pull())
-                    ),
-                  'Pulled.'
-                )
-              }
-            >
-              ↓
-            </button>
-            <button
-              type="button"
-              className="git__icon-btn"
-              title="Push"
-              disabled={busy}
-              onClick={() => void run(async () => void (await window.api.git.push()), 'Pushed.')}
-            >
-              ↑
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="git__publish-btn"
-            title="Create a repository on GitHub from this folder and push to it"
-            disabled={busy}
-            onClick={() => setPublishOpen(true)}
-          >
-            Publish to GitHub
-          </button>
-        )}
-      </div>
-
-      {/* Branch switcher */}
-      {branches && branches.branches.length > 0 && (
-        <div className="git__branches">
-          <label className="git__branches-label" htmlFor="git-branch-select">
-            Branch
-          </label>
+      {/* The branch, and getting changes to and from where the project lives */}
+      <div className="git__bar">
+        <label className="git__bar-label" htmlFor="git-branch-select">
+          Branch
+        </label>
+        {branches && branches.branches.length > 0 ? (
           <select
             id="git-branch-select"
             className="git__branch-select"
             value={branches.current ?? ''}
             disabled={busy}
+            title={status?.tracking ? `Follows ${status.tracking}` : 'Not on GitHub yet'}
             onChange={(e) => {
               const next = e.target.value
               if (next && next !== branches.current) {
@@ -555,12 +511,89 @@ export function GitPanel(): JSX.Element {
               </option>
             ))}
           </select>
-        </div>
+        ) : (
+          <span className="git__branch" title={status?.tracking ?? 'No upstream'}>
+            {status?.branch ?? 'detached'}
+          </span>
+        )}
+        <button
+          type="button"
+          className="git__icon-btn"
+          title="Check for changes again"
+          aria-label="Check for changes again"
+          disabled={loading || busy}
+          onClick={() => void refresh()}
+        >
+          ⟳
+        </button>
+      </div>
+
+      {/* A repo that has just been initialised has an unborn HEAD: the branch
+          exists only as a name until the first commit creates it. Say so,
+          rather than letting the panel imply a history. (#783) */}
+      {status?.isRepo && !status.hasCommits && (
+        <p className="git__hint">
+          No commits yet. Your first commit creates {status.branch ?? 'the branch'}.
+        </p>
       )}
+
+      <div className="git__sync">
+        {/* With no remote, Push and Pull have nowhere to go: offer the one
+            button that fixes that instead of two that cannot work (#795). */}
+        {hasRemote ? (
+          <>
+            {!underGithubCard && (
+              <button
+                type="button"
+                className="btn btn--sm"
+                title="Pull: bring in what changed where this project is kept"
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    () =>
+                      updateProjectFiles(
+                        'Pulling…',
+                        async () => void (await window.api.git.pull())
+                      ),
+                    'Pulled.'
+                  )
+                }
+              >
+                Get latest{status && status.behind > 0 ? ` (${status.behind})` : ''}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn--sm"
+              title="Push: send your commits to where this project is kept"
+              disabled={busy}
+              onClick={() => void run(async () => void (await window.api.git.push()), 'Pushed.')}
+            >
+              {status && status.ahead > 0
+                ? `Send ${status.ahead} commit${status.ahead === 1 ? '' : 's'}`
+                : 'Send commits'}
+            </button>
+            {underGithubCard && status && status.behind > 0 && (
+              <span className="git__sync-note">{status.behind} to get from GitHub</span>
+            )}
+          </>
+        ) : (
+          <button
+            type="button"
+            className={`btn btn--sm${commitIsNext ? '' : ' btn--primary'}`}
+            title="Create a repository on GitHub from this folder and push to it"
+            disabled={busy}
+            onClick={() => setPublishOpen(true)}
+          >
+            Publish to GitHub…
+          </button>
+        )}
+      </div>
 
       {/* Commit box */}
       <div className="git__commit">
         <textarea
+          ref={messageBox}
           className="git__commit-msg"
           placeholder="What did you change?"
           aria-label="Commit message"
@@ -577,8 +610,8 @@ export function GitPanel(): JSX.Element {
         />
         <button
           type="button"
-          className="git__btn git__btn--primary"
-          disabled={busy || !message.trim()}
+          className={`btn${commitIsNext ? ' btn--primary' : ''}`}
+          disabled={busy}
           title={withKeys('Stage all changes and commit', modKeys('Enter'))}
           onClick={() => void commit()}
         >
@@ -602,7 +635,9 @@ export function GitPanel(): JSX.Element {
         {staged.length > 0 && (
           <section className="git__group">
             <div className="git__group-head">
-              <span className="git__group-title">Staged Changes ({staged.length})</span>
+              <h3 className="git__group-title">
+                Ready to commit <span>{staged.length}</span>
+              </h3>
             </div>
             <ul className="git__list">{staged.map((f) => fileRow(f, 'staged'))}</ul>
           </section>
@@ -614,7 +649,9 @@ export function GitPanel(): JSX.Element {
                 button next to both lists would read as "stage everything I can
                 see", which is a different and much larger promise (#794). */}
             <div className="git__group-head">
-              <span className="git__group-title">Changes ({changed.length})</span>
+              <h3 className="git__group-title">
+                Your changes <span>{changed.length}</span>
+              </h3>
               {stageAllButton('changed', stageableChanged)}
             </div>
             <ul className="git__list">{changed.map((f) => fileRow(f, 'changed'))}</ul>
@@ -623,14 +660,16 @@ export function GitPanel(): JSX.Element {
         {untracked.length > 0 && (
           <section className="git__group">
             <div className="git__group-head">
-              <span className="git__group-title">Untracked ({untracked.length})</span>
+              <h3 className="git__group-title">
+                New files <span>{untracked.length}</span>
+              </h3>
               {stageAllButton('untracked', stageableUntracked)}
             </div>
             <ul className="git__list">{untracked.map((f) => fileRow(f, 'untracked'))}</ul>
           </section>
         )}
         {!hasChanges && !loading && (
-          <p className="git__empty-note">No changes. Working tree is clean.</p>
+          <p className="git__empty-note">No changes yet. Change a file and it shows up here.</p>
         )}
       </div>
 
@@ -645,7 +684,8 @@ export function GitPanel(): JSX.Element {
             <button
               type="button"
               className="git__icon-btn"
-              title="Close diff"
+              title="Close"
+              aria-label="Close what changed"
               onClick={() => setOpenDiff(null)}
             >
               ✕
@@ -668,7 +708,7 @@ export function GitPanel(): JSX.Element {
           {status?.root ?? repoPath}
         </span>
         <button type="button" className="git__link-btn" onClick={() => void openWorkspaceFolder()}>
-          Change…
+          Change folder…
         </button>
       </div>
     </div>

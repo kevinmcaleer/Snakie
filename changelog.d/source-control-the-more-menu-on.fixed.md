@@ -1,0 +1,1 @@
+- **Source control: the More menu on the GitHub card no longer opens off screen in a narrow panel.** 

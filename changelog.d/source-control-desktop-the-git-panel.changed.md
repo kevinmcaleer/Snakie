@@ -1,0 +1,1 @@
+- **Source control (desktop): the Git panel drops the green felt skin and is drawn like the web panel, as one panel under the GitHub card; Commit is never disabled.** 

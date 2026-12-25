@@ -18,7 +18,8 @@ import './SourcePanel.css'
  *
  *  - **Web**: the card and what changed, or the way onto GitHub when the
  *    project isn't there yet.
- *  - **Desktop**: the card when the project is a GitHub copy, then the Git panel.
+ *  - **Desktop**: the same card when the project is a GitHub copy, then what Git
+ *    adds on a computer (branches, commits, the folder), drawn as one panel.
  */
 export function SourcePanel(): JSX.Element {
   const { copy } = useGithubCopyStatus()
@@ -27,7 +28,11 @@ export function SourcePanel(): JSX.Element {
       <div className="srcpanel">
         <GithubCopyCard />
         <div className="srcpanel__git">
-          <GitPanel />
+          <GitPanel
+            underGithubCard={!!copy}
+            // Downloaded without Git: the card and the list, as on the web.
+            whenNotRepo={copy ? <ChangedFiles /> : undefined}
+          />
         </div>
       </div>
     )
