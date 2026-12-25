@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  discardProjectFile,
   isReplacingProjectFiles,
   onReloadProject,
   onSettleProject,
@@ -81,5 +82,15 @@ describe('replacing the project files', () => {
     await new Promise((r) => setTimeout(r))
     finish()
     await first
+  })
+
+  it('saves only the discarded file, with either kind of slash', async () => {
+    let saves: boolean[] = []
+    const off = onSettleProject((saveTab) => {
+      saves = ['/p/code/main.py', 'C:\\p\\code\\main.py', '/p/main.py', '/p/xcode/main.py'].map(saveTab)
+    })
+    await discardProjectFile('code/main.py', async () => undefined)
+    off()
+    expect(saves).toEqual([true, true, false, false])
   })
 })

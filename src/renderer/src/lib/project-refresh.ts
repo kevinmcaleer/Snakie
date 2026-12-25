@@ -20,8 +20,11 @@ import { useSyncExternalStore } from 'react'
  */
 
 type Hook = () => unknown
+/** Which open tabs to save before the update, by path. */
+type TabFilter = (path: string) => boolean
+type SettleHook = (saveTab: TabFilter) => unknown
 
-const settleHooks = new Set<Hook>()
+const settleHooks = new Set<SettleHook>()
 const reloadHooks = new Set<Hook>()
 const listeners = new Set<() => void>()
 
@@ -38,13 +41,13 @@ function subscribe(l: () => void): () => void {
   return () => listeners.delete(l)
 }
 
-function add(set: Set<Hook>, hook: Hook): () => void {
+function add<H>(set: Set<H>, hook: H): () => void {
   set.add(hook)
   return () => void set.delete(hook)
 }
 
 /** Save anything still pending. Throwing stops the update before it starts. */
-export const onSettleProject = (hook: Hook): (() => void) => add(settleHooks, hook)
+export const onSettleProject = (hook: SettleHook): (() => void) => add(settleHooks, hook)
 
 /** Re-read from disk: the files have been replaced. */
 export const onReloadProject = (hook: Hook): (() => void) => add(reloadHooks, hook)
@@ -66,11 +69,30 @@ export function isReplacingProjectFiles(): boolean {
   return phase === 'running'
 }
 
+/**
+ * Put one file back to its last committed version. Only that file's tab is
+ * involved: its unsaved edits are part of what is being discarded (and are on
+ * disk if Git then fails), while other tabs keep theirs, unsaved.
+ */
+export function discardProjectFile(
+  /** The file's path inside the repository, as Git reports it. */
+  file: string,
+  run: () => Promise<void>
+): Promise<void> {
+  return updateProjectFiles(
+    `Discarding changes to ${file.split('/').pop()}…`,
+    run,
+    () => true,
+    (path) => path.replace(/\\/g, '/').endsWith(`/${file}`)
+  )
+}
+
 export async function updateProjectFiles<T>(
   what: string,
   run: () => Promise<T>,
   /** Whether the result touched any files. When it didn't, nothing reloads. */
-  touched: (result: T) => boolean = () => true
+  touched: (result: T) => boolean = () => true,
+  saveTab: TabFilter = () => true
 ): Promise<T> {
   if (phase !== 'idle') throw new Error('Snakie is still updating this project. Try again in a moment.')
   phase = 'settling'
@@ -80,7 +102,7 @@ export async function updateProjectFiles<T>(
   try {
     // Twice: the first round's saves can set off writes of their own (saving a
     // robot regenerates skeleton.json), which the second round waits for.
-    for (let round = 0; round < 2; round++) for (const hook of [...settleHooks]) await hook()
+    for (let round = 0; round < 2; round++) for (const hook of [...settleHooks]) await hook(saveTab)
     phase = 'running'
     // An update that fails part-way may still have replaced files.
     reload = true

@@ -16,7 +16,7 @@ import type {
 } from '../../../preload/index.d'
 import { GitPublishDialog } from './GitPublishDialog'
 import { modKeys, withKeys } from '../lib/command-title'
-import { updateProjectFiles } from '../lib/project-refresh'
+import { discardProjectFile, updateProjectFiles } from '../lib/project-refresh'
 import { requestOpenFromGithub } from '../lib/github-project'
 import { GithubMark } from './GithubProject'
 
@@ -419,7 +419,11 @@ export function GitPanel({
                 title="Discard changes"
                 aria-label={`Discard changes to ${f.path}`}
                 disabled={busy}
-                onClick={() => void run(() => window.api.git.discard(f.path))}
+                onClick={() =>
+                  void run(() =>
+                    discardProjectFile(f.path, () => window.api.git.discard(f.path))
+                  )
+                }
               >
                 ⨯
               </button>
