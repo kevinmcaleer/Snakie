@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react'
-import { useWorkspace, FILE_SAVED_EVENT } from '../store/workspace'
+import { useWorkspace } from '../store/workspace'
 import { useWorkspaceLayout } from '../store/layout'
 import { showStatus } from '../lib/status-bar'
 import { reporter } from '../lib/report-error'
@@ -33,6 +33,7 @@ import { isSecretFile } from '../../../shared/github-publish'
 import type { GhDeviceCode, GhStatus } from '../../../shared/github-account'
 import { githubStep, signInToGithub, type GithubStep } from '../lib/github-sign-in'
 import { useGithubCopyStatus } from '../lib/github-copy-status'
+import { updateProjectFiles } from '../lib/project-refresh'
 import { GithubSaveOffer } from './GithubSaveOffer'
 import { announceAccountChange } from './SuiteBar'
 import './GithubProject.css'
@@ -339,23 +340,22 @@ export function GithubCopyCard(): JSX.Element | null {
     setBusy('latest')
     setNote(null)
     try {
-      const r = await getLatest(copy)
+      const r = await updateProjectFiles(
+        'Bringing in the latest from GitHub…',
+        () => getLatest(copy),
+        (res) => res.updated.length + res.removed.length > 0
+      )
       const count = r.updated.length + r.removed.length
       setNote(
         count === 0 && r.kept.length === 0
           ? 'Already up to date.'
           : `${count ? `Brought in ${count} change${count === 1 ? '' : 's'} from GitHub.` : ''}${r.kept.length ? ` Kept your version of ${r.kept.join(', ')}, which changed on GitHub too.` : ''}`.trim()
       )
-      // The tree and any open tabs re-read the files.
-      window.dispatchEvent(
-        new CustomEvent(FILE_SAVED_EVENT, {
-          detail: { source: 'local', path: copy.folder, content: '' }
-        })
-      )
-      copyChanged()
     } catch (err) {
       setNote(err instanceof Error ? err.message : String(err))
     } finally {
+      // Even when it stopped: files may have been saved or replaced on the way.
+      copyChanged()
       setBusy(null)
     }
   }

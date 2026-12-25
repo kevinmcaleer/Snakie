@@ -1,0 +1,13 @@
+/* Covers the app at once, but only shows itself when the update takes a moment. */
+.projupdate .newproj-overlay {
+  animation: projupdate-in 0.15s ease-out 0.3s both;
+}
+.projupdate__text {
+  margin: 0;
+  text-align: center;
+}
+@keyframes projupdate-in {
+  from {
+    opacity: 0;
+  }
+}

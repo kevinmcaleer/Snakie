@@ -185,6 +185,14 @@ export function registerRobotIpc(): void {
     }
   )
 
+  // Get latest or Git replaced the project's files, robot.yml among them. Same
+  // bus as a save, so every window (the pop-out Board View too) re-reads it.
+  ipcMain.on('robot:changed', () => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w.isDestroyed()) w.webContents.send('robot:didChange')
+    }
+  })
+
   // #716: a renderer rewrote the project .urdf on disk (the placement bridge
   // appending a part's Build body). Fan it to EVERY window so open Build views
   // re-read the file — mirrors the robot:didChange bus above, but for the URDF,
