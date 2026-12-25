@@ -12,6 +12,7 @@ import { commitRobot, redoRobot, undoRobot } from './robot-history'
 import { useWorkspace } from '../store/workspace'
 import { useWorkspaceLayout } from '../store/layout'
 import { withProjectPins } from '../lib/catalogue-index'
+import { onSettleProject } from '../lib/project-refresh'
 import { PartUpdates } from './PartUpdates'
 import { useEditorSettings } from '../store/settings'
 import type {
@@ -230,13 +231,17 @@ export function BoardPane({ mat }: BoardPaneProps = {}): JSX.Element {
     }
   }, [folder, urdfPath, robotNonce])
 
+  // A save on its way lands before the project's files are replaced, not after.
+  const savingRef = useRef<Promise<unknown>>(Promise.resolve())
+  useEffect(() => onSettleProject(() => savingRef.current), [])
+
   // Low-level: write the document to robot.yml. NO checkpoint — this is also how
   // an undo puts a restored document back.
   const saveRobot = useCallback(
     (next: RobotDefinition): void => {
       saveSeqRef.current += 1
       setRobot(next)
-      void window.api.robot.save(folder, next).catch(() => undefined)
+      savingRef.current = window.api.robot.save(folder, next).catch(() => undefined)
     },
     [folder]
   )

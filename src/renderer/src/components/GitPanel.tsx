@@ -16,6 +16,7 @@ import type {
 } from '../../../preload/index.d'
 import { GitPublishDialog } from './GitPublishDialog'
 import { modKeys, withKeys } from '../lib/command-title'
+import { updateProjectFiles } from '../lib/project-refresh'
 import { requestOpenFromGithub } from '../lib/github-project'
 import { GithubMark } from './GithubProject'
 
@@ -493,7 +494,13 @@ export function GitPanel({
             onChange={(e) => {
               const next = e.target.value
               if (next && next !== branches.current) {
-                void run(() => window.api.git.checkout(next), `Switched to ${next}`)
+                void run(
+                  () =>
+                    updateProjectFiles(`Switching to ${next}…`, () =>
+                      window.api.git.checkout(next)
+                    ),
+                  `Switched to ${next}`
+                )
               }
             }}
           >
@@ -541,7 +548,16 @@ export function GitPanel({
                 className="btn btn--sm"
                 title="Pull: bring in what changed where this project is kept"
                 disabled={busy}
-                onClick={() => void run(async () => void (await window.api.git.pull()), 'Pulled.')}
+                onClick={() =>
+                  void run(
+                    () =>
+                      updateProjectFiles(
+                        'Pulling…',
+                        async () => void (await window.api.git.pull())
+                      ),
+                    'Pulled.'
+                  )
+                }
               >
                 Get latest{status && status.behind > 0 ? ` (${status.behind})` : ''}
               </button>

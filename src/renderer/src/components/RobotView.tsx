@@ -121,6 +121,7 @@ import { paintLink } from './robot-link-paint'
 import { canReRoot, reRoot } from './robot-reroot'
 import { resolveUrdfWriteTarget } from './urdf-target'
 import { writeUrdfDocument } from './robot-part-mesh'
+import { onSettleProject } from '../lib/project-refresh'
 import { createBoneMode, duplicateNames, type BoneModeHandle } from './robot-bone-mode'
 import { createComOverlay, poseBalance, type ComOverlayHandle, type ComStatus } from './robot-com-overlay'
 import { readLinkMasses } from './robot-com'
@@ -301,6 +302,9 @@ const EMPTY_SEQUENCE: MotionSequence = { name: 'sequence', loop: true, fps: 20, 
 // in-run preservation uses (the active file, or the base link for the compact viewer).
 type CamState = { pos: THREE.Vector3; target: THREE.Vector3; zoom: number; halfView: number }
 const cameraCache = new Map<string, CamState>()
+// The home view each of those cameras last went to ('' = the standard one). When the
+// project's home is no longer that, the kept camera is out of date: go to the new home.
+const homeShown = new Map<string, string>()
 
 /**
  * ROBOT VIEW (#311, epic #309) — a 3D panel that renders a URDF robot.
@@ -699,6 +703,8 @@ export function RobotView({
     fit: () => void
     toggle: () => void
     home: () => void
+    /** Go to the project's home view if it has changed since this viewer last went there. */
+    followHome: () => void
     /** What the camera shows now, to keep as the home view or carry across a rebuild. */
     view: () => HomeView
     focusLink: (name: string) => void
@@ -2489,6 +2495,7 @@ export function RobotView({
         if (!live) return
         defRef.current = def // seed so persist() never clobbers an unloaded robot.yml
         rememberHome(def)
+        zoomApiRef.current?.followHome()
         setBindings(def.robot?.servoJointMap ?? [])
         setControls(def.robot?.controls ?? []) // puppet controls (#416)
         setContacts(def.robot?.contacts ?? {}) // ground contacts (#557)
@@ -3257,6 +3264,18 @@ export function RobotView({
     if (defRef.current) defRef.current.robot = { ...(defRef.current.robot ?? {}), timeline: next }
     scheduleMotionSave()
   }
+
+  // The project's files are about to be replaced: finish any save on its way, so
+  // it isn't written over the new ones.
+  useEffect(
+    () =>
+      onSettleProject(async () => {
+        if (timelineSaveTimer.current) clearTimeout(timelineSaveTimer.current)
+        await pendingTimelineSave.current?.()
+        await savingRef.current
+      }),
+    []
+  )
 
   // Flush a pending motion save on unmount so the last edit isn't lost (and the
   // timer can't fire after unmount). Runs once.
@@ -4591,7 +4610,10 @@ export function RobotView({
         fov: camera instanceof THREE.PerspectiveCamera ? camera.fov : undefined
       })
     // Show a saved view exactly: same angle, same middle, same amount of robot.
-    const applyView = (robot: URDFRobot, view: HomeView, animate: boolean): void => {
+    const applyView = (robot: URDFRobot, saved: HomeView, animate: boolean): void => {
+      // The mini viewer can be taller than it is wide: step back so the sides still fit.
+      const aspect = mount.clientWidth / (mount.clientHeight || 1)
+      const view = compact && aspect > 0 && aspect < 1 ? { ...saved, span: saved.span / aspect } : saved
       robot.updateMatrixWorld(true)
       const target = new THREE.Vector3(...view.target)
       const ball = new THREE.Box3().setFromObject(robot).getBoundingSphere(new THREE.Sphere())
@@ -5333,16 +5355,12 @@ export function RobotView({
       // Double-clicking the % readout: 100% ↔ fit (keyed on the live zoom).
       toggle: () => (Math.abs(camera.zoom - 1) < 0.005 ? fitView() : applyZoom(1)),
       // Home: fly to the view the user chose, else the default isometric framing.
-      // (The small docked viewer has its own shape, so it keeps the default.)
       home: () => {
-        const r = robotRef.current
-        if (!r) return
-        const chosen = compact ? null : homeFor(currentFolder || '')
-        if (chosen) applyView(r, chosen, true)
-        else {
-          camera.up.set(0, 1, 0)
-          frameModel(r, true)
-        }
+        if (robotRef.current) showHome(robotRef.current, true)
+      },
+      followHome: () => {
+        // Arriving just after the scene is part of opening; later on, let it be seen to move.
+        if (robotRef.current) followHome(robotRef.current, performance.now() - builtAt > 1500)
       },
       view: currentView,
       focusLink,
@@ -5447,6 +5465,34 @@ export function RobotView({
       applyView(robot, chosen, false)
       recordCamera()
     }
+    const showHome = (robot: URDFRobot, animate: boolean): boolean => {
+      const chosen = homeFor(currentFolder || '')
+      if (chosen) {
+        applyView(robot, chosen, animate)
+        return true
+      }
+      camera.up.set(0, 1, 0)
+      return frameModel(robot, animate)
+    }
+    // The viewers that keep their camera (the mini one, and an open .urdf) go to the
+    // home view when it is new to them: on first opening, and when it is set or reset
+    // in Build. After that the camera is the user's to turn. Build opens at home anyway.
+    const builtAt = performance.now()
+    const followHome = (robot: URDFRobot, animate: boolean): void => {
+      if (homeOnMountRef.current || !frameKey || homeViewRef.current.folder !== (currentFolder || '')) return
+      // Another robot's file, opened beside the project's own: this home isn't its.
+      const own = defRef.current?.robot?.urdf?.replace(/^[/\\]/, '')
+      if (!compact && !(own && docPath?.replace(/\\/g, '/').endsWith(`/${own}`))) return
+      const chosen = homeFor(currentFolder || '')
+      const key = chosen ? JSON.stringify(chosen) : ''
+      if ((homeShown.get(frameKey) ?? '') === key) return
+      if (!showHome(robot, animate)) return // nothing to frame yet; asked again once meshes load
+      homeShown.set(frameKey, key)
+      if (!animate) {
+        relayGrid(robot)
+        recordCamera()
+      }
+    }
     const framePreservingCamera = (robot: URDFRobot): void => {
       const carried = carryViewRef.current
       if (carried) {
@@ -5496,12 +5542,14 @@ export function RobotView({
         relayGrid(robot)
         resize()
       } else {
+        homeShown.delete(frameKey) // framed afresh, so it has yet to go home
         frameModel(robot)
         framedKeyRef.current = frameKey
         // A genuinely new robot: drop any prior camera so the SECOND call this
         // run (finalize/mesh-settle) re-frames THIS model, not the old one.
         cameraStateRef.current = null
       }
+      followHome(robot, false)
     }
 
     let disposed = false
@@ -7697,7 +7745,7 @@ export function RobotView({
             type="button"
             className="robotview__minihome"
             onClick={() => zoomApiRef.current?.home()}
-            title="Home — reset to the fitted default view"
+            title="Go home"
             aria-label="Home view"
           >
             <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">

@@ -53,6 +53,8 @@ import { PanelHeader } from './PanelHeader'
 import { FilePanel } from './FilePanel'
 import { SourcePanel } from './SourcePanel'
 import { GithubCopyWatcher } from '../lib/github-copy-status'
+import { useProjectRevision } from '../lib/project-refresh'
+import { ProjectUpdateHost } from './ProjectUpdateHost'
 import { LibrariesPanel } from './libraries/LibrariesPanel'
 import { LibrariesProvider } from './libraries/LibrariesProvider'
 import { PluginsPanel } from './PluginsPanel'
@@ -366,6 +368,8 @@ export function AppShell(): JSX.Element {
     saveFileAs
   } = useWorkspace()
   const activeFile = openFiles.find((f) => f.id === activeId) ?? null
+  // Electronics starts afresh when Get latest or Git replaces the project's files.
+  const projectRevision = useProjectRevision()
   const [boardOpened, setBoardOpened] = useState(false)
 
   // skeleton.json autogen (#537): regenerate from the URDF on every save, and
@@ -2566,6 +2570,7 @@ export function AppShell(): JSX.Element {
       {/* Previewing a course as a pupil (#1424): a calm row above the toolbar. */}
       <CoursePreviewBanner />
       <GithubCopyWatcher />
+      <ProjectUpdateHost />
       {/* The board-library offers (#108, #1003) are a chip in the toolbar, not
           rows above it: as full-width notices they pushed the code down. */}
       <Toolbar
@@ -3004,7 +3009,7 @@ export function AppShell(): JSX.Element {
                       </div>
                     }
                   >
-                    <BoardPane />
+                    <BoardPane key={projectRevision} />
                   </Suspense>
                 </div>
               )}
