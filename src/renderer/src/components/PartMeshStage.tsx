@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import * as THREE from 'three'
+import { releaseRenderer } from '../lib/release-webgl'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { loadMeshObject, meshObjectFromBytes, meshUpAxisFix, neutralMaterial } from './robot-mesh-load'
 import { meshRotationRadians, type MeshRotation } from '../../../shared/mesh-rotation'
@@ -292,7 +293,7 @@ export function PartMeshStage({
       ro.disconnect()
       controls.dispose()
       disposeTree(scene)
-      renderer.dispose()
+      releaseRenderer(renderer)
       renderer.domElement.remove()
       stageRef.current = null
     }

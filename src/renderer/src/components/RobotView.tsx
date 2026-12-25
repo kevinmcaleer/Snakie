@@ -17,6 +17,7 @@ import {
 } from './joint-callouts'
 import { SHELF_DRAG_TYPE } from './build-shelf'
 import * as THREE from 'three'
+import { releaseRenderer } from '../lib/release-webgl'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { AnaglyphEffect } from 'three/examples/jsm/effects/AnaglyphEffect.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
@@ -7526,7 +7527,7 @@ export function RobotView({
       anaglyph.dispose()
       // StereoEffect allocates no GPU resources (just wraps a StereoCamera) — nothing
       // to dispose.
-      renderer.dispose()
+      releaseRenderer(renderer)
       if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement)
     }
   }, [sceneContent, effectiveBase, isEmpty, poseUI, compact, currentFolder, activeFile?.id, projection]) // eslint-disable-line react-hooks/exhaustive-deps -- loadSettled only reads refs and currentFolder; a change to `content` that leaves `sceneContent` alone is only colours, repainted below

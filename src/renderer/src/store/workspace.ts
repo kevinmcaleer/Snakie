@@ -67,6 +67,7 @@ import {
   sessionIsEmpty,
   type SessionStorage
 } from './session-restore'
+import { armProject, heldProject, LAST_FOLDER_KEY } from '../lib/crash-start'
 import {
   buildSnapshot,
   clearSnapshot,
@@ -114,9 +115,6 @@ export function announceSaved(source: FileSource, path: string, content: string)
   )
 }
 
-/** localStorage key for the last opened working folder (#177), restored on launch. */
-const LAST_FOLDER_KEY = 'snakie.lastFolder'
-
 /** localStorage key for the recent-folder list behind `File ▸ Open Recent` (#915). */
 const RECENT_FOLDERS_KEY = 'snakie.recentFolders'
 
@@ -154,8 +152,10 @@ export function promoteRecentFolder(list: readonly string[], folder: string): st
 /** Persist (or clear) the last opened folder, and keep the recent list. */
 function rememberFolder(folder: string | null): void {
   try {
-    if (folder) window.localStorage.setItem(LAST_FOLDER_KEY, folder)
-    else window.localStorage.removeItem(LAST_FOLDER_KEY)
+    if (folder) {
+      armProject(folder)
+      window.localStorage.setItem(LAST_FOLDER_KEY, folder)
+    } else window.localStorage.removeItem(LAST_FOLDER_KEY)
     if (folder) {
       window.localStorage.setItem(
         RECENT_FOLDERS_KEY,
@@ -710,7 +710,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }): JSX.El
     } catch {
       saved = null
     }
-    if (!saved) return
+    // Held back: opening it brought the page down last time.
+    if (!saved || heldProject()) return
     const dir = saved
     void window.api.fs
       .stat(dir)
@@ -735,11 +736,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }): JSX.El
     // Guard `window` — this initializer runs during render, and some unit tests
     // render components in a DOM-less node env where `window` is undefined.
     const storage = typeof window !== 'undefined' ? window.localStorage : null
-    if (!storage) return { mode: 'safe' as const, session: null, snapshot: null }
-    const mode = restoreMode(storage)
+    if (!storage)
+      return { mode: 'safe' as const, session: null, snapshot: null, heldPaths: [] as string[] }
+    // The project itself is held back, so leave its tabs shut without losing
+    // them (they come back with the project). Unsaved work still opens.
+    const heldBack = heldProject() !== null
+    const mode = heldBack ? ('safe' as const) : restoreMode(storage)
+    const session = mode === 'safe' ? readSession(storage) : null
     return {
       mode,
-      session: mode === 'safe' ? readSession(storage) : null,
+      session: heldBack && session ? { ...session, paths: [], activePath: null } : session,
+      heldPaths: heldBack ? (session?.paths ?? []) : [],
       // Left by an update reload/restart: every tab, unsaved edits included.
       snapshot:
         mode === 'safe' ? findSnapshot(snapshotStorages(), Date.now()) : (null as ReloadSnapshot | null)
@@ -752,7 +759,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }): JSX.El
   // Files from last session that couldn't be reopened YET: the web asks for a
   // folder's access again on each visit, so until it is reopened its files are
   // carried in the saved session instead of being dropped from it.
-  const carried = useRef<string[]>([])
+  const carried = useRef<string[]>(boot.heldPaths)
 
   // Persist the open LOCAL files (and unsaved buffers) whenever they change
   // (#266), so the next launch can reopen them. Device files aren't persisted
@@ -830,6 +837,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }): JSX.El
     if (didRestore.current) return
     didRestore.current = true
     const storage = window.localStorage
+    // The crash is put down to the project, which is held back: not to its files.
+    if (heldProject()) markRestoreDone(storage)
 
     if (boot.mode === 'recover') {
       // The previous restore never confirmed stable → a file likely crashed the
@@ -975,7 +984,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }): JSX.El
         } catch {
           pending = null
         }
-        carried.current = pathsToCarry(failed, pending)
+        carried.current = [...carried.current, ...pathsToCarry(failed, pending)]
       }
       // Restore applied → allow future edits to persist, then disarm the guard
       // on the NEXT painted frame. If a restored file had crashed the renderer,

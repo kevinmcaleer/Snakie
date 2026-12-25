@@ -1,0 +1,19 @@
+/* The way back in after a crash: the update toast's place, in the app's own
+   buttons, and never clipped (it is most needed on a phone). */
+.held-project {
+  flex-wrap: wrap;
+  background: var(--panel);
+  color: var(--head);
+  border-color: var(--line);
+  font-family: var(--font-ui);
+}
+.held-project .update-notifier__message {
+  flex: 1 1 0;
+  max-height: none;
+}
+.held-project__actions {
+  display: flex;
+  flex: 1 0 100%;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
