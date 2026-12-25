@@ -77,6 +77,7 @@ import {
   type ReloadSnapshot
 } from './reload-snapshot'
 import { setWorkSaver } from '../lib/unsaved-work'
+import { isReplacingProjectFiles } from '../lib/project-refresh'
 import { isMpyFile } from '../../../shared/mpy-info'
 import {
   hasBlocksFooter,
@@ -595,6 +596,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }): JSX.El
       // changed — so this is the only thing standing between ⌘S on a Bytecode
       // tab and an empty file.
       if (file.binary) return
+      // The tab was saved just before its file was replaced (Get latest, a pull),
+      // so writing it now would only put the old version back.
+      if (file.source === 'local' && file.path && isReplacingProjectFiles()) return
       if (file.source === 'local' && !file.path) {
         // Untitled local buffer: "Save As" — pick a destination, write it, and
         // promote the buffer to a real saved file (path/name updated, dirty

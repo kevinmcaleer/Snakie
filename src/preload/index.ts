@@ -1503,6 +1503,9 @@ const robot = {
     links: { partId: string; link: string }[]
   ): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('robot:patchPartLinks', { folder, links }),
+  /** Announce that robot.yml was replaced on disk by something other than
+   *  `save` (Get latest, a Git pull). Fans out to EVERY window as `onChanged`. */
+  notifyChanged: (): void => ipcRenderer.send('robot:changed'),
   /** Announce that the project `.urdf` was rewritten on disk (#716 — the
    *  placement bridge appending a part's Build body). Fans out to EVERY window
    *  as `onUrdfChanged`, so an open Build view re-reads instead of showing the

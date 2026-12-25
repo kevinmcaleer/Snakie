@@ -1,4 +1,5 @@
 import { showStatus } from '../lib/status-bar'
+import { useProjectRevision } from '../lib/project-refresh'
 import { useEffect, useState } from 'react'
 import { RobotView } from './RobotView'
 import { SyncControl } from './SyncControl'
@@ -24,17 +25,25 @@ import './RobotDockPanel.css'
 /** What the view shows while the project has no robot model: nothing at all. */
 const EMPTY_ROBOT = blankUrdf('my_robot')
 
-export function RobotDockPanel({
-  embedded = false,
-  full = false,
-  onPopOut
-}: {
+export function RobotDockPanel(props: RobotDockPanelProps): JSX.Element {
+  // Get latest or Git replaced the project's files: start afresh from disk, so
+  // the old robot's undo steps, timeline and meshes don't live on over the new.
+  return <RobotDock key={useProjectRevision()} {...props} />
+}
+
+interface RobotDockPanelProps {
   embedded?: boolean
   full?: boolean
   /** When set (MiniViewer 3-D mode), the pop-out button switches to the Build
    *  workspace instead of opening the URDF full-screen in focus mode. */
   onPopOut?: () => void
-}): JSX.Element {
+}
+
+function RobotDock({
+  embedded = false,
+  full = false,
+  onPopOut
+}: RobotDockPanelProps): JSX.Element {
   const { currentFolder, openFile, openFolderPath } = useWorkspace()
   const { setFocus, switchWorkspace } = useWorkspaceLayout()
   // The parts shelf (Build workspace only): the project's parts, waiting to be placed.

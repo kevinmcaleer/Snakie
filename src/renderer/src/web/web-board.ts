@@ -83,13 +83,12 @@ function bridgeRobotChanges(bus: ReturnType<typeof makeBus>): void {
     | {
         save?: (...args: unknown[]) => Promise<unknown>
         onChanged?: (cb: () => void) => () => void
+        notifyChanged?: () => void
       }
     | undefined
   if (!robot?.save) return
   const local = new Set<() => void>()
-  const save = robot.save.bind(robot)
-  robot.save = async (...args: unknown[]): Promise<unknown> => {
-    const result = await save(...args)
+  const announce = (): void => {
     bus.post({ t: 'robot' })
     // Never let one throwing listener stop the others (or the save's result).
     for (const cb of local) {
@@ -99,8 +98,14 @@ function bridgeRobotChanges(bus: ReturnType<typeof makeBus>): void {
         /* a listener's problem, not the save's */
       }
     }
+  }
+  const save = robot.save.bind(robot)
+  robot.save = async (...args: unknown[]): Promise<unknown> => {
+    const result = await save(...args)
+    announce()
     return result
   }
+  robot.notifyChanged = announce
   robot.onChanged = (cb: () => void): (() => void) => {
     local.add(cb)
     const off = bus.on('robot', () => cb())

@@ -121,6 +121,7 @@ import { paintLink } from './robot-link-paint'
 import { canReRoot, reRoot } from './robot-reroot'
 import { resolveUrdfWriteTarget } from './urdf-target'
 import { writeUrdfDocument } from './robot-part-mesh'
+import { onSettleProject } from '../lib/project-refresh'
 import { createBoneMode, duplicateNames, type BoneModeHandle } from './robot-bone-mode'
 import { createComOverlay, poseBalance, type ComOverlayHandle, type ComStatus } from './robot-com-overlay'
 import { readLinkMasses } from './robot-com'
@@ -3257,6 +3258,18 @@ export function RobotView({
     if (defRef.current) defRef.current.robot = { ...(defRef.current.robot ?? {}), timeline: next }
     scheduleMotionSave()
   }
+
+  // The project's files are about to be replaced: finish any save on its way, so
+  // it isn't written over the new ones.
+  useEffect(
+    () =>
+      onSettleProject(async () => {
+        if (timelineSaveTimer.current) clearTimeout(timelineSaveTimer.current)
+        await pendingTimelineSave.current?.()
+        await savingRef.current
+      }),
+    []
+  )
 
   // Flush a pending motion save on unmount so the last edit isn't lost (and the
   // timer can't fire after unmount). Runs once.

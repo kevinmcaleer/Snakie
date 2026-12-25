@@ -207,6 +207,7 @@ if (!w.api) {
       patchModel: P({ ok: false }),
       patchPartLinks: P({ ok: false }),
       onChanged: unsub,
+      notifyChanged: noop,
       notifyUrdfChanged: noop,
       onUrdfChanged: unsub
     },

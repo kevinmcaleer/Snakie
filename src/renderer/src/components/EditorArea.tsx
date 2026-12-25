@@ -17,6 +17,7 @@ import { activateWelcome, deactivateWelcome, useWelcome } from '../welcome/welco
 import { deactivateHelpTab, useHelpTab } from '../help/help-tab-store'
 import { blurCatalog, useInstrumentCatalog } from '../lib/instrument-catalog'
 import { commandTitle } from '../lib/command-title'
+import { useProjectRevision } from '../lib/project-refresh'
 
 export interface EditorAreaProps {
   /** The open file's parts check (#166), shown in the Drivers chip rather than as
@@ -98,6 +99,9 @@ export function EditorArea({
     }
   }, [catalogTab.focused])
   const layout = useWorkspaceLayout()
+  // Views that keep their own copy of a file start again when Get latest or Git
+  // replaces it. (The code editor follows its tab's text by itself.)
+  const projectRevision = useProjectRevision()
   const { setBlocksBoth } = layout
   // The course builder's lesson tab (#1423) sits first in the tab strip; picking
   // a file tab steps away from it, picking it again comes back.
@@ -402,11 +406,12 @@ export function EditorArea({
           </Suspense>
         ) : showRobot ? (
           <Suspense fallback={<EditorPlaceholder text="Loading robot view…" />}>
-            <RobotView />
+            <RobotView key={projectRevision} />
           </Suspense>
         ) : showBlocks ? (
           <Suspense fallback={<EditorPlaceholder text="Loading blocks…" />}>
             <BlocksSplit
+              key={projectRevision}
               mode={blocksMode}
               onModeChange={setBlocksMode}
               onDriverNeeds={setBlocksNeeds}
@@ -414,7 +419,7 @@ export function EditorArea({
           </Suspense>
         ) : showMpy ? (
           <Suspense fallback={<EditorPlaceholder text="Loading bytecode view…" />}>
-            <MpyView />
+            <MpyView key={projectRevision} />
           </Suspense>
         ) : (
           <Suspense fallback={<EditorPlaceholder text="Loading editor…" />}>
