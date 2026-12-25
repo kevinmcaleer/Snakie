@@ -3,8 +3,8 @@
  *
  * Theming via CSS custom properties. `data-theme` is set on <html> by
  * useTheme(). Two production skins toggle skeuomorph ⇄ dark, and both share the
- * SAME material language (brushed metal, brass knobs, glossy pills, green felt
- * source control, ruled-paper editor, recessed green-phosphor console) — `dark`
+ * SAME material language (brushed metal, brass knobs, glossy pills,
+ * ruled-paper editor, recessed green-phosphor console) — `dark`
  * is simply the Skeuomorph design rendered in a cohesive dark palette (issue
  * #91). Keep all colour decisions referencing these tokens so every component
  * themes for free; the scoped rules further down add the gradients, bevels and
@@ -193,8 +193,8 @@
 
 /* --- Dark Skeuomorph (the toggle's "lights out" variant, issue #91) --------
  * Same materials as the light Skeuomorph skin, dark palette: dark brushed metal
- * chrome (#2a2c30/#1c1e22), deep-slate "paper" editor, dark green felt source
- * control, glossy-but-dark pills, the same brass knobs (they read fine on dark),
+ * chrome (#2a2c30/#1c1e22), deep-slate "paper" editor,
+ * glossy-but-dark pills, the same brass knobs (they read fine on dark),
  * the recessed green-phosphor console, and a dark metal status bar. */
 :root,
 :root[data-theme='dark'] {
@@ -247,7 +247,7 @@
 
 /* ===========================================================================
  * Skeuomorph skin (default look) — concept 08 of the "MicroPython IDE
- * Concepts" design: brushed metal chrome, green-felt source control, cream
+ * Concepts" design: brushed metal chrome, cream
  * ruled-paper editor, recessed dark-glass console, brass knobs & glossy pills.
  *
  * Token overrides below re-skin everything that uses var(--…). The scoped rules
@@ -423,86 +423,6 @@
   --pillinset: rgba(255, 255, 255, 0.6);
 }
 
-/* --- Source Control: green felt with cream-paper inputs ------------------ */
-
-:root[data-theme='skeuomorph'] .git {
-  position: relative;
-  background-color: #2f5d44;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 3px 3px;
-  color: #f2f8f4;
-  /* Muted text must stay readable on the green felt — near-white, not grey. */
-  --txt2: #d8e8de;
-  --text-muted: var(--txt2);
-  border-left: 3px solid #1c3b2a;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3);
-}
-
-:root[data-theme='skeuomorph'] .git::before {
-  content: '';
-  position: absolute;
-  inset: 7px;
-  border: 2px dashed rgba(255, 255, 255, 0.28);
-  border-radius: 6px;
-  pointer-events: none;
-  z-index: 1;
-}
-
-:root[data-theme='skeuomorph'] .git__toolbar,
-:root[data-theme='skeuomorph'] .git__branches,
-:root[data-theme='skeuomorph'] .git__commit,
-:root[data-theme='skeuomorph'] .git__group,
-:root[data-theme='skeuomorph'] .git__diff-wrap,
-:root[data-theme='skeuomorph'] .git__footer {
-  border-color: #1c3b2a;
-}
-
-:root[data-theme='skeuomorph'] .git__branch-icon,
-:root[data-theme='skeuomorph'] .git__sync-counts,
-:root[data-theme='skeuomorph'] .git__branches-label,
-:root[data-theme='skeuomorph'] .git__group-head,
-:root[data-theme='skeuomorph'] .git__notice,
-:root[data-theme='skeuomorph'] .git__file-dir,
-:root[data-theme='skeuomorph'] .git__repo-path {
-  color: #d8e8de;
-}
-
-:root[data-theme='skeuomorph'] .git__branch-select,
-:root[data-theme='skeuomorph'] .git__commit-msg,
-:root[data-theme='skeuomorph'] .git__btn {
-  background: #f3efe2;
-  border: 1px solid #1c3b2a;
-  color: #2a3a30;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-:root[data-theme='skeuomorph'] .git__btn--primary {
-  background: linear-gradient(180deg, #f3d488, #d6a23f 55%, #bd8526);
-  border: 1px solid #9a6b1e;
-  color: #4a3410;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-:root[data-theme='skeuomorph'] .git__file:hover,
-:root[data-theme='skeuomorph'] .git__btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-:root[data-theme='skeuomorph'] .git__btn--primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f6dd9a, #dca945 55%, #c48d28);
-}
-
-:root[data-theme='skeuomorph'] .git__icon-btn {
-  color: #cfe0d4;
-}
-
-:root[data-theme='skeuomorph'] .git__icon-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-
 :root[data-theme='skeuomorph'] .region--editor .region__body--editor,
 :root[data-theme='skeuomorph'] .editor-empty {
   background: var(--editor-region-bg);
@@ -575,88 +495,6 @@
   background-image: none;
 }
 
-/* --- Source Control: dark green felt with slate-paper inputs -------------- */
-
-:root[data-theme='dark'] .git {
-  position: relative;
-  background-color: #1a3326;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 3px 3px;
-  color: #eef6f0;
-  /* Muted text must stay readable on the dark green felt — near-white, not grey. */
-  --txt2: #cfe4d8;
-  --text-muted: var(--txt2);
-  border-left: 3px solid #0c1c14;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
-}
-
-/* Stitched-leather inset border framing the felt panel content. */
-
-:root[data-theme='dark'] .git::before {
-  content: '';
-  position: absolute;
-  inset: 7px;
-  border: 2px dashed rgba(255, 255, 255, 0.18);
-  border-radius: 6px;
-  pointer-events: none;
-  z-index: 1;
-}
-
-:root[data-theme='dark'] .git__toolbar,
-:root[data-theme='dark'] .git__branches,
-:root[data-theme='dark'] .git__commit,
-:root[data-theme='dark'] .git__group,
-:root[data-theme='dark'] .git__diff-wrap,
-:root[data-theme='dark'] .git__footer {
-  border-color: #0c1c14;
-}
-
-:root[data-theme='dark'] .git__branch-icon,
-:root[data-theme='dark'] .git__sync-counts,
-:root[data-theme='dark'] .git__branches-label,
-:root[data-theme='dark'] .git__group-head,
-:root[data-theme='dark'] .git__notice,
-:root[data-theme='dark'] .git__file-dir,
-:root[data-theme='dark'] .git__repo-path {
-  color: #cfe4d8;
-}
-
-:root[data-theme='dark'] .git__branch-select,
-:root[data-theme='dark'] .git__commit-msg,
-:root[data-theme='dark'] .git__btn {
-  background: #14201a;
-  border: 1px solid #0c1c14;
-  color: #d4e2d9;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
-}
-
-:root[data-theme='dark'] .git__btn--primary {
-  background: linear-gradient(180deg, #d6a23f, #b07d1e 55%, #936418);
-  border: 1px solid #6e4a12;
-  color: #2a1d06;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-:root[data-theme='dark'] .git__file:hover,
-:root[data-theme='dark'] .git__btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-:root[data-theme='dark'] .git__btn--primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #e2b04c, #bd8526 55%, #9e6c1a);
-}
-
-:root[data-theme='dark'] .git__icon-btn {
-  color: #a9c7b2;
-}
-
-:root[data-theme='dark'] .git__icon-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-}
-
 :root[data-theme='dark'] .region--editor .region__body--editor,
 :root[data-theme='dark'] .editor-empty {
   background: var(--editor-region-bg);
@@ -702,7 +540,10 @@
 /* Opaque editor themes (Midnight, #84) paint their own surface, so the CSS
  * ruled-paper lines are intentionally hidden. */
 
-:root[data-theme='dark'][data-editor-theme='midnight'] .region--editor .monaco-editor .lines-content {
+:root[data-theme='dark'][data-editor-theme='midnight']
+  .region--editor
+  .monaco-editor
+  .lines-content {
   background-image: none;
 }
 
@@ -1913,20 +1754,20 @@ body {
  * rule (e.g. `.btn:focus-visible`) still wins and overrides this baseline.
  * ------------------------------------------------------------------------ */
 :where(
-    a[href],
-    button,
-    input,
-    select,
-    textarea,
-    summary,
-    [tabindex]:not([tabindex='-1']),
-    [role='button'],
-    [role='tab'],
-    [role='menuitem'],
-    [role='option'],
-    [role='slider'],
-    [role='treeitem']
-  ):focus-visible {
+  a[href],
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  [tabindex]:not([tabindex='-1']),
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'],
+  [role='slider'],
+  [role='treeitem']
+):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
