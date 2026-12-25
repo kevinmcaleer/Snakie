@@ -4,6 +4,8 @@ import './lib/preloadFallback'
 // Decide whether this is the user's first session (#1361) BEFORE any other
 // module stores a `snakie.*` key — that is how a brand-new user is told apart.
 import './lib/first-minute'
+// Before anything reopens the last project: did opening it crash the page?
+import './lib/crash-start'
 import { applyIOSViewportFix } from './lib/ios-viewport'
 import { linkWantsVirtual, setVirtualChosen, virtualChosen } from './lib/board-choice'
 import React from 'react'

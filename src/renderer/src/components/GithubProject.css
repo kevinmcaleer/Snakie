@@ -314,6 +314,9 @@
   font-size: var(--fs-sm);
 }
 .ghp-card__a {
+  /* The More menu hangs from this row, not from its button: the button wraps
+     to the left edge in a narrow panel, and a menu tied to it opened off screen. */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -321,17 +324,14 @@
 .ghp-card__b {
   min-height: var(--d-control-h, 28px);
 }
-.ghp-card__more {
-  position: relative;
-}
 .ghp-menu {
   position: absolute;
   z-index: 60;
   top: calc(100% + 4px);
   right: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
-  min-width: 15rem;
   padding: 4px;
   border-radius: 8px;
   border: 1px solid var(--fl-border-strong);

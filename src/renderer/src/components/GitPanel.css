@@ -1,10 +1,10 @@
 /*
- * Styles co-located with GitPanel (issue #15).
+ * Source control on the desktop: what Git adds under the GitHub card.
  *
- * A VS Code-style Source Control view: a branch/sync toolbar, a commit box,
- * grouped file lists (staged / changes / untracked) with per-row stage,
- * unstage and discard actions, and an inline colorized unified-diff viewer.
- * Uses the shared design tokens from index.css so it tracks the active theme.
+ * Drawn like the web panel (SourcePanel.css, GithubProject.css) so the two
+ * read as one: Snakie Flat, on the side panel's own background, hairlines
+ * between sections, the shared `.btn` buttons, and file rows that match the
+ * web's "Your changes" list. Sizes come from the flat.css tokens.
  */
 
 .git {
@@ -12,192 +12,137 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  font-size: var(--fs-md);
   color: var(--head);
-}
-
-/* --- Empty / non-repo states ---------------------------------------------- */
-
-.git--empty {
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.9rem 0.85rem;
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
 }
 
 .git__empty-note {
   margin: 0;
-  padding: 0.6rem 0.85rem;
+  padding: 8px 16px;
   color: var(--txt2);
   line-height: 1.5;
 }
 
-.git--empty .git__empty-note {
-  padding: 0;
+/* The folder, under the "no history yet" buttons. */
+.git__where {
+  margin: 0;
+  overflow: hidden;
+  color: var(--txt2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.git__empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+/* --- Branch ---------------------------------------------------------------- */
 
-/* The "Initialise Repository" result / failure (#783) reads inside the empty
-   state, where the surrounding notes are already flush with the padding. */
-.git--empty .git__error,
-.git--empty .git__notice {
-  align-self: stretch;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--shellbd);
-  border-radius: var(--radius);
-}
-
-/* --- Toolbar --------------------------------------------------------------- */
-
-.git__toolbar {
+.git__bar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0.5rem 0.7rem;
-  border-bottom: 1px solid var(--shellbd);
+  gap: 8px;
+  padding: 8px 8px 0 16px;
+}
+
+.git__bar-label {
+  flex: 0 0 auto;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
 }
 
 .git__branch {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.git__branch-icon {
-  color: var(--txt2);
-}
-
-/* Unborn HEAD: a freshly-initialised repo whose branch is still only a name
-   (#783). Both tokens are theme-defined, so this reads in dark and skeuomorph. */
-.git__unborn {
-  margin-left: 6px;
-  padding: 1px 6px;
-  border: 1px solid var(--shellbd);
-  border-radius: 999px;
-  background: var(--panel2);
-  color: var(--warn);
-  font-weight: 500;
-  font-size: 0.68rem;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.git__sync-counts {
-  display: inline-flex;
-  gap: 6px;
-  margin-left: 6px;
-  color: var(--txt2);
-  font-weight: 400;
-  font-size: 0.78rem;
-}
-
-.git__toolbar-spacer {
   flex: 1 1 auto;
-}
-
-/* --- Buttons --------------------------------------------------------------- */
-
-.git__btn {
-  padding: 0.3rem 0.7rem;
-  background: var(--panel2);
-  color: var(--head);
-  border: 1px solid var(--shellbd);
-  border-radius: var(--radius);
-  font-family: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.git__btn:hover:not(:disabled) {
-  background: var(--panel);
-}
-
-.git__btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.git__btn--primary {
-  background: var(--green);
-  border-color: var(--green);
-  color: #fff;
-}
-
-.git__btn--primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-  background: var(--green);
-}
-
-.git__icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 4px;
-  background: transparent;
-  color: var(--txt2);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font-size: 0.95rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.git__icon-btn:hover:not(:disabled) {
-  background: var(--panel);
-  color: var(--head);
-}
-
-.git__icon-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.git__link-btn {
-  background: none;
-  border: none;
-  color: var(--greentext);
-  font-size: var(--fs-sm);
-  cursor: pointer;
-  padding: 0;
-}
-
-/* --- Branch switcher ------------------------------------------------------- */
-
-.git__branches {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0.4rem 0.7rem;
-  border-bottom: 1px solid var(--shellbd);
-}
-
-.git__branches-label {
-  color: var(--txt2);
-  font-size: 0.74rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .git__branch-select {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0.25rem 0.4rem;
+  height: var(--d-control-h);
+  padding: 0 8px;
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--head);
+  font-family: inherit;
+  font-size: var(--fs-md);
+}
+
+.git__branch-select:focus-visible,
+.git__commit-msg:focus-visible,
+.git__icon-btn:focus-visible,
+.git__file-main:focus-visible,
+.git__link-btn:focus-visible,
+.git__stage-all:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.git__hint {
+  margin: 0;
+  padding: 8px 16px 0;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+/* --- Get latest, Send commits, Publish ------------------------------------- */
+
+.git__sync {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+}
+
+.git__sync-note {
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+
+/* --- Small icon buttons ---------------------------------------------------- */
+
+.git__icon-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--txt2);
+  font-size: var(--fs-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.git__icon-btn:hover:not(:disabled) {
   background: var(--panel2);
   color: var(--head);
-  border: 1px solid var(--shellbd);
-  border-radius: var(--radius);
-  font-family: inherit;
-  font-size: 0.8rem;
+}
+
+.git__icon-btn:disabled {
+  cursor: progress;
+}
+
+.git__link-btn {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--greentext);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* --- Commit ---------------------------------------------------------------- */
@@ -205,22 +150,28 @@
 .git__commit {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 0.6rem 0.7rem;
-  border-bottom: 1px solid var(--shellbd);
+  gap: 8px;
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .git__commit-msg {
-  width: 100%;
   box-sizing: border-box;
-  padding: 0.4rem 0.5rem;
-  background: var(--panel2);
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--fl-border-strong);
+  border-radius: 6px;
+  background: var(--card);
   color: var(--head);
-  border: 1px solid var(--shellbd);
-  border-radius: var(--radius);
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: var(--fs-md);
+  line-height: 1.4;
   resize: vertical;
+}
+
+.git__commit-msg::placeholder {
+  color: var(--txt2);
 }
 
 /* --- Notices --------------------------------------------------------------- */
@@ -228,19 +179,24 @@
 .git__error,
 .git__notice {
   margin: 0;
-  padding: 0.5rem 0.7rem;
-  font-size: 0.8rem;
+  padding: 8px 16px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .git__error {
   color: var(--danger-ink);
-  background: var(--panel2);
 }
 
 .git__notice {
   color: var(--txt2);
+}
+
+.srcpanel__empty .git__error,
+.srcpanel__empty .git__notice {
+  padding: 0;
 }
 
 /* --- File lists ------------------------------------------------------------ */
@@ -251,164 +207,150 @@
   overflow: auto;
 }
 
-.git__group {
-  border-bottom: 1px solid var(--shellbd);
-}
-
 .git__group-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0.45rem 0.7rem;
-  color: var(--txt2);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  min-height: var(--d-control-h);
+  padding: 4px 16px 0;
 }
 
 .git__group-title {
   flex: 1 1 auto;
   min-width: 0;
+  margin: 0;
   overflow: hidden;
+  color: var(--head);
+  font-size: var(--fs-md);
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Bulk "stage this group" button (#794). Quiet by default — it sits in a
-   header, not in the primary action slot — and only picks up the accent on
-   hover/focus, so a button that stages many files at once never looks like the
-   thing you were reaching for. Colours come from theme tokens, so it reads
-   correctly in both the dark and skeuomorph skins. */
+.git__group-title span {
+  margin-left: 4px;
+  color: var(--txt2);
+  font-weight: 400;
+}
+
+/* "Stage 3 changes": a small green action in its group's heading (#794). */
 .git__stage-all {
   flex: 0 0 auto;
-  padding: 0.15rem 0.5rem;
-  /* The commit button's treatment (.git__btn--primary): an accent fill with
-     white on it. The quiet version -- muted ink on a sunken panel -- was
-     unreadable on the light skin, where both tokens land close together. A
-     bulk action wants to look deliberate anyway. */
-  background: var(--green);
-  color: #fff;
-  border: 1px solid var(--green);
-  border-radius: 999px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--greentext);
   font-family: inherit;
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  text-transform: none;
+  font-size: var(--fs-sm);
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.git__stage-all:hover:not(:disabled),
-.git__stage-all:focus-visible {
-  /* Brighten rather than invert, so the contrast never drops on hover -- the
-     bug this rule replaced. */
-  filter: brightness(1.08);
-  background: var(--focus-ring);
-  color: #fff;
+.git__stage-all:hover:not(:disabled) {
+  text-decoration: underline;
 }
 
 .git__stage-all:disabled {
-  opacity: 0.5;
-  cursor: default;
+  cursor: progress;
 }
 
 .git__list {
   margin: 0;
-  padding: 0;
+  padding: 0 8px 8px;
   list-style: none;
 }
 
 .git__file {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 0.5rem 0 0.2rem;
+  border-radius: 6px;
 }
 
-.git__file:hover {
-  background: var(--panel);
+.git__file:hover,
+.git__file:focus-within {
+  background: var(--panel2);
 }
 
 .git__file-main {
-  flex: 1 1 auto;
-  min-width: 0;
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  gap: 6px;
-  padding: 0.3rem 0.4rem;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--d-control-h);
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
   background: none;
-  border: none;
   color: inherit;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: var(--fs-md);
   text-align: left;
   cursor: pointer;
 }
 
-.git__mark {
-  flex: 0 0 auto;
-  width: 1.1em;
-  text-align: center;
-  font-weight: 700;
-  font-size: 0.78rem;
-  color: var(--txt2);
-}
-
-.git__mark--modified {
-  color: #d29922;
-}
-
-.git__mark--added,
-.git__mark--untracked {
-  color: #2ea043;
-}
-
-.git__mark--deleted {
-  color: var(--danger-ink);
-}
-
-.git__mark--conflicted {
-  color: #e5534b;
-}
-
 .git__file-name {
   flex: 0 1 auto;
-  white-space: nowrap;
+  min-width: 0;
   overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .git__file-dir {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
-  color: var(--txt2);
-  font-size: 0.72rem;
-  white-space: nowrap;
   overflow: hidden;
+  color: var(--txt2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.git__file-actions {
+.git__kind {
   flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--txt2);
+  font-size: var(--fs-sm);
+}
+
+.git__kind--deleted,
+.git__kind--conflicted {
+  color: var(--danger-ink);
+}
+
+/* Stage, unstage, discard: over the row's end while it is pointed at or focused. */
+.git__file-actions {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  bottom: 0;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  background: var(--panel2);
+}
+
+.git__file:hover .git__file-actions,
+.git__file:focus-within .git__file-actions {
   display: inline-flex;
-  gap: 2px;
-  opacity: 0;
 }
 
-.git__file:hover .git__file-actions {
-  opacity: 1;
-}
-
-/* --- Diff viewer ----------------------------------------------------------- */
+/* --- What changed in one file ---------------------------------------------- */
 
 .git__diff-wrap {
-  flex: 0 0 auto;
-  max-height: 45%;
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   min-height: 0;
-  border-top: 1px solid var(--shellbd);
+  max-height: 45%;
+  border-top: 1px solid var(--line);
 }
 
 .git__diff-head {
@@ -416,39 +358,39 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0.4rem 0.7rem;
-  background: var(--panel2);
+  padding: 4px 8px 4px 16px;
 }
 
 .git__diff-title {
-  font-size: 0.78rem;
-  white-space: nowrap;
   overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .git__diff {
   margin: 0;
-  padding: 0.3rem 0;
+  padding: 4px 0;
   overflow: auto;
   background: var(--panel2);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.74rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
   line-height: 1.45;
 }
 
 .git__diff-line {
-  padding: 0 0.7rem;
+  padding: 0 16px;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .git__diff-line--add {
-  background: rgba(46, 160, 67, 0.18);
+  background: color-mix(in srgb, var(--success) 18%, transparent);
 }
 
 .git__diff-line--del {
-  background: rgba(192, 57, 43, 0.18);
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
 .git__diff-line--hunk {
@@ -459,56 +401,31 @@
   color: var(--txt2);
 }
 
-/* --- Footer ---------------------------------------------------------------- */
+/* --- The folder ------------------------------------------------------------ */
 
 .git__footer {
-  flex: 0 0 auto;
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 8px;
-  padding: 0.4rem 0.7rem;
-  border-top: 1px solid var(--shellbd);
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
 }
 
 .git__repo-path {
   flex: 1 1 auto;
   min-width: 0;
-  color: var(--txt2);
-  font-size: 0.72rem;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
-  direction: rtl;
+  color: var(--txt2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
   text-align: left;
-}
-
-/* The toolbar's "Publish to GitHub" button (#795). A text button rather than a
-   glyph, because it takes the place of Push/Pull only on a repository that has
-   never been published — a state the user has no icon vocabulary for yet, and
-   where naming the destination is the whole point. */
-.git__publish-btn {
-  font-family: var(--font-ui);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 0.22rem 0.5rem;
-  color: var(--fl-on-primary);
-  background: var(--green);
-  border: var(--border-w) solid var(--green);
-  border-radius: var(--radius);
-  cursor: pointer;
+  direction: rtl;
 }
 
-.git__publish-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.git__publish-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.git__publish-btn:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+.git__commit .btn {
+  justify-content: center;
+  text-align: center;
 }

@@ -5,6 +5,7 @@
  * the front-left and a little above, and the picture is kept for the session.
  */
 import * as THREE from 'three'
+import { releaseRenderer } from '../lib/release-webgl'
 import { loadStlGeometry } from './robot-mesh-load'
 import { findBodies } from './stl-bodies'
 
@@ -19,6 +20,7 @@ let renderer: THREE.WebGLRenderer | null = null
 let failed = false
 const done = new Map<string, Promise<PrintedLook>>()
 let queue: Promise<unknown> = Promise.resolve()
+let waiting = 0
 
 function draw(geo: THREE.BufferGeometry): string | null {
   if (failed) return null
@@ -65,6 +67,7 @@ function draw(geo: THREE.BufferGeometry): string | null {
 export function printedThumb(path: string): Promise<PrintedLook> {
   let hit = done.get(path)
   if (!hit) {
+    waiting++
     hit = (queue = queue.then(async () => {
       try {
         const geo = await loadStlGeometry(path)
@@ -77,6 +80,12 @@ export function printedThumb(path: string): Promise<PrintedLook> {
         return { url, bodies: Math.max(1, bodies) }
       } catch {
         return { url: null, bodies: 1 }
+      } finally {
+        // The last picture of the batch: the renderer isn't needed again soon.
+        if (--waiting === 0 && renderer) {
+          releaseRenderer(renderer)
+          renderer = null
+        }
       }
     })) as Promise<PrintedLook>
     done.set(path, hit)

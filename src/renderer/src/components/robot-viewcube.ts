@@ -12,6 +12,7 @@
  * from the lower-front so the block reads as solid.
  */
 import * as THREE from 'three'
+import { releaseRenderer } from '../lib/release-webgl'
 
 export interface ViewCube {
   /** The cube's canvas — append it where you want the widget (top-right). */
@@ -244,7 +245,7 @@ export function createViewCube(opts: {
         m.map?.dispose()
         m.dispose()
       })
-      renderer.dispose()
+      releaseRenderer(renderer)
     }
   }
 }

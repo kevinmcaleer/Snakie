@@ -35,9 +35,8 @@ const PRESSABLE =
  * signal to press. Prefer `--success` or the ink ramp instead.
  */
 const REVIEWED = [
-  // Buttons whose class names don't say so (#1275): Stage all in Git, the
+  // Buttons whose class names don't say so (#1275): the
   // Copy meshes offer in the robot view, and ERC's Show (its icon too).
-  '.git__stage-all',
   '.robotview__note-action',
   '.erc__show',
   // Type-coded icons in the Variables panel (list/tuple share the green hue

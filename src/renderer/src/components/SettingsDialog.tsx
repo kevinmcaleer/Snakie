@@ -76,7 +76,7 @@ const THEME_OPTIONS: { value: Theme; label: string; hint: string }[] = [
   {
     value: 'skeuomorph',
     label: 'Light',
-    hint: 'The bright default skin — brushed metal, felt and cream paper'
+    hint: 'The bright default skin, on warm parchment'
   },
   { value: 'dark', label: 'Dark', hint: 'A dark, lights-out theme' }
 ]

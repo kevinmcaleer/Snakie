@@ -5,6 +5,7 @@ import { PromptProvider } from './components/PromptModal'
 import { SpeedHost } from './components/SpeedHost'
 import { SendProjectHost } from './components/SendProjectDialog'
 import { RefactorPreview } from './components/RefactorPreview'
+import { HeldProjectNotice } from './components/HeldProjectNotice'
 import { UpdateNotifier } from './components/UpdateNotifier'
 import { WhatsNewHost } from './whatsnew/WhatsNewHost'
 import { WorkspaceProvider } from './store/workspace'
@@ -43,6 +44,7 @@ function App(): JSX.Element {
                     <CourseBuilderProvider>
                       <AppShell />
                       <UpdateNotifier />
+                      <HeldProjectNotice />
                       {/* What's new: a card naming the new features once after
                         an update, and the full list from Help. */}
                       <WhatsNewHost />

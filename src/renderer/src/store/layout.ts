@@ -26,6 +26,7 @@
  *    react-resizable-panels autosave entries) seed the `code` workspace once,
  *    so existing users keep their exact layout.
  */
+import { heldProject } from '../lib/crash-start'
 import {
   createContext,
   createElement,
@@ -718,6 +719,8 @@ export function LayoutProvider({
   const stateRef = useRef<LayoutState | null>(null)
   if (stateRef.current === null) {
     const loaded = loadLayoutState(window.localStorage)
+    // After a crash the project is held back: start on the lightest view too.
+    if (heldProject()) loaded.active = 'code'
     stateRef.current = quietStart ? quietFirstOpen(loaded) : loaded
   }
   const [active, setActive] = useState<WorkspaceId>(stateRef.current.active)
