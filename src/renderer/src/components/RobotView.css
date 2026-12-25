@@ -270,19 +270,15 @@
   background: var(--sel);
 }
 /* Saved-pose preview dropdown in the compact/docked viewer (#409). Top-right, just
-   LEFT of the 24px Home button. Its width is capped so, growing leftward from the
-   right anchor, it can never reach the top-left New/Open/Pop-out action row on a
-   narrow dock. Mirrors the mini-home chrome: a flat `--panel` chip. */
+   LEFT of the 24px pop-out button, as wide as its longest pose up to a cap that keeps
+   it clear of Home and the glasses at the top-left. A flat `--panel` chip like them. */
 .robotview__minipose {
   position: absolute;
   top: 0.35rem;
   right: calc(0.35rem + 24px + 0.3rem);
   z-index: 2;
-  /* Reserve ~18rem at the left for the New/Open/Pop-out row (its emoji/symbol glyphs
-     render wide) + this control's right offset, so the dropdown's left edge stays
-     clear of the Pop-out button even on a narrow dock. */
-  max-width: min(9rem, calc(100% - 18rem));
-  font-family: var(--font-mono);
+  max-width: min(9rem, calc(100% - 7rem));
+  font-family: var(--font-ui);
   font-size: 0.6rem;
   color: var(--head);
   background: var(--panel);
