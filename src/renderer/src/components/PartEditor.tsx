@@ -7113,6 +7113,16 @@ function SelectionInspector({
             />
             <span>Hide label (the photo already shows it)</span>
           </label>
+          {led.labelOffset && (
+            <button
+              type="button"
+              className="pe__btn pe__btn--sm"
+              onClick={() => upd({ labelOffset: undefined })}
+              title="Let Snakie find a clear place for this label again"
+            >
+              Place label automatically
+            </button>
+          )}
           {led.kind === 'single' && (
             <div className="pe__row">
               {gpioField('GPIO', led.gpio, (v) => upd({ gpio: v }))}
@@ -7293,6 +7303,16 @@ function SelectionInspector({
             />
             <span>Hide label (the photo already shows it)</span>
           </label>
+          {conn.labelOffset && (
+            <button
+              type="button"
+              className="pe__btn pe__btn--sm"
+              onClick={() => upd({ labelOffset: undefined })}
+              title="Let Snakie find a clear place for this label again"
+            >
+              Place label automatically
+            </button>
+          )}
           {/* Contact ORDER is the connector's orientation — contact 1 is the end
               the housing's pin-1 marker sits at. Resetting restores the standard
               order for the kind, which is what lets a cable seat the right way. */}
