@@ -1,0 +1,367 @@
+id: tiny-fx
+name: Pimoroni Tiny FX
+description: 'RP2040 light and sound controller: six mono LED outputs, an RGB output, a 3W speaker amp, a sensor port and Qw/ST'
+manufacturer: Pimoroni
+family: Microcontroller
+tags:
+- rp2040
+- led
+- audio
+- model
+- pimoroni
+package: SMD
+voltage: 3.0–6.0V
+partNumber: PIM718
+version: 0.1.0
+mcu: RP2040
+pcbColor: '#15171a'
+aspect: 1.3448
+dimensions:
+  width: 31.2
+  height: 23.2
+shape:
+  kind: rect
+  cornerRadius: 0.01
+headers: []
+buttons:
+- label: RST
+  x: 0.3601
+  y: 0.4675
+  labelHidden: true
+- label: BOOT
+  gpio: 22
+  x: 0.649
+  y: 0.4675
+  labelHidden: true
+onboardLeds:
+- kind: single
+  label: '1'
+  gpio: 3
+  color: '#fff4d6'
+  x: 0.0766
+  y: 0.1791
+  sizeMm: 1.0
+  labelHidden: true
+- kind: single
+  label: '2'
+  gpio: 2
+  color: '#fff4d6'
+  x: 0.2461
+  y: 0.1791
+  sizeMm: 1.0
+  labelHidden: true
+- kind: single
+  label: '3'
+  gpio: 4
+  color: '#fff4d6'
+  x: 0.4129
+  y: 0.1791
+  sizeMm: 1.0
+  labelHidden: true
+- kind: single
+  label: '4'
+  gpio: 5
+  color: '#fff4d6'
+  x: 0.5852
+  y: 0.1791
+  sizeMm: 1.0
+  labelHidden: true
+- kind: single
+  label: '5'
+  gpio: 8
+  color: '#fff4d6'
+  x: 0.7557
+  y: 0.1791
+  sizeMm: 1.0
+  labelHidden: true
+- kind: single
+  label: '6'
+  gpio: 9
+  color: '#fff4d6'
+  x: 0.9225
+  y: 0.1791
+  sizeMm: 1.0
+  labelHidden: true
+- kind: rgb
+  label: RGB
+  rgb:
+    r: 13
+    g: 14
+    b: 15
+  x: 0.8523
+  y: 0.4675
+  sizeMm: 1.4
+  labelHidden: true
+connectors:
+- kind: jst
+  variant: sur
+  label: '1'
+  x: 0.0793
+  y: 0.0748
+  pins:
+  - name: OUT1
+    type: io
+    gpio: 3
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 5V
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '2'
+  x: 0.2489
+  y: 0.0748
+  pins:
+  - name: OUT2
+    type: io
+    gpio: 2
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 5V
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '3'
+  x: 0.4175
+  y: 0.0748
+  pins:
+  - name: OUT3
+    type: io
+    gpio: 4
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 5V
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '4'
+  x: 0.5871
+  y: 0.0748
+  pins:
+  - name: OUT4
+    type: io
+    gpio: 5
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 5V
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '5'
+  x: 0.7557
+  y: 0.0748
+  pins:
+  - name: OUT5
+    type: io
+    gpio: 8
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 5V
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '6'
+  x: 0.9253
+  y: 0.0748
+  pins:
+  - name: OUT6
+    type: io
+    gpio: 9
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 5V
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: RGB
+  x: 0.9562
+  y: 0.4663
+  rotation: 90
+  pins:
+  - name: B
+    type: io
+    gpio: 15
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: G
+    type: io
+    gpio: 14
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: R
+    type: io
+    gpio: 13
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 5V
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: 5V IN
+  x: 0.0602
+  y: 0.427
+  rotation: 90
+  pins:
+  - name: 5V
+    type: pwr
+  - name: GND
+    type: gnd
+  labelHidden: true
+- kind: qwiic
+  label: QW/ST
+  x: 0.4011
+  y: 0.9104
+  pins:
+  - name: GND
+    type: gnd
+  - name: 3V3
+    type: pwr
+  - name: SDA
+    type: io
+    gpio: 16
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    - uart
+    signals:
+      pwm: A
+      i2c: SDA
+      spi: RX
+      uart: TX
+    buses:
+      i2c: 0
+      spi: 0
+      uart: 0
+  - name: SCL
+    type: io
+    gpio: 17
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    - uart
+    signals:
+      pwm: B
+      i2c: SCL
+      spi: CSn
+      uart: RX
+    buses:
+      i2c: 0
+      spi: 0
+      uart: 0
+  labelHidden: true
+- kind: jst
+  variant: sh
+  label: SENSOR
+  x: 0.618
+  y: 0.9104
+  pins:
+  - name: GND
+    type: gnd
+  - name: SENSOR
+    label: S
+    type: io
+    gpio: 26
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    - adc
+    signals:
+      pwm: A
+      i2c: SDA
+      spi: SCK
+    buses:
+      i2c: 1
+      spi: 1
+      adc: 0
+  - name: 3V3
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: gh
+  label: AUDIO
+  x: 0.8605
+  y: 0.9018
+  pins:
+  - name: SPK+
+    type: other
+  - name: SPK-
+    type: other
+  labelHidden: true
+rails:
+- name: 5V
+  pins:
+  - 5V
+  - 5V
+  - 5V
+  - 5V
+  - 5V
+  - 5V
+  - 5V
+  - 5V
+- name: GND
+  pins:
+  - GND
+  - GND
+  - GND
+- name: 3V3
+  pins:
+  - 3V3
+  - 3V3
+image: image.png
+imageLayer:
+  x: 0
+  y: 0
+  w: 1
+  h: 1
+help: help.md
+electrical:
+  model: regulator
+  inputRail: 5V
+  outputRail: 3V3
+  outputV: 3.3
+layerVisibility:
+  pcb: false
+  image: true
+  holes: true
+  pins: true
+  components: true

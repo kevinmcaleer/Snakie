@@ -101,6 +101,12 @@ export const BOARD_PART_LINKS: readonly BoardPartLink[] = [
     why: 'Cytron MAKER-PI-RP2040 on both sides. The part carries a 3-D model.'
   },
   {
+    boardId: 'PIMORONI_MIGHTYFX',
+    libraryId: STD,
+    partId: 'mighty-fx',
+    why: 'Pimoroni PIM800; RP2350B with the RM2 radio on both sides.'
+  },
+  {
     boardId: 'PIMORONI_MOTOR2040',
     libraryId: STD,
     partId: 'motor2040',
@@ -129,6 +135,12 @@ export const BOARD_PART_LINKS: readonly BoardPartLink[] = [
     libraryId: STD,
     partId: 'tiny2350',
     why: 'Pimoroni PIM721; RP2350A on both sides. NOT upstream’s `PIMORONI_TINY2040`, which is the RP2040 board.'
+  },
+  {
+    boardId: 'PIMORONI_TINYFX',
+    libraryId: STD,
+    partId: 'tiny-fx',
+    why: 'Pimoroni PIM718; RP2040 on both sides. The wireless Tiny FX W (PIM728) is a different board.'
   },
   {
     boardId: 'RPI_PICO',

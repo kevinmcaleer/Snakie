@@ -388,6 +388,7 @@ const CONN_KIND_LABEL: Record<PartConnectorKind, string> = {
   terminal: 'Screw terminal'
 }
 const JST_FAMILY_LABEL: Record<JstFamily, string> = {
+  sur: 'SUR — 0.80 mm',
   sh: 'SH — 1.00 mm',
   gh: 'GH — 1.25 mm',
   zh: 'ZH — 1.50 mm',
@@ -6987,6 +6988,17 @@ function SelectionInspector({
           </label>
           <label
             className="pe__field"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: '0.4rem' }}
+          >
+            <input
+              type="checkbox"
+              checked={btn.labelHidden === true}
+              onChange={(e) => upd({ labelHidden: e.target.checked ? true : undefined })}
+            />
+            <span>Hide label (the photo already shows it)</span>
+          </label>
+          <label
+            className="pe__field"
             title="The GPIO a user button is wired to, so the Blocks pin dropdowns can offer it. Leave blank for BOOT / RESET."
           >
             <span>GPIO</span>
@@ -7090,6 +7102,17 @@ function SelectionInspector({
               />
             </label>
           </div>
+          <label
+            className="pe__field"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: '0.4rem' }}
+          >
+            <input
+              type="checkbox"
+              checked={led.labelHidden === true}
+              onChange={(e) => upd({ labelHidden: e.target.checked ? true : undefined })}
+            />
+            <span>Hide label (the photo already shows it)</span>
+          </label>
           {led.kind === 'single' && (
             <div className="pe__row">
               {gpioField('GPIO', led.gpio, (v) => upd({ gpio: v }))}
@@ -7258,6 +7281,17 @@ function SelectionInspector({
               onChange={(e) => upd({ label: e.target.value || undefined })}
               placeholder={connectorDefaultName(conn)}
             />
+          </label>
+          <label
+            className="pe__field"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: '0.4rem' }}
+          >
+            <input
+              type="checkbox"
+              checked={conn.labelHidden === true}
+              onChange={(e) => upd({ labelHidden: e.target.checked ? true : undefined })}
+            />
+            <span>Hide label (the photo already shows it)</span>
           </label>
           {/* Contact ORDER is the connector's orientation — contact 1 is the end
               the housing's pin-1 marker sits at. Resetting restores the standard

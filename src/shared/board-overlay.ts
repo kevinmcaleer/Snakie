@@ -449,6 +449,62 @@ export const OVERLAY_BOARDS: OverlayBoard[] = [
     thumb: 'PIMORONI_PICOLIPO2_XL_W.jpg'
   },
   {
+    // Pins, flash size and board name are Pimoroni's own, from the board
+    // definition in github.com/pimoroni/picofx (boards/PIMORONI_TINYFX).
+    id: 'PIMORONI_TINYFX',
+    vendor: 'Pimoroni',
+    product: 'Tiny FX',
+    port: 'rp2',
+    mcu: 'rp2040',
+    features: ['External Flash', 'USB-C', 'RGB LED', 'Dual-core', 'JST-SH'],
+    url: 'https://shop.pimoroni.com/products/tinyfx',
+    flashOffset: null,
+    flash: { bytes: 4 * MiB, source: 'shop.pimoroni.com/products/tinyfx', scope: 'board' },
+    ram: rpSram(264 * KiB, 'RP2040'),
+    psram: null,
+    circuitPythonBoardId: 'pimoroni_tinyfx',
+    donorBoardId: null,
+    donorBuild: null,
+    why:
+      'MicroPython publishes no build under this board’s name. Pimoroni publishes its own, ' +
+      'with the `tiny_fx` and `picofx` modules that play the lights and sound. Get it from ' +
+      'github.com/pimoroni/picofx/releases.',
+    thumb: 'PIMORONI_TINYFX.jpg'
+  },
+  {
+    // The Pico LiPo 2's story again: an RP2350B with 16 MB of flash and 8 MB of
+    // PSRAM, which no Pico 2 build knows about. From boards/PIMORONI_MIGHTYFX.
+    id: 'PIMORONI_MIGHTYFX',
+    vendor: 'Pimoroni',
+    product: 'Mighty FX',
+    port: 'rp2',
+    mcu: 'rp2350',
+    features: [
+      'External Flash',
+      'External RAM',
+      'USB-C',
+      'RGB LED',
+      'Dual-core',
+      'JST-SH',
+      'WiFi',
+      'BLE'
+    ],
+    url: 'https://shop.pimoroni.com/products/mighty-fx',
+    flashOffset: null,
+    flash: { bytes: 16 * MiB, source: 'shop.pimoroni.com/products/mighty-fx', scope: 'board' },
+    ram: rpSram(520 * KiB, 'RP2350'),
+    psram: { bytes: 8 * MiB, source: 'github.com/pimoroni/picofx', scope: 'board' },
+    circuitPythonBoardId: null,
+    donorBoardId: null,
+    donorBuild: null,
+    why:
+      'MicroPython publishes no build under this board’s name, and no upstream build fits it: ' +
+      'an RP2350B with 16 MB of flash, 8 MB of PSRAM and a Raspberry Pi RM2 radio. Pimoroni’s ' +
+      'own build has the `mighty_fx` and `picofx` modules too. Get it from ' +
+      'github.com/pimoroni/picofx/releases.',
+    thumb: 'PIMORONI_MIGHTYFX.jpg'
+  },
+  {
     // Waveshare ESP32-P4-Pico (SKU 32094). Upstream builds nothing under its
     // name; it runs the generic ESP32-P4 build, and its ESP32-P4NRW32 (no X
     // suffix) is one of the early chips micropython.org says needs PRE_REV3.
