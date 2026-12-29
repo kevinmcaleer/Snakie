@@ -44,23 +44,53 @@ const navSerial = (): WebSerial | null =>
 /** True when this browser can talk to USB serial devices (Chromium). */
 export const webSerialSupported = (): boolean => navSerial() !== null
 
+/** The port Snakie has open right now, and the path it is known by. */
+let heldPort: { path: string; port: WebSerialPort } | null = null
+
 /**
- * The granted port behind a `webserial://N` path — the same index
- * {@link createWebSerialBackend}'s `listPorts` and `connect` key by — so the
- * flasher can take over the board Snakie is connected to without asking the
- * user to pick it again. Null when the path is not a Web Serial one.
+ * The port behind the `webserial://N` path Snakie is connected to, so the
+ * flasher can take over that board without asking for it again. This is the
+ * port object itself, not a lookup by index: plugging in a second board can
+ * shift the indexes, and a flash must never land on the wrong one.
  */
-export async function grantedPortForPath(p: string): Promise<WebSerialPort | null> {
-  const serial = navSerial()
-  if (!serial || !p.startsWith('webserial://')) return null
-  const idx = Number(p.slice('webserial://'.length))
-  if (!Number.isInteger(idx) || idx < 0) return null
-  return (await serial.getPorts())[idx] ?? null
+export function heldPortForPath(p: string): WebSerialPort | null {
+  return heldPort?.path === p ? heldPort.port : null
 }
+
+/**
+ * Where a board is listed now, after a flash restarted it. Boards with native
+ * USB (a XIAO ESP32-C6) can come back as a new port object, so fall back to the
+ * one granted port with the same USB ids. Null when it isn't back, or when two
+ * identical boards make it a guess.
+ */
+export async function webSerialPathForPort(port: WebSerialPort): Promise<string | null> {
+  const ports = (await navSerial()?.getPorts()) ?? []
+  let idx = ports.indexOf(port)
+  if (idx < 0) {
+    const want = port.getInfo()
+    const same = ports.filter((q) => {
+      const got = q.getInfo()
+      return got.usbVendorId === want.usbVendorId && got.usbProductId === want.usbProductId
+    })
+    if (same.length === 1) idx = ports.indexOf(same[0])
+  }
+  return idx < 0 ? null : `webserial://${idx}`
+}
+
+/** How long to wait for each stream to let go before closing the port anyway. */
+const RELEASE_TIMEOUT_MS = 1000
+
+/** Wait for `p`, but never longer than the release timeout, and never throw. */
+const settle = (p: Promise<unknown> | undefined): Promise<unknown> =>
+  Promise.race([
+    Promise.resolve(p).catch(() => undefined),
+    new Promise((r) => setTimeout(r, RELEASE_TIMEOUT_MS))
+  ])
 
 /** The Web Serial byte transport backing a {@link RawReplClient}. */
 export class WebSerialTransport implements SerialTransport {
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null
+  private writer: WritableStreamDefaultWriter<Uint8Array> | null = null
   private dataCb: ((c: Uint8Array) => void) | null = null
   private closeCb: (() => void) | null = null
   private closed = false
@@ -101,9 +131,11 @@ export class WebSerialTransport implements SerialTransport {
   async write(data: Uint8Array): Promise<void> {
     if (!this.port.writable) throw new Error('Serial port is not writable')
     const writer = this.port.writable.getWriter()
+    this.writer = writer
     try {
       await writer.write(data)
     } finally {
+      this.writer = null
       writer.releaseLock()
     }
   }
@@ -112,11 +144,12 @@ export class WebSerialTransport implements SerialTransport {
   }
   async close(): Promise<void> {
     this.closed = true
-    try {
-      await this.reader?.cancel()
-    } catch {
-      /* ignore */
-    }
+    // A board that isn't reading (no MicroPython yet, or hung) leaves a write
+    // waiting for ever, and `port.close()` refuses while a stream is locked. The
+    // port then stayed open with nothing on screen to say so, and the next
+    // flash failed with "The port is already open". Aborting ends that write.
+    await settle(this.writer?.abort())
+    await settle(this.reader?.cancel())
     try {
       await this.port.close()
     } catch {
@@ -183,6 +216,7 @@ export function createWebSerialBackend(): Record<string, unknown> {
     transport = null
     client = null
     activePort = null
+    heldPort = null
     emitData(enc.encode('\r\n[board disconnected — USB unplugged]\r\n'))
     setState('disconnected', '')
   }
@@ -198,6 +232,7 @@ export function createWebSerialBackend(): Record<string, unknown> {
   const openPort = async (port: WebSerialPort, p: string): Promise<void> => {
     setState('connecting', p)
     activePort = port
+    heldPort = { path: p, port }
     transport = new WebSerialTransport(port)
     transport.onClose(handleLost) // stream ended without our close() → unplug
     try {
@@ -207,6 +242,7 @@ export function createWebSerialBackend(): Record<string, unknown> {
       // the Connect control works again, instead of sticking at `connecting` (#509).
       transport = null
       activePort = null
+      heldPort = null
       setState('disconnected', '')
       throw err
     }
@@ -272,6 +308,7 @@ export function createWebSerialBackend(): Record<string, unknown> {
       transport = null
       client = null
       activePort = null
+      heldPort = null
       if (state !== 'disconnected') setState('disconnected', '')
     },
 

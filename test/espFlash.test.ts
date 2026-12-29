@@ -308,11 +308,17 @@ describe('flashEspInBrowser when the port is held elsewhere', () => {
       await vi.advanceTimersByTimeAsync(DISCONNECT_TIMEOUT_MS + 10)
       const result = await run
       expect(result.ok).toBe(false)
-      expect(result.error).toMatch(/Another tab or app is connected to this board/)
+      expect(result.error).toMatch(/Unplug the board, plug it back in/)
       expect(events.at(-1)?.kind).toBe('done')
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('names another tab or app when that is what has the port', () => {
+    expect(friendlyEspError("Failed to execute 'open' on 'SerialPort': Failed to open serial port.")).toMatch(
+      /Another tab or app is using this board/
+    )
   })
 
   it('passes other errors through unchanged', () => {

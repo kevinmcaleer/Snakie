@@ -50,7 +50,7 @@ import { flashMicrobitInBrowser, requestMicrobitDevice } from '../lib/webFirmwar
 import { copyFirmwareToDrive } from '../lib/webFirmware/driveCopyFlash'
 import { fetchFirmwareBytes } from '../lib/webFirmware/fetchFirmware'
 import { releaseBoardForFlash } from '../lib/webFirmware/releaseBoard'
-import { grantedPortForPath } from '../web/web-serial'
+import { heldPortForPath, webSerialPathForPort } from '../web/web-serial'
 import {
   firmwareFileName,
   profileForHint,
@@ -1327,9 +1327,18 @@ export function FirmwareFlasher({
       released = await releaseBoardForFlash<SerialPort>({
         heldPath: heldSerialPort(statusRef.current),
         targetPath,
-        portForPath: async (p) => (await grantedPortForPath(p)) as unknown as SerialPort | null,
+        portForPath: async (p) => heldPortForPath(p) as unknown as SerialPort | null,
         disconnect: () => window.api.device.disconnect(),
-        connect: (p) => window.api.device.connect(p)
+        connect: async (p) => {
+          const port = released?.port
+          if (!port) return window.api.device.connect(p)
+          // The board may be listed somewhere new after its restart. Listing the
+          // ports first also makes the backend forget the old port object.
+          await window.api.device.listPorts()
+          const path = await webSerialPathForPort(port as never)
+          if (!path) throw new Error('The board is not back yet')
+          await window.api.device.connect(path)
+        }
       })
       if (released.path) {
         handleProgress({ kind: 'log', message: `Snakie let go of ${released.path} so the flasher can use it.` })
@@ -1437,7 +1446,7 @@ export function FirmwareFlasher({
         handleProgress({
           kind: 'log',
           message: back
-            ? 'Reconnected. The console is talking to the board again.'
+            ? 'Reconnected to the board.'
             : "The board hasn't come back on the same port yet. Press Connect in the status bar once it has finished restarting (some boards need unplugging and plugging back in)."
         })
       }
@@ -2004,8 +2013,9 @@ export function FirmwareFlasher({
                 </div>
               ) : (
                 <p className="firmware-hint">
-                  Clicking Flash will prompt you to pick the board&apos;s serial port (Web Serial —
-                  Chrome or Edge only).
+                  {heldSerialPort(deviceStatus)
+                    ? 'Clicking Flash uses the board Snakie is connected to, then reconnects to it.'
+                    : "Clicking Flash will prompt you to pick the board's serial port (Web Serial — Chrome or Edge only)."}
                 </p>
               )}
 

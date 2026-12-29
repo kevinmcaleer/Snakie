@@ -87,13 +87,16 @@ export interface WebEspFlashOptions {
 export const DISCONNECT_TIMEOUT_MS = 3000
 
 /**
- * A port error put in words someone can act on. The raw Web Serial message for
- * a port another tab or app holds is "Failed to execute 'open' on 'SerialPort':
- * The port is already open."
+ * A port error put in words someone can act on. Chrome says "The port is
+ * already open" when THIS page still has it, and "Failed to open serial port"
+ * when another tab or app does.
  */
 export function friendlyEspError(message: string): string {
   if (/already open/i.test(message)) {
-    return 'Another tab or app is connected to this board, so the flasher cannot use its port. Close that connection (or the other Snakie tab), then press Flash again.'
+    return "Snakie couldn't let go of this board's port. Unplug the board, plug it back in, then press Flash again."
+  }
+  if (/failed to open serial port/i.test(message)) {
+    return 'Another tab or app is using this board. Close it there (another Snakie tab, Thonny, a serial monitor), then press Flash again.'
   }
   return message
 }
