@@ -71,7 +71,7 @@ import type {
   TextAlign
 } from '../../../shared/part'
 import { rulerLength, rulerTicks } from './part-ruler'
-import { boxedPinLabel, capabilityChips, connectorContactLabels, housingDrawsShell, castellatedPad, componentLabelTransform, connectorGlyph, connectorLabel, connectorSize, octagonalPad, onboardLedGlyph, onboardLedLabel, partButtonGlyph, PART_BUTTON_SIZE, pinOutwardDir, pinThroughHoles, pinInnerRows, innerRowPartners, innerHeaderBands, innerLabelBox, InnerRowShade, OPPOSITE_EDGE, styledText } from './part-body'
+import { boxedPinLabel, capabilityChips, connectorContactLabels, housingDrawsShell, castellatedPad, componentLabelHome, connectorGlyph, connectorLabel, connectorSize, partLabelLayout, PlacedLabelText, octagonalPad, onboardLedGlyph, onboardLedLabel, partButtonGlyph, PART_BUTTON_SIZE, pinOutwardDir, pinThroughHoles, pinInnerRows, innerRowPartners, innerHeaderBands, innerLabelBox, InnerRowShade, OPPOSITE_EDGE, styledText } from './part-body'
 import { pinLabelScales } from './pin-label-scale'
 import './PartCanvas.css'
 
@@ -2354,6 +2354,48 @@ export function PartCanvas({
     }),
     nominalPitchPx
   })
+  // Where every label goes: pins first, then connectors, LEDs and buttons. The
+  // same layout the board views use, so what you see here is what they'll show.
+  const labelLayout = partLabelLayout({
+    part,
+    box,
+    side,
+    pins,
+    innerRow,
+    labelScales,
+    padSize: 12 * pinScale,
+    innerAlways: interactive,
+    drawn: shown,
+    showPins: visible.pins
+  })
+  /** A component's label. One with no clear place still shows while its component
+   *  is selected, at the default spot, so it can be dragged somewhere better. */
+  const componentName = (
+    key: 'conn' | 'led' | 'btn',
+    i: number,
+    item: { labelHidden?: boolean; labelRotation?: number },
+    text: string,
+    sel: boolean
+  ): JSX.Element | null => {
+    if (item.labelHidden || !text) return null
+    const { home } = componentLabelHome(part, box, key, i)
+    const placed = labelLayout.names.get(`${key}${i}`) ?? (sel ? { ...home, text } : null)
+    if (!placed) return null
+    const target = key === 'conn' ? 'connector' : key
+    const draggable = interactive && !locked.components && target !== 'btn'
+    // A label that was moved out of the way is picked up from where it is.
+    const from = { x: (placed.x - home.x) / box.w, y: (placed.y - home.y) / box.h }
+    return (
+      <g
+        key={`${key}${i}-name`}
+        className={draggable ? 'pcv__pinlabel--drag' : undefined}
+        style={draggable ? undefined : { pointerEvents: 'none' }}
+        onPointerDown={draggable ? (e) => startCompLabelDrag(e, { type: target, index: i }, from) : undefined}
+      >
+        <PlacedLabelText placed={placed} rotation={item.labelRotation} selected={sel} />
+      </g>
+    )
+  }
   const faceImage = rear ? part.rear?.imageData : part.imageData
   /** Stamp the face onto a newly-created item. Without this you'd place a pad
    *  while looking at the back and watch it disappear onto the front. */
@@ -4186,18 +4228,9 @@ export function PartCanvas({
               const b = buttons[i]
               const cx = px(b.x)
               const cy = py(b.y)
-              const labelY = cy + PART_BUTTON_SIZE * 0.5 + 9
               return (
                 <g key={`btn${i}`}>
                   {partButtonGlyph(cx, cy, PART_BUTTON_SIZE, isSel({ type: 'button', index: i }))}
-                  {b.label && !b.labelHidden &&
-                    styledText({
-                      text: b.label,
-                      cx,
-                      cy: labelY,
-                      fontSize: 9,
-                      fill: isSel({ type: 'button', index: i }) ? '#fff' : '#cfd6dd'
-                    })}
                 </g>
               )
             }
@@ -4207,18 +4240,9 @@ export function PartCanvas({
               const cx = px(led.x)
               const cy = py(led.y)
               const sel = isSel({ type: 'led', index: i })
-              const labelY = cy + 18
-              const draggable = interactive && !locked.components
               return (
                 <g key={`led${i}`}>
                   {onboardLedGlyph(cx, cy, led, sel, connPxPerMm)}
-                  <g
-                    transform={componentLabelTransform(cx, labelY, box.w, box.h, led.labelOffset, led.labelRotation)}
-                    className={draggable ? 'pcv__pinlabel--drag' : undefined}
-                    onPointerDown={draggable ? (e) => startCompLabelDrag(e, { type: 'led', index: i }, led.labelOffset) : undefined}
-                  >
-                    {!led.labelHidden && styledText({ text: onboardLedLabel(led), cx, cy: labelY, fontSize: 9, fill: sel ? '#fff' : '#cfd6dd' })}
-                  </g>
                 </g>
               )
             }
@@ -4227,25 +4251,15 @@ export function PartCanvas({
               const conn = connectors[i]
               const cx = px(conn.x)
               const cy = py(conn.y)
-              const { h: connH } = connectorSize(conn, connPxPerMm)
               const sel = isSel({ type: 'connector', index: i })
-              const labelY = cy + connH / 2 + 11
-              const draggable = interactive && !locked.components
               return (
                 <g key={`conn${i}`}>
                   {/* Only the HOUSING turns. Contact labels are rendered outside
                       this transform, through the shared pin-label path, at
                       positions that already account for the rotation (#672). */}
-                  {!guided && connectorContactLabels(part, conn, box, `c${i}`)}
+                  {!guided && connectorContactLabels(part, conn, box, `c${i}`, labelLayout.contacts[i])}
                   <g transform={conn.rotation ? `rotate(${conn.rotation} ${cx} ${cy})` : undefined}>
                   {connectorGlyph(cx, cy, conn, sel, connPxPerMm)}
-                  <g
-                    transform={componentLabelTransform(cx, labelY, box.w, box.h, conn.labelOffset, conn.labelRotation)}
-                    className={draggable ? 'pcv__pinlabel--drag' : undefined}
-                    onPointerDown={draggable ? (e) => startCompLabelDrag(e, { type: 'connector', index: i }, conn.labelOffset) : undefined}
-                  >
-                    {!conn.labelHidden && styledText({ text: connectorLabel(conn), cx, cy: labelY, fontSize: 9, fill: sel ? '#fff' : '#cfd6dd' })}
-                  </g>
                   </g>
                 </g>
               )
@@ -4323,6 +4337,15 @@ export function PartCanvas({
               </g>
             )
           })}
+
+        {/* Layer 5: the component names, over every glyph so none is cut off. */}
+        {visible.components && (
+          <g className="pcv__names">
+            {connectors.map((c, i) => shown(c) && faces(c) ? componentName('conn', i, c, connectorLabel(c), isSel({ type: 'connector', index: i })) : null)}
+            {onboardLeds.map((l, i) => shown(l) && faces(l) ? componentName('led', i, l, onboardLedLabel(l), isSel({ type: 'led', index: i })) : null)}
+            {buttons.map((b, i) => shown(b) && faces(b) ? componentName('btn', i, b, b.label, isSel({ type: 'button', index: i })) : null)}
+          </g>
+        )}
 
         {/* Buttons / LEDs / connectors now interleave with shapes+labels in the
             single z-ordered loop above (#130). */}

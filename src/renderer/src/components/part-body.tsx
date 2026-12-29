@@ -292,7 +292,8 @@ export function capabilityBadges(cx: number, cy: number, caps: PartPinCapability
 
 export type { Box } from './part-editor.util'
 import { connectorContacts, connectorDims, housedGroupConnectors, pinLabelHidden } from './part-editor.util'
-import { pinLabelScales } from './pin-label-scale'
+import { pinLabelScales, type PinLabelEdge, type PinLabelScales } from './pin-label-scale'
+import { placeLabels, rectsOverlap, type LabelRect, type LabelRequest, type PlacedLabel } from './part-label-layout'
 
 /** Pad fill by electrical role (kept close to the Board View's palette). */
 export const PAD_FILL: Record<PartPinType, string> = {
@@ -1177,10 +1178,9 @@ export function onboardLedRadius(led: OnboardLed, pxPerMm = 0): number {
   return led.kind === 'neopixel' ? 7 : SINGLE_LED_R
 }
 
-/** The silk label for an onboard LED: its name + GPIO(s) — e.g. `LED · GP25`,
- *  `RGB · GP18 GP19 GP20`, `NeoPixel · GP22 · PWR GP23`. */
-export function onboardLedLabel(led: OnboardLed): string {
-  const name =
+/** An onboard LED's name on its own, without the GPIOs. */
+export function onboardLedName(led: OnboardLed): string {
+  return (
     led.label ||
     (led.kind === 'rgb'
       ? 'RGB'
@@ -1189,6 +1189,13 @@ export function onboardLedLabel(led: OnboardLed): string {
         : led.kind === 'power'
           ? 'PWR'
           : 'LED')
+  )
+}
+
+/** The silk label for an onboard LED: its name + GPIO(s) — e.g. `LED · GP25`,
+ *  `RGB · GP18 GP19 GP20`, `NeoPixel · GP22 · PWR GP23`. */
+export function onboardLedLabel(led: OnboardLed): string {
+  const name = onboardLedName(led)
   let gps = ''
   if (led.kind === 'rgb') {
     gps = [led.rgb?.r, led.rgb?.g, led.rgb?.b]
@@ -1437,6 +1444,43 @@ export function connectorGlyph(
   )
 }
 
+/** Where one contact's label goes: which board edge, how big, how far out. */
+export interface ContactLabelSpot {
+  /** The contact's index in `conn.pins`. */
+  index: number
+  cx: number
+  cy: number
+  dir: PinLabelEdge
+  scale: number
+  /** How far it's pushed out past the edge to clear the labels already there. */
+  push: number
+}
+
+/**
+ * Where a connector's contact labels go, before anything else is in the way.
+ *
+ * The labels of one connector all leave the same way: a socket whose contacts run
+ * across the board is labelled at the top or bottom edge, one whose contacts run
+ * down it at the left or right. Judging each contact by its own nearest edge sent
+ * a side-on socket's labels to a line they all shared, on top of each other. They
+ * are sized by the socket's own pitch, the way header pins are by theirs (#778),
+ * so a 1 mm JST-SH doesn't print eight full-size labels into one smudge.
+ */
+function contactLabelSpots(part: PartDefinition, conn: PartConnector, box: Box, bodyScale = 1): ContactLabelSpot[] {
+  const pts = connectorContacts(part, conn)
+  const shown = conn.pins.flatMap((pin, index) => {
+    const p = pts[index]
+    if (!p || !pin.name || contactLabelHidden(conn, pin)) return []
+    return [{ index, nx: p.x, ny: p.y, cx: box.x + p.x * box.w, cy: box.y + p.y * box.h }]
+  })
+  const span = (k: 'cx' | 'cy'): number =>
+    pts.length ? Math.max(...pts.map((p) => p[k === 'cx' ? 'x' : 'y'])) - Math.min(...pts.map((p) => p[k === 'cx' ? 'x' : 'y'])) : 0
+  const across = span('cx') * box.w >= span('cy') * box.h
+  const dir: PinLabelEdge = across ? (conn.y <= 0.5 ? 'top' : 'bottom') : conn.x < 0.5 ? 'left' : 'right'
+  const scale = pinLabelScales({ pins: shown.map((p) => ({ edge: dir, along: across ? p.cx : p.cy })), bodyScale })[dir]
+  return shown.map(({ index, cx, cy }) => ({ index, cx, cy, dir, scale: scale / (bodyScale > 0 ? bodyScale : 1), push: 0 }))
+}
+
 /**
  * A connector's contact labels, drawn through the SHARED pin-label path (#672).
  *
@@ -1450,32 +1494,316 @@ export function connectorGlyph(
  * rendered OUTSIDE the housing's rotation transform, at positions that already
  * account for that rotation, the whole counter-rotation dance disappears — a
  * rotated header's labels simply stay where they belong.
+ *
+ * `spots` is the connector's share of {@link partLabelLayout}, which moves these
+ * clear of the other pin labels; without it they go where they'd like to.
  */
 export function connectorContactLabels(
   part: PartDefinition,
   conn: PartConnector,
   box: Box,
-  key: string
+  key: string,
+  spots: readonly ContactLabelSpot[] = contactLabelSpots(part, conn, box),
+  bodyRotate = 0
 ): JSX.Element[] {
-  const pts = connectorContacts(part, conn)
-  return conn.pins.flatMap((pin, i) => {
-    const p = pts[i]
-    if (!p || !pin.name || contactLabelHidden(conn, pin)) return []
-    return [
-      <g key={`${key}-cl${i}`}>
-        {boxedPinLabel(
-          box,
-          box.x + p.x * box.w,
-          box.y + p.y * box.h,
-          pinOutwardDir(undefined, p.x, p.y),
-          String(pin.number ?? pin.gpio ?? ''),
-          pin.label || pin.name,
-          undefined,
-          '#cfd6dd'
-        )}
-      </g>
+  return spots.map(({ index, cx, cy, dir, scale, push }) => {
+    const pin = conn.pins[index]
+    const [ox, oy] = EDGE_OUT[dir]
+    const { x, y } = edgePoint(box, dir, cx, cy)
+    const tf = [
+      push ? `translate(${ox * push} ${oy * push})` : '',
+      scale !== 1 ? `translate(${x} ${y}) scale(${scale}) translate(${-x} ${-y})` : ''
     ]
+      .filter(Boolean)
+      .join(' ')
+    return (
+      <g key={`${key}-cl${index}`} transform={tf || undefined}>
+        {boxedPinLabel(box, cx, cy, dir, String(pin.number ?? pin.gpio ?? ''), pin.label || pin.name, undefined, '#cfd6dd', bodyRotate)}
+      </g>
+    )
   })
+}
+
+/** Outward unit vector for each board edge. */
+const EDGE_OUT: Record<PinLabelEdge, readonly [number, number]> = {
+  left: [-1, 0],
+  right: [1, 0],
+  top: [0, -1],
+  bottom: [0, 1]
+}
+
+/** The point on the board's edge that a pin's annotation is anchored to. */
+function edgePoint(box: Box, dir: PinLabelEdge, cx: number, cy: number): { x: number; y: number } {
+  return {
+    x: dir === 'left' ? box.x : dir === 'right' ? box.x + box.w : cx,
+    y: dir === 'top' ? box.y : dir === 'bottom' ? box.y + box.h : cy
+  }
+}
+
+/**
+ * The space a pin's annotation takes, from the board edge outwards: the number
+ * box, the label, its GP number and its capability chips. All of it is counted
+ * whether or not the view is showing it right now, so nothing else on the board
+ * jumps about when the pinout is revealed or the code starts using a pin.
+ */
+function pinAnnotationRects(
+  box: Box,
+  cx: number,
+  cy: number,
+  dir: PinLabelEdge,
+  label: string,
+  scale: number,
+  textRot = 0,
+  pin?: PartPin
+): LabelRect[] {
+  const gpio = pin?.gpio != null ? `GP${pin.gpio}` : ''
+  const chips = pin
+    ? CAP_CHIP_ORDER.filter((c) => pin.capabilities?.includes(c)).map((c) => signalChipText(c, pin.signals, pin.buses).length * 5.4 + 9)
+    : []
+  const textW = label.length * 6.2 + (gpio ? 3 + gpio.length * 6.2 : 0)
+  const length = 20 + textW + (chips.length ? 3 + chips.reduce((a, w) => a + w, 0) : 0)
+  const { x, y } = edgePoint(box, dir, cx, cy)
+  const [ox, oy] = EDGE_OUT[dir]
+  const along = (length * scale) / 2
+  const half = 7 * scale
+  const out: LabelRect[] = [
+    { x: x + ox * along, y: y + oy * along, hw: ox ? along : half, hh: oy ? along : half }
+  ]
+  // On a part given a quarter turn, a left/right label is turned back upright
+  // about its anchor, so its text runs along the edge instead of away from it.
+  if (ox && textRot % 180 !== 0) {
+    const down = (textRot === 270) === (dir === 'right') ? 1 : -1
+    out.push({ x: x + ox * 20 * scale, y: y + (down * textW * scale) / 2, hw: half, hh: (textW * scale) / 2 })
+  }
+  return out
+}
+
+/** Size of the component labels: 9px mono, a shade over 0.6em per character. */
+const COMPONENT_LABEL_FS = 9
+const labelHalf = (text: string): { hw: number; hh: number } => ({
+  hw: (text.length * COMPONENT_LABEL_FS * 0.61) / 2,
+  hh: COMPONENT_LABEL_FS * 0.6
+})
+
+/** The half-size of a box turned by `deg`. */
+function turned(hw: number, hh: number, deg = 0): { hw: number; hh: number } {
+  const a = (deg * Math.PI) / 180
+  const c = Math.abs(Math.cos(a))
+  const n = Math.abs(Math.sin(a))
+  return { hw: hw * c + hh * n, hh: hw * n + hh * c }
+}
+
+/** Every label on one face of a part, placed. */
+export interface PartLabelLayout {
+  /** By `conn0`, `led0`, `btn0`, …: missing ⇒ there was no clear place for it. */
+  names: Map<string, PlacedLabel>
+  /** Contact label spots, by connector index. */
+  contacts: ContactLabelSpot[][]
+}
+
+/** Where each component's label goes with nothing in the way, and its footprint. */
+export function componentLabelHome(
+  part: PartDefinition,
+  box: Box,
+  key: 'conn' | 'led' | 'btn',
+  index: number
+): { at: LabelRect; home: { x: number; y: number } } {
+  const pxPerMm = part.dimensions && part.dimensions.width > 0 ? box.w / part.dimensions.width : 0
+  const at = (p: { x: number; y: number }, hw: number, hh: number): LabelRect => ({
+    x: box.x + p.x * box.w,
+    y: box.y + p.y * box.h,
+    hw,
+    hh
+  })
+  if (key === 'conn') {
+    const conn = part.connectors![index]
+    const { w, h } = connectorSize(conn, pxPerMm)
+    const t = turned(w / 2, h / 2, conn.rotation)
+    const r = at(conn, t.hw, t.hh)
+    return { at: r, home: { x: r.x, y: r.y + r.hh + 11 } }
+  }
+  if (key === 'led') {
+    const led = part.onboardLeds![index]
+    const rad = onboardLedRadius(led, pxPerMm)
+    const r = at(led, rad, rad)
+    // Clear the package: a life-size 5 mm LED is far wider than the fixed drop,
+    // which would print its name across the lens.
+    return { at: r, home: { x: r.x, y: r.y + Math.max(18, rad + 11) } }
+  }
+  const half = PART_BUTTON_SIZE / 2
+  const r = at(part.buttons![index], half, half)
+  return { at: r, home: { x: r.x, y: r.y + half + 9 } }
+}
+
+/**
+ * Lay out every label on one face of a part so that none of them clash. Pins come
+ * first, then connectors, then LEDs and NeoPixels, then buttons — the rule itself
+ * is in `part-label-layout.ts`; this measures the part for it. Shared by
+ * {@link PartBody} and the Part Editor's canvas, so a board reads the same in both.
+ */
+export function partLabelLayout(opts: {
+  part: PartDefinition
+  box: Box
+  side?: 'front' | 'rear'
+  pins: readonly ResolvedPin[]
+  innerRow: readonly (PinLabelEdge | null)[]
+  labelScales: PinLabelScales
+  padSize: number
+  /** The view shows inner-row labels all the time, not just on hover. */
+  innerAlways?: boolean
+  bodyScale?: number
+  textRot?: number
+  /** Leave out anything the view isn't drawing. */
+  drawn?: (item: PartItemFlags) => boolean
+  showPins?: boolean
+}): PartLabelLayout {
+  const { part, box, side = 'front', pins, innerRow, labelScales, padSize, textRot = 0 } = opts
+  const bodyScale = opts.bodyScale && opts.bodyScale > 0 ? opts.bodyScale : 1
+  const drawn = (item: PartItemFlags): boolean => itemSide(item) === side && (opts.drawn?.(item) ?? true)
+  const px = (nx: number): number => box.x + nx * box.w
+  const py = (ny: number): number => box.y + ny * box.h
+  const labels: LabelRect[] = []
+  const glyphs: LabelRect[] = []
+  const shift = (r: LabelRect, o?: { x: number; y: number }): LabelRect =>
+    o ? { ...r, x: r.x + o.x * box.w, y: r.y + o.y * box.h } : r
+
+  // 1. Pins.
+  if (opts.showPins !== false) {
+    pins.forEach((rp, i) => {
+      const own = itemSide(rp.pin) === side
+      if (!own && !padPassesThrough(rp.pin.shape)) return
+      if (opts.drawn && !opts.drawn(rp.pin)) return
+      const nx = own ? rp.x : mirrorX(rp.x)
+      const cx = px(nx)
+      const cy = py(rp.y)
+      glyphs.push({ x: cx, y: cy, hw: padSize / 2, hh: padSize / 2 })
+      if (pinLabelHidden(part, rp.pin)) return
+      const inner = innerRow[i]
+      const inward = inner ? OPPOSITE_EDGE[inner] : null
+      const lbox = inward ? innerLabelBox(box, inward, cx, cy, padSize * 0.9) : box
+      const dir = inward ?? pinOutwardDir(own ? rp.pin.rotation : mirrorRotationX(rp.pin.rotation), nx, rp.y)
+      const rects = pinAnnotationRects(
+        lbox,
+        cx,
+        cy,
+        dir,
+        rp.pin.label || rp.pin.name,
+        labelScales[inner ?? dir] / bodyScale,
+        textRot,
+        rp.pin
+      )
+      ;(inner && !opts.innerAlways ? glyphs : labels).push(...rects.map((r) => shift(r, rp.pin.labelOffset)))
+    })
+  }
+
+  const connectors = part.connectors ?? []
+  // 2–4. The component names, in priority order. Gathered first because the ones
+  // placed by hand are fixed points that contact labels have to clear as well.
+  const requests: LabelRequest[] = []
+  const ask = (
+    key: 'conn' | 'led' | 'btn',
+    index: number,
+    item: PartItemFlags & { labelHidden?: boolean; labelOffset?: { x: number; y: number }; labelRotation?: number },
+    wordings: string[]
+  ): void => {
+    if (!drawn(item)) return
+    const { at, home } = componentLabelHome(part, box, key, index)
+    glyphs.push(at)
+    if (item.labelHidden || !wordings[0]) return
+    const o = item.labelOffset
+    requests.push({
+      key: `${key}${index}`,
+      at,
+      home: o ? { x: home.x + o.x * box.w, y: home.y + o.y * box.h } : home,
+      texts: [...new Set(wordings)].map((text) => {
+        const { hw, hh } = labelHalf(text)
+        return { text, ...turned(hw, hh, (item.labelRotation ?? 0) - textRot) }
+      }),
+      fixed: !!o
+    })
+  }
+  connectors.forEach((c, i) => ask('conn', i, c, [connectorLabel(c), c.label || connectorDefaultName(c)]))
+  ;(part.onboardLeds ?? []).forEach((l, i) => ask('led', i, l, [onboardLedLabel(l), onboardLedName(l)]))
+  ;(part.buttons ?? []).forEach((b, i) => ask('btn', i, b, [b.label]))
+
+  const byHand = requests.flatMap((r) => (r.fixed ? [{ ...r.home, hw: r.texts[0].hw, hh: r.texts[0].hh }] : []))
+
+  // 1, continued: connector contacts, which step outwards past any label they'd hit.
+  const contacts = connectors.map((conn) => {
+    if (!drawn(conn)) return []
+    const mine: LabelRect[] = []
+    const spots = contactLabelSpots(part, conn, box, bodyScale).flatMap((spot) => {
+      const pin = conn.pins[spot.index]
+      const [ox, oy] = EDGE_OUT[spot.dir]
+      const base = pinAnnotationRects(box, spot.cx, spot.cy, spot.dir, pin.label || pin.name, spot.scale, textRot)
+      for (let push = 0; push <= 120; push += 6) {
+        const rects = base.map((r) => ({ ...r, x: r.x + ox * push, y: r.y + oy * push }))
+        if (rects.some((r) => [...labels, ...byHand].some((l) => rectsOverlap(r, l)))) continue
+        mine.push(...rects)
+        return [{ ...spot, push }]
+      }
+      return []
+    })
+    labels.push(...mine)
+    return spots
+  })
+
+  // The author's own text stays exactly where they put it.
+  for (const l of part.labels ?? []) {
+    if (!drawn(l)) continue
+    const fs = l.fontSize ?? 12
+    const lines = l.text.split('\n')
+    const w = Math.max(...lines.map((t) => t.length)) * fs * 0.61
+    const t = turned(w / 2, (lines.length * fs * 1.25) / 2, (l.rotation ?? 0) - textRot)
+    const off = l.align === 'left' ? w / 2 : l.align === 'right' ? -w / 2 : 0
+    labels.push({ x: px(l.x) + off, y: py(l.y), ...t })
+  }
+  for (const s of part.shapes ?? []) {
+    if (!drawn(s) || !s.label || s.kind === 'polygon') continue
+    const fs = s.labelFontSize ?? 10
+    const t = turned((s.label.length * fs * 0.61) / 2, fs * 0.6, -textRot)
+    const w = s.kind === 'circle' ? 0 : (s.w ?? 0.2) * box.w
+    const h = s.kind === 'circle' ? 0 : (s.h ?? 0.15) * box.h
+    const hw = s.labelWrap && w ? Math.min(t.hw, w / 2) : t.hw
+    labels.push({ x: px(s.x) + w / 2, y: py(s.y) + h / 2, hw, hh: t.hh })
+  }
+
+  const names = placeLabels({
+    board: { x: box.x + box.w / 2, y: box.y + box.h / 2, hw: box.w / 2, hh: box.h / 2 },
+    labels,
+    glyphs,
+    requests
+  })
+  return { names, contacts }
+}
+
+/** A placed component label, with a line back to its component if it moved away. */
+export function PlacedLabelText({
+  placed,
+  rotation = 0,
+  selected = false
+}: {
+  placed: PlacedLabel
+  rotation?: number
+  selected?: boolean
+}): JSX.Element {
+  const { x, y, text, leader } = placed
+  return (
+    <>
+      {leader && <line {...leader} stroke="#cfd6dd" strokeWidth={0.75} opacity={0.7} />}
+      {/* A thin dark edge, so the name reads over whatever the photo has there. */}
+      <g style={{ paintOrder: 'stroke' }} stroke="#0c0f12" strokeOpacity={0.75} strokeWidth={2.5} strokeLinejoin="round">
+      {styledText({
+        text,
+        cx: x,
+        cy: y,
+        fontSize: COMPONENT_LABEL_FS,
+        fill: selected ? '#fff' : '#cfd6dd',
+        transform: rotation ? `rotate(${rotation} ${x} ${y})` : undefined
+      })}
+      </g>
+    </>
+  )
 }
 
 /**
@@ -1523,26 +1851,6 @@ export function connectorLabel(conn: PartConnector): string {
     .map((p) => `${p.name} GP${p.gpio}`)
     .join(' · ')
   return sig ? `${name} · ${sig}` : name
-}
-
-/** Compose a component silk-label transform: manual drag offset (a fraction of the
- *  board box) + author rotation about the label point, optionally followed by the
- *  board view's upright counter-rotation. Shared by the Part Editor + Board View so
- *  a movable/rotatable LED or connector label renders the same in both. */
-export function componentLabelTransform(
-  cx: number,
-  labelY: number,
-  boxW: number,
-  boxH: number,
-  labelOffset?: { x: number; y: number },
-  labelRotation?: number,
-  upright?: string
-): string | undefined {
-  const parts: string[] = []
-  if (labelOffset) parts.push(`translate(${labelOffset.x * boxW} ${labelOffset.y * boxH})`)
-  if (labelRotation) parts.push(`rotate(${labelRotation} ${cx} ${labelY})`)
-  if (upright) parts.push(upright)
-  return parts.length ? parts.join(' ') : undefined
 }
 
 /** The static life-like scene of a part, drawn into `box`. */
@@ -1687,6 +1995,12 @@ export function PartBody({
     nominalPitchPx: spacing * connPxPerMm,
     bodyScale
   })
+  // Where every label goes: pins first, then connectors, LEDs and buttons.
+  const labelLayout = partLabelLayout({ part, box, side, pins, innerRow, labelScales, padSize, bodyScale, textRot, showPins: visible.pins })
+  const placedLabel = (key: string, sel: boolean, turn = 0): JSX.Element | null => {
+    const placed = labelLayout.names.get(key)
+    return placed ? <PlacedLabelText key={`${key}-name`} placed={placed} rotation={turn - textRot} selected={sel} /> : null
+  }
   const holeR = (diameter: number): number =>
     part.dimensions && part.dimensions.width > 0
       ? Math.max(3, (diameter / part.dimensions.width) * box.w)
@@ -1808,6 +2122,36 @@ export function PartBody({
             </g>
           ) : null
         )}
+
+      {/* Hover a socket, LED or button for its full name: its label may be short,
+          hidden, or have had no clear place. The glyphs themselves let the pointer
+          through, so these are what it lands on — under the pins, so a pad still
+          answers its own hover and click. */}
+      {!labelsOnly && visible.components && (
+        <g className="pcv__name-hits">
+          {[
+            ...connectors.map((c, i) => ({ key: 'conn' as const, i, item: c, name: connectorLabel(c) })),
+            ...onboardLeds.map((l, i) => ({ key: 'led' as const, i, item: l, name: onboardLedLabel(l) })),
+            ...buttons.map((b, i) => ({ key: 'btn' as const, i, item: b, name: b.label }))
+          ].map(({ key, i, item, name }) => {
+            if (!name || !faces(item)) return null
+            const { at } = componentLabelHome(part, box, key, i)
+            return (
+              <rect
+                key={`${key}${i}`}
+                x={at.x - at.hw}
+                y={at.y - at.hh}
+                width={at.hw * 2}
+                height={at.hh * 2}
+                fill="none"
+                pointerEvents="all"
+              >
+                <title>{name}</title>
+              </rect>
+            )
+          })}
+        </g>
+      )}
 
       {/* Inner header rows (#1436): their labels and the fade under them show
           while the pointer is over the header. The hit area sits under the
@@ -2144,19 +2488,9 @@ export function PartBody({
           if (!faces(b)) return null
           const cx = px(b.x)
           const cy = py(b.y)
-          const labelY = cy + PART_BUTTON_SIZE * 0.5 + 9
           return (
             <g key={`btn${i}`}>
               {partButtonGlyph(cx, cy, PART_BUTTON_SIZE, isSel({ type: 'button', index: i }))}
-              {b.label && !b.labelHidden &&
-                styledText({
-                  text: b.label,
-                  cx,
-                  cy: labelY,
-                  fontSize: 9,
-                  fill: isSel({ type: 'button', index: i }) ? '#fff' : '#cfd6dd',
-                  transform: uprightRotate(cx, labelY)
-                })}
             </g>
           )
         })}
@@ -2168,9 +2502,6 @@ export function PartBody({
           if (!faces(led)) return null
           const cx = px(led.x)
           const cy = py(led.y)
-          // Clear the package: a life-size 5 mm LED is far wider than the fixed
-          // drop, which would print its name across the lens.
-          const labelY = cy + Math.max(18, onboardLedRadius(led, connPxPerMm) + 11)
           const sel = isSel({ type: 'led', index: i })
           return (
             <g key={`led${i}`}>
@@ -2182,22 +2513,6 @@ export function PartBody({
                 connPxPerMm,
                 isPowerLed(led) ? powerLedState(supplyV, part.electrical) : 'unknown'
               )}
-              {!led.labelHidden && styledText({
-                text: onboardLedLabel(led),
-                cx,
-                cy: labelY,
-                fontSize: 9,
-                fill: sel ? '#fff' : '#cfd6dd',
-                transform: componentLabelTransform(
-                  cx,
-                  labelY,
-                  box.w,
-                  box.h,
-                  led.labelOffset,
-                  led.labelRotation,
-                  uprightRotate(cx, labelY)
-                )
-              })}
             </g>
           )
         })}
@@ -2208,8 +2523,6 @@ export function PartBody({
           if (!faces(conn)) return null
           const cx = px(conn.x)
           const cy = py(conn.y)
-          const { h: connH } = connectorSize(conn, connPxPerMm)
-          const labelY = cy + connH / 2 + 11
           const sel = isSel({ type: 'connector', index: i })
           return (
             // Turn the connector (body, pins + label) about its centre when it has
@@ -2220,26 +2533,20 @@ export function PartBody({
               <g transform={conn.rotation ? `rotate(${conn.rotation} ${cx} ${cy})` : undefined}>
                 {connectorGlyph(cx, cy, conn, sel, connPxPerMm)}
               </g>
-              {!labelsOnly && capsPins === 'all' && connectorContactLabels(part, conn, box, `c${i}`)}
-              {!conn.labelHidden && styledText({
-                text: connectorLabel(conn),
-                cx,
-                cy: labelY,
-                fontSize: 9,
-                fill: sel ? '#fff' : '#cfd6dd',
-                transform: componentLabelTransform(
-                  cx,
-                  labelY,
-                  box.w,
-                  box.h,
-                  conn.labelOffset,
-                  conn.labelRotation,
-                  uprightRotate(cx, labelY)
-                )
-              })}
+              {!labelsOnly && capsPins === 'all' && connectorContactLabels(part, conn, box, `c${i}`, labelLayout.contacts[i], textRot)}
             </g>
           )
         })}
+
+      {/* Layer 5: the component names, over every glyph so none of them is cut
+          off by a neighbour. `partLabelLayout` has kept them clear of the pins. */}
+      {!labelsOnly && visible.components && (
+        <g className="pcv__names" style={{ pointerEvents: 'none' }}>
+          {connectors.map((c, i) => placedLabel(`conn${i}`, isSel({ type: 'connector', index: i }), c.labelRotation))}
+          {onboardLeds.map((l, i) => placedLabel(`led${i}`, isSel({ type: 'led', index: i }), l.labelRotation))}
+          {buttons.map((_, i) => placedLabel(`btn${i}`, isSel({ type: 'button', index: i })))}
+        </g>
+      )}
     </g>
   )
 }
