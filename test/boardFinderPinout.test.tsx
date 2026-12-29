@@ -167,6 +167,8 @@ describe('the finder only shows hardware it actually has', () => {
     // 11 boards of 225 are linked; the other 214 must not pay for a library read
     // whose answer is thrown away. (What the read then RESOLVES to is
     // `findLinkedPart`, covered in boardPartLink.test.ts.)
-    expect(finder).toContain('if (!link) return')
+    const hook = readFileSync('src/renderer/src/hooks/useLinkedPart.ts', 'utf8')
+    expect(finder).toContain('useLinkedPart(')
+    expect(hook).toContain('if (!link) return')
   })
 })

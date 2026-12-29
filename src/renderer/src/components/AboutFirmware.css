@@ -229,6 +229,34 @@
 .fwabout__feat b { font-weight: 600; color: var(--head); }
 .fwabout__feat .s { color: var(--txt2); font-size: var(--fs-sm); }
 
+/* Board */
+.fwabout__photo {
+  flex: none;
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  border-radius: 9px;
+}
+.fwabout__board-acts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.fwabout__src { margin: 8px 0 0; color: var(--txt2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.fwabout__has { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.fwabout__has li {
+  padding: 4px 8px;
+  border: 1px solid var(--shellbd);
+  border-radius: 7px;
+  color: var(--head);
+  font-size: var(--fs-sm);
+}
+.fwabout__pins {
+  --ppv-chrome-bg: var(--card);
+  --ppv-chrome-ink: var(--head);
+  --ppv-chrome-line: var(--shellbd);
+  --ppv-chrome-line-hi: var(--txt2);
+  --ppv-chrome-on: var(--sel);
+  --ppv-chrome-on-ink: var(--sel-ink);
+}
+.fwabout__pins .ppv__tab.is-active { border-color: var(--sel-ring); }
+
 /* Tags: blue = information, amber = a real difference, plain = neutral */
 .fwabout__tag {
   flex: none;
@@ -353,7 +381,8 @@
     background: var(--shellbd);
   }
   .fwabout__tabs { padding: 0 12px 8px; }
-  .fwabout__tab { flex: 1; justify-content: center; min-height: 44px; }
+  .fwabout__tab { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 8px 4px; gap: 4px; }
+  .fwabout__photo { width: 88px; height: 88px; }
   .fwabout__bd { padding: 16px; }
   .fwabout__grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .fwabout__sum { flex-wrap: wrap; }

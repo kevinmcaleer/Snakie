@@ -65,6 +65,12 @@ export interface FirmwareReport {
   /** Filesystem size and free space in bytes, from `os.statvfs('/')`. */
   fsTotal?: number
   fsFree?: number
+  /** `machine.freq()`, in Hz. */
+  cpuHz?: number
+  /** `machine.unique_id()` as hex pairs. On an ESP32 this is its MAC address. */
+  uniqueId?: string
+  /** `esp.flash_size()`: the whole flash chip, where the port can say. */
+  flashSize?: number
   native?: boolean
   viper?: boolean
   /** Which inline assembler compiled, if any. */
@@ -137,6 +143,22 @@ export function firmwareReportSnippet(): string {
     "    _snk_o['fsFree'] = _snk_s[0] * _snk_s[3]",
     'except Exception:',
     '    pass',
+    'try:',
+    '    import machine as _snk_m',
+    '    _snk_s = _snk_m.freq()',
+    // A tuple of clocks on STM32; the CPU's is first.
+    "    _snk_o['cpuHz'] = _snk_s[0] if isinstance(_snk_s, tuple) else _snk_s",
+    'except Exception:',
+    '    pass',
+    'try:',
+    "    _snk_o['uniqueId'] = ':'.join(['%02x' % _snk_f for _snk_f in _snk_m.unique_id()])",
+    'except Exception:',
+    '    pass',
+    'try:',
+    '    import esp as _snk_m',
+    "    _snk_o['flashSize'] = _snk_m.flash_size()",
+    'except Exception:',
+    '    pass',
     ok('native', '@micropython.native\ndef _n(): pass'),
     ok('viper', '@micropython.viper\ndef _v(): pass'),
     ok('thumb', '@micropython.asm_thumb\ndef _t(): nop()'),
@@ -156,7 +178,7 @@ export function firmwareReportSnippet(): string {
     '        pass',
     `print('${REPORT_PREFIX}' + _snk_j.dumps(_snk_o))`,
     // One `del` each: a `del a, b` stops at the first name that was never bound.
-    ...['_snk_o', '_snk_ok', '_snk_j', '_snk_os', '_snk_u', '_snk_f', '_snk_i', '_snk_s'].map((n) => delScratch(n)),
+    ...['_snk_o', '_snk_ok', '_snk_j', '_snk_os', '_snk_u', '_snk_f', '_snk_i', '_snk_s', '_snk_m'].map((n) => delScratch(n)),
     'gc.collect()'
   ].join('\n')
 }
@@ -228,6 +250,9 @@ export function parseFirmwareReport(stdout: string): FirmwareReport | null {
     memAlloc: num(raw.memAlloc),
     fsTotal: num(raw.fsTotal),
     fsFree: num(raw.fsFree),
+    cpuHz: num(raw.cpuHz) || undefined,
+    uniqueId: str(raw.uniqueId),
+    flashSize: num(raw.flashSize) || undefined,
     native: bool('native'),
     viper: bool('viper'),
     asm,
@@ -601,7 +626,12 @@ export function featureRows(r: FirmwareReport, opts: { virtual?: boolean } = {})
   return rows
 }
 
-/** The Markdown "Copy report" puts on the clipboard (#1599). Pure. */
+/**
+ * The Markdown "Copy report" puts on the clipboard (#1599). Pure.
+ *
+ * The board's unique ID is left out on purpose: reports are pasted into public
+ * forums, and on an ESP32 it is the board's MAC address.
+ */
 export function firmwareReportText(
   r: FirmwareReport,
   found: DiscoveredModules | null,
@@ -618,6 +648,8 @@ export function firmwareReportText(
     ['Build', r.build],
     ['Version', r.version?.trim() || reportVersion(r)],
     ['Chip', chipName(r)],
+    ['Running at', r.cpuHz && !opts.virtual ? `${Math.round(r.cpuHz / 1e6)} MHz` : undefined],
+    ['Flash', r.flashSize && !opts.virtual ? formatBytes(r.flashSize) : undefined],
     ['.mpy', mpy ? `${mpy.version}, ${mpy.arch}` : undefined],
     ['Free memory', r.memFree !== undefined ? formatBytes(r.memFree) : undefined],
     ['Free storage', r.fsFree !== undefined && !opts.virtual ? `${formatBytes(r.fsFree)} of ${formatBytes(r.fsTotal)}` : undefined]

@@ -31,6 +31,8 @@ import { loadMicropythonStubs, stubModule, type StubCatalogue, type StubMember }
 import { getActiveEditor, dispatchMenuCommand } from './editorBridge'
 import { requestBoard } from './board-dialog-bus'
 import { useActiveBoardName } from '../store/active-board'
+import { AboutBoard } from './AboutBoard'
+import { dispatchOpenTool } from './tools-bus'
 import './AboutFirmware.css'
 
 /**
@@ -38,11 +40,13 @@ import './AboutFirmware.css'
  * the mockups, 2026-12-09)
  * =============================================================================
  *
- * A dialog with three tabs, opened from the status bar's Firmware menu, the
+ * A dialog with four tabs, opened from the status bar's Firmware menu, the
  * board menu on small screens, Tools ▸ About This Firmware and the palette:
  *
  * - **Overview**: a one-line verdict, the build, memory and storage, and what
  *   the firmware can do in plain words.
+ * - **Board**: the hardware itself: photo, maker, chip, memory, what is on it
+ *   and its pins. Device files' "i" button opens here.
  * - **Modules**: every module the board can import, and inside each one its
  *   classes, functions and constants, with "+ Add import".
  * - **Differences**: what differs from a standard MicroPython build for this
@@ -55,7 +59,7 @@ import './AboutFirmware.css'
  * module list is the shared discovery probe the Libraries side already uses.
  */
 
-type Tab = 'overview' | 'modules' | 'differences'
+export type AboutTab = 'overview' | 'board' | 'modules' | 'differences'
 
 interface Props {
   onClose: () => void
@@ -64,10 +68,15 @@ interface Props {
   /** The newest stable release for this board, from the update check. */
   latest?: string
   /** Open on this tab. */
-  initialTab?: Tab
+  initialTab?: AboutTab
 }
 
 let cache: { key: string; report: FirmwareReport } | null = null
+
+/** Drop the cached report: the board it came from has gone. */
+export function forgetFirmwareReport(): void {
+  cache = null
+}
 
 const CHIP_ICON = (
   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -104,7 +113,7 @@ export function AboutFirmware({ onClose, onFlash, latest, initialTab = 'overview
   const virtual = connected && isVirtualPort(status.path)
   const activeBoard = useActiveBoardName()
   const discovery = useDiscoveredModules(connected)
-  const [tab, setTab] = useState<Tab>(initialTab)
+  const [tab, setTab] = useState<AboutTab>(initialTab)
   const [report, setReport] = useState<FirmwareReport | null>(null)
   const [state, setState] = useState<'idle' | 'reading' | 'failed'>('idle')
   const [toast, setToast] = useState<string | null>(null)
@@ -202,9 +211,10 @@ export function AboutFirmware({ onClose, onFlash, latest, initialTab = 'overview
         <div className="fwabout__empty-icon" aria-hidden="true">
           {CHIP_ICON}
         </div>
-        <h3>Connect a board to see its firmware</h3>
+        <h3>Connect a board to see what it is</h3>
         <p>Snakie reads the board and shows you, without changing anything:</p>
         <ul>
+          <li>which board it is: its chip, memory and features</li>
           <li>which MicroPython it runs, and whether there is a newer one</li>
           <li>what it can do: fast code, PIO, Wi-Fi, Bluetooth</li>
           <li>every module and function you can use</li>
@@ -269,6 +279,18 @@ export function AboutFirmware({ onClose, onFlash, latest, initialTab = 'overview
         onDiffs={() => setTab('differences')}
       />
     )
+  } else if (tab === 'board') {
+    body = (
+      <AboutBoard
+        report={report}
+        virtual={virtual}
+        actsLike={activeBoard}
+        onFindBoard={() => {
+          onClose()
+          dispatchOpenTool('boardFinder')
+        }}
+      />
+    )
   } else if (tab === 'modules') {
     body = (
       <Modules
@@ -291,7 +313,7 @@ export function AboutFirmware({ onClose, onFlash, latest, initialTab = 'overview
     <div className="fwabout__overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} className="fwabout" role="dialog" aria-modal="true" aria-labelledby="fwabout-title" tabIndex={-1}>
         <div className="fwabout__hd">
-          <h2 id="fwabout-title">About this firmware</h2>
+          <h2 id="fwabout-title">About this board and firmware</h2>
           <button type="button" className="fwabout__x" aria-label="Close" onClick={onClose}>
             ✕
           </button>
@@ -301,6 +323,7 @@ export function AboutFirmware({ onClose, onFlash, latest, initialTab = 'overview
             {(
               [
                 ['overview', 'Overview'],
+                ['board', 'Board'],
                 ['modules', 'Modules'],
                 ['differences', 'Differences']
               ] as const
