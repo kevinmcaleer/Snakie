@@ -45,6 +45,7 @@ describe('coerceConnectorVariant (#668)', () => {
 describe('a JST family drives the drawn size (#668)', () => {
   it('scales with the pitch', () => {
     const w = (v?: string): number => connectorSize(jst(v), 10).w
+    expect(w('sur')).toBeLessThan(w('sh'))
     expect(w('sh')).toBeLessThan(w('ph'))
     expect(w('ph')).toBeLessThan(w('xh'))
     expect(w('xh')).toBeLessThan(w('vh'))

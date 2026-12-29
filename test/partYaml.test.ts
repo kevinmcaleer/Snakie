@@ -1378,4 +1378,20 @@ describe('rear photo survives the editor→disk round trip (#636 follow-up)', ()
     expect(yaml).toContain('rear.png')
     expect(yaml).not.toContain('base64')
   })
+
+  it('keeps a hidden LED, connector or button label', () => {
+    const yaml = (hidden: string): string =>
+      'id: x\nname: X\nheaders: []\n' +
+      `onboardLeds:\n  - { kind: single, gpio: 3, x: 0.1, y: 0.2${hidden} }\n` +
+      `buttons:\n  - { label: BOOT, x: 0.3, y: 0.3${hidden} }\n` +
+      `connectors:\n  - { kind: jst, x: 0.5, y: 0.5${hidden}, pins: [{ name: GND, type: gnd }] }\n`
+    const part = partFromYaml(partToYaml(partFromYaml(yaml(', labelHidden: true'))))
+    expect(part.onboardLeds?.[0].labelHidden).toBe(true)
+    expect(part.connectors?.[0].labelHidden).toBe(true)
+    expect(part.buttons?.[0].labelHidden).toBe(true)
+    const shown = partFromYaml(yaml(''))
+    expect(shown.buttons?.[0].labelHidden).toBeUndefined()
+    expect(shown.onboardLeds?.[0].labelHidden).toBeUndefined()
+    expect(shown.connectors?.[0].labelHidden).toBeUndefined()
+  })
 })

@@ -98,6 +98,9 @@ describe('standard parts library (snakie-standard)', () => {
     // `board.*#index` wire still resolves to the same physical pad.
     { id: 'motor2040', pads: 24, mcu: 'RP2040' }, // 20 header + 4 QWIIC
     { id: 'servo2040', pads: 96, mcu: 'RP2040' }, // 18 servo + 6 sensor S/V/G headers (octagonal) + I/O, + 4 QWIIC
+    // The FX boards have no header pads: every pin is in a socket.
+    { id: 'tiny-fx', pads: 27, mcu: 'RP2040' }, // 6x2 + RGB 4 + power 2 + Qw/ST 4 + sensor 3 + speaker 2
+    { id: 'mighty-fx', pads: 61, mcu: 'RP2350' }, // 7x4 + L/R 6 + power 2 + Qw/ST 4 + SP/CE 16 + sensor 3 + speaker 2
     // (The QT Py RP2040 gained its 4 QWIIC contacts too — 14 → 18 — but is not
     // listed here because the part declares no `mcu`, so this table's mcu column
     // would have to encode the fallback 'Microcontroller' rather than 'RP2040'.

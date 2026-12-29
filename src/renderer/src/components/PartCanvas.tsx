@@ -4190,7 +4190,7 @@ export function PartCanvas({
               return (
                 <g key={`btn${i}`}>
                   {partButtonGlyph(cx, cy, PART_BUTTON_SIZE, isSel({ type: 'button', index: i }))}
-                  {b.label &&
+                  {b.label && !b.labelHidden &&
                     styledText({
                       text: b.label,
                       cx,
@@ -4217,7 +4217,7 @@ export function PartCanvas({
                     className={draggable ? 'pcv__pinlabel--drag' : undefined}
                     onPointerDown={draggable ? (e) => startCompLabelDrag(e, { type: 'led', index: i }, led.labelOffset) : undefined}
                   >
-                    {styledText({ text: onboardLedLabel(led), cx, cy: labelY, fontSize: 9, fill: sel ? '#fff' : '#cfd6dd' })}
+                    {!led.labelHidden && styledText({ text: onboardLedLabel(led), cx, cy: labelY, fontSize: 9, fill: sel ? '#fff' : '#cfd6dd' })}
                   </g>
                 </g>
               )
@@ -4244,7 +4244,7 @@ export function PartCanvas({
                     className={draggable ? 'pcv__pinlabel--drag' : undefined}
                     onPointerDown={draggable ? (e) => startCompLabelDrag(e, { type: 'connector', index: i }, conn.labelOffset) : undefined}
                   >
-                    {styledText({ text: connectorLabel(conn), cx, cy: labelY, fontSize: 9, fill: sel ? '#fff' : '#cfd6dd' })}
+                    {!conn.labelHidden && styledText({ text: connectorLabel(conn), cx, cy: labelY, fontSize: 9, fill: sel ? '#fff' : '#cfd6dd' })}
                   </g>
                   </g>
                 </g>

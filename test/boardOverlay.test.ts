@@ -321,6 +321,8 @@ describe('the RP2 boards upstream does not build for', () => {
       'PIMORONI_SERVO2040',
       'PIMORONI_MOTOR2040',
       'PIMORONI_PICOLIPO2',
+      'PIMORONI_TINYFX',
+      'PIMORONI_MIGHTYFX',
       'PIMORONI_PICOLIPO2_XL_W'
     ]) {
       const b = find(id)
@@ -345,6 +347,8 @@ describe('the RP2 boards upstream does not build for', () => {
       'PIMORONI_SERVO2040',
       'PIMORONI_MOTOR2040',
       'PIMORONI_PICOLIPO2',
+      'PIMORONI_TINYFX',
+      'PIMORONI_MIGHTYFX',
       'PIMORONI_PICOLIPO2_XL_W',
       'CYTRON_MAKER_PI_RP2040'
     ]) {

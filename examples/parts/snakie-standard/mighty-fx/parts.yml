@@ -1,0 +1,732 @@
+id: mighty-fx
+name: Pimoroni Mighty FX
+description: 'RP2350B light, sound, screen and motion controller: seven RGB LED outputs, two SP/CE ports, two strip or servo ports, a 3.2W speaker amp and Wi-Fi'
+manufacturer: Pimoroni
+family: Microcontroller
+tags:
+- rp2350
+- led
+- neopixel
+- servo
+- display
+- audio
+- wifi
+- pimoroni
+package: SMD
+voltage: 3.0–5.5V
+partNumber: PIM800
+version: 0.1.0
+mcu: RP2350
+pcbColor: '#15171a'
+aspect: 1.7692
+dimensions:
+  width: 55.2
+  height: 31.2
+shape:
+  kind: rect
+  cornerRadius: 0.01
+headers: []
+buttons:
+- label: RESET
+  x: 0.3534
+  y: 0.4985
+  labelHidden: true
+- label: BOOT
+  gpio: 18
+  x: 0.6475
+  y: 0.4985
+  labelHidden: true
+onboardLeds:
+- kind: rgb
+  label: '1'
+  rgb:
+    r: 3
+    g: 0
+    b: 1
+  x: 0.061
+  y: 0.148
+  sizeMm: 1.4
+  labelHidden: true
+- kind: rgb
+  label: '2'
+  rgb:
+    r: 4
+    g: 5
+    b: 2
+  x: 0.2068
+  y: 0.148
+  sizeMm: 1.4
+  labelHidden: true
+- kind: rgb
+  label: '3'
+  rgb:
+    r: 9
+    g: 6
+    b: 7
+  x: 0.3525
+  y: 0.148
+  sizeMm: 1.4
+  labelHidden: true
+- kind: rgb
+  label: '4'
+  rgb:
+    r: 10
+    g: 11
+    b: 8
+  x: 0.4983
+  y: 0.148
+  sizeMm: 1.4
+  labelHidden: true
+- kind: rgb
+  label: '5'
+  rgb:
+    r: 15
+    g: 12
+    b: 13
+  x: 0.6441
+  y: 0.148
+  sizeMm: 1.4
+  labelHidden: true
+- kind: rgb
+  label: '6'
+  rgb:
+    r: 38
+    g: 39
+    b: 14
+  x: 0.7898
+  y: 0.148
+  sizeMm: 1.4
+  labelHidden: true
+- kind: rgb
+  label: '7'
+  rgb:
+    r: 42
+    g: 40
+    b: 41
+  x: 0.9356
+  y: 0.148
+  sizeMm: 1.4
+  labelHidden: true
+- kind: single
+  label: L/R power
+  gpio: 43
+  color: '#ffffff'
+  x: 0.839
+  y: 0.4955
+  sizeMm: 1.4
+  labelHidden: true
+connectors:
+- kind: jst
+  variant: sur
+  label: '1'
+  x: 0.061
+  y: 0.0514
+  pins:
+  - name: 1B
+    type: io
+    gpio: 1
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 1G
+    type: io
+    gpio: 0
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 1R
+    type: io
+    gpio: 3
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 5V
+    label: +
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '2'
+  x: 0.2068
+  y: 0.0514
+  pins:
+  - name: 2B
+    type: io
+    gpio: 2
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 2G
+    type: io
+    gpio: 5
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 2R
+    type: io
+    gpio: 4
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 5V
+    label: +
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '3'
+  x: 0.3525
+  y: 0.0514
+  pins:
+  - name: 3B
+    type: io
+    gpio: 7
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 3G
+    type: io
+    gpio: 6
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 3R
+    type: io
+    gpio: 9
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 5V
+    label: +
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '4'
+  x: 0.4983
+  y: 0.0514
+  pins:
+  - name: 4B
+    type: io
+    gpio: 8
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 4G
+    type: io
+    gpio: 11
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 4R
+    type: io
+    gpio: 10
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 5V
+    label: +
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '5'
+  x: 0.6441
+  y: 0.0514
+  pins:
+  - name: 5B
+    type: io
+    gpio: 13
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 5G
+    type: io
+    gpio: 12
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 5R
+    type: io
+    gpio: 15
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 5V
+    label: +
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '6'
+  x: 0.7898
+  y: 0.0514
+  pins:
+  - name: 6B
+    type: io
+    gpio: 14
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 6G
+    type: io
+    gpio: 39
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 6R
+    type: io
+    gpio: 38
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 5V
+    label: +
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sur
+  label: '7'
+  x: 0.9356
+  y: 0.0514
+  pins:
+  - name: 7B
+    type: io
+    gpio: 41
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: 7G
+    type: io
+    gpio: 40
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 7R
+    type: io
+    gpio: 42
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: 5V
+    label: +
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sh
+  label: L
+  x: 0.9644
+  y: 0.3656
+  rotation: 90
+  pins:
+  - name: GND
+    type: gnd
+  - name: 5V-L
+    label: 5V
+    type: pwr
+  - name: SIG-L
+    label: SIG
+    type: io
+    gpio: 44
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  labelHidden: true
+- kind: jst
+  variant: sh
+  label: R
+  x: 0.9644
+  y: 0.6284
+  rotation: 90
+  pins:
+  - name: GND
+    type: gnd
+  - name: 5V-R
+    label: 5V
+    type: pwr
+  - name: SIG-R
+    label: SIG
+    type: io
+    gpio: 45
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  labelHidden: true
+- kind: jst
+  variant: ph
+  label: 5V IN
+  x: 0.0492
+  y: 0.4366
+  rotation: 90
+  pins:
+  - name: 5V
+    type: pwr
+  - name: GND
+    type: gnd
+  labelHidden: true
+- kind: qwiic
+  label: QW/ST
+  x: 0.2229
+  y: 0.9335
+  pins:
+  - name: GND
+    type: gnd
+  - name: 3V3
+    type: pwr
+  - name: SDA
+    type: io
+    gpio: 16
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    - uart
+    signals:
+      pwm: A
+      i2c: SDA
+      spi: RX
+      uart: TX
+    buses:
+      i2c: 0
+      spi: 0
+      uart: 0
+  - name: SCL
+    type: io
+    gpio: 17
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    - uart
+    signals:
+      pwm: B
+      i2c: SCL
+      spi: CSn
+      uart: RX
+    buses:
+      i2c: 0
+      spi: 0
+      uart: 0
+  labelHidden: true
+- kind: jst
+  variant: sh
+  label: SP/CE A
+  x: 0.3958
+  y: 0.9366
+  pins:
+  - name: GND
+    type: gnd
+  - name: BL-A
+    label: BL
+    type: io
+    gpio: 36
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: A
+  - name: DC-A
+    label: DC
+    type: io
+    gpio: 32
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    - uart
+    signals:
+      pwm: A
+      i2c: SDA
+      spi: RX
+      uart: TX
+    buses:
+      i2c: 0
+      spi: 0
+      uart: 0
+  - name: MOSI-A
+    label: MOSI
+    type: io
+    gpio: 35
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    signals:
+      pwm: B
+      i2c: SCL
+      spi: TX
+    buses:
+      i2c: 1
+      spi: 0
+  - name: SCK-A
+    label: SCK
+    type: io
+    gpio: 34
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    signals:
+      pwm: A
+      i2c: SDA
+      spi: SCK
+    buses:
+      i2c: 1
+      spi: 0
+  - name: CS-A
+    label: CS
+    type: io
+    gpio: 33
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    - uart
+    signals:
+      pwm: B
+      i2c: SCL
+      spi: CSn
+      uart: RX
+    buses:
+      i2c: 0
+      spi: 0
+      uart: 0
+  - name: 3V3
+    type: pwr
+  - name: VSYS
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sh
+  label: SP/CE B
+  x: 0.6085
+  y: 0.9366
+  pins:
+  - name: GND
+    type: gnd
+  - name: BL-B
+    label: BL
+    type: io
+    gpio: 37
+    capabilities:
+    - digital
+    - pwm
+    signals:
+      pwm: B
+  - name: DC-B
+    label: DC
+    type: io
+    gpio: 24
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    - uart
+    signals:
+      pwm: A
+      i2c: SDA
+      spi: RX
+      uart: TX
+    buses:
+      i2c: 0
+      spi: 1
+      uart: 1
+  - name: MOSI-B
+    label: MOSI
+    type: io
+    gpio: 27
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    signals:
+      pwm: B
+      i2c: SCL
+      spi: TX
+    buses:
+      i2c: 1
+      spi: 1
+  - name: SCK-B
+    label: SCK
+    type: io
+    gpio: 26
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    signals:
+      pwm: A
+      i2c: SDA
+      spi: SCK
+    buses:
+      i2c: 1
+      spi: 1
+  - name: CS-B
+    label: CS
+    type: io
+    gpio: 25
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    - uart
+    signals:
+      pwm: B
+      i2c: SCL
+      spi: CSn
+      uart: RX
+    buses:
+      i2c: 0
+      spi: 1
+      uart: 1
+  - name: 3V3
+    type: pwr
+  - name: VSYS
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: sh
+  label: SENSOR
+  x: 0.7763
+  y: 0.9366
+  pins:
+  - name: GND
+    type: gnd
+  - name: SENSOR
+    label: S
+    type: io
+    gpio: 46
+    capabilities:
+    - digital
+    - pwm
+    - i2c
+    - spi
+    - adc
+    signals:
+      pwm: A
+      i2c: SDA
+      spi: SCK
+    buses:
+      i2c: 1
+      spi: 1
+      adc: 6
+  - name: 3V3
+    type: pwr
+  labelHidden: true
+- kind: jst
+  variant: gh
+  label: AUDIO
+  x: 0.9178
+  y: 0.9335
+  pins:
+  - name: SPK+
+    type: other
+  - name: SPK-
+    type: other
+  labelHidden: true
+rails:
+- name: 5V
+  pins:
+  - 5V
+  - 5V
+  - 5V
+  - 5V
+  - 5V
+  - 5V
+  - 5V
+  - 5V
+  - VSYS
+  - VSYS
+- name: GND
+  pins:
+  - GND
+  - GND
+  - GND
+  - GND
+  - GND
+  - GND
+  - GND
+- name: Strip/servo 5V
+  pins:
+  - 5V-L
+  - 5V-R
+- name: 3V3
+  pins:
+  - 3V3
+  - 3V3
+  - 3V3
+  - 3V3
+image: image.png
+imageLayer:
+  x: 0
+  y: 0
+  w: 1
+  h: 1
+help: help.md
+electrical:
+  model: regulator
+  inputRail: 5V
+  outputRail: 3V3
+  outputV: 3.3
+layerVisibility:
+  pcb: false
+  image: true
+  holes: true
+  pins: true
+  components: true

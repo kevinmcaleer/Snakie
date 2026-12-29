@@ -834,6 +834,8 @@ export function resizeContacts(pins: PartPin[], n: number, prefix = 'P'): PartPi
  * to be right.
  */
 export const JST_DIMS: Record<JstFamily, { pitch: number; sideMargin: number; depthMm: number }> = {
+  // SUR is measured off Pimoroni's Tiny FX and Mighty FX photos (2- and 4-way).
+  sur: { pitch: 0.8, sideMargin: 1.5, depthMm: 2.7 },
   sh: { pitch: 1.0, sideMargin: 1.5, depthMm: 4.25 },
   gh: { pitch: 1.25, sideMargin: 0.9, depthMm: 3.4 },
   zh: { pitch: 1.5, sideMargin: 1.0, depthMm: 3.6 },
@@ -1917,13 +1919,13 @@ export function pasteStyle(part: PartDefinition, target: StyleTarget, clip: Part
  * fields are only set when they carry content (so the YAML round-trip — which
  * prunes empties — deep-equals this result).
  */
-/** Copy a component's manual label placement (offset + rotation) onto the
+/** Copy a component's manual label placement (offset + rotation + hidden) onto the
  *  normalised object — mirrors how pin labelOffset is preserved. Required because
  *  normalisePart rebuilds LEDs/connectors field-by-field, so any un-copied field
  *  is stripped on save. */
 function applyLabelPlacement(
-  src: { labelOffset?: { x: number; y: number }; labelRotation?: number },
-  dst: { labelOffset?: { x: number; y: number }; labelRotation?: number }
+  src: { labelOffset?: { x: number; y: number }; labelRotation?: number; labelHidden?: boolean },
+  dst: { labelOffset?: { x: number; y: number }; labelRotation?: number; labelHidden?: boolean }
 ): void {
   const lo = src.labelOffset
   if (lo && Number.isFinite(lo.x) && Number.isFinite(lo.y) && (lo.x !== 0 || lo.y !== 0)) {
@@ -1933,6 +1935,7 @@ function applyLabelPlacement(
     const r = (((Math.round(src.labelRotation / 90) * 90) % 360) + 360) % 360
     if (r) dst.labelRotation = r
   }
+  if (src.labelHidden === true) dst.labelHidden = true
 }
 
 export function normalisePart(part: PartDefinition): PartDefinition {
@@ -2048,6 +2051,7 @@ export function normalisePart(part: PartDefinition): PartDefinition {
       // The GPIO a user button reads on (GP20 on a Maker Pi), so the blocks'
       // pin dropdowns can offer it. BOOT / RESET have none.
       if (typeof b.gpio === 'number' && Number.isFinite(b.gpio)) btn.gpio = b.gpio
+      if (b.labelHidden === true) btn.labelHidden = true
       keepItemFlags(b, btn as unknown as Record<string, unknown>)
       return btn
     })

@@ -557,6 +557,7 @@ export function partToYaml(part: PartDefinition): string {
       rotation: c.rotation,
       labelOffset: c.labelOffset ? { x: c.labelOffset.x, y: c.labelOffset.y } : undefined,
       labelRotation: c.labelRotation,
+      labelHidden: c.labelHidden,
       pins: c.pins.map(pinToObj)
     })),
     footprint: part.footprint,
@@ -715,6 +716,7 @@ export function partFromYaml(text: string): PartDefinition {
         const btn: Record<string, unknown> = { label, x, y }
         const gpio = num((b as Record<string, unknown>)?.gpio)
         if (gpio !== undefined) btn.gpio = gpio
+        if ((b as Record<string, unknown>)?.labelHidden === true) btn.labelHidden = true
         readItemFlags(b as Record<string, unknown>, btn)
         return btn as unknown as PartButton
       })
@@ -866,6 +868,7 @@ export function partFromYaml(text: string): PartDefinition {
         }
         const labelRot = num(r.labelRotation)
         if (labelRot !== undefined) led.labelRotation = labelRot
+        if (r.labelHidden === true) led.labelHidden = true
         return led
       })
       .filter((l): l is OnboardLed => l !== null)
@@ -899,6 +902,7 @@ export function partFromYaml(text: string): PartDefinition {
         }
         const labelRot = num(r.labelRotation)
         if (labelRot !== undefined) conn.labelRotation = labelRot
+        if (r.labelHidden === true) conn.labelHidden = true
         return conn
       })
       .filter((c): c is PartConnector => c !== null)

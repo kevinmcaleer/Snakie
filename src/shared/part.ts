@@ -262,6 +262,7 @@ export type GroveVariant = 'i2c' | 'uart' | 'digital' | 'analog'
  * a PH plug will not enter an XH socket. Naming the family is therefore what lets
  * the board draw the housing life-size AND refuse a lead that couldn't seat.
  *
+ *  - `sur` 0.80 mm — the tiny LED leads on model lighting kits (Pimoroni Tiny FX)
  *  - `sh` 1.00 mm — the QWIIC / STEMMA QT housing
  *  - `gh` 1.25 mm — common on LiPo/battery leads
  *  - `zh` 1.50 mm
@@ -269,10 +270,10 @@ export type GroveVariant = 'i2c' | 'uart' | 'digital' | 'analog'
  *  - `xh` 2.50 mm — balance leads, bigger battery packs
  *  - `vh` 3.96 mm — high current
  */
-export type JstFamily = 'sh' | 'gh' | 'zh' | 'ph' | 'xh' | 'vh'
+export type JstFamily = 'sur' | 'sh' | 'gh' | 'zh' | 'ph' | 'xh' | 'vh'
 
 /** Every JST family, in picker order. */
-export const JST_FAMILIES: readonly JstFamily[] = ['sh', 'gh', 'zh', 'ph', 'xh', 'vh']
+export const JST_FAMILIES: readonly JstFamily[] = ['sur', 'sh', 'gh', 'zh', 'ph', 'xh', 'vh']
 
 /**
  * The flavour of a connector's housing. One field rather than a per-kind pile of
@@ -387,6 +388,9 @@ export interface PartConnector {
   /** Manual label placement — a fraction of the board box, set by dragging the
    *  connector's silk label in the Part Editor. Absent ⇒ default (below the body). */
   labelOffset?: { x: number; y: number }
+  /** Don't print the silk label: the board's own photo already names it. The
+   *  name stays as data (lists, inspectors, tooltips). */
+  labelHidden?: boolean
   /** Silk-label rotation in degrees (0/90/180/270); e.g. 270 to read bottom-to-top. */
   labelRotation?: number
   /** Body rotation in degrees (0/90/180/270) — turns the connector body, its pins
@@ -506,6 +510,8 @@ export interface PartButton {
   z?: number
   /** Silk label (e.g. `"BOOT"`, `"RESET"`, `"USR"`). */
   label: string
+  /** Don't print the silk label: the board's own photo already names it. */
+  labelHidden?: boolean
   /**
    * The GPIO a USER button is wired to, when it has one — `20` for the Maker Pi
    * RP2040's GP20 button. Absent for BOOT / RESET, which are not readable pins.
@@ -576,6 +582,9 @@ export interface OnboardLed {
   /** Manual label placement — a fraction of the board box, set by dragging the
    *  LED's silk label in the Part Editor. Absent ⇒ default (below the body). */
   labelOffset?: { x: number; y: number }
+  /** Don't print the silk label: the board's own photo already names it. The
+   *  name stays as data (lists, inspectors, tooltips). */
+  labelHidden?: boolean
   /** Silk-label rotation in degrees (0/90/180/270). */
   labelRotation?: number
 }

@@ -1248,6 +1248,7 @@ export function connectorStyle(
       // guess for them.
       switch (coerceJstFamily(variant)) {
         case 'sh':
+        case 'sur': // the same ivory moulding, one size down
           return shIvory
         case 'xh':
           return { shell: '#f1ecdc', edge: '#a39b84', contact: '#e6c34a', male: false }
@@ -2147,7 +2148,7 @@ export function PartBody({
           return (
             <g key={`btn${i}`}>
               {partButtonGlyph(cx, cy, PART_BUTTON_SIZE, isSel({ type: 'button', index: i }))}
-              {b.label &&
+              {b.label && !b.labelHidden &&
                 styledText({
                   text: b.label,
                   cx,
@@ -2181,7 +2182,7 @@ export function PartBody({
                 connPxPerMm,
                 isPowerLed(led) ? powerLedState(supplyV, part.electrical) : 'unknown'
               )}
-              {styledText({
+              {!led.labelHidden && styledText({
                 text: onboardLedLabel(led),
                 cx,
                 cy: labelY,
@@ -2220,7 +2221,7 @@ export function PartBody({
                 {connectorGlyph(cx, cy, conn, sel, connPxPerMm)}
               </g>
               {!labelsOnly && capsPins === 'all' && connectorContactLabels(part, conn, box, `c${i}`)}
-              {styledText({
+              {!conn.labelHidden && styledText({
                 text: connectorLabel(conn),
                 cx,
                 cy: labelY,

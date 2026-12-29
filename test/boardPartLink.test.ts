@@ -98,6 +98,11 @@ describe('a link is the SAME board, not a near relative', () => {
     expect(boardLinkForPart('snakie-standard', 'tiny2350')?.boardId).toBe('PIMORONI_TINY2350')
   })
 
+  it('links the Pimoroni FX boards, each to its own chip', () => {
+    expect(partLinkForBoard('PIMORONI_TINYFX')?.partId).toBe('tiny-fx')
+    expect(partLinkForBoard('PIMORONI_MIGHTYFX')?.partId).toBe('mighty-fx')
+  })
+
   it('keeps the wireless and non-wireless Picos apart', () => {
     // A Pico 2 and a Pico 2 W are different parts with a different radio; each
     // gets its own entry or none. Linking one part to both would show a CYW43439
