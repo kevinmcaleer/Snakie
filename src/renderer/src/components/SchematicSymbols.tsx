@@ -1,8 +1,9 @@
 import type { JSX } from 'react'
-import type { PartDefinition } from '../../../shared/part'
+import type { PartDefinition, PartPin } from '../../../shared/part'
 import type { BoardDefinition } from '../../../shared/board'
 import { schematicSymbolLayout } from './part-editor.util'
 import { mcuSymbolLayout } from './board-layout'
+import './SchematicSymbols.css'
 
 /**
  * PLACEABLE SCHEMATIC SYMBOLS (#140)
@@ -16,6 +17,31 @@ import { mcuSymbolLayout } from './board-layout'
  * terminal's stub end. Layout (and the flattened pin index) comes from the pure
  * `schematicSymbolLayout` / `mcuSymbolLayout`, so a wire never re-targets.
  */
+
+/**
+ * The symbol body is dark wherever it isn't restyled, in both skins, so its text
+ * is a fixed light ink rather than the theme's, which is dark in the light skin.
+ */
+const INK = { title: '#ffffff', sub: '#aeb4bd', pin: '#eef1f5' }
+
+const pinText = (pin: PartPin): string => `${pin.name}${pin.number != null ? ` (${pin.number})` : ''}`
+
+/**
+ * A box wide enough for the name to sit between the left and right pin labels.
+ * Estimated from character counts, so it needs no DOM. For the standalone view
+ * only: on the wiring canvas a new width would move the pins of saved drawings.
+ */
+export function roomyBoxWidth(part: PartDefinition): number {
+  const lay = schematicSymbolLayout(part)
+  const longest = Math.max(
+    0,
+    ...lay.terminals
+      .filter((t) => t.primary && (t.side === 'left' || t.side === 'right'))
+      .map((t) => pinText(t.pin).length)
+  )
+  const middle = Math.max(part.name.length * 9, (part.manufacturer?.length ?? 0) * 7)
+  return Math.max(lay.box.w, Math.ceil(middle + 2 * (longest * 7 + 18)))
+}
 
 /** A terminal for the shared renderer (local coords). */
 interface GTerm {
@@ -43,11 +69,11 @@ function SymbolBody({
   return (
     <g>
       <rect x={0} y={0} width={w} height={h} rx={6} fill="var(--sc-fill, #11161a)" stroke="var(--sc-line, #cfd6dd)" strokeWidth={2} />
-      <text x={w / 2} y={h / 2} className="sc__title">
+      <text x={w / 2} y={h / 2} className="sc__title" textAnchor="middle" fill={INK.title}>
         {title}
       </text>
       {subtitle && (
-        <text x={w / 2} y={h / 2 + 20} className="sc__sub">
+        <text x={w / 2} y={h / 2 + 20} className="sc__sub" textAnchor="middle" fill={INK.sub}>
           {subtitle}
         </text>
       )}
@@ -65,7 +91,7 @@ function SymbolBody({
             stroke={t.highlighted ? 'var(--sc-hi, #fff)' : 'var(--sc-line, #cfd6dd)'}
             strokeWidth={t.highlighted ? 2.5 : 1.6}
           />
-          <text x={t.labelPos.x} y={t.labelPos.y} className="sc__pin-label" textAnchor={t.labelPos.anchor}>
+          <text x={t.labelPos.x} y={t.labelPos.y} className="sc__pin-label" fill={INK.pin} textAnchor={t.labelPos.anchor}>
             {t.label}
           </text>
         </g>
@@ -78,21 +104,24 @@ export function PartSchematicSymbol({
   part,
   x = 0,
   y = 0,
-  highlight
+  highlight,
+  boxW
 }: {
   part: PartDefinition
   x?: number
   y?: number
   /** Highlight the terminal whose pin name matches (e.g. a hovered pin). */
   highlight?: string
+  /** Box width, when the caller has room for more than the layout's own. */
+  boxW?: number
 }): JSX.Element {
-  const lay = schematicSymbolLayout(part)
+  const lay = schematicSymbolLayout(part, { boxW })
   // Merged rail pads (primary === false) share one terminal — draw each once.
   const terminals: GTerm[] = lay.terminals
     .filter((t) => t.primary)
     .map((t) => ({
       key: String(t.flatIndex),
-      label: `${t.pin.name}${t.pin.number != null ? ` (${t.pin.number})` : ''}`,
+      label: pinText(t.pin),
       inner: t.inner,
       outer: t.outer,
       labelPos: t.label,
