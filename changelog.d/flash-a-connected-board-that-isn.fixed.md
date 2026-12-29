@@ -1,0 +1,1 @@
+- **Flash a connected board that isn't answering.** The web app aborts the stuck write before closing the port, so the flasher no longer fails with "The port is already open"; it reconnects to the same board afterwards, and tells a port held by Snakie from one held by another tab or app.

@@ -34,10 +34,12 @@ describe('board profiles', () => {
     }
   })
 
-  it('flashes ONLY the original ESP32 at 0x1000', () => {
-    // The trap: at 0x1000 an S3 image writes cleanly and never boots.
+  it('flashes ONLY the original ESP32 at 0x1000, the P4 and C5 at 0x2000', () => {
+    // The trap: at the wrong offset an image writes cleanly and never boots.
+    const want = (fam: string): string =>
+      fam === 'esp32' ? '0x1000' : fam === 'esp32p4' || fam === 'esp32c5' ? '0x2000' : '0x0'
     for (const b of BOARD_PROFILES.filter((x) => x.method === 'esptool')) {
-      expect(b.offset, b.id).toBe(b.chipFamily === 'esp32' ? '0x1000' : '0x0')
+      expect(b.offset, b.id).toBe(want(b.chipFamily))
     }
   })
 
