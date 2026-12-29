@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { holeDiameterMm, holeOfDiameter, type PartDefinition } from '../src/shared/part'
 import {
@@ -7,6 +9,7 @@ import {
   hasBasicBoard,
   isBasicBoardFile
 } from '../src/shared/basic-model'
+import { partFromYaml } from '../src/shared/part-yaml'
 import { boardDae, boardLayers, type BoardLayer } from '../src/renderer/src/components/board-model'
 import { detectSnapCentres } from '../src/renderer/src/components/robot-holes'
 import { attachPartBody } from '../src/renderer/src/components/robot-part-mesh'
@@ -186,6 +189,47 @@ describe('which parts get a board', () => {
   it('knows its own files', () => {
     expect(isBasicBoardFile(`meshes/${basicBoardFile('my-parts', 'VL53 L4')}`)).toBe(true)
     expect(isBasicBoardFile('meshes/pico.dae')).toBe(false)
+  })
+})
+
+describe('Pimoroni Mighty FX', () => {
+  const part = partFromYaml(
+    readFileSync(join(__dirname, '../examples/parts/snakie-standard/mighty-fx/parts.yml'), 'utf8')
+  )
+  const board = 1.6
+
+  it('stands the USB-C socket up at the left edge, though its shape is see-through', () => {
+    const usb = bounds(layer(boardLayers(part), 'component'))
+    expect(usb.min[0]).toBeCloseTo(-55.2 / 2)
+    expect(usb.max[2]).toBeCloseTo(board + 3.2)
+  })
+
+  it('leaves any other see-through shape out', () => {
+    const shapes = [{ kind: 'rect' as const, label: 'Outline', fill: 'transparent', x: 0, y: 0, w: 0.2, h: 0.2 }]
+    expect(boardLayers({ ...part, shapes }).some((l) => l.name === 'component')).toBe(false)
+  })
+
+  it('keeps the low-profile output sockets lower than the JST SH ones', () => {
+    const top = (variant: 'sur' | 'sh'): number =>
+      bounds(layer(boardLayers({ ...part, connectors: [{ kind: 'jst', variant, x: 0.5, y: 0.5, pins: [] }] }), 'jst')).max[2]
+    expect(top('sur')).toBeLessThan(board + 2)
+    expect(top('sur')).toBeLessThan(top('sh'))
+  })
+})
+
+describe('every Standard board with a known size', () => {
+  const dir = join(__dirname, '../examples/parts/snakie-standard')
+  const parts = readdirSync(dir)
+    .filter((id) => existsSync(join(dir, id, 'parts.yml')))
+    .map((id) => partFromYaml(readFileSync(join(dir, id, 'parts.yml'), 'utf8')))
+
+  it('gets a 3-D board on the fly, unless it has a model of its own', () => {
+    const boards = parts.filter((p) => p.mcu || p.family === 'Microcontroller')
+    expect(boards.length).toBeGreaterThan(15)
+    for (const p of boards) {
+      expect(!!p.mesh || hasBasicBoard(p), p.id).toBe(true)
+      if (!p.mesh) expect(boardDae(p), p.id).toContain('<COLLADA')
+    }
   })
 })
 

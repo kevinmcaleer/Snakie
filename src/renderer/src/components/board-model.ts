@@ -70,6 +70,8 @@ const CONNECTOR_HEIGHT_MM: Record<string, number> = {
   grove: 8,
   terminal: 10,
   dupont: 2.5,
+  // SUR is a low-profile family. An estimate: JST's page gives no height.
+  sur: 1.4,
   sh: 2.9,
   gh: 4.1,
   zh: 4.5,
@@ -379,7 +381,9 @@ export function boardLayers(part: PartDefinition, opts: { photo?: boolean } = {}
 
   // --- drawn components -----------------------------------------------------
   for (const s of part.shapes ?? []) {
-    const color = hex(s.fill, DEFAULT_SHAPE_FILL)
+    // A see-through shape lets the board photo show in 2-D. One that says it is
+    // a USB socket still stands up off the board here.
+    const color = hex(s.fill, DEFAULT_SHAPE_FILL) ?? (/usb/i.test(s.label ?? '') ? STEEL : null)
     if (!shown(s) || !color) continue
     let loop: P2[]
     if (s.kind === 'circle') {

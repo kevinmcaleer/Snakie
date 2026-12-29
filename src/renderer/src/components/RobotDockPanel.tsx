@@ -293,7 +293,7 @@ function RobotDock({
           compact={!full}
           homeOnMount={full}
           shelf={
-            full && currentFolder ? (
+            full && (currentFolder || shelf.items.length > 0) ? (
               <BuildPartsShelf
                 shelf={shelf}
                 onOpenElectronics={() => switchWorkspace('board')}
@@ -315,6 +315,7 @@ function RobotDock({
           <p className="robotdock__firstpart-msg">
             It becomes the base, the part everything else joins on to. The board is a good one
             to start with, and you can make another part the base at any time.
+            {!currentFolder && ' Snakie will ask where to save your project first.'}
           </p>
         </div>
       )}
