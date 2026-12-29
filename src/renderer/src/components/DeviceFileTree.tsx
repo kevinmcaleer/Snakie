@@ -9,7 +9,8 @@ import { useSync } from '../store/sync'
 import { getDeviceQueueSnapshot, subscribeDeviceQueue } from '../lib/device-queue'
 import { usageLabel, usedPct, type DiskUsage } from './disk-usage'
 import { ContextMenu, type ContextMenuItem, type ContextMenuPosition } from './ContextMenu'
-import { iconProps, NewFileIcon, NewFolderIcon, RefreshIcon } from './file-tree-icons'
+import { iconProps, InfoIcon, NewFileIcon, NewFolderIcon, RefreshIcon } from './file-tree-icons'
+import { dispatchOpenTool } from './tools-bus'
 import { Placeholder } from './Placeholder'
 import { usePrompt } from './PromptModal'
 import {
@@ -203,6 +204,20 @@ function DeviceRow({
     </div>
   )
 }
+
+/** "What board is this?" Also there with no board, where the dialog says how to
+ *  connect one. */
+const AboutBoardButton = (): JSX.Element => (
+  <button
+    type="button"
+    className="btn btn--ghost btn--icon"
+    onClick={() => dispatchOpenTool('aboutBoard')}
+    title="About this board"
+    aria-label="About this board"
+  >
+    <InfoIcon />
+  </button>
+)
 
 const ROOT = DEVICE_ROOT
 
@@ -688,6 +703,9 @@ export function DeviceFileTree(): JSX.Element {
           <span className="devicetree__title">
             <span aria-hidden>{'▦'}</span> Device files
           </span>
+          <div className="devicetree__header-actions btn-seg">
+            <AboutBoardButton />
+          </div>
         </div>
         <Placeholder hint="Connect a board to browse its filesystem." />
       </div>
@@ -711,6 +729,7 @@ export function DeviceFileTree(): JSX.Element {
           role="toolbar"
           aria-label="Device file actions"
         >
+          <AboutBoardButton />
           {/* One sync toggle: turning it ON syncs the tagged files now AND keeps
               them auto-syncing on every save; turning it OFF stops auto-syncing.
               The icon turns into a green tick for a moment when a sync completes. */}

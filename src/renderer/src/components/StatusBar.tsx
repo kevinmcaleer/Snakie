@@ -53,7 +53,7 @@ import { SESSION } from '../lib/first-minute'
 import { useFirstMinute } from '../hooks/useFirstMinute'
 import { BoardMenu } from './BoardMenu'
 import { FirmwareMenu } from './FirmwareMenu'
-import { AboutFirmware } from './AboutFirmware'
+import { AboutFirmware, forgetFirmwareReport, type AboutTab } from './AboutFirmware'
 import type { FlashBoardHint } from '../../../shared/firmware-download'
 import {
   BOARD_MENU_EVENT,
@@ -148,9 +148,16 @@ export function StatusBar({
   useEffect(() => onOpenTool('flasher', () => setFlasherOpen(true)), [])
   // About this firmware (#1591): opened from the Firmware menu, the board menu,
   // Tools ▸ About This Firmware and the command palette.
-  const [aboutOpen, setAboutOpen] = useState(false)
+  // Device files' "i" opens the same dialog on its Board tab.
+  const [aboutOpen, setAboutOpen] = useState<AboutTab | null>(null)
+  // Two boards can share a port name (every web one is `webserial://0`), so a
+  // report must not outlive the connection it was read over.
+  useEffect(() => {
+    if (status.state !== 'connected') forgetFirmwareReport()
+  }, [status.state])
   const [fwMenu, setFwMenu] = useState<DOMRect | null>(null)
-  useEffect(() => onOpenTool('aboutFirmware', () => setAboutOpen(true)), [])
+  useEffect(() => onOpenTool('aboutFirmware', () => setAboutOpen('overview')), [])
+  useEffect(() => onOpenTool('aboutBoard', () => setAboutOpen('board')), [])
   // A newer build than the connected device is running — MicroPython (#173) or
   // CircuitPython (#757) — plus dismissal. The update names its own runtime, so
   // the prompt never tells a CircuitPython user about a MicroPython release.
@@ -825,7 +832,7 @@ export function StatusBar({
             setFlasherOpen(true)
             setFwDismissed(true)
           }}
-          onAbout={() => setAboutOpen(true)}
+          onAbout={() => setAboutOpen('overview')}
           flashLabel="Flash new firmware"
         />
       )}
@@ -844,7 +851,7 @@ export function StatusBar({
               : undefined
           }
           runtimeLabel={flashRuntimeLabel}
-          onAbout={() => setAboutOpen(true)}
+          onAbout={() => setAboutOpen('overview')}
           onFlash={() => {
             setFlasherOpen(true)
             setFwDismissed(true)
@@ -853,7 +860,8 @@ export function StatusBar({
       )}
       {aboutOpen && (
         <AboutFirmware
-          onClose={() => setAboutOpen(false)}
+          initialTab={aboutOpen}
+          onClose={() => setAboutOpen(null)}
           latest={fwUpdate?.runtime === 'micropython' ? fwUpdate.latest.replace(/^v/, '') : undefined}
           onFlash={(hint) => {
             setFlashHint(hint ?? null)

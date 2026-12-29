@@ -52,6 +52,15 @@ export const NewFolderIcon = (): JSX.Element => (
   </svg>
 )
 
+/** An "i" in a circle — about the board. Round, so not `crispEdges`. */
+export const InfoIcon = (): JSX.Element => (
+  <svg {...iconProps} shapeRendering="auto">
+    <circle cx="8" cy="8" r="5.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    <circle cx="8" cy="5.4" r="0.95" fill="currentColor" />
+    <path d="M8 7.4v3.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+)
+
 /** Circular arrows — re-read the listing. */
 export const RefreshIcon = (): JSX.Element => (
   <svg {...iconProps}>
