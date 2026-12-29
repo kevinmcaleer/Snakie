@@ -87,6 +87,9 @@ export interface PinLabelScaleInput {
    *  Annotations are counter-scaled by it, so this is what turns a body-box gap
    *  into the on-screen gap the annotation has to fit into. */
   bodyScale?: number
+  /** The room a full-size annotation wants, when it isn't {@link PIN_LABEL_REF_PX}:
+   *  one without a number box is only as tall as its text. */
+  refPx?: number
 }
 
 /** The scale to draw each edge's annotations at, 1 = full size. */
@@ -116,7 +119,8 @@ function tightestGap(along: readonly number[]): number {
 export function pinLabelScales({
   pins,
   nominalPitchPx = 0,
-  bodyScale = 1
+  bodyScale = 1,
+  refPx = PIN_LABEL_REF_PX
 }: PinLabelScaleInput): PinLabelScales {
   const k = bodyScale > 0 ? bodyScale : 1
   const out: PinLabelScales = { left: 1, right: 1, top: 1, bottom: 1 }
@@ -126,7 +130,7 @@ export function pinLabelScales({
     const measured = tightestGap(along)
     const room = Number.isFinite(measured) ? measured : nominalPitchPx > 0 ? nominalPitchPx : Infinity
     out[edge] = Number.isFinite(room)
-      ? Math.max(PIN_LABEL_MIN_SCALE, Math.min(1, (room * k) / PIN_LABEL_REF_PX))
+      ? Math.max(PIN_LABEL_MIN_SCALE, Math.min(1, (room * k) / refPx))
       : 1
   }
   return out
