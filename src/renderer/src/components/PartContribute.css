@@ -241,6 +241,11 @@ button.pcon__pick {
   font-size: var(--d-btn-sm-font);
   color: var(--txt2);
 }
+.pcon__drop-hint {
+  flex: 1 1 100%;
+  font-size: var(--d-btn-sm-font);
+  color: var(--txt2);
+}
 .pcon__or-link {
   display: flex;
   flex-direction: column;

@@ -385,7 +385,9 @@ export async function attachPartBody(
     // Copy the part's bundled STL into <dir>/meshes/ (collision-safe, in main).
     // A THROWN failure is turned into the same shape a reported one has, so both
     // reach `partBodyPlan` with something to say rather than as a bare null.
-    const res: MeshCopyOutcome | null = part.mesh
+    // A board Snakie makes from the drawing needs no file, even with one saved.
+    const basic = hasBasicBoard(part)
+    const res: MeshCopyOutcome | null = part.mesh && !basic
       ? await window.api.robot
           .importPartMesh(urdfPath, libraryId, part.id, part.mesh)
           .catch((err: unknown): MeshCopyOutcome => ({ error: errorMessage(err) }))
@@ -407,7 +409,7 @@ export async function attachPartBody(
     // No model of its own, but it is a board: make one from the drawing. If that
     // fails the part still gets its box, and the caller hears why.
     let boardRel: string | null = null
-    if (plan.body === 'box' && hasBasicBoard(part)) {
+    if (plan.body === 'box' && basic) {
       try {
         boardRel = await writeBasicBoard(folder, urdfName, libraryId, part)
       } catch (err) {
@@ -446,7 +448,7 @@ export async function attachPartBody(
       const inertial = partInertial(part)
       if (inertial) urdf = setInertial(urdf, link, inertial)
     } else {
-      problem = plan.problem ?? problem
+      problem = problem ?? plan.problem
       const box = placeholderBoxSpec(part)
       ;({ urdf, link } = addBoxLink(urdf, {
         linkBase: part.name || part.id,

@@ -42,6 +42,7 @@
  * Pure and DOM-free. The board PHOTO is pixels, not geometry, so rotating those
  * is the caller's job ({@link rotateImage90} in `image-rotate`).
  */
+import { ownMesh } from '../../../shared/basic-model'
 import type {
   ComponentShape,
   ImageLayer,
@@ -229,4 +230,4 @@ export function rotatePart(part: PartDefinition, dir: RotateDir): PartDefinition
 }
 
 /** Does turning this part leave its 3-D model out of step with its outline? */
-export const rotateBreaksMesh = (part: PartDefinition): boolean => Boolean(part.mesh)
+export const rotateBreaksMesh = (part: PartDefinition): boolean => Boolean(ownMesh(part))

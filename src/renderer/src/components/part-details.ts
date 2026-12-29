@@ -25,6 +25,7 @@ import { installPathFor, moduleById, type ModuleDef } from '../../../shared/modu
 import { parsePartHelp, type PartHelpMeta } from './part-help-meta'
 import { isExternalMeshRef, meshKind, resolveMeshPath } from './robot-mesh'
 import type { PartDefinition, PartPin, PartPinType } from '../../../shared/part'
+import { hasBasicBoard } from '../../../shared/basic-model'
 
 /** Trim a maybe-string down to a non-empty value, or `undefined`. */
 function text(v: unknown): string | undefined {
@@ -295,7 +296,8 @@ export function partMeshRef(
   opts: { partsFolder: string; libraryId: string }
 ): PartMeshRef | null {
   const ref = text(part.mesh)
-  if (!ref) return null
+  // A generated board is drawn fresh from the drawing instead, in colour.
+  if (!ref || hasBasicBoard(part)) return null
   const kind = meshKind(ref)
   if (!kind) return null
   const folder = text(opts.partsFolder)

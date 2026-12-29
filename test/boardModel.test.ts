@@ -5,9 +5,12 @@ import {
   basicModelKind,
   coerceBasicModel,
   hasBasicBoard,
-  isBasicBoardFile
+  isBasicBoardFile,
+  ownMesh,
+  SAVED_BASIC_BOARD,
+  wantsBasicBoard
 } from '../src/shared/basic-model'
-import { boardDae, boardLayers, type BoardLayer } from '../src/renderer/src/components/board-model'
+import { boardDae, boardLayers, boardStl, type BoardLayer } from '../src/renderer/src/components/board-model'
 import { detectSnapCentres } from '../src/renderer/src/components/robot-holes'
 import { attachPartBody } from '../src/renderer/src/components/robot-part-mesh'
 import { linkMeshRef, readInertial } from '../src/renderer/src/components/robot-assembly'
@@ -179,6 +182,17 @@ describe('which parts get a board', () => {
     expect(hasBasicBoard(p({ mesh: 'model.stl' }))).toBe(false)
     expect(hasBasicBoard(p({ dimensions: undefined }))).toBe(false)
   })
+  it('a saved generated board is still drawn from the drawing, and is not a model someone made', () => {
+    const saved = p({ mesh: SAVED_BASIC_BOARD })
+    expect(ownMesh(saved)).toBeUndefined()
+    expect(hasBasicBoard(saved)).toBe(true)
+    expect(ownMesh(p({ mesh: ' model.stl ' }))).toBe('model.stl')
+  })
+  it('offers to generate one for a board with no real model, even before it has a size', () => {
+    expect(wantsBasicBoard(p({ dimensions: undefined }))).toBe(true)
+    expect(wantsBasicBoard(p({ mesh: 'model.stl' }))).toBe(false)
+    expect(wantsBasicBoard(p({ basicModel: { kind: 'block' } }))).toBe(false)
+  })
   it('stores nothing for settings that match the defaults', () => {
     expect(coerceBasicModel({ thicknessMm: 1.6, photo: true })).toBeUndefined()
     expect(coerceBasicModel({ thicknessMm: 900, kind: 'cake' })).toEqual({ thicknessMm: 5 })
@@ -186,6 +200,27 @@ describe('which parts get a board', () => {
   it('knows its own files', () => {
     expect(isBasicBoardFile(`meshes/${basicBoardFile('my-parts', 'VL53 L4')}`)).toBe(true)
     expect(isBasicBoardFile('meshes/pico.dae')).toBe(false)
+  })
+})
+
+describe('saving a generated board', () => {
+  it('is a valid binary STL in millimetres, flat and life size', () => {
+    const stl = boardStl(VL53)
+    const v = new DataView(stl.buffer)
+    const n = v.getUint32(80, true)
+    expect(stl.length).toBe(84 + n * 50)
+    const lo = [Infinity, Infinity, Infinity]
+    const hi = [-Infinity, -Infinity, -Infinity]
+    for (let t = 0; t < n; t++)
+      for (let k = 0; k < 9; k++) {
+        const x = v.getFloat32(84 + t * 50 + 12 + k * 4, true)
+        lo[k % 3] = Math.min(lo[k % 3], x)
+        hi[k % 3] = Math.max(hi[k % 3], x)
+      }
+    expect(hi[0] - lo[0]).toBeCloseTo(25.4, 1)
+    expect(hi[1] - lo[1]).toBeCloseTo(17.78, 1)
+    expect(lo[2]).toBeGreaterThan(-0.2)
+    expect(hi[2]).toBeGreaterThan(1.6)
   })
 })
 
@@ -221,6 +256,15 @@ describe('adding a board to Build', () => {
     expect(files.get('/p/meshes/my-parts-vl53l4cx-basic-board.dae')).toContain('<COLLADA')
     expect(urdf).not.toContain('scale=')
     expect(readInertial(urdf, 'VL53L4CX')?.com[2]).toBeCloseTo(0.0008)
+  })
+
+  it('draws a saved generated board from the drawing too, not from its plain file', async () => {
+    const files = disk()
+    const part = { ...VL53, mesh: SAVED_BASIC_BOARD }
+    const res = await attachPartBody('/p', 'robot.urdf', 'my-parts', part, null)
+    expect(res.problem).toBeUndefined()
+    const urdf = files.get('/p/robot.urdf')!
+    expect(linkMeshRef(urdf, 'VL53L4CX')).toBe('meshes/my-parts-vl53l4cx-basic-board.dae')
   })
 
   it('falls back to the block, and says so, when the file cannot be written', async () => {

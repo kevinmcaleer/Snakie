@@ -25,6 +25,7 @@ import {
   basicModelKind,
   boardThicknessMm,
   hasBasicBoard,
+  ownMesh,
   type PartBasicModel
 } from '../../../shared/basic-model'
 import { inferMeshUnits } from '../../../shared/part-mesh-file'
@@ -8429,6 +8430,7 @@ function ModelView({
   // No model linked: the board Snakie makes from the drawing stands in (or a
   // plain block, for something that isn't a board).
   const board = useBasicBoard(part)
+  const own = ownMesh(part)
   // A model whose footprint is wildly unlike the part's declared one is the
   // wrong-units (or wrong-file) case this view exists to make obvious.
   const mismatch =
@@ -8444,12 +8446,12 @@ function ModelView({
   return (
     <>
       <div className="pe__panels">
-        {!part.mesh && (
+        {!own && (
           <BasicModelPanel part={part} patch={patch} onEditPicture={onEditPicture} />
         )}
         <section className="pe__section">
-          <h3 className="pe__h">{part.mesh ? '3-D model' : 'Use your own model'}</h3>
-          {part.mesh ? (
+          <h3 className="pe__h">{own ? '3-D model' : 'Use your own model'}</h3>
+          {own ? (
             <>
               <div className="pe__row pe__subitem">
                 <span className="pe__grow pe__padname">{part.mesh}</span>
@@ -8507,7 +8509,7 @@ function ModelView({
 
         {/* These correct a linked file. A made board is already the right size
             and the right way up. */}
-        {part.mesh && (
+        {own && (
           <>
         <section className="pe__section">
           <h3 className="pe__h">Size</h3>
@@ -8759,7 +8761,7 @@ function ModelView({
       <div className="pe__preview">
         <div className="pe__preview-head">
           <span className="pe__preview-title">
-            {part.mesh ? '3-D model' : board !== null ? 'Basic board' : 'Plain block'}
+            {own ? '3-D model' : board !== null ? 'Basic board' : 'Plain block'}
           </span>
           <button
             type="button"
