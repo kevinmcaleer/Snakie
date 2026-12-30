@@ -27,6 +27,13 @@ import './ProjectSwitcher.css'
 
 /** Window events the app menu (File ▸ New Project… / Close Project) raises. */
 export const NEW_PROJECT_EVENT = 'snakie:new-project'
+/** What a view asking for a project can say about it (the event's `detail`). */
+export interface NewProjectRequest {
+  /** The workspace to end up in, when it isn't Code. */
+  land?: 'code' | 'board' | 'robot'
+  /** Called once the project is saved. Not called when the user cancels. */
+  onSaved?: () => void
+}
 export const CLOSE_PROJECT_EVENT = 'snakie:close-project'
 /** Opens the Share sheet (also raised by Electronics' Export menu). */
 export const SHARE_PROJECT_EVENT = 'snakie:share-project'
@@ -71,6 +78,8 @@ export function ProjectSwitcher(): JSX.Element {
   const { switchWorkspace } = useWorkspaceLayout()
   const [open, setOpen] = useState(false)
   const [dialog, setDialog] = useState<NewProjectMode | null>(null)
+  /** What the view that asked for the dialog wants from it. */
+  const [request, setRequest] = useState<NewProjectRequest | null>(null)
   const [sharing, setSharing] = useState(false)
   /** The robot Send to BetterCAD is open for. */
   const [bettercad, setBettercad] = useState<{ urdf: string; base: string } | null>(null)
@@ -233,7 +242,10 @@ export function ProjectSwitcher(): JSX.Element {
 
   // The app menu's File ▸ New Project… / Close Project.
   useEffect(() => {
-    const onNew = (): void => setDialog(currentFolder || !unsaved ? 'new' : 'save')
+    const onNew = (e: Event): void => {
+      setRequest((e as CustomEvent<NewProjectRequest | null>).detail ?? null)
+      setDialog(currentFolder || !unsaved ? 'new' : 'save')
+    }
     const onClose = (): void => closeProject()
     const onShare = (): void => setSharing(true)
     window.addEventListener(NEW_PROJECT_EVENT, onNew)
@@ -471,7 +483,12 @@ export function ProjectSwitcher(): JSX.Element {
         <NewProjectDialog
           mode={dialog}
           scratch={dialog === 'save' ? scratch : null}
-          onClose={() => setDialog(null)}
+          land={request?.land}
+          onSaved={request?.onSaved}
+          onClose={() => {
+            setDialog(null)
+            setRequest(null)
+          }}
         />
       )}
     </div>

@@ -15,7 +15,7 @@ tags:
 package: SMD
 voltage: 3.0–5.5V
 partNumber: PIM800
-version: 0.1.0
+version: 0.1.1
 mcu: RP2350
 pcbColor: '#15171a'
 aspect: 1.7692
@@ -26,6 +26,17 @@ shape:
   kind: rect
   cornerRadius: 0.01
 headers: []
+# The USB-C socket, for the 3D board. See-through in 2D, where the photo shows it.
+shapes:
+- kind: rect
+  label: USB-C
+  labelColor: transparent
+  fill: transparent
+  stroke: transparent
+  x: 0
+  y: 0.622
+  w: 0.128
+  h: 0.29
 buttons:
 - label: RESET
   x: 0.3534

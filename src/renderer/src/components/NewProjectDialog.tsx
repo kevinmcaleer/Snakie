@@ -60,17 +60,23 @@ const TEMPLATES: { id: Template; label: string; blurb: string }[] = [
 export function NewProjectDialog({
   mode,
   scratch,
+  land: landIn,
+  onSaved,
   onClose
 }: {
   mode: NewProjectMode
   scratch: RobotDefinition | null
+  /** The workspace to end up in. Absent: Code (Electronics for the demo). */
+  land?: 'code' | 'board' | 'robot'
+  /** Called once the project is written, just before it opens. */
+  onSaved?: () => void
   onClose: () => void
 }): JSX.Element {
   const { currentFolder, openFiles, openFile, openFolderPath, saveBufferTo } = useWorkspace()
   const { switchWorkspace } = useWorkspaceLayout()
   const [name, setName] = useState(mode === 'save' ? scratch?.name?.trim() || 'My robot' : '')
   const [template, setTemplate] = useState<Template>(
-    mode === 'save' ? (scratch?.robot?.urdf ? 'robot' : 'code') : 'robot'
+    mode === 'save' && landIn !== 'robot' && !scratch?.robot?.urdf ? 'code' : 'robot'
   )
   const [home, setHome] = useState<string | null>(
     () => readHome() ?? (currentFolder ? parentOf(currentFolder) : null)
@@ -149,9 +155,10 @@ export function NewProjectDialog({
         if (mode === 'save') await window.api.robot.save(undefined, blankRobot())
       }
       writeHome(parent)
+      onSaved?.()
       openFolderPath(dir)
       if (entry) await openFile('local', joinPath(dir, entry)).catch(() => undefined)
-      switchWorkspace(land)
+      switchWorkspace(landIn ?? land)
       showStatus(
         mode === 'save'
           ? `Saved as ${folderName(dir)} in ${displayPath(parent)}`

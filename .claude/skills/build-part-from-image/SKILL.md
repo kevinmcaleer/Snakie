@@ -221,7 +221,9 @@ not infer. Required:
    face out), and every `io` pad carries `signals` + `buses` for each of its
    capabilities. **Render it** (Board View / Part Editor, or a Playwright capture)
    to confirm the photo + pads line up **and no silk label is rotated up/down**.
-8. **Confirm with the user**: present the **full pin table** (number · name · type ·
+8. **Build and check the basic 3-D model** (see that section): a board isn't finished
+   until its 3-D picture has been looked at.
+9. **Confirm with the user**: present the **full pin table** (number · name · type ·
    gpio), highlighting **power/ground**, and get the user (who has the board) to
    confirm before the part is considered done — see the safety section.
 
@@ -291,6 +293,50 @@ connectors:
       - { name: SDA, type: io, gpio: 4, capabilities: [i2c], signals: { i2c: SDA }, buses: { i2c: 0 } }
       - { name: SCL, type: io, gpio: 5, capabilities: [i2c], signals: { i2c: SCL }, buses: { i2c: 0 } }
 ```
+
+## The basic 3-D model (every board)
+
+Snakie makes a 3-D board **on the fly** from `parts.yml` for any circuit board that
+has real `dimensions` and no `mesh` (`src/renderer/src/components/board-model.ts`):
+the outline at 1.6 mm thick, the photo on top, drilled mounting holes, and a body for
+each socket, header, button, LED and drawn component. So **don't export or commit a
+model file**: a copy goes stale when the drawing changes. The job is to give it good
+data and look at the result. Only set `mesh:` when the maker's own model is available
+and may be shared; it always wins over the made one.
+
+A catalogue part with no model file can have its basic board saved with **Generate**, in
+the 3D model row of "Help finish this part". It is sent as `basic-board.stl`, and Snakie
+still draws the board from the drawing, so the saved copy never replaces the made one.
+
+Give it:
+
+- **`dimensions`** in mm from the datasheet. Without them the part is a plain block.
+- **`shape.cornerRadius`** and every **`mountingHoles`** entry (`diameter` is a RADIUS).
+- **`connectors`** with the right `kind`, `variant` (JST family) and `rotation`. These set
+  the size and height. A new JST family also needs a height in `CONNECTOR_HEIGHT_MM`,
+  or it stands 5 mm tall.
+- **The USB socket**, which is not a connector. When the photo already shows it, add a
+  see-through shape: nothing is drawn in 2-D, and it stands up in 3-D:
+
+  ```yaml
+  shapes:
+    - { kind: rect, label: USB-C, labelColor: transparent, fill: transparent, stroke: transparent, x: 0, y: 0.62, w: 0.13, h: 0.29 }
+  ```
+- **`buttons`**, and **`onboardLeds`** with `sizeMm`.
+- **`basicModel`** only to correct a wrong guess: `kind: board | block`, `thicknessMm`,
+  `heightMm` (blocks), or `photo: false`.
+
+Then **look at it**. This places the part in Build and saves a picture:
+
+```bash
+npm run build:web
+node .claude/skills/build-part-from-image/shot-3d.cjs <part-id> /tmp/<part-id>-3d.png
+```
+
+Check that the photo is the right way up, each socket sits over its picture, the
+heights look right beside each other, and the holes go through. Show the picture to
+the user together with the pin table. It checks bundled Standard parts that are
+boards (`mcu` set).
 
 ## `parts.yml` shape (the fields you'll write)
 

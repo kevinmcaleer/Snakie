@@ -1444,6 +1444,24 @@ export function connectorGlyph(
   )
 }
 
+/**
+ * What a contact's label says after its name: the GPIO, as `GP3`.
+ *
+ * It used to be a bare number in the box a header pin has its BOARD pin number in,
+ * so a socket's "03" looked like a pin count. Spelling it out says what it is, and
+ * losing the box leaves room for bigger type on a fine-pitch socket. Left off when
+ * the name already says it.
+ */
+function contactGpioText(pin: PartPin): string | undefined {
+  if (pin.gpio == null || new RegExp(`^GP(IO)?${pin.gpio}\\b`, 'i').test(pin.label || pin.name)) return undefined
+  return `GP${pin.gpio}`
+}
+
+/** Room a contact label wants along its edge: a line of text, or a number box. */
+const CONTACT_TEXT_PX = 11
+/** How far a label with no number box is drawn in, to close the gap it leaves. */
+const NO_BOX_PX = 14
+
 /** Where one contact's label goes: which board edge, how big, how far out. */
 export interface ContactLabelSpot {
   /** The contact's index in `conn.pins`. */
@@ -1477,7 +1495,11 @@ function contactLabelSpots(part: PartDefinition, conn: PartConnector, box: Box, 
     pts.length ? Math.max(...pts.map((p) => p[k === 'cx' ? 'x' : 'y'])) - Math.min(...pts.map((p) => p[k === 'cx' ? 'x' : 'y'])) : 0
   const across = span('cx') * box.w >= span('cy') * box.h
   const dir: PinLabelEdge = across ? (conn.y <= 0.5 ? 'top' : 'bottom') : conn.x < 0.5 ? 'left' : 'right'
-  const scale = pinLabelScales({ pins: shown.map((p) => ({ edge: dir, along: across ? p.cx : p.cy })), bodyScale })[dir]
+  const scale = pinLabelScales({
+    pins: shown.map((p) => ({ edge: dir, along: across ? p.cx : p.cy })),
+    bodyScale,
+    refPx: shown.some((p) => conn.pins[p.index].number != null) ? undefined : CONTACT_TEXT_PX
+  })[dir]
   return shown.map(({ index, cx, cy }) => ({ index, cx, cy, dir, scale: scale / (bodyScale > 0 ? bodyScale : 1), push: 0 }))
 }
 
@@ -1510,15 +1532,16 @@ export function connectorContactLabels(
     const pin = conn.pins[index]
     const [ox, oy] = EDGE_OUT[dir]
     const { x, y } = edgePoint(box, dir, cx, cy)
+    const out = push - (pin.number == null ? NO_BOX_PX * scale : 0)
     const tf = [
-      push ? `translate(${ox * push} ${oy * push})` : '',
+      out ? `translate(${ox * out} ${oy * out})` : '',
       scale !== 1 ? `translate(${x} ${y}) scale(${scale}) translate(${-x} ${-y})` : ''
     ]
       .filter(Boolean)
       .join(' ')
     return (
       <g key={`${key}-cl${index}`} transform={tf || undefined}>
-        {boxedPinLabel(box, cx, cy, dir, String(pin.number ?? pin.gpio ?? ''), pin.label || pin.name, undefined, '#cfd6dd', bodyRotate)}
+        {boxedPinLabel(box, cx, cy, dir, String(pin.number ?? ''), pin.label || pin.name, contactGpioText(pin), '#f0d58a', bodyRotate)}
       </g>
     )
   })
@@ -1735,7 +1758,13 @@ export function partLabelLayout(opts: {
     const spots = contactLabelSpots(part, conn, box, bodyScale).flatMap((spot) => {
       const pin = conn.pins[spot.index]
       const [ox, oy] = EDGE_OUT[spot.dir]
-      const base = pinAnnotationRects(box, spot.cx, spot.cy, spot.dir, pin.label || pin.name, spot.scale, textRot)
+      const text = [pin.label || pin.name, contactGpioText(pin)].filter(Boolean).join(' ')
+      const base = pinAnnotationRects(box, spot.cx, spot.cy, spot.dir, text, spot.scale, textRot).map((r) => {
+        if (pin.number != null) return r
+        const inward = NO_BOX_PX * spot.scale
+        const thick = (CONTACT_TEXT_PX / 2) * spot.scale
+        return { x: r.x - ox * inward, y: r.y - oy * inward, hw: ox ? r.hw : Math.min(r.hw, thick), hh: ox ? Math.min(r.hh, thick) : r.hh }
+      })
       for (let push = 0; push <= 120; push += 6) {
         const rects = base.map((r) => ({ ...r, x: r.x + ox * push, y: r.y + oy * push }))
         if (rects.some((r) => [...labels, ...byHand].some((l) => rectsOverlap(r, l)))) continue

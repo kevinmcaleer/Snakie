@@ -152,6 +152,20 @@ describe('pins come first', () => {
   })
 })
 
+describe('Mighty FX contact labels', () => {
+  const part = partFromYaml(readFileSync(join(STD, 'mighty-fx', 'parts.yml'), 'utf8'))
+  const html = renderToStaticMarkup(
+    createElement(PartBody, { part, box: { x: 0, y: 0, w: 425, h: 240 }, boxedPins: true, capsPins: 'all' })
+  )
+  it('says GP3, not a bare number in a box', () => {
+    expect(html).toMatch(/>1R<\/text><text[^>]*class="pcv__pin-var"[^>]*>GP3</)
+    expect(html).not.toContain('pcv__pin-numbox')
+  })
+  it('names all 61 contacts', () => {
+    expect(html.match(/class="pcv__pin-label"/g)).toHaveLength(61)
+  })
+})
+
 describe('a crowded board', () => {
   it('names every LED in a tight row', () => {
     const part = {
