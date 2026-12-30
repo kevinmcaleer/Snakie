@@ -1,0 +1,23 @@
+/* Schematic symbols (sc__), imported by SchematicSymbols.tsx so every view that
+   draws one gets these. They used to sit in PartEditor.css, which loads only
+   once the Part Editor opens: until then the text was SVG's default black.
+   Ink is set on the elements themselves; WiringCanvas.css recolours it for the
+   light Electronics sheet. */
+.sc__svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+.sc__pin-label {
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+}
+.sc__title {
+  font-family: var(--font-ui);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  dominant-baseline: middle;
+}
+.sc__sub {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+}

@@ -1,0 +1,1 @@
+- **Schematic symbol text was near-black on the dark mat until the Part Editor had been opened.** Its styles lived in the Part Editor's lazily loaded stylesheet; they now load with the symbol. The standalone symbol also widens so the part's name clears its pin labels.
