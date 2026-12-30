@@ -41,6 +41,9 @@ import './PartPreview.css'
  *  arrive only when someone opens a part that actually has a model. */
 const PartMeshView = lazy(() => import('./PartMeshView').then((m) => ({ default: m.PartMeshView })))
 
+/** How to drive the model, for a host that words it in its own footer. */
+const MESH_HINT = 'Drag to orbit · scroll to zoom'
+
 const PREVIEW_LABELS: Record<PartPreviewMode, string> = {
   board: 'Board',
   schematic: 'Schematic',
@@ -98,25 +101,34 @@ function BasicBoard({
 }): JSX.Element {
   const bytes = useBasicBoard(part)
   return (
-    <>
-      {bytes && (
-        <Suspense fallback={<div className="ppv__stage-note">Loading the 3-D model…</div>}>
-          <PartMeshView path="board.dae" label={part.name} bytes={bytes} />
-        </Suspense>
-      )}
-      {bytes === undefined && <div className="ppv__stage-note">Making the 3-D board…</div>}
-      {bytes === null && (
-        <div className="ppv__stage-note">The 3-D board couldn&apos;t be made from this drawing.</div>
-      )}
-      <div className="ppv__basic">
-        <span>Basic board, made from its drawing</span>
+    <div className="ppv__basic">
+      <div className="ppv__basic-view">
+        {bytes && (
+          <Suspense fallback={<div className="ppv__stage-note">Loading the 3-D model…</div>}>
+            <PartMeshView path="board.dae" label={part.name} bytes={bytes} hint={false} />
+          </Suspense>
+        )}
+        {bytes === undefined && <div className="ppv__stage-note">Making the 3-D board…</div>}
+        {bytes === null && (
+          <div className="ppv__stage-note">
+            The 3-D board couldn&apos;t be made from this drawing.
+          </div>
+        )}
+      </div>
+      {/* Below the model, not over it, and the viewer's own hint moves in here:
+          two captions pinned to the same edge print on top of each other. */}
+      <div className="ppv__basic-foot">
+        <p className="ppv__basic-text">
+          Basic board, made from its drawing
+          {bytes && <span className="ppv__basic-hint">{MESH_HINT}</span>}
+        </p>
         {onAddModel && (
           <button type="button" className="ppv__gap-btn" onClick={onAddModel}>
             Add a 3-D model
           </button>
         )}
       </div>
-    </>
+    </div>
   )
 }
 

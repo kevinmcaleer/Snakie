@@ -281,21 +281,43 @@
   stroke-width: 2;
   stroke-dasharray: 4 4;
 }
-/* What a made board is, over the foot of the stage it turns on. */
+/* A made board, with what it is in a footer under it. The footer is in the
+   flow, so it can never land on the model or on another caption. */
 .ppv__basic {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 8px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+}
+.ppv__basic-view {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px 12px;
+}
+.ppv__basic-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 4px 0;
+}
+.ppv__basic-text {
+  min-width: 0;
+  margin: 0;
   font-size: var(--d-btn-sm-font);
+  line-height: 1.4;
+  color: var(--cat-stage-ink);
+}
+.ppv__basic-hint {
+  display: block;
   color: var(--cat-stage-muted);
 }
 .ppv__basic button.ppv__gap-btn {
+  flex: none;
   margin-top: 0;
 }
 .ppv__gap-title {
