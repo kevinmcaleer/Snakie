@@ -15,6 +15,7 @@
  */
 import type { PartDefinition, PartLibraryWithParts } from '../../../shared/part'
 import type { RobotDefinition } from '../../../shared/robot'
+import { isBasicBoardFile } from '../../../shared/basic-model'
 import { computeSyncPlan, partBodyLinks } from './sync-plan'
 import { parseAssembly, readAllJoints, rootLink } from './robot-assembly'
 import { isServoPart } from './servo-bind'
@@ -142,7 +143,8 @@ export function shelfItems(
     // model's own name (`model.stl`, then `model-1.stl` for the next part), and
     // a project can be left holding copies no body uses any more. Only a file
     // the user has put on the robot themselves is theirs for certain.
-    if (shownBy.length === 0 && partModels.has(modelStem(file))) continue
+    // The same goes for a board Snakie drew that the project has moved on from.
+    if (shownBy.length === 0 && (isBasicBoardFile(file) || partModels.has(modelStem(file)))) continue
     items.push({
       kind: 'printed',
       id: `mesh:${rel}`,
