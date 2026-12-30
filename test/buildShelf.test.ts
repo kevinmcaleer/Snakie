@@ -3,7 +3,8 @@ import type { PartLibraryWithParts } from '../src/shared/part'
 import type { RobotDefinition } from '../src/shared/robot'
 import { hornUnder, nextShelfStop, shelfItems, shelfRestAt, shelfSummary, takeOffPlan, type ShelfItem } from '../src/renderer/src/components/build-shelf'
 import { resolvePartLink } from '../src/renderer/src/components/sync-plan'
-import { addMeshLink, blankUrdf, setJoint } from '../src/renderer/src/components/robot-assembly'
+import { basicBoardFile } from '../src/shared/basic-model'
+import { addMeshLink, blankUrdf, removeLink, setJoint } from '../src/renderer/src/components/robot-assembly'
 
 const libs = [
   {
@@ -119,6 +120,19 @@ describe('parts shelf', () => {
       'pico-duck.stl'
     ])
     expect(items.filter((i) => i.kind === 'printed').map((i) => i.label)).toEqual(['pico duck'])
+  })
+
+  it('drops the card of a removed part whose 3-D board Snakie drew', () => {
+    const file = basicBoardFile('snakie-standard', 'grove-red-led')
+    const led = addMeshLink(blankUrdf('walker'), { meshRel: `meshes/${file}`, linkBase: 'Grove Red LED', scale: 1 })
+    const printed = (urdf: string): string[] =>
+      shelfItems({ ...robot, parts: [] } as RobotDefinition, urdf, libs, [file, 'pico-duck.stl'])
+        .filter((i) => i.kind === 'printed')
+        .map((i) => i.id)
+    // Still on the robot: it keeps a card, so it can be taken off from the shelf.
+    expect(printed(led.urdf)).toContain(`mesh:meshes/${file}`)
+    // Taken off: the drawn file left in meshes/ is not a printed part.
+    expect(printed(removeLink(led.urdf, led.link))).toEqual(['mesh:meshes/pico-duck.stl'])
   })
 
   it('rests the shelf sheet folded, on one row, or where it was let go', () => {
