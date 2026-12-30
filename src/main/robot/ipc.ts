@@ -220,6 +220,8 @@ export function registerRobotIpc(): void {
           ensureUrdf?: string
           /** Record the MCU board's Build link. */
           boardLink?: string
+          /** Record which board that link shows. */
+          boardPart?: string
           /** Record one link's mass-authoring source. */
           linkMass?: { link: string; source: 'measured' | 'library' | 'estimated' | 'none' }
           /** Remove entries from the orphan ledger (resolved by the user). */
@@ -250,6 +252,11 @@ export function registerRobotIpc(): void {
           }
           if (patch.boardLink && model.boardLink !== patch.boardLink) {
             model.boardLink = patch.boardLink
+            model.version = model.version ?? 1
+            touched = true
+          }
+          if (patch.boardPart && model.boardPart !== patch.boardPart) {
+            model.boardPart = patch.boardPart
             model.version = model.version ?? 1
             touched = true
           }

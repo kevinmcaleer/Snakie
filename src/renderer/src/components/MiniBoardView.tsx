@@ -27,6 +27,7 @@ import { sortByName } from '../../../shared/sort-by-name'
 import { setActiveBoardName } from '../store/active-board'
 import { VirtualBadge } from './VirtualBadge'
 import { remapConnectionsForBoard } from '../../../shared/netlist'
+import { withBoardId } from './sync-plan'
 import type { RobotDefinition } from '../../../shared/robot'
 import { useWorkspace } from '../store/workspace'
 import { useWorkspaceLayout } from '../store/layout'
@@ -417,8 +418,8 @@ export function MiniBoardView({
       if (robotDef && currentFolder) {
         robotBoardRef.current = id
         const next = remap
-          ? { ...robotDef, board: id, connections: remap.connections }
-          : { ...robotDef, board: id }
+          ? { ...withBoardId(robotDef, id), connections: remap.connections }
+          : withBoardId(robotDef, id)
         if (robotDef.board !== id || remap) {
           try {
             await window.api.robot.save(currentFolder, next)

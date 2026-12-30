@@ -229,6 +229,21 @@ export function addMeshLink(
   return { urdf: next, link: name }
 }
 
+/** The stand-in box's `<visual>`, resting on the link's own origin. */
+function boxVisual(
+  link: string,
+  size: [number, number, number],
+  rgb: [number, number, number]
+): string {
+  return (
+    `<visual>\n` +
+    `      <origin xyz="0 0 ${fmtNum(size[2] / 2)}" rpy="0 0 0"/>\n` +
+    `      <geometry><box size="${fmtVec(size)}"/></geometry>\n` +
+    `      <material name="${link}_placeholder"><color rgba="${fmtVec(rgb)} 1"/></material>\n` +
+    `    </visual>`
+  )
+}
+
 /**
  * Append a FOOTPRINT-BOX link (#716, epic #720): the Build-workspace stand-in for
  * a part with no mesh — still most of the standard library (#715). A `<box>`
@@ -259,7 +274,6 @@ export function addBoxLink(
 ): { urdf: string; link: string } {
   const parent = opts.parent ?? rootLink(urdf)
   const name = uniqueLinkName(urdf, opts.linkBase)
-  const [r, g, b] = opts.rgb ?? [0.55, 0.55, 0.55]
   const origin = opts.at ?? [0.08 * parseAssembly(urdf).length, 0, 0]
   const joint = parent
     ? `  <joint name="${uniqueJointName(urdf, `${name}_joint`)}" type="fixed">\n` +
@@ -271,11 +285,7 @@ export function addBoxLink(
     : ''
   const block =
     `  <link name="${name}">\n` +
-    `    <visual>\n` +
-    `      <origin xyz="0 0 ${fmtNum(opts.size[2] / 2)}" rpy="0 0 0"/>\n` +
-    `      <geometry><box size="${fmtVec(opts.size)}"/></geometry>\n` +
-    `      <material name="${name}_placeholder"><color rgba="${fmtNum(r)} ${fmtNum(g)} ${fmtNum(b)} 1"/></material>\n` +
-    `    </visual>\n` +
+    `    ${boxVisual(name, opts.size, opts.rgb ?? [0.55, 0.55, 0.55])}\n` +
     `  </link>\n` +
     joint
   const idx = urdf.lastIndexOf('</robot>')
@@ -987,6 +997,25 @@ export function swapLinkVisualToMesh(
     `      <geometry><mesh filename="${meshRel}"${s}/></geometry>\n` +
     `    </visual>`
   const nextBody = body.slice(0, vis.index) + replacement + body.slice(vis.index + vis[0].length)
+  return urdf.slice(0, span.bodyStart) + nextBody + urdf.slice(span.bodyEnd)
+}
+
+/** Swap a link's first `<visual>` for a stand-in box IN PLACE: the counterpart
+ *  of {@link swapLinkVisualToMesh}, for a part with no model to show. Pure. */
+export function swapLinkVisualToBox(
+  urdf: string,
+  link: string,
+  /** Box size in METRES: [x (width), y (depth), z (height)]. */
+  size: [number, number, number],
+  rgb: [number, number, number]
+): string {
+  const span = linkSpan(urdf, link)
+  if (!span) return urdf
+  const body = urdf.slice(span.bodyStart, span.bodyEnd)
+  const vis = /<visual\b[^>]*>[\s\S]*?<\/visual>/i.exec(body)
+  if (!vis) return urdf
+  const nextBody =
+    body.slice(0, vis.index) + boxVisual(link, size, rgb) + body.slice(vis.index + vis[0].length)
   return urdf.slice(0, span.bodyStart) + nextBody + urdf.slice(span.bodyEnd)
 }
 

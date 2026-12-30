@@ -326,7 +326,7 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
         if (body.problem) reportError('build: part mesh', body.problem, { notify: body.problem })
         if (!body.link) return null
         if (id === 'board') {
-          await window.api.robot.patchModel(folder, { boardLink: body.link }).catch(() => undefined)
+          await window.api.robot.patchModel(folder, { boardLink: body.link, boardPart: item.def.id }).catch(() => undefined)
         } else {
           await window.api.robot.patchPartLinks(folder, [{ partId: id, link: body.link }])
         }

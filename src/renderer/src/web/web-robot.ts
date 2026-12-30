@@ -188,6 +188,8 @@ export function createWebRobotApi(
       patch: {
         ensureUrdf?: string
         boardLink?: string
+        /** Record which board that link shows. */
+        boardPart?: string
         linkMass?: { link: string; source: 'measured' | 'library' | 'estimated' | 'none' }
         clearOrphans?: string[]
         addParts?: RobotDefinition['parts']
@@ -217,6 +219,11 @@ export function createWebRobotApi(
         }
         if (patch.boardLink && model.boardLink !== patch.boardLink) {
           model.boardLink = patch.boardLink
+          model.version = model.version ?? 1
+          touched = true
+        }
+        if (patch.boardPart && model.boardPart !== patch.boardPart) {
+          model.boardPart = patch.boardPart
           model.version = model.version ?? 1
           touched = true
         }

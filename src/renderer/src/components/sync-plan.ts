@@ -47,6 +47,14 @@ export type SyncItem =
       link: string
     }
   | {
+      /** The project moved to another board, and the board's body still has the
+       *  old one's shape. */
+      kind: 'board-changed'
+      partId: 'board'
+      label: string
+      link: string
+    }
+  | {
       kind: 'mass-drift'
       partId: string
       label: string
@@ -149,6 +157,39 @@ function betterShapeReady(def: PartDefinition, urdf: string, link: string): bool
 }
 
 /**
+ * Does the board's body still show a board the project no longer uses? The
+ * recorded board says so outright. Projects from before that record existed are
+ * judged by the body's name, which was minted from the board it was made for:
+ * only a name that is plainly another board's counts, so a body the user named
+ * themselves is left alone.
+ */
+function showsAnotherBoard(
+  libraries: readonly PartLibraryWithParts[],
+  def: PartDefinition,
+  link: string,
+  recorded: string | undefined
+): boolean {
+  if (recorded) return recorded !== def.id
+  const named = (p: PartDefinition): boolean => {
+    const base = linkBaseName(p.name || p.id)
+    return link === base || (link.startsWith(`${base}_`) && /^\d+$/.test(link.slice(base.length + 1)))
+  }
+  if (named(def)) return false
+  return libraries.some((l) =>
+    l.parts?.some((p) => (!!p.mcu || p.family === 'Microcontroller') && named(p))
+  )
+}
+
+/** The robot moved on to another board. A 3-D body that has no record of which
+ *  board it shows gets one now, while the answer is still known. Pure. */
+export function withBoardId(robot: RobotDefinition, id: string): RobotDefinition {
+  const model = robot.robot
+  if (robot.board === id) return robot
+  if (!robot.board || !model?.boardLink || model.boardPart) return { ...robot, board: id }
+  return { ...robot, board: id, robot: { ...model, boardPart: robot.board } }
+}
+
+/**
  * Compare the manifest against the URDF and return every mismatch. Pure.
  *
  * `urdfText` may be empty/absent (no Build model yet) — then every part is
@@ -186,7 +227,9 @@ export function computeSyncPlan(
     const label = def?.name || robot.board
     if (link) {
       claimed.add(link)
-      if (def && betterShapeReady(def, urdf, link))
+      if (def && showsAnotherBoard(libraries, def, link, model?.boardPart))
+        items.push({ kind: 'board-changed', partId: 'board', label, link })
+      else if (def && betterShapeReady(def, urdf, link))
         items.push({ kind: 'placeholder-upgradable', partId: 'board', label, link })
     } else items.push({ kind: 'missing-body', partId: 'board', label, dangling })
   }
