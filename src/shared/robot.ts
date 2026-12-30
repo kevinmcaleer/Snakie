@@ -223,6 +223,12 @@ export interface RobotModel {
    * live on a `RobotPart.urdfLink`. Same dangling rules as that field.
    */
   boardLink?: string
+  /**
+   * The library part (`RobotDefinition.board`'s id) whose shape `boardLink`
+   * shows. When the project moves to another board this still names the old one,
+   * which is how Build knows to change the model. Absent on older projects.
+   */
+  boardPart?: string
 }
 
 /** How a link's mass was authored (#555). The number itself is in the URDF. */

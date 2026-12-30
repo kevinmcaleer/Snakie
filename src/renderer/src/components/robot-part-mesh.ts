@@ -23,11 +23,15 @@ import {
   addBoxLink,
   addMeshLink,
   blankUrdf,
+  linkGeometryKind,
   meshImportScale,
   parseAssembly,
+  removeInertial,
   pruneDanglingJoints,
   rootLink,
   setInertial,
+  swapLinkVisualToBox,
+  swapLinkVisualToMesh,
   type InertialSpec
 } from './robot-assembly'
 import { isAbsolutePath } from './robot-mesh'
@@ -472,4 +476,72 @@ export async function attachPartBody(
   chain = run.catch(() => undefined)
   await run
   return { link: created, problem }
+}
+
+/** Swaps under way, by body, so that two open views of one project
+ *  don't both do the work. */
+const bodySwaps = new Map<string, Promise<string | undefined>>()
+
+/**
+ * Give the body `link` another part's shape IN PLACE: the project moved to a
+ * different board. Where the body sits, what it is joined to and what is joined
+ * to it all stay. A part with no model to show gets the stand-in box, never the
+ * old part's shape.
+ *
+ * `keepMass`: the user weighed or estimated this body, so its mass is left alone.
+ *
+ * Resolves with anything the user should be told (a model that couldn't be
+ * copied). Throws when the body could not be changed.
+ */
+export function swapPartBody(
+  folder: string,
+  urdfName: string,
+  libraryId: string,
+  part: PartDefinition,
+  link: string,
+  keepMass: boolean
+): Promise<string | undefined> {
+  const key = [folder, urdfName, link, libraryId, part.id].join('\n')
+  const running = bodySwaps.get(key)
+  if (running) return running
+  const swap = (async (): Promise<string | undefined> => {
+    let problem: string | undefined
+    let change: (urdf: string) => string
+    let heightM: number | undefined
+    if (hasBasicBoard(part)) {
+      const rel = await writeBasicBoard(folder, urdfName, libraryId, part)
+      change = (urdf) => swapLinkVisualToMesh(urdf, link, rel)
+      heightM = boardThicknessMm(part) / 1000
+    } else {
+      const copy: MeshCopyOutcome | null = part.mesh
+        ? await window.api.robot
+            .importPartMesh(`${folder.replace(/[/\\]$/, '')}/${urdfName}`, libraryId, part.id, part.mesh)
+            .catch((err: unknown): MeshCopyOutcome => ({ error: errorMessage(err) }))
+        : null
+      const plan = partBodyPlan(part, copy)
+      if (plan.body === 'mesh') {
+        const scale = meshImportScale(part, copy?.maxDim)
+        change = (urdf) =>
+          swapLinkVisualToMesh(urdf, link, plan.meshRel, scale, part.meshRotation, part.meshOffset)
+      } else {
+        problem = plan.problem
+        const box = placeholderBoxSpec(part)
+        heightM = box.size[2]
+        change = (urdf) => swapLinkVisualToBox(urdf, link, box.size, box.rgb)
+      }
+    }
+    let found = false
+    await queueUrdfEdit(folder, urdfName, (urdf) => {
+      found = linkGeometryKind(urdf, link) !== null
+      if (!found) return null
+      const next = change(urdf)
+      if (keepMass) return next
+      const inertial = partInertial(part, heightM)
+      return inertial ? setInertial(next, link, inertial) : removeInertial(next, link)
+    })
+    if (!found) throw new Error(`The 3-D body "${link}" could not be changed in ${urdfName}.`)
+    return problem
+  })().finally(() => bodySwaps.delete(key))
+  bodySwaps.set(key, swap)
+  return swap
 }

@@ -373,6 +373,7 @@ export function sanitiseRobotModel(raw: unknown): RobotModel | undefined {
     if (orphans.length) model.orphanedLinks = orphans.map((l) => l.trim())
   }
   if (isStr(r.boardLink) && r.boardLink.trim()) model.boardLink = r.boardLink.trim()
+  if (isStr(r.boardPart) && r.boardPart.trim()) model.boardPart = r.boardPart.trim()
 
   // Nothing but the version stamp → treat as "no model".
   const keys = Object.keys(model)

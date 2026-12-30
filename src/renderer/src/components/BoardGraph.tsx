@@ -20,6 +20,7 @@ import {
 import { boardPartFor } from './part-editor.util'
 import { useBoards } from './use-boards'
 import { buildNetlist, remapConnectionsForBoard, type BoardRemap, type TerminalRole } from '../../../shared/netlist'
+import { withBoardId } from './sync-plan'
 import { sortByName } from '../../../shared/sort-by-name'
 import { runErc, ercSummary, smokeSites } from '../../../shared/erc'
 import { buildCircuit, type CircuitComponent } from '../../../shared/dc-solver'
@@ -722,10 +723,10 @@ export function BoardGraph({
     const newBoard = boards.find((b) => b.id === id) ?? null
     const conns = robot.connections ?? []
     if (!oldBoard || !newBoard || conns.length === 0) {
-      return { robot: { ...robot, board: id }, remap: { connections: conns, removed: [] } }
+      return { robot: withBoardId(robot, id), remap: { connections: conns, removed: [] } }
     }
     const remap = remapConnectionsForBoard(conns, oldBoard, newBoard)
-    return { robot: { ...robot, board: id, connections: remap.connections }, remap }
+    return { robot: { ...withBoardId(robot, id), connections: remap.connections }, remap }
   }
 
   const selectBoard = (id: string): void => {

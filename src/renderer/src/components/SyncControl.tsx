@@ -4,7 +4,7 @@ import type { RobotDefinition } from '../../../shared/robot'
 import { blankRobot } from '../../../shared/robot'
 import { readRobotModel } from '../../../shared/krf'
 import { computeSyncPlan, reAddedPartRow, type SyncItem } from './sync-plan'
-import { partBodyPlan, queueUrdfEdit, writeBasicBoard } from './robot-part-mesh'
+import { partBodyPlan, queueUrdfEdit, swapPartBody, writeBasicBoard } from './robot-part-mesh'
 import { hasBasicBoard } from '../../../shared/basic-model'
 import { errorMessage, reportError } from '../lib/report-error'
 import {
@@ -150,6 +150,47 @@ export function SyncControl({ folder }: { folder: string | null | undefined }): 
     [folder, robot, libraries, urdfName, resolveDef]
   )
 
+  /** Give the board's body the shape of the board the project uses now, and
+   *  record it, so the next change of board is seen too. */
+  const showNewBoard = useCallback(
+    async (item: Extract<SyncItem, { kind: 'board-changed' }>): Promise<void> => {
+      if (!folder) return
+      const lib = libraries.find((l) => l.parts?.some((p) => p.id === robot.board))
+      const def = lib?.parts?.find((p) => p.id === robot.board)
+      if (!lib || !def) throw new Error(`${item.label} isn't in your parts library.`)
+      const source = readRobotModel(robot)?.linkMass?.[item.link]?.source
+      const problem = await swapPartBody(
+        folder,
+        urdfName,
+        lib.id,
+        def,
+        item.link,
+        source === 'measured' || source === 'estimated'
+      )
+      await window.api.robot.patchModel(folder, { boardLink: item.link, boardPart: def.id })
+      if (problem) reportError('build: change board', problem, { notify: problem })
+    },
+    [folder, robot, libraries, urdfName]
+  )
+
+  // Picking another board in Electronics IS the decision, so the 3-D model
+  // follows without a question. Tried once for each change: if it fails, the row
+  // stays in the dialog with a button to try again.
+  const triedRef = useRef('')
+  const boardChange = plan.find((i) => i.kind === 'board-changed')
+  useEffect(() => {
+    if (!boardChange) {
+      triedRef.current = ''
+      return
+    }
+    const key = [folder, boardChange.link, robot.board].join('\n')
+    if (triedRef.current === key) return
+    triedRef.current = key
+    void showNewBoard(boardChange).catch((err: unknown) =>
+      reportError('build: change board', err, { notify: errorMessage(err) })
+    )
+  }, [boardChange, folder, robot.board, showNewBoard])
+
   /** Write the library mass into the link's inertial, PRESERVING its CoM (an
    *  existing CoM — box centre, part-declared, or user-tuned — must survive a
    *  mass update or the stability maths silently corrupts). */
@@ -284,6 +325,19 @@ export function SyncControl({ folder }: { folder: string | null | undefined }): 
                           <span className="esync__acts">
                             <button type="button" disabled={running} onClick={() => run(id, () => upgradeToMesh(item))}>
                               {running ? 'Upgrading…' : 'Upgrade to mesh'}
+                            </button>
+                          </span>
+                        </>
+                      )}
+                      {item.kind === 'board-changed' && (
+                        <>
+                          <span className="esync__desc">
+                            Your board is now <strong>{item.label}</strong>, but Build still shows
+                            the old one
+                          </span>
+                          <span className="esync__acts">
+                            <button type="button" disabled={running} onClick={() => run(id, () => showNewBoard(item))}>
+                              {running ? 'Changing…' : 'Show the new board'}
                             </button>
                           </span>
                         </>

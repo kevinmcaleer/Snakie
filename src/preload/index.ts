@@ -1488,6 +1488,7 @@ const robot = {
     patch: {
       ensureUrdf?: string
       boardLink?: string
+      boardPart?: string
       linkMass?: { link: string; source: 'measured' | 'library' | 'estimated' | 'none' }
       clearOrphans?: string[]
       addParts?: RobotPart[]

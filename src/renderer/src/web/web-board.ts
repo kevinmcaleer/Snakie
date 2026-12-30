@@ -82,6 +82,8 @@ function bridgeRobotChanges(bus: ReturnType<typeof makeBus>): void {
   const robot = w.api?.robot as
     | {
         save?: (...args: unknown[]) => Promise<unknown>
+        patchModel?: (...args: unknown[]) => Promise<unknown>
+        patchPartLinks?: (...args: unknown[]) => Promise<unknown>
         onChanged?: (cb: () => void) => () => void
         notifyChanged?: () => void
       }
@@ -104,6 +106,17 @@ function bridgeRobotChanges(bus: ReturnType<typeof makeBus>): void {
     const result = await save(...args)
     announce()
     return result
+  }
+  // The targeted writes (a part's body, the board Build shows) are announced too,
+  // as the desktop does: without it every view keeps the robot.yml from before.
+  for (const name of ['patchModel', 'patchPartLinks'] as const) {
+    const patch = robot[name]?.bind(robot)
+    if (!patch) continue
+    robot[name] = async (...args: unknown[]): Promise<unknown> => {
+      const result = await patch(...args)
+      announce()
+      return result
+    }
   }
   robot.notifyChanged = announce
   robot.onChanged = (cb: () => void): (() => void) => {
