@@ -55,6 +55,7 @@ describe('applyFixToYaml', () => {
 describe('files', () => {
   it('names files the way the catalogue lays them out', () => {
     expect(fixFileName('model-3d', 'Feather V2.STL')).toBe('model.stl')
+    expect(fixFileName('model-3d', 'basic-board.stl')).toBe('basic-board.stl')
     expect(fixFileName('photo-back', 'IMG_01.jpeg')).toBe('rear.jpeg')
   })
   it('says what the catalogue would refuse, before sending', () => {

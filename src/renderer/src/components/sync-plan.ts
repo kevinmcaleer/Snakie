@@ -18,7 +18,7 @@
 import type { PartDefinition, PartLibraryWithParts } from '../../../shared/part'
 import type { RobotDefinition, RobotPart } from '../../../shared/robot'
 import { readRobotModel } from '../../../shared/krf'
-import { hasBasicBoard, isBasicBoardFile } from '../../../shared/basic-model'
+import { hasBasicBoard, isBasicBoardFile, ownMesh } from '../../../shared/basic-model'
 import { linkGeometryKind, linkMeshRef, parseAssembly, readInertial, uniqueLinkName } from './robot-assembly'
 
 /** One reconcilable difference between the two workspaces. */
@@ -145,7 +145,7 @@ export function resolveBoardLink(
  *  part that has since been given a model of its own. */
 function betterShapeReady(def: PartDefinition, urdf: string, link: string): boolean {
   if (linkGeometryKind(urdf, link) === 'box') return !!def.mesh || hasBasicBoard(def)
-  return !!def.mesh && isBasicBoardFile(linkMeshRef(urdf, link) ?? '')
+  return !!ownMesh(def) && isBasicBoardFile(linkMeshRef(urdf, link) ?? '')
 }
 
 /**

@@ -26,6 +26,7 @@
  * tests share this one file.
  */
 import type { CompletenessItemId } from './part-completeness'
+import { SAVED_BASIC_BOARD } from './basic-model'
 import type { KrGithub, KrResult } from './kevsrobots-account'
 
 /** The Snakie OAuth app's client ID (public; registered 2026-12-03). */
@@ -358,6 +359,8 @@ const ext = (name: string): string => (/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? '').
 /** The file name a fix's file gets inside the part's folder. */
 export function fixFileName(itemId: CompletenessItemId, original: string): string {
   const e = ext(original)
+  // A generated board keeps its name, which is how Snakie knows it for one.
+  if (itemId === 'model-3d' && original === SAVED_BASIC_BOARD) return SAVED_BASIC_BOARD
   if (itemId === 'model-3d') return `model.${e || 'stl'}`
   if (itemId === 'photo-back') return `rear.${e || 'jpg'}`
   if (itemId === 'photo-front') return `image.${e || 'jpg'}`
@@ -634,7 +637,10 @@ export async function sendPartFix(
    * need a maintainer).
    */
   const dropReplaced = async (branch: string, kept: string): Promise<void> => {
-    const stem = kept.replace(/\.[^.]+$/, '')
+    // A generated board and a model someone made are the same item.
+    const stemOf = (name: string): string =>
+      name === SAVED_BASIC_BOARD ? 'model' : name.replace(/\.[^.]+$/, '')
+    const stem = stemOf(kept)
     if (!['model', 'rear', 'image'].includes(stem)) return
     const list = async (ref: string, r: string): Promise<{ name: string; sha: string }[]> => {
       try {
@@ -647,7 +653,7 @@ export async function sendPartFix(
     const onMain = new Set((await list('main', upstream)).map((f) => f.name))
     for (const f of await list(branch, repo)) {
       if (f.name === kept || onMain.has(f.name)) continue
-      if (f.name.replace(/\.[^.]+$/, '') !== stem) continue
+      if (stemOf(f.name) !== stem) continue
       await gh('DELETE', `/repos/${repo}/contents/${folder}/${f.name}`, {
         message: `Replace ${f.name} with ${kept}`,
         sha: f.sha,

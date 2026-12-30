@@ -140,6 +140,17 @@ describe('HelpFinish', () => {
     expect(finish('model-3d', () => {})).toContain('Or finish it in the part editor')
   })
 
+  it('offers to generate a basic board for a board, but not for a battery', () => {
+    expect(finish('model-3d')).toMatch(/>Generate</)
+    expect(finish('photo-back')).not.toMatch(/>Generate</)
+    const battery = { ...SPARSE, name: 'AA battery', family: 'Power', tags: ['battery'] }
+    const out = html(
+      <HelpFinish part={battery} score={partCompleteness(battery)} open="model-3d" onOpen={() => {}} />
+    )
+    expect(out).toContain('Choose a model file')
+    expect(out).not.toMatch(/>Generate</)
+  })
+
   it('asks for photos, sizes and words in the shape they come in', () => {
     expect(finish('photo-back')).toContain('Choose or take a photo')
     expect(finish('photo-back')).toMatch(/accept="image\/\*"/)

@@ -203,7 +203,9 @@ export function PartPreview({
   // No parts folder (the web build): the app may know a URL for the model
   // instead (#1436). Looking the URL up is free; the model itself downloads
   // only when someone opens the 3-D tab, never for every part shown.
-  const meshRef = typeof part.mesh === 'string' ? part.mesh.trim() : ''
+  // A board with no model of its own still has a shape: one made from its drawing.
+  const basic = hasBasicBoard(part)
+  const meshRef = typeof part.mesh === 'string' && !basic ? part.mesh.trim() : ''
   const webKey = `${libraryId}/${part.id}/${meshRef}`
   const [webUrl, setWebUrl] = useState<{ key: string; url: string } | null>(null)
   useEffect(() => {
@@ -219,8 +221,6 @@ export function PartPreview({
     }
   }, [mesh, meshRef, webKey, libraryId, part.id])
   const remoteUrl = !mesh && webUrl?.key === webKey ? webUrl.url : null
-  // A board with no model still has a shape: one made from its drawing.
-  const basic = hasBasicBoard(part)
   const modes = useMemo(
     () => partPreviewModes(!!mesh || !!remoteUrl || basic),
     [mesh, remoteUrl, basic]

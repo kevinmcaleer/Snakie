@@ -22,7 +22,7 @@
  *
  * Pure apart from three's triangulator: no DOM and no WebGL, so it unit-tests.
  */
-import { Color, ShapeUtils, Vector2, SRGBColorSpace } from 'three'
+import { Color, ShapeUtils, Vector2, Vector3, SRGBColorSpace } from 'three'
 import {
   cornerRadiusFraction,
   itemHidden,
@@ -532,4 +532,29 @@ export function boardDae(part: PartDefinition, photo?: string | null): string {
     `</visual_scene></library_visual_scenes>\n` +
     `<scene><instance_visual_scene url="#scene"/></scene>\n</COLLADA>\n`
   )
+}
+
+/**
+ * The board as a binary STL in millimetres, for saving with the part: the one
+ * model format the parts catalogue and other tools all read. No colours.
+ */
+export function boardStl(part: PartDefinition): Uint8Array {
+  const p = boardLayers(part).flatMap((l) => l.positions)
+  const count = p.length / 9
+  const out = new Uint8Array(84 + count * 50)
+  out.set(new TextEncoder().encode('Basic board made by Snakie'))
+  const v = new DataView(out.buffer)
+  v.setUint32(80, count, true)
+  const a = new Vector3()
+  const b = new Vector3()
+  const c = new Vector3()
+  for (let t = 0; t < count; t++) {
+    a.fromArray(p, t * 9)
+    b.fromArray(p, t * 9 + 3)
+    c.fromArray(p, t * 9 + 6)
+    const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize()
+    const nums = [n, a, b, c].flatMap((q) => q.toArray())
+    nums.forEach((x, i) => v.setFloat32(84 + t * 50 + i * 4, x, true))
+  }
+  return out
 }
