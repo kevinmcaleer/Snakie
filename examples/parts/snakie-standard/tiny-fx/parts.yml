@@ -12,7 +12,7 @@ tags:
 package: SMD
 voltage: 3.0–6.0V
 partNumber: PIM718
-version: 0.1.0
+version: 0.1.1
 mcu: RP2040
 pcbColor: '#15171a'
 aspect: 1.3448
@@ -23,6 +23,17 @@ shape:
   kind: rect
   cornerRadius: 0.01
 headers: []
+# The USB-C socket, for the 3D board. See-through in 2D, where the photo shows it.
+shapes:
+- kind: rect
+  label: USB-C
+  labelColor: transparent
+  fill: transparent
+  stroke: transparent
+  x: 0
+  y: 0.6
+  w: 0.231
+  h: 0.365
 buttons:
 - label: RST
   x: 0.3601

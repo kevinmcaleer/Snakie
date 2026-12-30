@@ -38,6 +38,7 @@ import {
   type ShelfItem
 } from './build-shelf'
 import { SHEET_DRAG_SLOP } from './sheet-snap'
+import { NEW_PROJECT_EVENT, type NewProjectRequest } from './ProjectSwitcher'
 import './BuildPartsShelf.css'
 
 /** Where the shelf's pulled-up height is remembered. */
@@ -112,6 +113,10 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
   const [placing, setPlacing] = useState<string | null>(null)
   const [meshFiles, setMeshFiles] = useState<string[]>([])
   const loadSeqRef = useRef(0)
+  /** The folder the state above was read from; undefined until the first read. */
+  const [loadedFrom, setLoadedFrom] = useState<string | null | undefined>(undefined)
+  // A part placed before the project had a folder: it goes on once it has one.
+  const afterSaveRef = useRef<Parameters<BuildShelf['place']> | null>(null)
   // Parts being placed right now. A second press (a double-click) before the
   // first has landed must not put the same part on the robot twice.
   const busyRef = useRef(new Set<string>())
@@ -145,12 +150,13 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
       setRobot(r)
       setLibraries(libs as PartLibraryWithParts[])
       setUrdfText(urdf)
+      setLoadedFrom(folder ?? null)
     })()
   }, [folder, nonce])
 
   const items = useMemo(
-    () => (folder ? shelfItems(robot, urdfText, libraries, meshFiles) : []),
-    [folder, robot, urdfText, libraries, meshFiles]
+    () => shelfItems(robot, urdfText, libraries, meshFiles),
+    [robot, urdfText, libraries, meshFiles]
   )
   const urdfName = readRobotModel(robot)?.urdf || 'robot.urdf'
 
@@ -162,7 +168,20 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
       rpy?: [number, number, number] | null
     ): Promise<PlacedPart | null> => {
       const item = items.find((i) => i.id === id)
-      if (!folder || !item || item.placed || busyRef.current.has(id)) return null
+      if (!item || item.placed || busyRef.current.has(id)) return null
+      if (!folder) {
+        // The robot is a file, so it needs a project to live in. Ask for one,
+        // then carry on with the part the user was placing.
+        const request: NewProjectRequest = {
+          land: 'robot',
+          onSaved: () => {
+            afterSaveRef.current = [id, at, onto, rpy]
+          }
+        }
+        showStatus(`Save your project first, then ${item.label} goes on the robot.`)
+        window.dispatchEvent(new CustomEvent(NEW_PROJECT_EVENT, { detail: request }))
+        return null
+      }
       busyRef.current.add(id)
       try {
         return await placeOne(item, at, onto, rpy)
@@ -321,6 +340,14 @@ export function useBuildShelf(folder: string | null | undefined): BuildShelf {
     },
     [folder, items, urdfName, urdfText, robot, libraries]
   )
+
+  // Saved: the project's own robot.yml has been read, so place the waiting part.
+  useEffect(() => {
+    const waiting = afterSaveRef.current
+    if (!waiting || !folder || loadedFrom !== folder) return
+    afterSaveRef.current = null
+    void place(...waiting)
+  }, [folder, loadedFrom, place])
 
   const addPrinted = useCallback(async (): Promise<void> => {
     if (!folder) return
