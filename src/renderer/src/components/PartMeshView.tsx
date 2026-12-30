@@ -59,6 +59,9 @@ export interface PartMeshViewProps {
   /** The file's bytes, when it isn't on disk yet (a model just picked or linked
    *  to help finish a part). `path` then only names it, for its kind. */
   bytes?: ArrayBuffer | null
+  /** Draw "Drag to orbit…" over the foot of the model. Off for a host that
+   *  says it in its own footer. */
+  hint?: boolean
 }
 
 type Phase = 'loading' | 'ready' | 'error'
@@ -73,7 +76,8 @@ export function PartMeshView({
   label,
   rotation,
   offset,
-  bytes
+  bytes,
+  hint = true
 }: PartMeshViewProps): JSX.Element {
   const mountRef = useRef<HTMLDivElement | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
@@ -237,7 +241,9 @@ export function PartMeshView({
           This part&rsquo;s 3-D model could not be loaded.
         </div>
       )}
-      {phase === 'ready' && <div className="pmv__hint">Drag to orbit · scroll to zoom</div>}
+      {hint && phase === 'ready' && (
+        <div className="pmv__hint">Drag to orbit · scroll to zoom</div>
+      )}
     </div>
   )
 }
