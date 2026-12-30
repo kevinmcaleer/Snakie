@@ -785,37 +785,6 @@
   border-radius: 0;
 }
 
-/* --- Schematic (sc__) SVG text --- */
-.sc__svg {
-  max-width: 100%;
-  max-height: 100%;
-}
-
-/* The symbol body is always dark (var(--sc-fill)), so the text is a FIXED light
-   colour — not the theme --text, which is dark in the light/skeuomorph theme and
-   would be unreadable on the symbol. */
-.sc__pin-label {
-  font-family: var(--font-ui);
-  font-size: var(--fs-sm);
-  fill: #eef1f5;
-}
-
-.sc__title {
-  font-family: var(--font-ui);
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  fill: #ffffff;
-  text-anchor: middle;
-  dominant-baseline: middle;
-}
-
-.sc__sub {
-  font-family: var(--font-ui);
-  font-size: 10px;
-  fill: #aeb4bd;
-  text-anchor: middle;
-}
-
 /* --- Breadboard canvas pane (toolbar + interactive canvas) — dominant column --- */
 .pe__canvaspane {
   flex: 1 1 auto;

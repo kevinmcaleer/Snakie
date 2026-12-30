@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
 import type { PartDefinition } from '../../../shared/part'
 import { schematicSymbolLayout } from './part-editor.util'
-import { PartSchematicSymbol } from './SchematicSymbols'
+import { PartSchematicSymbol, roomyBoxWidth } from './SchematicSymbols'
 
 /**
  * PART SCHEMATIC SYMBOL (#130) — standalone view.
@@ -27,7 +27,8 @@ export interface PartSchematicViewProps {
 }
 
 export function PartSchematicView({ part, highlightPin }: PartSchematicViewProps): JSX.Element {
-  const lay = schematicSymbolLayout(part)
+  const boxW = roomyBoxWidth(part)
+  const lay = schematicSymbolLayout(part, { boxW })
   // A big part (a 40-pin board) outgrows the mat: widen the view to fit its
   // block plus the stubs and pin-name labels around it, so nothing is cropped.
   const w = Math.max(VIEW_W, lay.box.w + 2 * MARGIN_X)
@@ -43,7 +44,7 @@ export function PartSchematicView({ part, highlightPin }: PartSchematicViewProps
       role="img"
       aria-label={`Schematic symbol of ${part.name}`}
     >
-      <PartSchematicSymbol part={part} x={x} y={y} highlight={highlightPin} />
+      <PartSchematicSymbol part={part} x={x} y={y} boxW={boxW} highlight={highlightPin} />
     </svg>
   )
 }

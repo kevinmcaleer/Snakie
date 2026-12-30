@@ -304,6 +304,10 @@ model file**: a copy goes stale when the drawing changes. The job is to give it 
 data and look at the result. Only set `mesh:` when the maker's own model is available
 and may be shared; it always wins over the made one.
 
+A catalogue part with no model file can have its basic board saved with **Generate**, in
+the 3D model row of "Help finish this part". It is sent as `basic-board.stl`, and Snakie
+still draws the board from the drawing, so the saved copy never replaces the made one.
+
 Give it:
 
 - **`dimensions`** in mm from the datasheet. Without them the part is a plain block.

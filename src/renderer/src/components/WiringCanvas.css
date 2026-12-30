@@ -226,7 +226,7 @@
 /* Dark-on-white schematic symbols for the light theme: a light symbol body with
    dark outline/stubs/labels (the default light-on-dark values suit the dark mat).
    `--sc-*` cascade into the SVG symbols; the .sc__* text fills are overridden from
-   their fixed light values in PartEditor.css. */
+   their fixed light values in SchematicSymbols.tsx. */
 :root[data-theme='skeuomorph'] .wc--schematic {
   --sc-fill: #ffffff;
   --sc-line: var(--bv-body-hi);

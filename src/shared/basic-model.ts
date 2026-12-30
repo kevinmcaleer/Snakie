@@ -82,13 +82,34 @@ export function boardThicknessMm(part: Pick<PartDefinition, 'basicModel'>): numb
   return part.basicModel?.thicknessMm ?? PCB_THICKNESS_MM
 }
 
+/**
+ * The file a generated board is saved as in a part's own folder, so the part
+ * carries a model any tool can open. Snakie itself still draws these boards
+ * fresh from the drawing, which keeps their colours and photo and can't go stale.
+ */
+export const SAVED_BASIC_BOARD = 'basic-board.stl'
+
+/** The part's 3-D model file, when it is one somebody made rather than a board
+ *  Snakie generated from the drawing. */
+export function ownMesh(part: Pick<PartDefinition, 'mesh'>): string | undefined {
+  const mesh = typeof part.mesh === 'string' ? part.mesh.trim() : ''
+  return mesh && mesh !== SAVED_BASIC_BOARD ? mesh : undefined
+}
+
+/** Is a generated board something to offer for this part? Only when it is a
+ *  circuit board with no real model. It may still need its size first. */
+export function wantsBasicBoard(
+  part: Described & Pick<PartDefinition, 'basicModel' | 'mesh'>
+): boolean {
+  return !ownMesh(part) && basicModelKind(part) === 'board'
+}
+
 /** Can Snakie make a board for this part? It needs a real size to make it to. */
 export function hasBasicBoard(
   part: Described & Pick<PartDefinition, 'basicModel' | 'mesh' | 'dimensions'>
 ): boolean {
-  if (typeof part.mesh === 'string' && part.mesh.trim()) return false
   const d = part.dimensions
-  return !!d && d.width > 0 && d.height > 0 && basicModelKind(part) === 'board'
+  return !!d && d.width > 0 && d.height > 0 && wantsBasicBoard(part)
 }
 
 /** The file a made board is kept in, inside a project's `meshes/`. */

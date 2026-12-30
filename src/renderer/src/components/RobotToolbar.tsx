@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import type { BuildTool, PrimitiveKind } from './robot-build'
 import { CylinderIcon } from './ui-icons'
 import type { BuildMode } from './robot-animate'
@@ -148,6 +149,40 @@ const REDO_ICON = (
   </svg>
 )
 
+/** Where a menu opens from its button: just under it, and kept on screen. */
+function menuUnder(r: DOMRect): { left: number; top: number } {
+  return { left: Math.max(8, Math.min(r.left, window.innerWidth - 268)), top: r.bottom + 4 }
+}
+
+/**
+ * A menu that drops from the tool row. It is drawn on the page itself, not
+ * inside the row: the row sits below the floating tools and the view cube, so a
+ * menu inside it is covered by them, and on a phone the row's faded edge would
+ * cut it off.
+ */
+function ToolMenu({
+  menuRef,
+  label,
+  at,
+  children
+}: {
+  menuRef: RefObject<HTMLDivElement>
+  label: string
+  at: { left: number; top: number }
+  children: ReactNode
+}): JSX.Element {
+  // The menu isn't next to its button in the page, so the keyboard is taken to it.
+  useEffect(() => {
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+  }, [menuRef])
+  return createPortal(
+    <div ref={menuRef} className="robottool__menu" role="menu" aria-label={label} style={at}>
+      {children}
+    </div>,
+    document.body
+  )
+}
+
 export function RobotToolbar({
   tool,
   onSetTool,
@@ -173,19 +208,25 @@ export function RobotToolbar({
   onExportUrdf,
   onSendToBettercad
 }: RobotToolbarProps): JSX.Element {
-  // The Add part menu. Fixed-positioned from its button, because on a phone the
-  // tool row scrolls sideways and would clip a menu laid out inside it.
+  // The Add part menu, placed from its button (see ToolMenu).
   const [menu, setMenu] = useState<{ left: number; top: number } | null>(null)
   const addBtnRef = useRef<HTMLButtonElement>(null)
   // The Import / Export menu: files in and out of the robot, in one place.
   const [fileMenu, setFileMenu] = useState<{ left: number; top: number } | null>(null)
   const fileBtnRef = useRef<HTMLButtonElement>(null)
+  // Whichever of the two is open: only one ever is.
+  const openMenuRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!menu && !fileMenu) return
     const close = (e: Event): void => {
-      if (e instanceof KeyboardEvent && e.key !== 'Escape') return
-      if (e.target instanceof Node && addBtnRef.current?.parentElement?.contains(e.target)) return
-      if (e.target instanceof Node && fileBtnRef.current?.parentElement?.contains(e.target)) return
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== 'Escape') return
+        // Back to the button the menu came from, if focus was still in it.
+        if (openMenuRef.current?.contains(document.activeElement)) (menu ? addBtnRef : fileBtnRef).current?.focus()
+      } else if (e.target instanceof Node) {
+        const at = e.target
+        if ([openMenuRef, addBtnRef, fileBtnRef].some((ref) => ref.current?.contains(at))) return
+      }
       setMenu(null)
       setFileMenu(null)
     }
@@ -202,14 +243,13 @@ export function RobotToolbar({
     setFileMenu(null)
     if (menu) return setMenu(null)
     const r = addBtnRef.current?.getBoundingClientRect()
-    if (r) setMenu({ left: r.left, top: r.bottom + 4 })
+    if (r) setMenu(menuUnder(r))
   }
   const toggleFileMenu = (): void => {
     setMenu(null)
     if (fileMenu) return setFileMenu(null)
     const r = fileBtnRef.current?.getBoundingClientRect()
-    // Kept on screen: the button sits towards the right end of the row.
-    if (r) setFileMenu({ left: Math.max(8, Math.min(r.left, window.innerWidth - 268)), top: r.bottom + 4 })
+    if (r) setFileMenu(menuUnder(r))
   }
   const pick = (run: () => void): void => {
     setMenu(null)
@@ -341,7 +381,7 @@ export function RobotToolbar({
           <span aria-hidden="true">+</span> Add part <span aria-hidden="true">▾</span>
         </button>
         {menu && (
-          <div className="robottool__menu" role="menu" style={{ left: menu.left, top: menu.top }}>
+          <ToolMenu menuRef={openMenuRef} label="Add part" at={menu}>
             {onOpenElectronics && (
               <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onOpenElectronics)}>
                 <span className="robottool__item-name">From Electronics</span>
@@ -371,7 +411,7 @@ export function RobotToolbar({
                 ))}
               </span>
             </div>
-          </div>
+          </ToolMenu>
         )}
       </span>
       {(onOpenRobot || onExportUrdf || onSendToBettercad) && (
@@ -390,12 +430,7 @@ export function RobotToolbar({
               Import / Export <span aria-hidden="true">▾</span>
             </button>
             {fileMenu && (
-              <div
-                className="robottool__menu"
-                role="menu"
-                aria-label="Import and export"
-                style={{ left: fileMenu.left, top: fileMenu.top }}
-              >
+              <ToolMenu menuRef={openMenuRef} label="Import and export" at={fileMenu}>
                 {onOpenRobot && (
                   <button type="button" role="menuitem" className="robottool__item" onClick={() => pick(onOpenRobot)}>
                     <span className="robottool__item-name">Open a robot…</span>
@@ -414,7 +449,7 @@ export function RobotToolbar({
                     <span className="robottool__item-hint">Each part as its own component, to design around.</span>
                   </button>
                 )}
-              </div>
+              </ToolMenu>
             )}
           </span>
         </>
