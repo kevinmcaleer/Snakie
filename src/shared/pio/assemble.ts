@@ -593,7 +593,10 @@ function readOptions(kwargs: Record<string, Val>, r: Reader, line: number): AsmP
         'autopull',
         'push_thresh',
         'pull_thresh',
-        'fifo_join'
+        'fifo_join',
+        // Where the program sits in PIO memory (MicroPython 1.30). It changes
+        // no instruction word, so there is nothing to read from it here.
+        'origin'
       ].includes(k)
     ) {
       throw new PioReadError(`asm_pio has no option "${k}".`, line)

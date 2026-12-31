@@ -300,7 +300,9 @@ export const PIO_DECORATOR_ARGS: Readonly<Record<string, string>> = {
   autopull: 'True: the OSR refills from the TX FIFO by itself once `pull_thresh` bits have gone.',
   push_thresh: 'How many bits make the ISR full, for `autopush` and `push(iffull)`. Default 32.',
   pull_thresh: 'How many bits empty the OSR, for `autopull` and `pull(ifempty)`. Default 32.',
-  fifo_join: '`rp2.PIO.JOIN_TX` or `JOIN_RX` joins both FIFOs into one 8-deep FIFO in that direction. Default `JOIN_NONE`.'
+  fifo_join: '`rp2.PIO.JOIN_TX` or `JOIN_RX` joins both FIFOs into one 8-deep FIFO in that direction. Default `JOIN_NONE`.',
+  origin:
+    'The exact place in PIO memory to load the program, 0 to 31. Only needed for jump tables that work out where to jump. Default -1 lets MicroPython choose. Needs MicroPython 1.30 or newer.'
 }
 
 // ── Where am I? ──────────────────────────────────────────────────────────────

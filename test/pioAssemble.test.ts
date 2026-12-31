@@ -210,3 +210,14 @@ describe('the bundled PIO examples (#1486)', () => {
     expect(readPioFile(read('pio_neopixel.py')).puts.ws2812[0].value).toBe(0x00ff0000)
   })
 })
+
+describe('options newer firmware adds', () => {
+  it('reads origin= (MicroPython 1.30) and builds the same words', () => {
+    const placed = BLINK.replace('set_init=rp2.PIO.OUT_LOW', 'set_init=rp2.PIO.OUT_LOW, origin=0')
+    const [a] = readPioFile(BLINK).programs
+    const [b] = readPioFile(placed).programs
+    expect(b.error).toBeFalsy()
+    expect(b.instructions.map((i) => i.word)).toEqual(a.instructions.map((i) => i.word))
+    expect(b.instructions.length).toBe(4)
+  })
+})
