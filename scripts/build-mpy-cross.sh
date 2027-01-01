@@ -41,7 +41,8 @@
 # Both links write the same `mpy-cross.wasm`, and both callers hand it in as
 # `wasmBinary`, so neither loader ever fetches it by path.
 #
-# Requires Docker. Takes a couple of minutes. Run it when moving to a new
+# Requires Docker, or `emcc` on PATH (an activated emsdk) where there is no
+# Docker daemon. Takes a couple of minutes. Run it when moving to a new
 # MicroPython release, and commit what it writes:
 #
 #     ./scripts/build-mpy-cross.sh
@@ -51,7 +52,7 @@ set -euo pipefail
 # The MicroPython release to build the compiler from. Keep this in step with the
 # firmware the Board Finder offers — a compiler older than the boards is exactly
 # the drift we are avoiding by owning this build.
-MICROPYTHON_TAG="${MICROPYTHON_TAG:-v1.29.0}"
+MICROPYTHON_TAG="${MICROPYTHON_TAG:-v1.30.0}"
 
 # Pinned so a rebuild is reproducible. `latest` moved under us once already
 # (the INCOMING_MODULE_JS_API pruning below arrived with a newer emcc).
@@ -66,8 +67,7 @@ echo "→ MicroPython $MICROPYTHON_TAG"
 git clone -q --depth 1 --branch "$MICROPYTHON_TAG" \
   https://github.com/micropython/micropython.git "$WORK/micropython"
 
-echo "→ building with $EMSDK_IMAGE"
-docker run --rm -v "$WORK/micropython:/src" -w /src/mpy-cross "$EMSDK_IMAGE" bash -c '
+BUILD='
   set -e
   # The flags both loaders share. The second `make` relinks the objects the
   # first one compiled, so it costs seconds, not another full build.
@@ -95,7 +95,21 @@ docker run --rm -v "$WORK/micropython:/src" -w /src/mpy-cross "$EMSDK_IMAGE" bas
     COPT=-Oz \
     LDFLAGS_ARCH= STRIP= SIZE=true CWARN=-Wall \
     LDFLAGS_EXTRA="$COMMON -sENVIRONMENT=web,worker -sEXPORT_ES6=1"
-' >/dev/null
+'
+
+if docker info >/dev/null 2>&1; then
+  TOOLCHAIN="$EMSDK_IMAGE"
+  echo "→ building with $TOOLCHAIN"
+  docker run --rm -v "$WORK/micropython:/src" -w /src/mpy-cross "$EMSDK_IMAGE" \
+    bash -c "$BUILD" >/dev/null
+elif command -v emcc >/dev/null; then
+  TOOLCHAIN="emscripten $(emcc -dumpversion)"
+  echo "→ no Docker; building with the local $TOOLCHAIN"
+  (cd "$WORK/micropython/mpy-cross" && bash -c "$BUILD" >/dev/null)
+else
+  echo "Needs a running Docker, or emcc on PATH (https://emscripten.org/docs/getting_started/downloads.html)" >&2
+  exit 1
+fi
 
 mkdir -p "$OUT"
 cp "$WORK/micropython/mpy-cross/build/mpy-cross.js"   "$OUT/mpy-cross.cjs"
@@ -107,7 +121,7 @@ cp "$WORK/micropython/mpy-cross/build/mpy-cross.wasm" "$OUT/mpy-cross.wasm"
 cat > "$OUT/BUILD.json" <<JSON
 {
   "micropython": "$MICROPYTHON_TAG",
-  "emsdk": "$EMSDK_IMAGE",
+  "emsdk": "$TOOLCHAIN",
   "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }
 JSON
