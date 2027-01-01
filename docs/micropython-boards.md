@@ -5,13 +5,13 @@ ships a `board.json` in the mainline [micropython/micropython](https://github.co
 tree. For each board: **supplier** (vendor), **board name** (product), **model**
 (the MicroPython build-target / board id you flash), and **chip type** (MCU).
 
-- **Total boards:** 225 across 11 MCU ports.
-- **MicroPython:** `v1.29.0`.
+- **Total boards:** 239 across 11 MCU ports.
+- **MicroPython:** `v1.30.0`.
 - **Source:** `src/renderer/public/boards/boards.json`, generated from mainline `ports/*/boards/*/board.json`.
-- **Generated:** 2026-09-05 — **do not edit by hand**, run `node scripts/build-boards-doc.mjs`.
+- **Generated:** 2027-01-01 — **do not edit by hand**, run `node scripts/build-boards-doc.mjs`.
 
 > Notes
-> - Snakie’s **Board Finder** shows these plus 12 more that MicroPython
+> - Snakie’s **Board Finder** shows these plus 15 more that MicroPython
 >   builds nothing for but people own anyway — the Adafruit ESP32 Feather V2, the
 >   micro:bit v2, Pimoroni’s Tiny 2350 and Servo 2040 and others. They are not in
 >   this table because the one column it exists to give — the build target you
@@ -27,10 +27,10 @@ tree. For each board: **supplier** (vendor), **board name** (product), **model**
 
 | Port | MCU family | Boards |
 |------|-----------|-------:|
-| `rp2` | Raspberry Pi RP2 — RP2040 / RP2350 | 38 |
-| `esp32` | Espressif ESP32 family | 45 |
+| `rp2` | Raspberry Pi RP2 — RP2040 / RP2350 | 42 |
+| `esp32` | Espressif ESP32 family | 52 |
 | `esp8266` | Espressif ESP8266 | 1 |
-| `stm32` | STMicroelectronics STM32 | 76 |
+| `stm32` | STMicroelectronics STM32 | 79 |
 | `samd` | Microchip SAMD (SAM D21 / D51) | 18 |
 | `nrf` | Nordic Semiconductor nRF | 23 |
 | `mimxrt` | NXP i.MX RT | 14 |
@@ -38,11 +38,11 @@ tree. For each board: **supplier** (vendor), **board name** (product), **model**
 | `alif` | Alif Ensemble | 1 |
 | `psoc-edge` | Infineon PSoC Edge | 1 |
 | `cc3200` | Texas Instruments CC3200 | 1 |
-| | **Total** | **225** |
+| | **Total** | **239** |
 
 ## Raspberry Pi RP2 — RP2040 / RP2350
 
-Port: `rp2` — 38 boards.
+Port: `rp2` — 42 boards.
 
 | Supplier | Board name | Model (build target) | Chip |
 |----------|-----------|----------------------|------|
@@ -83,11 +83,15 @@ Port: `rp2` — 38 boards.
 | WeAct Studio | RP2350B Core | `WEACTSTUDIO_RP2350B_CORE` | rp2350 |
 | WeAct | Studio RP2040 | `WEACTSTUDIO` | rp2040 |
 | WIZnet | W5100S-EVB-Pico | `W5100S_EVB_PICO` | rp2040 |
+| WIZnet | W5100S-EVB-Pico2 | `W5100S_EVB_PICO2` | rp2350 |
 | WIZnet | W5500-EVB-Pico | `W5500_EVB_PICO` | rp2040 |
+| WIZnet | W5500-EVB-Pico2 | `W5500_EVB_PICO2` | rp2350 |
+| WIZnet | W6100-EVB-Pico | `W6100_EVB_PICO` | rp2040 |
+| WIZnet | W6100-EVB-Pico2 | `W6100_EVB_PICO2` | rp2350 |
 
 ## Espressif ESP32 family
 
-Port: `esp32` — 45 boards.
+Port: `esp32` — 52 boards.
 
 | Supplier | Board name | Model (build target) | Chip |
 |----------|-----------|----------------------|------|
@@ -118,19 +122,26 @@ Port: `esp32` — 45 boards.
 | Silicognition | wESP32 | `SIL_WESP32` | esp32 |
 | Soldered Electronics | NULA Mini | `SOLDERED_NULA_MINI` | esp32c6 |
 | SparkFun | ESP32 / WROOM | `SPARKFUN_IOT_REDBOARD_ESP32` | esp32 |
+| SparkFun | IoT RedBoard ESP32-P4 | `SPARKFUN_IOT_REDBOARD_ESP32_P4` | esp32p4 |
 | SparkFun | Thing Plus ESP32-C5 | `SPARKFUN_THINGPLUS_ESP32C5` | esp32c5 |
+| Unexpected Maker | EdgeS3[D] | `UM_EDGES3D` | esp32s3 |
 | Unexpected Maker | FeatherS2 | `UM_FEATHERS2` | esp32s2 |
 | Unexpected Maker | FeatherS2 Neo | `UM_FEATHERS2NEO` | esp32s2 |
 | Unexpected Maker | FeatherS3 | `UM_FEATHERS3` | esp32s3 |
 | Unexpected Maker | FeatherS3 Neo | `UM_FEATHERS3NEO` | esp32s3 |
+| Unexpected Maker | FeatherS3[D] | `UM_FEATHERS3D` | esp32s3 |
 | Unexpected Maker | NanoS3 | `UM_NANOS3` | esp32s3 |
 | Unexpected Maker | OMGS3 | `UM_OMGS3` | esp32s3 |
 | Unexpected Maker | ProS3 | `UM_PROS3` | esp32s3 |
+| Unexpected Maker | ProS3[D] | `UM_PROS3D` | esp32s3 |
 | Unexpected Maker | RGB Touch Mini | `UM_RGBTOUCH_MINI` | esp32s3 |
 | Unexpected Maker | TinyC6 | `UM_TINYC6` | esp32c6 |
+| Unexpected Maker | TinyC6[D] | `UM_TINYC6D` | esp32c6 |
 | Unexpected Maker | TinyPICO | `UM_TINYPICO` | esp32 |
+| Unexpected Maker | TinyPICO[D] | `UM_TINYPICOD` | esp32 |
 | Unexpected Maker | TinyS2 | `UM_TINYS2` | esp32s2 |
 | Unexpected Maker | TinyS3 | `UM_TINYS3` | esp32s3 |
+| Unexpected Maker | TinyS3[D] | `UM_TINYS3D` | esp32s3 |
 | Unexpected Maker | TinyWATCH S3 | `UM_TINYWATCHS3` | esp32s3 |
 | Waveshare | Waveshare ESP32-S3-Pico | `WAVESHARE_ESP32_S3_PICO` | esp32s3 |
 | Wemos | C3 mini | `LOLIN_C3_MINI` | esp32c3 |
@@ -147,7 +158,7 @@ Port: `esp8266` — 1 board.
 
 ## STMicroelectronics STM32
 
-Port: `stm32` — 76 boards.
+Port: `stm32` — 79 boards.
 
 | Supplier | Board name | Model (build target) | Chip |
 |----------|-----------|----------------------|------|
@@ -187,6 +198,7 @@ Port: `stm32` — 76 boards.
 | ST Microelectronics | Discovery F769 | `STM32F769DISC` | stm32f7 |
 | ST Microelectronics | Discovery Kit H7 | `STM32H7B3I_DK` | stm32h7 |
 | ST Microelectronics | Discovery Kit H747I | `STM32H747I_DISCO` | stm32h7 |
+| ST Microelectronics | Discovery Kit N6570 | `STM32N6570_DK` | stm32n6 |
 | ST Microelectronics | Discovery L476 | `STM32L476DISC` | stm32l4 |
 | ST Microelectronics | Discovery L496G | `STM32L496GDISC` | stm32l4 |
 | ST Microelectronics | Nucleo F091RC | `NUCLEO_F091RC` | stm32f0 |
@@ -215,6 +227,7 @@ Port: `stm32` — 76 boards.
 | ST Microelectronics | Nucleo L452RE | `NUCLEO_L452RE` | stm32l4 |
 | ST Microelectronics | Nucleo L476RG | `NUCLEO_L476RG` | stm32l4 |
 | ST Microelectronics | Nucleo L4A6ZG | `NUCLEO_L4A6ZG` | stm32l4 |
+| ST Microelectronics | Nucleo N657X0-Q | `NUCLEO_N657X0` | stm32n6 |
 | ST Microelectronics | Nucleo U5A5ZJ_Q | `NUCLEO_U5A5ZJ_Q` | stm32u5 |
 | ST Microelectronics | Nucleo WB55 | `NUCLEO_WB55` | stm32wb |
 | ST Microelectronics | Nucleo WL55 | `NUCLEO_WL55` | stm32wl |
@@ -223,6 +236,7 @@ Port: `stm32` — 76 boards.
 | VCC-GND Studio | F407VE | `VCC_GND_F407VE` | stm32f4 |
 | VCC-GND Studio | F407ZG | `VCC_GND_F407ZG` | stm32f4 |
 | VCC-GND Studio | H743VI | `VCC_GND_H743VI` | stm32h7 |
+| WeAct Studio | Mini STM32G474CEU6 | `WEACTSTUDIO_MINI_STM32G474CEU6` | stm32g4 |
 | WeAct Studio | Mini STM32H723 | `WEACTSTUDIO_MINI_STM32H723` | stm32h7 |
 | WeAct Studio | Mini STM32H743 | `WEACTSTUDIO_MINI_STM32H743` | stm32h7 |
 | WeAct Studio | Mini STM32U585 | `WEACTSTUDIO_MINI_STM32U585` | stm32u5 |
